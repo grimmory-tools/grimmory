@@ -439,16 +439,6 @@
       "count": 1
     }
   },
-  "src/app/shared/layout/layout-sidebar/app.sidebar-section.component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
-  "src/app/shared/layout/layout-sidebar/app.sidebar-section.component.ts": {
-    "@angular-eslint/prefer-host-metadata-property": {
-      "count": 1
-    }
-  },
   "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1

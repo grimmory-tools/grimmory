@@ -1,8 +1,12 @@
 <ng-container *transloco="let t; prefix: 'layout'">
-<div class="layout-wrapper" [class]="containerClass()" [style.--sidebar-stored-width]="storedSidebarWidth()">
+<div
+  [class]="wrapperClass()"
+  [style.--sidebar-stored-width]="storedSidebarWidth()"
+>
   <app-mobile-topbar />
   <nav
-    class="layout-sidebar"
+    [class]="sidebarClass()"
+    [attr.data-collapsed]="layoutService.desktopSidebarCollapsed() ? '' : null"
     [attr.aria-label]="t('menu.primaryNav')"
     [attr.aria-hidden]="sidebarHidden() ? 'true' : null"
     [attr.inert]="sidebarHidden() ? '' : null"
@@ -10,7 +14,7 @@
   >
     <app-sidebar />
     <div
-      class="layout-sidebar-resize-handle"
+      [class]="resizeHandleClass()"
       tabindex="0"
       role="slider"
       [attr.aria-label]="t('menu.resizeSidebar')"
@@ -23,9 +27,21 @@
       (keyup)="onResizeKeyup($event)"
     ></div>
   </nav>
-  <main cdkScrollable class="layout-main">
+  <main
+    cdkScrollable
+    class="layout-main flex h-dvh min-h-0 min-w-0 flex-auto flex-col overflow-hidden bg-page
+      mobile-shell:[--mobile-topbar-height:3rem] mobile-shell:pt-(--mobile-topbar-height)
+      mobile-shell:pr-(--safe-area-right) mobile-shell:pl-(--safe-area-left)
+      [&>router-outlet+*]:block [&>router-outlet+*]:min-h-0 [&>router-outlet+*]:w-full
+      [&>router-outlet+*]:min-w-0 [&>router-outlet+*]:flex-auto"
+  >
     <router-outlet />
   </main>
-  <button type="button" class="layout-mask" [attr.aria-label]="t('closeNavigation')" (click)="closeMobileSidebar()"></button>
+  <button
+    type="button"
+    [class]="maskClass()"
+    [attr.aria-label]="t('closeNavigation')"
+    (click)="closeMobileSidebar()"
+  ></button>
 </div>
 </ng-container>
