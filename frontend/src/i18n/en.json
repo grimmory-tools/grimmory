@@ -3004,6 +3004,7 @@
       "previewButton": "Preview",
       "previewError": "Unable to load the preview. Please try again.",
       "previewTotal": "Active books",
+      "previewScored": "Books with a valid metadata score",
       "previewBelow": "Below threshold",
       "previewAbove": "At or above threshold",
       "previewUnknown": "Missing or invalid score",

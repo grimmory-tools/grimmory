@@ -2839,6 +2839,7 @@
       "previewButton": "Afficher l'aperçu",
       "previewError": "Impossible de charger l'aperçu. Réessayez.",
       "previewTotal": "Livres actifs",
+      "previewScored": "Livres avec un score de métadonnées valide",
       "previewBelow": "Sous le seuil",
       "previewAbove": "Au seuil ou au-dessus",
       "previewUnknown": "Score absent ou invalide",
