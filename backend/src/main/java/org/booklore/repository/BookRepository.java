@@ -106,6 +106,9 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
             SELECT COUNT(b.id) AS total,
                    COUNT(CASE WHEN b.metadataMatchScore >= 0 AND b.metadataMatchScore < :threshold
                               THEN b.id END) AS belowThreshold,
+                   COUNT(CASE WHEN b.metadataLookupFailed = true
+                                   AND b.metadataMatchScore >= 0 AND b.metadataMatchScore < :threshold
+                              THEN b.id END) AS previouslyUnmatchedBelowThreshold,
                    COUNT(CASE WHEN b.metadataMatchScore >= :threshold AND b.metadataMatchScore <= 100
                               THEN b.id END) AS atOrAboveThreshold,
                    COUNT(CASE WHEN b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0

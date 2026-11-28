@@ -3004,7 +3004,7 @@
       "previewButton": "Preview",
       "previewError": "Unable to load the preview. Please try again.",
       "previewTotal": "Active books",
-      "previewScored": "Books with a valid metadata score",
+      "previewAnalyzed": "Books to analyze (below threshold, excluding previous no-result searches)",
       "previewBelow": "Below threshold",
       "previewAbove": "At or above threshold",
       "previewUnknown": "Missing or invalid score",

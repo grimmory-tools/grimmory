@@ -15,7 +15,7 @@
         @if (preview(); as result) {
           <ul aria-live="polite">
             <li>{{ t('previewTotal') }}: {{ result.total }}</li>
-            <li>{{ t('previewScored') }}: {{ result.total - result.unknown }}</li>
+            <li>{{ t('previewAnalyzed') }}: {{ result.belowThreshold - result.previouslyUnmatchedBelowThreshold }}</li>
             <li>{{ t('previewBelow') }}: {{ result.belowThreshold }}</li>
             <li>{{ t('previewAbove') }}: {{ result.atOrAboveThreshold }}</li>
             <li>{{ t('previewUnknown') }}: {{ result.unknown }}</li>

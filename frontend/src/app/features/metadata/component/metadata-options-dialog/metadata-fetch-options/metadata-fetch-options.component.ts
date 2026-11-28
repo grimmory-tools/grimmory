@@ -16,6 +16,7 @@ import {API_CONFIG} from '../../../../../core/config/api-config';
 interface MetadataScorePreview {
   total: number;
   belowThreshold: number;
+  previouslyUnmatchedBelowThreshold: number;
   atOrAboveThreshold: number;
   unknown: number;
   previouslyUnmatched: number;
