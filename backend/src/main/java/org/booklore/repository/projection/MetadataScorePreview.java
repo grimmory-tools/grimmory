@@ -5,4 +5,5 @@ public interface MetadataScorePreview {
     long getBelowThreshold();
     long getAtOrAboveThreshold();
     long getUnknown();
+    long getPreviouslyUnmatched();
 }

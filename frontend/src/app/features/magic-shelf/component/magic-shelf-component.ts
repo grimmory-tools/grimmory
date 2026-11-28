@@ -88,7 +88,8 @@ type GenericRuleField =
   | 'seriesGaps'
   | 'seriesPosition'
   | 'readingProgress'
-  | 'metadataPresence';
+  | 'metadataPresence'
+  | 'metadataLookupFailed';
 
 export type RuleField = GenericRuleField | MetadataProviderScoreFieldName;
 
@@ -178,7 +179,8 @@ const GENERIC_FIELD_CONFIGS = {
   seriesGaps: {label: 'seriesGaps'},
   seriesPosition: {label: 'seriesPosition'},
   readingProgress: {label: 'readingProgress', type: 'decimal', max: 100},
-  metadataPresence: {label: 'metadataPresence'}
+  metadataPresence: {label: 'metadataPresence'},
+  metadataLookupFailed: {label: 'metadataLookupFailed', type: 'boolean'}
 } satisfies Record<GenericRuleField, FullFieldConfig>;
 
 const FIELD_CONFIGS: Record<RuleField, FullFieldConfig> = {
@@ -199,7 +201,7 @@ const GENERIC_FIELD_GROUPS: FieldGroup[] = [
   { translationKey: 'series', fields: ['seriesName', 'seriesNumber', 'seriesTotal', 'seriesStatus', 'seriesGaps', 'seriesPosition'] },
   { translationKey: 'dates', fields: ['publishedDate', 'dateFinished', 'lastReadTime', 'addedOn'] },
   { translationKey: 'ratingsReviews', fields: ['personalRating'] },
-  { translationKey: 'qualityMetadata', fields: ['metadataScore', 'metadataPresence'] },
+  { translationKey: 'qualityMetadata', fields: ['metadataScore', 'metadataPresence', 'metadataLookupFailed'] },
   { translationKey: 'tagsMoods', fields: ['moods', 'tags'] },
   { translationKey: 'audiobook', fields: ['narrator', 'abridged', 'audiobookDuration', 'audiobookCodec', 'audiobookChapterCount', 'audiobookBitrate'] },
   { translationKey: 'fileIdentifiers', fields: ['fileType', 'fileSize', 'isbn13', 'isbn10', 'isPhysical'] }

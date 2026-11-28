@@ -117,6 +117,9 @@ public class BookMetadataUpdater {
         boolean hasMetadataChanges = databaseOnly && replaceMode != MetadataReplaceMode.REPLACE_ALL
                 ? MetadataChangeDetector.isDifferentWhenProvided(newMetadata, metadata, clearFlags)
                 : MetadataChangeDetector.isDifferent(newMetadata, metadata, clearFlags, userEdit);
+        if (hasMetadataChanges) {
+            bookEntity.setMetadataLookupFailed(false);
+        }
         if (!thumbnailRequiresUpdate && !reviewsRequireUpdate && !hasMetadataChanges) {
             log.info("No changes in metadata for book ID {}. Skipping update.", bookId);
             return;

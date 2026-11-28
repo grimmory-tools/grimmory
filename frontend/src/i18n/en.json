@@ -3007,6 +3007,8 @@
       "previewBelow": "Below threshold",
       "previewAbove": "At or above threshold",
       "previewUnknown": "Missing or invalid score",
+      "previewPreviouslyUnmatched": "Previously searched with no online result",
+      "retryPreviouslyUnmatched": "Retry books with no result from a previous search",
       "applyThreshold": "Refresh only books below the threshold, including missing or invalid scores",
       "thresholdInvalid": "Enter a threshold between 0 and 100.",
       "databaseOnly": "Update the database only",
@@ -4897,7 +4899,8 @@
       "seriesGaps": "Series Gaps",
       "seriesPosition": "Series Position",
       "readingProgress": "Reading Progress (%)",
-      "metadataPresence": "Metadata Presence"
+      "metadataPresence": "Metadata Presence",
+      "metadataLookupFailed": "No online metadata result"
     },
     "fieldGroups": {
       "organization": "Organization",

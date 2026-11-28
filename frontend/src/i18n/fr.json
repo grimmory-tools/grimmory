@@ -2842,6 +2842,8 @@
       "previewBelow": "Sous le seuil",
       "previewAbove": "Au seuil ou au-dessus",
       "previewUnknown": "Score absent ou invalide",
+      "previewPreviouslyUnmatched": "Déjà recherchés sans résultat en ligne",
+      "retryPreviouslyUnmatched": "Relancer la recherche pour les livres sans résultat précédent",
       "applyThreshold": "Actualiser uniquement les livres sous le seuil, y compris ceux dont le score est absent ou invalide",
       "thresholdInvalid": "Saisissez un seuil compris entre 0 et 100.",
       "scoreNotice": "L’aperçu utilise les scores de complétude enregistrés. Les champs verrouillés peuvent compter même s’ils sont vides. Le score ne vérifie ni l’exactitude des métadonnées ni leur synchronisation avec les fichiers EPUB. Il peut changer avant le début de l’actualisation.",
@@ -4833,7 +4835,8 @@
       "seriesGaps": "Lacunes de la série",
       "seriesPosition": "Position dans la série",
       "readingProgress": "Progression de lecture (%)",
-      "metadataPresence": "Présence de métadonnées"
+      "metadataPresence": "Présence de métadonnées",
+      "metadataLookupFailed": "Aucun résultat de métadonnées en ligne"
     },
     "fieldGroups": {
       "organization": "Organisation",

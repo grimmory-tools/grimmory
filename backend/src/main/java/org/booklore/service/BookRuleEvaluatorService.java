@@ -773,6 +773,7 @@ public class BookRuleEvaluatorService {
             case PERSONAL_RATING -> progressJoin.get("personalRating");
             case FILE_SIZE -> root.join("bookFiles", JoinType.LEFT).get("fileSizeKb");
             case METADATA_SCORE -> root.get("metadataMatchScore");
+            case METADATA_LOOKUP_FAILED -> root.get("metadataLookupFailed");
             case TITLE -> root.get("metadata").get("title");
             case SUBTITLE -> root.get("metadata").get("subtitle");
             case PUBLISHER -> root.get("metadata").get("publisher");
@@ -906,7 +907,7 @@ public class BookRuleEvaluatorService {
             return value.toString();
         }
 
-        if (field == RuleField.ABRIDGED || field == RuleField.IS_PHYSICAL) {
+        if (field == RuleField.ABRIDGED || field == RuleField.IS_PHYSICAL || field == RuleField.METADATA_LOOKUP_FAILED) {
             return Boolean.valueOf(value.toString());
         }
 

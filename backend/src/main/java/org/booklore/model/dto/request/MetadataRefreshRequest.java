@@ -19,6 +19,7 @@ public class MetadataRefreshRequest {
     private Set<Long> bookIds;
     private MetadataRefreshOptions refreshOptions;
     private Float scoreThreshold;
+    private boolean retryBooksWithoutOnlineMetadata;
     private boolean databaseOnly;
 
     public enum RefreshType {

@@ -133,6 +133,11 @@ public class MetadataRefreshService {
                             .stream().findFirst()
                             .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
                     try {
+                        if (isLibraryRefresh && !request.isRetryBooksWithoutOnlineMetadata()
+                                && Boolean.TRUE.equals(book.getMetadataLookupFailed())) {
+                            return new RefreshProgress("Skipped: no online metadata found previously — " + book.getMetadata().getTitle(),
+                                    isReviewMode, null, null, null, false, false);
+                        }
                         if (book.getMetadata().areAllFieldsLocked()) {
                             log.info("Skipping locked book: {}", getBookIdentifier(book));
                             return new RefreshProgress("Skipped locked book: " + book.getMetadata().getTitle(),
@@ -290,6 +295,9 @@ public class MetadataRefreshService {
     public BookMetadata prepareFetchedMetadata(BookEntity book, MetadataRefreshOptions options,
                                                List<MetadataProvider> providers) {
         Map<MetadataProvider, BookMetadata> metadataMap = fetchMetadataForBook(providers, book);
+        if (!providers.isEmpty()) {
+            book.setMetadataLookupFailed(metadataMap.isEmpty());
+        }
         if (providers.contains(GoodReads)) {
             try {
                 Thread.sleep(ThreadLocalRandom.current().nextLong(500, 1500));
@@ -1000,8 +1008,8 @@ public class MetadataRefreshService {
             case LIBRARY -> {
                 LibraryEntity libraryEntity = libraryRepository.findById(request.getLibraryId()).orElseThrow(() -> ApiError.LIBRARY_NOT_FOUND.createException(request.getLibraryId()));
                 yield request.getScoreThreshold() == null
-                        ? bookRepository.findBookIdsByLibraryId(libraryEntity.getId())
-                        : bookRepository.findBookIdsBelowMetadataThreshold(libraryEntity.getId(), request.getScoreThreshold());
+                        ? bookRepository.findBookIdsByLibraryIdForMetadataRefresh(libraryEntity.getId(), request.isRetryBooksWithoutOnlineMetadata())
+                        : bookRepository.findBookIdsBelowMetadataThresholdForRefresh(libraryEntity.getId(), request.getScoreThreshold(), request.isRetryBooksWithoutOnlineMetadata());
             }
             case BOOKS -> request.getBookIds();
         };

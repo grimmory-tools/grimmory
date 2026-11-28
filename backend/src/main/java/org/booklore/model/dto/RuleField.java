@@ -112,6 +112,8 @@ public enum RuleField {
     @JsonProperty("readingProgress")
     READING_PROGRESS,
     @JsonProperty("metadataPresence")
-    METADATA_PRESENCE
+    METADATA_PRESENCE,
+    @JsonProperty("metadataLookupFailed")
+    METADATA_LOOKUP_FAILED
 }
 

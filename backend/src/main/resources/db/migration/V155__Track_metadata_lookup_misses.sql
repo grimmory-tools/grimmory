@@ -1,0 +1,2 @@
+ALTER TABLE book
+    ADD COLUMN metadata_lookup_failed BOOLEAN NOT NULL DEFAULT FALSE;

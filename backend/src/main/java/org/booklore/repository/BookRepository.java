@@ -77,14 +77,30 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @Query("SELECT b.id FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     Set<Long> findBookIdsByLibraryId(@Param("libraryId") long libraryId);
 
+    @Query("SELECT b.id FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false) AND (:includePreviousMisses = true OR b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)")
+    Set<Long> findBookIdsByLibraryIdForMetadataRefresh(@Param("libraryId") long libraryId,
+                                                       @Param("includePreviousMisses") boolean includePreviousMisses);
+
     @Query("""
             SELECT b.id FROM BookEntity b
             WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
+              AND (b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)
               AND (b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
                    OR b.metadataMatchScore > 100 OR b.metadataMatchScore < :threshold)
             """)
     Set<Long> findBookIdsBelowMetadataThreshold(@Param("libraryId") long libraryId,
                                                 @Param("threshold") float threshold);
+
+    @Query("""
+            SELECT b.id FROM BookEntity b
+            WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
+              AND (:includePreviousMisses = true OR b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)
+              AND (b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
+                   OR b.metadataMatchScore > 100 OR b.metadataMatchScore < :threshold)
+            """)
+    Set<Long> findBookIdsBelowMetadataThresholdForRefresh(@Param("libraryId") long libraryId,
+                                                          @Param("threshold") float threshold,
+                                                          @Param("includePreviousMisses") boolean includePreviousMisses);
 
     @Query("""
             SELECT COUNT(b.id) AS total,
@@ -93,7 +109,8 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
                    COUNT(CASE WHEN b.metadataMatchScore >= :threshold AND b.metadataMatchScore <= 100
                               THEN b.id END) AS atOrAboveThreshold,
                    COUNT(CASE WHEN b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
-                                   OR b.metadataMatchScore > 100 THEN b.id END) AS unknown
+                                   OR b.metadataMatchScore > 100 THEN b.id END) AS unknown,
+                   COUNT(CASE WHEN b.metadataLookupFailed = true THEN b.id END) AS previouslyUnmatched
             FROM BookEntity b
             WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
             """)

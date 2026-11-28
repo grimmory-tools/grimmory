@@ -50,7 +50,7 @@ public class MetadataController {
     private final BulkMetadataRecoveryService bulkMetadataRecoveryService;
     private final BulkMetadataFileUpdateService bulkMetadataFileUpdateService;
 
-    public record RefreshPreview(long total, long belowThreshold, long atOrAboveThreshold, long unknown) {}
+    public record RefreshPreview(long total, long belowThreshold, long atOrAboveThreshold, long unknown, long previouslyUnmatched) {}
 
     @Operation(summary = "Inspect bulk metadata recovery state")
     @GetMapping("/metadata/bulk-jobs/{jobId}/recovery")
@@ -88,7 +88,7 @@ public class MetadataController {
         }
         var preview = bookRepository.previewMetadataScores(libraryId, threshold);
         return ResponseEntity.ok(new RefreshPreview(preview.getTotal(), preview.getBelowThreshold(),
-                preview.getAtOrAboveThreshold(), preview.getUnknown()));
+                preview.getAtOrAboveThreshold(), preview.getUnknown(), preview.getPreviouslyUnmatched()));
     }
 
     @Operation(summary = "Get prospective metadata for a book", description = "Fetch prospective metadata for a book by its ID. Requires metadata edit permission or admin.")

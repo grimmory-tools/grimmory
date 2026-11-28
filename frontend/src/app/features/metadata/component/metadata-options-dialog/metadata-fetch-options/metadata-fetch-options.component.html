@@ -18,6 +18,7 @@
             <li>{{ t('previewBelow') }}: {{ result.belowThreshold }}</li>
             <li>{{ t('previewAbove') }}: {{ result.atOrAboveThreshold }}</li>
             <li>{{ t('previewUnknown') }}: {{ result.unknown }}</li>
+            <li>{{ t('previewPreviouslyUnmatched') }}: {{ result.previouslyUnmatched }}</li>
           </ul>
         }
         <label>
@@ -28,6 +29,11 @@
           <p role="alert">{{ t('thresholdInvalid') }}</p>
         }
         <p>{{ t('scoreNotice') }}</p>
+        <label>
+          <input type="checkbox" [ngModel]="retryBooksWithoutOnlineMetadata()"
+                 (ngModelChange)="retryBooksWithoutOnlineMetadata.set($event)">
+          {{ t('retryPreviouslyUnmatched') }}
+        </label>
       </section>
     }
     <section class="database-only">

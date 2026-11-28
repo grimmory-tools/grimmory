@@ -18,6 +18,7 @@ interface MetadataScorePreview {
   belowThreshold: number;
   atOrAboveThreshold: number;
   unknown: number;
+  previouslyUnmatched: number;
 }
 
 @Component({
@@ -51,6 +52,7 @@ export class MetadataFetchOptionsComponent implements OnInit, OnChanges {
   currentMetadataOptions!: MetadataRefreshOptions;
   previewThreshold: number | null = 90;
   readonly applyThreshold = signal(false);
+  readonly retryBooksWithoutOnlineMetadata = signal(false);
   readonly databaseOnly = signal(false);
   readonly databaseOnlyReviewConflict = signal(false);
   preview = signal<MetadataScorePreview | null>(null);
@@ -97,7 +99,8 @@ export class MetadataFetchOptionsComponent implements OnInit, OnChanges {
       refreshType: this.metadataRefreshType,
       refreshOptions: metadataRefreshOptions,
       bookIds: this.bookIds,
-      libraryId: this.libraryId
+      libraryId: this.libraryId,
+      retryBooksWithoutOnlineMetadata: this.retryBooksWithoutOnlineMetadata()
     };
     if (this.isLibraryPreviewAvailable && this.applyThreshold() && threshold !== null) {
       metadataRefreshRequest.scoreThreshold = threshold;
@@ -156,6 +159,7 @@ export class MetadataFetchOptionsComponent implements OnInit, OnChanges {
   }): void {
     this.clearPreview();
     this.applyThreshold.set(false);
+    this.retryBooksWithoutOnlineMetadata.set(false);
     this.databaseOnly.set(false);
     this.databaseOnlyReviewConflict.set(false);
     this.libraryId = context.libraryId ?? undefined;
