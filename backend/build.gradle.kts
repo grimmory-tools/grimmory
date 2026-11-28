@@ -10,12 +10,12 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.hibernate.orm") version "7.4.17.Final"
-    id("com.github.ben-manes.versions") version "0.67.0"
+    id("io.github.ben-manes.versions") version "0.67.0"
     jacoco
 }
 
 group = "org.booklore"
-version = (System.getenv("APP_VERSION") ?: "0.0.2-SNAPSHOT").replace(Regex("^v"), "")
+version = (System.getenv("APP_VERSION") ?: "0.0.3-SNAPSHOT").replace(Regex("^v"), "")
 
 val defaultFrontendDistDir = file("${rootDir}/../frontend/dist/grimmory/browser")
 val configuredFrontendDistDir = providers.gradleProperty("frontendDistDir")
@@ -133,15 +133,16 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("org.springframework.boot:spring-boot-http-client")
-    implementation("com.nimbusds:nimbus-jose-jwt:10.10")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
 
     // --- Reactive Streams ---
     implementation("io.projectreactor:reactor-core")
 
     // --- Database & Migration ---
-    implementation("org.mariadb.jdbc:mariadb-java-client:3.5.11")
+    implementation("org.mariadb.jdbc:mariadb-java-client:4.0.0")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("org.flywaydb:flyway-mysql")
+    implementation("org.flywaydb:flyway-core:13.13.0")
+    implementation("org.flywaydb:flyway-mysql:13.13.0")
 
     // --- Lombok (For Clean Code) ---
     compileOnly("org.projectlombok:lombok:1.18.48")
@@ -162,7 +163,7 @@ dependencies {
     implementation("org.grimmory:epub4j-core:2.1.0")
 
     // --- Audio Metadata (Audiobook Support) ---
-    implementation("com.github.RouHim:jaudiotagger:2.0.40")
+    implementation("com.github.RouHim:jaudiotagger:2.0.42")
 
     // --- Archive Support ---
     implementation("com.github.junrar:junrar:8.1.2")
@@ -198,8 +199,9 @@ dependencies {
     implementation("tools.jackson.core:jackson-databind")
 
     // --- Jackson 2 (Compatibility) ---
-    // jackson-annotations version is managed by Jackson 3 BOM (requires 2.20+)
     implementation("com.fasterxml.jackson.core:jackson-annotations")
+    // NAS helpers still use Jackson 2's ObjectMapper API.
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.21.8")
 
     // --- Caching ---
     implementation("org.springframework.boot:spring-boot-starter-cache")
@@ -219,14 +221,16 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+jacoco {
+    toolVersion = "0.8.16"
+}
+
 hibernate {
     enhancement {
         enableAssociationManagement = false
         enableLazyInitialization = true
     }
 }
-
-val testSourceSet = the<SourceSetContainer>()["test"]
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2560m"
