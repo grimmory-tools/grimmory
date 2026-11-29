@@ -1,6 +1,8 @@
 package org.booklore.service.metadata;
 
 import org.booklore.config.AppProperties;
+import org.booklore.exception.ApiError;
+import org.booklore.model.dto.Book;
 import org.booklore.model.dto.FileMoveResult;
 import org.booklore.model.dto.settings.MetadataPersistenceSettings;
 import org.booklore.model.entity.*;
@@ -8,18 +10,25 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MergeMetadataType;
 import org.booklore.repository.*;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.service.browse.BrowseService;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.file.FileFingerprint;
 import org.booklore.service.file.FileMoveService;
 import org.booklore.service.metadata.writer.MetadataWriter;
 import org.booklore.service.metadata.writer.MetadataWriterFactory;
+import org.booklore.util.FileService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -36,11 +45,14 @@ public class MetadataManagementService {
     private final MetadataWriterFactory metadataWriterFactory;
     private final FileMoveService fileMoveService;
     private final BookRepository bookRepository;
+    private final FileService fileService;
+    private final BrowseService<BookEntity, Book> bookBrowse;
+    private final BookFileMutationGuard bookFileMutationGuard;
 
 
     @Transactional
     public void consolidateMetadata(MergeMetadataType metadataType, List<String> targetValues, List<String> valuesToMerge) {
-
+        bookFileMutationGuard.beforeMutation();
         MetadataPersistenceSettings settings = appSettingService.getAppSettings().getMetadataPersistenceSettings();
         boolean moveFile = settings.isMoveFilesToLibraryPattern();
 
@@ -55,7 +67,27 @@ public class MetadataManagementService {
         }
     }
 
+    public List<String> resolve(MergeMetadataType metadataType, List<String> values, boolean selectAll, String search, Set<String> excludedValues) {
+        if (!selectAll) {
+            return values;
+        }
+        String facetKey = switch (metadataType) {
+            case authors -> "author";
+            case categories -> "genre";
+            case moods -> "mood";
+            case tags -> "tag";
+            case series -> "series";
+            case publishers -> "publisher";
+            case languages -> "language";
+        };
+        Set<String> excluded = excludedValues == null ? Set.of() : excludedValues;
+        return bookBrowse.allValues(facetKey, search).stream()
+                .filter(value -> !excluded.contains(value))
+                .toList();
+    }
+
     private void writeMetadataToFile(List<BookMetadataEntity> metadataList, boolean moveFile) {
+        boolean hasModifiedBooks = false;
         for (BookMetadataEntity metadata : metadataList) {
             if (metadata.getBook() != null) {
                 BookEntity book = metadata.getBook();
@@ -70,7 +102,7 @@ public class MetadataManagementService {
                     Optional<MetadataWriter> writerOpt = metadataWriterFactory.getWriter(bookType);
                     if (writerOpt.isPresent()) {
                         File file = book.getFullFilePath().toFile();
-                        writerOpt.get().saveMetadataToFile(file, metadata, null, null);
+                        writerOpt.get().saveMetadataToFile(file, metadata, null);
                         String newHash = FileFingerprint.generateHash(book.getFullFilePath());
                         primaryFile.setCurrentHash(newHash);
                         bookModified = true;
@@ -87,9 +119,13 @@ public class MetadataManagementService {
                 }
 
                 if (bookModified) {
-                    bookRepository.saveAndFlush(book);
+                    hasModifiedBooks = true;
                 }
             }
+        }
+
+        if (hasModifiedBooks) {
+            bookRepository.flush();
         }
     }
 
@@ -111,24 +147,62 @@ public class MetadataManagementService {
                 .map(authorRepository::findByNameIgnoreCase)
                 .filter(Optional::isPresent)
                 .map(Optional::get)
+                .filter(author -> !targetAuthors.contains(author))
                 .toList();
 
+        mergeAuthorEntities(targetAuthors, authorsToMerge, moveFile);
+        log.info("Consolidated {} authors into {}: {}", authorsToMerge.size(), targetValues, valuesToMerge);
+    }
+
+    @Transactional
+    public void mergeAuthorsById(Long targetId, List<Long> sourceIds) {
+        bookFileMutationGuard.beforeMutation();
+        if (targetId == null || sourceIds == null || sourceIds.isEmpty()
+                || sourceIds.stream().anyMatch(id -> id == null || id.equals(targetId))
+                || sourceIds.stream().distinct().count() != sourceIds.size()) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException("A target and distinct source authors are required.");
+        }
+        AuthorEntity target = authorRepository.findById(targetId)
+                .orElseThrow(() -> ApiError.RESOURCE_NOT_FOUND.createException("Author", targetId));
+        List<AuthorEntity> sources = sourceIds.stream()
+                .map(id -> authorRepository.findById(id)
+                        .orElseThrow(() -> ApiError.RESOURCE_NOT_FOUND.createException("Author", id)))
+                .toList();
+        boolean moveFile = appSettingService.getAppSettings().getMetadataPersistenceSettings().isMoveFilesToLibraryPattern();
+        mergeAuthorEntities(List.of(target), sources, moveFile);
+        log.info("Merged {} authors into author {}", sources.size(), targetId);
+    }
+
+    private void mergeAuthorEntities(List<AuthorEntity> targetAuthors, List<AuthorEntity> authorsToMerge, boolean moveFile) {
+        Map<Long, BookMetadataEntity> affectedBooksById = new LinkedHashMap<>();
         for (AuthorEntity oldAuthor : authorsToMerge) {
-            List<BookMetadataEntity> booksWithOldAuthor = bookMetadataRepository.findAllByAuthorsContaining(oldAuthor);
-
-            for (BookMetadataEntity metadata : booksWithOldAuthor) {
-                metadata.getAuthors().remove(oldAuthor);
-                metadata.getAuthors().addAll(targetAuthors);
-                metadata.updateSearchText();
+            for (BookMetadataEntity metadata : bookMetadataRepository.findAllByAuthorsContaining(oldAuthor)) {
+                affectedBooksById.putIfAbsent(metadata.getBookId(), metadata);
             }
+        }
 
-            bookMetadataRepository.saveAll(booksWithOldAuthor);
+        List<BookMetadataEntity> affectedBooks = new ArrayList<>(affectedBooksById.values());
+        for (BookMetadataEntity metadata : affectedBooks) {
+            List<AuthorEntity> authors = metadata.getAuthors();
+            authors.removeIf(authorsToMerge::contains);
+            for (AuthorEntity targetAuthor : targetAuthors) {
+                if (!authors.contains(targetAuthor)) {
+                    authors.add(targetAuthor);
+                }
+            }
+            metadata.updateSearchText();
+        }
+
+        if (!affectedBooks.isEmpty()) {
             bookMetadataRepository.flush();
-            writeMetadataToFile(booksWithOldAuthor, moveFile);
+            writeMetadataToFile(affectedBooks, moveFile);
+        }
+
+        for (AuthorEntity oldAuthor : authorsToMerge) {
+            fileService.deleteAuthorImages(oldAuthor.getId());
             authorRepository.delete(oldAuthor);
         }
 
-        log.info("Consolidated {} authors into {}: {}", authorsToMerge.size(), targetValues, valuesToMerge);
     }
 
     private void consolidateCategories(List<String> targetValues, List<String> valuesToMerge, boolean moveFile) {
@@ -306,6 +380,7 @@ public class MetadataManagementService {
 
     @Transactional
     public void deleteMetadata(MergeMetadataType metadataType, List<String> valuesToDelete) {
+        bookFileMutationGuard.beforeMutation();
         MetadataPersistenceSettings settings = appSettingService.getAppSettings().getMetadataPersistenceSettings();
         boolean moveFile = settings.isMoveFilesToLibraryPattern();
 

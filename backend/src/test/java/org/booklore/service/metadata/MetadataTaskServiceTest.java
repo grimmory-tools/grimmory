@@ -230,7 +230,7 @@ class MetadataTaskServiceTest {
     class GetActiveTasks {
 
         @Test
-        void filtersOutInProgressAndCancelledTasks() {
+        void filtersOutInProgressButKeepsCancelledAndCompletedResults() {
             MetadataFetchJobEntity inProgress = buildTask("ip", MetadataFetchTaskStatus.IN_PROGRESS, new ArrayList<>());
             MetadataFetchJobEntity cancelled = buildTask("ca", MetadataFetchTaskStatus.CANCELLED, new ArrayList<>());
             MetadataFetchJobEntity completed = buildTask("co", MetadataFetchTaskStatus.COMPLETED, List.of(
@@ -242,12 +242,15 @@ class MetadataTaskServiceTest {
 
             List<MetadataBatchProgressNotification> result = service.getActiveTasks();
 
-            assertThat(result).hasSize(1);
-            assertThat(result.getFirst().getTaskId()).isEqualTo("co");
+            assertThat(result).hasSize(2);
+            assertThat(result).extracting(MetadataBatchProgressNotification::getTaskId)
+                    .containsExactlyInAnyOrder("ca", "co");
+            assertThat(result).extracting(MetadataBatchProgressNotification::getStatus)
+                    .containsExactlyInAnyOrder("CANCELLED", "COMPLETED");
         }
 
         @Test
-        void completedTaskCountsAcceptedAsCompleted() {
+        void completedTaskUsesPersistedProgressCounts() {
             MetadataFetchProposalEntity accepted1 = MetadataFetchProposalEntity.builder()
                     .proposalId(1L).status(FetchedMetadataProposalStatus.ACCEPTED).build();
             MetadataFetchProposalEntity accepted2 = MetadataFetchProposalEntity.builder()
@@ -266,10 +269,10 @@ class MetadataTaskServiceTest {
 
             assertThat(result).hasSize(1);
             var notification = result.getFirst();
-            assertThat(notification.getCompleted()).isEqualTo(2);
-            assertThat(notification.getTotal()).isEqualTo(3);
+            assertThat(notification.getCompleted()).isEqualTo(5);
+            assertThat(notification.getTotal()).isEqualTo(10);
             assertThat(notification.getStatus()).isEqualTo("COMPLETED");
-            assertThat(notification.getMessage()).contains("1 books need review");
+            assertThat(notification.getMessage()).contains("5 books processed");
         }
 
         @Test
@@ -328,6 +331,7 @@ class MetadataTaskServiceTest {
             MetadataFetchJobEntity task = buildTask("empty", MetadataFetchTaskStatus.COMPLETED, List.of(
                     MetadataFetchProposalEntity.builder().proposalId(1L).status(FetchedMetadataProposalStatus.REJECTED).build()
             ));
+            task.setTotalBooksCount(0);
 
             when(metadataFetchTaskRepository.findAllWithProposals()).thenReturn(List.of(task));
 

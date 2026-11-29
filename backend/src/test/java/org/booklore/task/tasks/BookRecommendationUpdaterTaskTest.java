@@ -12,7 +12,9 @@ import org.booklore.model.websocket.Topic;
 import org.booklore.service.NotificationService;
 import org.booklore.service.book.BookQueryService;
 import org.booklore.service.recommender.BookVectorService;
+import org.booklore.service.task.TaskHistoryService;
 import org.booklore.task.TaskStatus;
+import org.booklore.task.TaskCancellationManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +39,10 @@ class BookRecommendationUpdaterTaskTest {
     private BookVectorService vectorService;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private TaskHistoryService taskHistoryService;
+    @Mock
+    private TaskCancellationManager cancellationManager;
 
     @InjectMocks
     private BookRecommendationUpdaterTask task;
@@ -49,6 +55,7 @@ class BookRecommendationUpdaterTaskTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(cancellationManager.isTaskCancelled(anyString())).thenReturn(false);
         user = BookLoreUser.builder()
                 .permissions(new BookLoreUser.UserPermissions())
                 .build();
@@ -72,7 +79,7 @@ class BookRecommendationUpdaterTaskTest {
         assertEquals(TaskType.UPDATE_BOOK_RECOMMENDATIONS, response.getTaskType());
         verify(bookQueryService).countAllNonDeleted();
         verify(bookQueryService).getAllFullBookEntitiesBatch(any());
-        verify(bookQueryService).saveRecommendationsInBatches(eq(Collections.emptyMap()), anyInt());
+        verify(bookQueryService).saveRecommendationsInBatches(eq(Collections.emptyMap()), anyInt(), any());
         verify(notificationService, atLeastOnce()).sendMessage(eq(Topic.TASK_PROGRESS), any());
     }
 
@@ -87,11 +94,6 @@ class BookRecommendationUpdaterTaskTest {
         when(vectorService.generateEmbedding(any())).thenReturn(new double[]{0.1, 0.2});
         when(vectorService.serializeVector(any())).thenReturn("[0.1, 0.2]");
         when(vectorService.cosineSimilarity(any(), any())).thenReturn(0.9);
-        when(vectorService.findTopKSimilar(any(), anyList(), anyInt())).thenAnswer(invocation -> {
-            List<BookVectorService.ScoredBook> candidates = invocation.getArgument(1);
-            return candidates.isEmpty() ? new ArrayList<>() : List.of(candidates.getFirst());
-        });
-
         TaskCreateResponse response = task.execute(request);
 
         assertEquals("task-123", response.getTaskId());
@@ -99,7 +101,7 @@ class BookRecommendationUpdaterTaskTest {
 
         verify(bookQueryService).compareAndSaveEmbeddings(any());
         verify(vectorService, times(2)).generateEmbedding(any());
-        verify(bookQueryService).saveRecommendationsInBatches(recommendationsCaptor.capture(), anyInt());
+        verify(bookQueryService).saveRecommendationsInBatches(recommendationsCaptor.capture(), anyInt(), any());
 
         Map<Long, Set<BookRecommendationLite>> recommendations = recommendationsCaptor.getValue();
         assertNotNull(recommendations);
@@ -137,6 +139,6 @@ class BookRecommendationUpdaterTaskTest {
         TaskCreateResponse response = task.execute(request);
 
         assertEquals(TaskStatus.COMPLETED, response.getStatus());
-        verify(bookQueryService).saveRecommendationsInBatches(any(Map.class), anyInt());
+        verify(bookQueryService).saveRecommendationsInBatches(any(Map.class), anyInt(), any());
     }
 }

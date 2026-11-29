@@ -20,6 +20,15 @@ app:
     admin-group: ${REMOTE_AUTH_ADMIN_GROUP}
     groups-delimiter: ${REMOTE_AUTH_GROUPS_DELIMITER:\\s+}
   disk-type: ${DISK_TYPE:LOCAL}
+  synology-acl:
+    enabled: ${SYNOLOGY_ACL_ENABLED:false}
+    host: ${SYNOLOGY_ACL_HOST:}
+    port: ${SYNOLOGY_ACL_PORT:2222}
+    user: ${SYNOLOGY_ACL_USER:}
+    identity-file: ${SYNOLOGY_ACL_IDENTITY_FILE:}
+    known-hosts-file: ${SYNOLOGY_ACL_KNOWN_HOSTS_FILE:}
+    local-root: ${SYNOLOGY_ACL_LOCAL_ROOT:/books}
+    timeout-seconds: ${SYNOLOGY_ACL_TIMEOUT_SECONDS:15}
 
   oidc:
     force-disable: ${FORCE_DISABLE_OIDC:false}
@@ -64,7 +73,7 @@ server:
   port: ${SERVER_PORT:${BOOKLORE_PORT:6060}}
   compression:
     enabled: true
-    mime-types: text/html,text/css,application/javascript,application/json,image/svg+xml,application/xml,application/atom+xml
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml,application/xml,application/atom+xml
     min-response-size: 1024
   tomcat:
     relaxed-query-chars: '[,],%,{,},|'
@@ -127,6 +136,8 @@ spring:
           batch_versioned_data: true  # Allow batching UPDATEs on @Version entities
         connection:
           provider_disables_autocommit: true  # Skip unnecessary JDBC autocommit check; reduces roundtrips
+        order_by:
+          default_null_ordering: last  # Consistent NULLS LAST across MariaDB and PostgreSQL
         default_batch_fetch_size: 16  # Global batch fetch for all lazy collections (prevents N+1)
         log_slow_query: ${HIBERNATE_SLOW_QUERY_MS:500}  # Log queries taking longer than 500ms (see org.hibernate.SQL_SLOW)
         generate_statistics: ${HIBERNATE_STATISTICS:false}

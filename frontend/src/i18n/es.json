@@ -17,6 +17,7 @@
     "next": "Siguiente",
     "submit": "Enviar",
     "remove": "Eliminar",
+    "clear": "",
     "edit": "Editar",
     "info": "Información",
     "select": "Seleccionar",
@@ -83,19 +84,9 @@
     "main": {
       "pageTitle": "Panel",
       "welcomeTitle": "Bienvenido a Grimmory!",
-      "welcomeSubtitle": "Vamos a crear tu primera biblioteca",
       "welcomeDescription": "Una biblioteca es donde viven todos tus libros. ¡Comienza a construir tu colección digital hoy!",
-      "createLibrary": "Crear tu biblioteca"
-    },
-    "scroller": {
-      "noBooksFound": "No se encontraron libros para este carrusel.",
-      "loadError": "Error al cargar los libros. Por favor, intenta actualizar la página.",
-      "continueListening": "Seguir escuchando",
-      "continueReading": "Seguir leyendo",
-      "recentlyAdded": "Añadidos recientemente",
-      "discoverNew": "Descubre algo nuevo",
-      "magicShelf": "Estante mágico",
-      "default": "Carrusel"
+      "createLibrary": "Crear tu biblioteca",
+      "customize": ""
     }
   },
   "settings": {
@@ -296,7 +287,10 @@
       "maxWidth": "Ancho máximo",
       "maxWidthDesc": "Limita el ancho máximo del área de lectura para un seguimiento de líneas más fácil.",
       "maxHeight": "Altura máxima",
-      "maxHeightDesc": "Limita la altura máxima del área de lectura para ajustarse a tu pantalla."
+      "maxHeightDesc": "Limita la altura máxima del área de lectura para ajustarse a tu pantalla.",
+      "navigation": "",
+      "tapToTurnPage": "",
+      "tapToTurnPageDesc": ""
     },
     "pdf": {
       "sectionTitle": "Lector PDF: Ajustes predeterminados",
@@ -471,16 +465,16 @@
     },
     "dashboardScrollers": {
       "sectionTitle": "Configuración del panel",
-      "sectionDesc": "Añade hasta 5 carruseles de diferentes colecciones de libros y personaliza su comportamiento",
+      "sectionDesc": "Añade carruseles de diferentes colecciones de libros y personaliza su comportamiento",
       "type": "Tipo",
       "selectType": "Seleccionar tipo",
-      "magicShelf": "Estante mágico",
       "selectMagicShelf": "Seleccionar estante mágico",
+      "selectLibrary": "",
+      "selectShelf": "",
       "sortField": "Campo de orden",
       "selectField": "Seleccionar campo",
       "direction": "Dirección",
       "selectDirection": "Seleccionar dirección",
-      "maxItems": "Máximo de elementos",
       "addScroller": "Añadir carrusel",
       "resetToDefault": "Restablecer valores",
       "saveSettings": "",
@@ -490,14 +484,15 @@
         "lastRead": "Seguir leyendo",
         "lastListened": "Seguir escuchando",
         "latestAdded": "Añadidos recientemente",
+        "recentlyFinished": "",
         "random": "Descubre algo nuevo",
+        "library": "",
+        "shelf": "",
         "magicShelf": "Estante mágico",
         "default": "Carrusel"
       },
       "sortFields": {
         "title": "Título",
-        "fileName": "Nombre de archivo",
-        "filePath": "Ruta de archivo",
         "addedOn": "Fecha de adición",
         "author": "Autor",
         "authorSurnameVorname": "Autor (Apellido)",
@@ -510,7 +505,6 @@
         "readStatus": "Estado de lectura",
         "dateFinished": "Fecha de finalización",
         "readingProgress": "Progreso de lectura",
-        "bookType": "Formato de archivo",
         "pageCount": "Páginas"
       },
       "sortDirections": {
@@ -522,12 +516,11 @@
       "sectionTitle": "Preferencias de vista y ordenación de biblioteca y estantes",
       "sectionDesc": "Configura las preferencias predeterminadas y por biblioteca/estante para la ordenación y el modo de vista (cuadrícula o tabla) en el navegador.",
       "defaultPreferences": "Preferencias predeterminadas",
-      "defaultPreferencesDesc": "Configura el modo de vista predeterminado y la ordenación multicampo para todas las bibliotecas y estantes. Arrastra para reordenar la prioridad.",
+      "defaultPreferencesDesc": "Configura el modo de vista predeterminado y la ordenación multicampo para todas las bibliotecas y estantes.",
       "sortOrderLabel": "Orden de clasificación (arrastra para reordenar)",
+      "formatOverlay": "Indicador de formato de archivo",
       "ascending": "Ascendente",
       "descending": "Descendente",
-      "remove": "Eliminar",
-      "addSortField": "Añadir campo de orden...",
       "autoSave": "Autoguardar al navegar",
       "autoSaveDesc": "Guardar automáticamente los cambios al navegar al libro anterior o siguiente en el editor de metadatos.",
       "overrideManagement": "Gestión de anulaciones",
@@ -543,34 +536,6 @@
       "saveSettings": "Guardar ajustes",
       "saveSuccess": "Preferencias guardadas",
       "saveSuccessDetail": "Tus preferencias de ordenación y vista se guardaron correctamente.",
-      "sortTitle": "Título",
-      "sortFileName": "Nombre de archivo",
-      "sortFilePath": "Ruta de archivo",
-      "sortAuthor": "Autor",
-      "sortAuthorSurname": "Autor (Apellido)",
-      "sortSeriesName": "Nombre de serie",
-      "sortSeriesNumber": "Número de serie",
-      "sortLastRead": "Última lectura",
-      "sortPersonalRating": "Valoración personal",
-      "sortAddedOn": "Añadido el",
-      "sortFileSize": "Tamaño de archivo",
-      "sortLocked": "Bloqueado",
-      "sortPublisher": "Editorial",
-      "sortPublishedDate": "Fecha de publicación",
-      "sortAmazonRating": "Valoración Amazon",
-      "sortAmazonCount": "",
-      "sortGoodreadsRating": "Valoración Goodreads",
-      "sortGoodreadsCount": "",
-      "sortHardcoverRating": "Valoración Hardcover",
-      "sortHardcoverCount": "",
-      "sortRanobedbRating": "Valoración Ranobedb",
-      "sortReadStatus": "Estado de lectura",
-      "sortDateFinished": "Fecha de finalización",
-      "sortReadingProgress": "Progreso de lectura",
-      "sortBookType": "Formato de archivo",
-      "sortNarrator": "Narrador",
-      "sortPages": "Páginas",
-      "sortRandom": "Aleatorio",
       "entityLibrary": "Biblioteca",
       "entityShelf": "Estante",
       "entityMagicShelf": "Estante mágico",
@@ -580,25 +545,7 @@
       "sortSaved": "Orden guardado",
       "sortSavedDetail": "Configuración de orden guardada para este/a {{entityType}}.",
       "editSort": "Editar orden",
-      "tableSortConfig": "Configuración de orden",
-      "visibleSortFields": "Campos de orden visibles",
-      "visibleSortFieldsDesc": "Elige qué campos de orden aparecen en el menú de orden del navegador de libros y arrastra para reordenar.",
-      "sortFieldCount": "{{count}} de {{total}} seleccionados",
-      "resetToDefaults": "Restablecer valores predeterminados"
-    },
-    "filter": {
-      "sectionTitle": "Preferencias de filtros",
-      "sectionDesc": "Configura las opciones predeterminadas para los controles de filtro mostrados en la barra lateral.",
-      "filterMode": "Modo de filtro",
-      "filterModeDesc": "Elige el modo predeterminado para combinar los filtros seleccionados en la barra lateral derecha.",
-      "visibleFilters": "Filtros visibles",
-      "visibleFiltersDesc": "Elige qué filtros aparecen en la barra lateral y arrastra para reordenar. Entre {{min}} y {{max}} filtros.",
-      "selectionCount": "{{count}} de {{total}} seleccionados",
-      "addFilter": "Añadir filtro...",
-      "resetToDefaults": "Restablecer valores predeterminados",
-      "modeAnd": "Y",
-      "modeOr": "O",
-      "modeSingle": "Único"
+      "tableSortConfig": "Configuración de orden"
     },
     "sidebarSort": {
       "sectionTitle": "Preferencia de ordenación de la barra lateral",
@@ -709,7 +656,7 @@
     },
     "publicReviews": {
       "sectionTitle": "Reseñas públicas",
-      "sectionDesc": "Configura la descarga automática de reseñas de usuarios desde plataformas externas. Las reseñas se pueden obtener de Amazon, Goodreads y Hardcover para acceso sin conexión.",
+      "sectionDesc": "Configura la descarga automática de reseñas de usuarios desde plataformas externas para acceso sin conexión.",
       "downloadLabel": "Descargar reseñas públicas",
       "autoDownloadLabel": "Descargar automáticamente al abrir libro",
       "autoDownloadDesc": "Obtener automáticamente reseñas cuando abres la página de detalles de un libro. Cuando está deshabilitado, las reseñas solo se descargarán manualmente o durante la actualización de metadatos.",
@@ -747,63 +694,12 @@
         "language": "Idioma",
         "isbn13": "",
         "isbn10": "",
-        "pageCount": "Número de páginas",
-        "amazonRating": "Valoración de Amazon",
-        "amazonReviewCount": "Valoración de Amazon #",
-        "goodreadsRating": "Valoración de Goodreads",
-        "goodreadsReviewCount": "Valoración de Goodreads #",
-        "hardcoverRating": "Valoración de Hardcover",
-        "hardcoverReviewCount": "Valoración de Hardcover #",
-        "audibleRating": "Valoración de Audible",
-        "audibleReviewCount": "Valoración de Audible #",
-        "applebooksId": "",
-        "applebooksRating": "",
-        "applebooksReviewCount": "",
-        "doubanRating": "Valoración de Douban",
-        "doubanReviewCount": "Valoración de Douban #",
-        "ranobedbRating": "Valoración de Ranobedb"
+        "pageCount": "Número de páginas"
       }
     },
     "fieldSelector": {
       "sectionTitle": "Campos habilitados en el editor y selector de metadatos",
-      "sectionDesc": "Selecciona qué campos de metadatos mostrar al editar información del libro o seleccionar metadatos de proveedores. Los campos deshabilitados se ocultarán de la interfaz.",
-      "providers": {
-        "openlibrary": "",
-        "amazon": "",
-        "googleBooks": "",
-        "goodreads": "",
-        "hardcover": "",
-        "audible": "",
-        "applebooks": "",
-        "comicvine": "",
-        "lubimyczytac": "",
-        "ranobedb": ""
-      },
-      "fields": {
-        "openlibraryId": "",
-        "asin": "",
-        "amazonRating": "Valoración de Amazon",
-        "amazonReviewCount": "Reseñas de Amazon",
-        "googleId": "ID de Google Books",
-        "goodreadsId": "ID de Goodreads",
-        "goodreadsRating": "Valoración de Goodreads",
-        "goodreadsReviewCount": "Reseñas de Goodreads",
-        "hardcoverId": "ID de Hardcover",
-        "hardcoverBookId": "ID de libro Hardcover",
-        "hardcoverRating": "Valoración de Hardcover",
-        "hardcoverReviewCount": "Reseñas de Hardcover",
-        "comicvineId": "ID de Comicvine",
-        "lubimyczytacId": "ID de Lubimyczytac",
-        "lubimyczytacRating": "Valoración de Lubimyczytac",
-        "ranobedbId": "ID de Ranobedb",
-        "ranobedbRating": "Valoración de Ranobedb",
-        "audibleId": "ID de Audible",
-        "audibleRating": "Valoración de Audible",
-        "audibleReviewCount": "Reseñas de Audible",
-        "applebooksId": "",
-        "applebooksRating": "",
-        "applebooksReviewCount": ""
-      }
+      "sectionDesc": "Selecciona qué campos de metadatos mostrar al editar información del libro o seleccionar metadatos de proveedores. Los campos deshabilitados se ocultarán de la interfaz."
     }
   },
   "settingsLibMeta": {
@@ -1208,6 +1104,7 @@
     "deleteSuccess": "Usuario eliminado correctamente",
     "deleteError": "Error al eliminar el usuario",
     "opdsCopied": "Endpoint OPDS copiado al portapapeles",
+    "copyFailed": "",
     "komgaCopied": "Endpoint de la API Komga copiado al portapapeles",
     "sortUpdateSuccess": "Orden actualizado correctamente",
     "sortUpdateError": "Error al actualizar el orden",
@@ -1462,8 +1359,6 @@
       "syncConfigDesc": "Habilita y configura la sincronización entre tu biblioteca de Grimmory y el dispositivo KOReader.",
       "enableSync": "Habilitar sincronización KOReader",
       "enableSyncDesc": "Activa la sincronización para sincronizar automáticamente tu progreso de lectura.",
-      "syncWithGrimmory": "Sincronizar progreso de lectura con el lector de Grimmory",
-      "syncWithGrimmoryDesc": "Habilita la sincronización bidireccional entre el lector de Grimmory y KOReader. <strong>Nota:</strong> La sincronización del progreso es aproximada y puede actualizarse por capítulo en lugar de por página o ubicación exacta.",
       "apiPath": "Ruta de la API KOReader",
       "apiPathDesc": "La ruta del endpoint de la API para tu servicio de sincronización KOReader.",
       "username": "Nombre de usuario KOReader",
@@ -1546,9 +1441,6 @@
       "syncEnabled": "Sincronización Kobo habilitada",
       "syncDisabled": "Sincronización Kobo deshabilitada",
       "progressUpdated": "Umbrales de progreso actualizados correctamente",
-      "twoWaySyncLabel": "Sincronización bidireccional del progreso de lectura",
-      "twoWaySyncDesc": "Habilita la sincronización bidireccional entre el lector web de Grimmory y tu dispositivo Kobo. El progreso de lectura realizado en cualquiera de las plataformas se reflejará en la otra.",
-      "twoWaySyncNote": "Nota: Debido a los diferentes formatos de posición, la precisión de la sincronización es aproximada. En la mayoría de los casos, el progreso será preciso a nivel de capítulo.",
       "twoWaySyncKepubWarning": "",
       "twoWaySyncKepubWarningAdmin": "",
       "twoWaySyncEnabled": "Sincronización bidireccional de progreso habilitada",
@@ -1813,7 +1705,8 @@
       },
       "shelfMenu": {
         "addToShelf": "",
-        "newShelf": ""
+        "newShelf": "",
+        "removeFromAllShelves": ""
       },
       "spinner": {
         "loading": ""
@@ -1832,6 +1725,9 @@
         "parse": "",
         "pattern": "",
         "required": ""
+      },
+      "bulkActions": {
+        "selectAll": "Seleccionar todo"
       }
     }
   },
@@ -1839,6 +1735,7 @@
     "commandPalette": {
       "placeholder": "Buscar libros, páginas, bibliotecas, estantes y acciones...",
       "empty": "Sin coincidencias",
+      "bookSearchError": "",
       "hintNavigate": "navegar",
       "hintSelect": "seleccionar",
       "ariaLabel": "Paleta de comandos",
@@ -2255,29 +2152,6 @@
       "audiobookDetails": "Detalles del audiolibro",
       "comicBookDetails": "Detalles del cómic",
       "providerMetadata": "Metadatos del proveedor",
-      "openlibraryId": "",
-      "amazonAsin": "",
-      "amazonRating": "",
-      "amazonReviewCount": "",
-      "googleBooksId": "ID de Google Books",
-      "goodreadsId": "ID de Goodreads",
-      "goodreadsRating": "",
-      "goodreadsReviewCount": "",
-      "hardcoverId": "ID de Hardcover",
-      "hardcoverBookId": "ID de libro Hardcover",
-      "hardcoverRating": "",
-      "hardcoverReviewCount": "",
-      "lubimyczytacId": "ID de Lubimyczytac",
-      "lubimyczytacRating": "",
-      "comicvineId": "ID de Comicvine",
-      "ranobedbId": "ID de Ranobedb",
-      "ranobedbRating": "",
-      "audibleId": "ID de Audible",
-      "audibleRating": "",
-      "audibleReviewCount": "",
-      "applebooksId": "",
-      "applebooksRating": "",
-      "applebooksReviewCount": "",
       "closeBtn": "Cerrar",
       "previousBookBtn": "Libro anterior",
       "nextBookBtn": "Libro siguiente",
@@ -2338,7 +2212,6 @@
       }
     },
     "picker": {
-      "loadingMetadata": "Cargando metadatos completos...",
       "columnCurrent": "Actual",
       "columnFetched": "Obtenido",
       "copyMissingTooltip": "Copiar campos faltantes",
@@ -2399,9 +2272,10 @@
       "fetching": "Obteniendo...",
       "readyToSearch": "Listo para buscar",
       "readyToSearchHint": "Ingresa tus criterios de búsqueda arriba y haz clic en Buscar para encontrar metadatos",
+      "noProviders": "",
       "noResultsFound": "No se encontraron resultados",
       "noResultsHint": "Intenta ajustar tus criterios de búsqueda o seleccionar otros proveedores",
-      "unknownProvider": "",
+      "searchFailed": "",
       "selectOverlay": "Seleccionar"
     },
     "tabs": {
@@ -2514,6 +2388,8 @@
       "goToPreviousBook": "Ir al libro anterior",
       "goToNextBook": "Ir al siguiente libro",
       "personalRating": "Calificación personal",
+      "ratingTooltip": "",
+      "ratingTooltipNoReviews": "",
       "loadingBookDetails": "Cargando detalles del libro...",
       "readStatusUnread": "No leído",
       "readStatusPaused": "Pausado",
@@ -2619,6 +2495,7 @@
       "byLabel": "Por:",
       "coverFileLabel": "Archivo de portada:",
       "loading": "Cargando datos sidecar...",
+      "readFailed": "",
       "syncStatusInSync": "Sincronizado",
       "syncStatusOutdated": "Desactualizado",
       "syncStatusConflict": "Conflicto",
@@ -2652,6 +2529,7 @@
       "searchingForCovers": "Buscando portadas...",
       "noCoversFound": "No se encontraron portadas",
       "noCoversFoundDescription": "Intenta ajustar los términos de búsqueda o verifica la ortografía.",
+      "searchFailed": "",
       "coversFoundSingular": "{{ count }} portada encontrada",
       "coversFoundPlural": "{{ count }} portadas encontradas",
       "resultsHint": "Haz clic en una imagen para vista previa, o selecciona para aplicar",
@@ -2796,10 +2674,31 @@
       "toast": {
         "providerRequiredSummary": "",
         "providerRequiredDetail": "Se debe seleccionar al menos un proveedor (P1–P4) para cada campo de libro habilitado."
-      }
+      },
+      "inactiveProvider": ""
     },
     "fetchOptions": {
       "startRefresh": "Iniciar actualización"
+    },
+    "providers": {
+      "openLibrary": "",
+      "amazon": "",
+      "google": "",
+      "goodReads": "",
+      "hardcover": "",
+      "comicvine": "",
+      "douban": "",
+      "lubimyczytac": "",
+      "ranobedb": "",
+      "audible": "",
+      "appleBooks": ""
+    },
+    "providerFields": {
+      "id": "",
+      "rating": "",
+      "reviewCount": "",
+      "asin": "",
+      "hardcoverBookId": ""
     }
   },
   "notebook": {
@@ -2837,71 +2736,31 @@
         "customCoverHeader": "Confirmar generación de portada personalizada"
       },
       "toast": {
-        "sortSavedSummary": "Orden guardado",
-        "sortSavedGlobalDetail": "Configuración de orden predeterminada guardada.",
-        "sortSavedEntityDetail": "Configuración de orden guardada para este/a {{ entityType }}.",
         "regenCoverStartedSummary": "Regeneración de portada iniciada",
         "regenCoverStartedDetail": "Regenerando portadas para {{ count }} libro(s). Actualiza la página cuando termine.",
         "customCoverStartedSummary": "Generación de portada personalizada iniciada",
         "customCoverStartedDetail": "Generando portadas personalizadas para {{ count }} libro(s).",
         "failedSummary": "Error",
         "regenCoverFailedDetail": "No se pudo iniciar la regeneración de portadas.",
-        "customCoverFailedDetail": "No se pudo iniciar la generación de portadas personalizadas.",
-        "unshelveSuccessDetail": "Estantes de libros actualizados",
-        "unshelveFailedDetail": "Error al actualizar los estantes de libros",
-        "noEligibleBooksSummary": "Sin libros elegibles",
-        "noEligibleBooksDetail": "Los libros seleccionados deben ser de un solo archivo (sin formatos alternativos).",
-        "multipleLibrariesSummary": "Múltiples bibliotecas",
-        "multipleLibrariesDetail": "Todos los libros seleccionados deben ser de la misma biblioteca."
+        "customCoverFailedDetail": "No se pudo iniciar la generación de portadas personalizadas."
       },
       "loading": {
-        "deleting": "Eliminando {{ count }} libro(s)...",
-        "unshelving": "Quitando {{ count }} libro(s) del estante..."
+        "deleting": "Eliminando {{ count }} libro(s)..."
       },
       "labels": {
         "allBooks": "Todos los libros",
-        "unshelvedBooks": "Libros sin estante",
-        "unshelvedBooksFiltered": "Libros sin estante (Filtrados)",
-        "filteredSuffix": "(Filtrados)",
-        "seriesCollapsedInfo": "Mostrando {{ count }} {{ itemWord }} (series contraídas)",
-        "item": "elemento",
-        "items": "elementos",
-        "selected": "seleccionados",
-        "setAsDefault": "¿Establecer como predeterminado?",
-        "save": "Guardar",
-        "collapseSeries": "Contraer series",
-        "gridColumns": "Columnas de cuadrícula",
-        "bookTypeOverlay": "Indicador de formato de archivo",
-        "noBooks": "¡Esta colección no tiene libros!",
-        "failedLibrary": "¡Error al cargar los libros de la biblioteca!",
-        "failedShelf": "¡Error al cargar los libros del estante!",
-        "failedBooks": "¡Error al cargar los libros!",
-        "activeFilters": "{{ count }} filtros activos"
-      },
-      "tooltip": {
-        "clearFilters": "Limpiar filtros aplicados",
-        "visibleColumns": "Columnas visibles",
-        "selectSorting": "Seleccionar ordenamiento",
-        "toggleView": "Alternar entre vista de cuadrícula y tabla",
-        "search": "Buscar",
-        "toggleSidebar": "Alternar filtros laterales",
-        "metadataActions": "Acciones de metadatos",
-        "assignToShelf": "Asignar a estante",
-        "removeFromShelf": "Quitar de este estante",
-        "lockUnlockMetadata": "Bloquear/Desbloquear metadatos",
-        "organizeFiles": "Organizar archivos",
-        "attachToBook": "Adjuntar a otro libro",
-        "moreActions": "Más acciones",
-        "selectAll": "Seleccionar todos los libros",
-        "deselectAll": "Deseleccionar todos los libros",
-        "deleteSelected": "Eliminar libros seleccionados"
-      },
-      "placeholder": {
-        "selectColumns": "Seleccionar columnas",
-        "search": "Título, Autor, Serie, Género o ISBN..."
+        "unshelvedBooks": "Libros sin estante"
       }
     },
     "card": {
+      "book": {
+        "physical": "",
+        "unknownTitle": "Título desconocido"
+      },
+      "aria": {
+        "bookMenu": "",
+        "coverAlt": "Portada de {{ title }}"
+      },
       "menu": {
         "assignShelf": "Asignar estante",
         "viewDetails": "Ver detalles",
@@ -2967,6 +2826,65 @@
         "continueReading": "Continuar leyendo",
         "readStatusMenu": "Cambiar estado de lectura"
       }
+    },
+    "row": {
+      "previous": "",
+      "next": ""
+    },
+    "menu": {
+      "label": "",
+      "openInNewTab": "",
+      "addToShelf": "",
+      "markAs": "",
+      "send": "",
+      "quickSend": "Envío rápido",
+      "customSend": "Envío personalizado",
+      "download": "Descargar",
+      "metadata": "Metadatos",
+      "editMetadata": "Editar metadatos",
+      "fetchMetadata": "",
+      "fetchMetadataWithOptions": "",
+      "searchProviders": "",
+      "restoreCover": "",
+      "generateCover": "",
+      "lockMetadata": "",
+      "more": "Más",
+      "organizeFile": "Organizar archivo",
+      "resetGrimmoryProgress": "Restablecer progreso de Grimmory",
+      "resetKoreaderProgress": "Restablecer progreso de KOReader",
+      "deleteEntireBook": "",
+      "confirm": {
+        "deleteBookMessage": "¿Estás seguro de que deseas eliminar \"{{ title }}\"?\n\nEsto eliminará permanentemente el archivo del libro de tu sistema de archivos.\n\nEsta acción no se puede deshacer.",
+        "deleteBookHeader": "Confirmar eliminación",
+        "deleteFileMessage": "¿Estás seguro de que deseas eliminar el archivo adicional \"{{ fileName }}\"?",
+        "deleteFileHeader": "Confirmar eliminación de archivo",
+        "largeFileMessage": "Este archivo supera los 25 MB. Algunos proveedores de correo pueden rechazar archivos adjuntos grandes.\n\n¿Deseas enviarlo de todos modos?",
+        "largeFileHeader": "Advertencia de archivo grande",
+        "sendAnyway": "Enviar de todos modos"
+      }
+    },
+    "readAction": {
+      "read": {
+        "short": "",
+        "long": "Leer libro"
+      },
+      "continueReading": {
+        "short": "Continuar",
+        "long": "Seguir leyendo"
+      },
+      "play": {
+        "short": "Reproducir",
+        "long": "Reproducir audiolibro"
+      },
+      "continueListening": {
+        "short": "Continuar",
+        "long": "Seguir escuchando"
+      }
+    },
+    "selectBook": "Seleccionar {{ title }}",
+    "viewMode": {
+      "grid": "Cuadrícula",
+      "table": "Tabla"
     },
     "notes": {
       "confirm": {
@@ -3095,7 +3013,8 @@
         "customFetchMetadata": "Obtención personalizada de metadatos",
         "autoFetchMetadata": "Obtener metadatos automáticamente",
         "findDuplicates": "Buscar duplicados",
-        "deleteLibrary": "Eliminar biblioteca"
+        "deleteLibrary": "Eliminar biblioteca",
+        "manageLibrary": "Gestionar biblioteca"
       },
       "shelf": {
         "publicShelfPrefix": "Estante público - ",
@@ -3136,48 +3055,12 @@
         "deletingLibrary": "Eliminando biblioteca '{{ name }}'..."
       }
     },
-    "columnPref": {
-      "columns": {
-        "readStatus": "Lectura",
-        "title": "Título",
-        "authors": "Autores",
-        "publisher": "Editorial",
-        "seriesName": "Serie",
-        "seriesNumber": "Serie #",
-        "categories": "Géneros",
-        "publishedDate": "Publicado",
-        "lastReadTime": "Última lectura",
-        "addedOn": "Añadido",
-        "fileName": "Nombre de archivo",
-        "fileSizeKb": "Tamaño",
-        "language": "Idioma",
-        "isbn": "",
-        "pageCount": "Páginas",
-        "amazonRating": "",
-        "amazonReviewCount": "",
-        "goodreadsRating": "",
-        "goodreadsReviewCount": "",
-        "hardcoverRating": "",
-        "hardcoverReviewCount": "",
-        "ranobedbRating": ""
-      },
-      "toast": {
-        "savedSummary": "Preferencias guardadas",
-        "savedDetail": "Tu diseño de columnas ha sido guardado."
-      }
-    },
     "coverPref": {
       "toast": {
         "savedSummary": "Tamaño de portada guardado",
         "savedDetail": "Tamaño de portada establecido a {{ scale }}x.",
         "saveFailedSummary": "Error al guardar",
         "saveFailedDetail": "No se pudo guardar la preferencia de tamaño de portada localmente."
-      }
-    },
-    "filterPref": {
-      "toast": {
-        "saveFailedSummary": "Error al guardar",
-        "saveFailedDetail": "No se pudo guardar la preferencia del filtro lateral localmente."
       }
     },
     "reviews": {
@@ -3266,7 +3149,9 @@
       "validationReady": "Listo para crear",
       "cancelButton": "Cancelar",
       "addButton": "Agregar libro físico",
-      "fetchMetadataTooltip": "Obtener metadatos por ISBN"
+      "fetchMetadataTooltip": "Obtener metadatos por ISBN",
+      "metadataNotFound": "",
+      "metadataLookupFailed": ""
     },
     "bulkIsbnImport": {
       "title": "Importar ISBNs",
@@ -3337,41 +3222,7 @@
       }
     },
     "filter": {
-      "title": "Filtros",
       "showingFirst100": "Mostrando los primeros 100 elementos",
-      "footerNote": "Nota: Se muestran los 100 primeros elementos por categoría de filtro",
-      "labels": {
-        "author": "Autor",
-        "category": "Género",
-        "series": "Serie",
-        "bookType": "Formato de archivo",
-        "readStatus": "Estado de lectura",
-        "personalRating": "Calificación personal",
-        "publisher": "Editorial",
-        "matchScore": "Puntuación de coincidencia de metadatos",
-        "library": "Biblioteca",
-        "shelf": "Estante",
-        "shelfStatus": "Estado del estante",
-        "tag": "Etiqueta",
-        "publishedDate": "Año de publicación",
-        "fileSize": "Tamaño de archivo",
-        "amazonRating": "Calificación Amazon",
-        "goodreadsRating": "Calificación Goodreads",
-        "hardcoverRating": "Calificación Hardcover",
-        "lubimyczytacRating": "Calificación Lubimyczytac",
-        "ranobedbRating": "Calificación RanobeDB",
-        "audibleRating": "Calificación Audible",
-        "language": "Idioma",
-        "pageCount": "Número de páginas",
-        "mood": "Estado de ánimo",
-        "ageRating": "Clasificación por edad",
-        "contentRating": "Clasificación de contenido",
-        "narrator": "Narrador",
-        "comicCharacter": "Personaje de cómic",
-        "comicTeam": "Equipo de cómic",
-        "comicLocation": "Ubicación de cómic",
-        "comicCreator": "Creador de cómic"
-      },
       "readStatus": {
         "unread": "No leído",
         "reading": "Leyendo",
@@ -3424,14 +3275,6 @@
       "shelfStatus": {
         "shelved": "En estante",
         "unshelved": "Sin estante"
-      },
-      "comicRoles": {
-        "penciller": "Dibujante",
-        "inker": "Entintador",
-        "colorist": "Colorista",
-        "letterer": "Rotulista",
-        "coverArtist": "Artista de portada",
-        "editor": ""
       }
     },
     "shelfAssigner": {
@@ -3494,27 +3337,6 @@
         "updateFailedDetail": "Ocurrió un error al actualizar el estante. Por favor, inténtelo de nuevo."
       }
     },
-    "table": {
-      "label": "Tabla de Libros",
-      "bookCoverAlt": "Portada del libro",
-      "selectBook": "Seleccionar {{ title }}",
-      "selectBookFallback": "Seleccionar libro",
-      "noRating": "Sin calificación",
-      "ratingOutOf": "{{ rating }} de {{ max }}",
-      "statusWithPrefix": "Estado: {{ status }}",
-      "locked": "Bloqueado",
-      "unlocked": "Desbloqueado",
-      "toast": {
-        "metadataLockedSummary": "Metadatos bloqueados",
-        "metadataLockedDetail": "Los metadatos del libro se han bloqueado correctamente.",
-        "metadataUnlockedSummary": "Metadatos desbloqueados",
-        "metadataUnlockedDetail": "Los metadatos del libro se han desbloqueado correctamente.",
-        "lockFailedSummary": "Error al bloquear",
-        "lockFailedDetail": "Se produjo un error al bloquear los metadatos.",
-        "unlockFailedSummary": "Error al desbloquear",
-        "unlockFailedDetail": "Se produjo un error al desbloquear los metadatos."
-      }
-    },
     "lockUnlockDialog": {
       "title": "Bloquear o desbloquear metadatos",
       "selectedCount": "{{ count }} libro(s) seleccionados",
@@ -3535,42 +3357,7 @@
       }
     },
     "sorting": {
-      "sortOrder": "Orden de clasificación",
-      "removeTooltip": "Eliminar",
-      "addSortFieldPlaceholder": "Agregar campo de orden...",
-      "saveAsDefault": "Guardar como predeterminado",
-      "ascendingTooltip": "Ascendente - clic para cambiar",
-      "descendingTooltip": "Descendente - clic para cambiar",
-      "options": {
-        "title": "Título",
-        "fileName": "Nombre de archivo",
-        "filePath": "Ruta de archivo",
-        "author": "Autor",
-        "authorSurnameVorname": "Autor (Apellido)",
-        "seriesName": "Nombre de serie",
-        "seriesNumber": "Número de serie",
-        "lastReadTime": "Última lectura",
-        "personalRating": "Calificación personal",
-        "addedOn": "Fecha de añadido",
-        "fileSizeKb": "Tamaño de archivo",
-        "locked": "Bloqueado",
-        "publisher": "Editorial",
-        "publishedDate": "Fecha de publicación",
-        "readStatus": "Estado de lectura",
-        "dateFinished": "Fecha de finalización",
-        "readingProgress": "Progreso de lectura",
-        "bookType": "Formato de archivo",
-        "amazonRating": "Calificación Amazon",
-        "amazonReviewCount": "",
-        "goodreadsRating": "Calificación Goodreads",
-        "goodreadsReviewCount": "",
-        "hardcoverRating": "Calificación Hardcover",
-        "hardcoverReviewCount": "",
-        "ranobedbRating": "Calificación Ranobedb",
-        "narrator": "Narrador",
-        "pageCount": "Páginas",
-        "random": "Aleatorio"
-      }
+      "saveAsDefault": "Guardar como predeterminado para {{scope}}"
     },
     "fileAttacher": {
       "title": "Adjuntar archivo a otro libro",
@@ -3734,6 +3521,53 @@
         "mergeFailedDetail": "No se pudo fusionar este grupo.",
         "mergePartialDetail": "{{ success }} fusionados, {{ failed }} fallidos."
       }
+    },
+    "fields": {
+      "random": "Aleatorio",
+      "title": "Título",
+      "author": "Autor",
+      "authorSurname": "Autor (Apellido)",
+      "genre": "Género",
+      "series": "Serie",
+      "seriesNumber": "Número de serie",
+      "publisher": "Editorial",
+      "tag": "Etiqueta",
+      "mood": "Estado de ánimo",
+      "language": "Idioma",
+      "narrator": "Narrador",
+      "fileType": "Formato de archivo",
+      "readStatus": "Estado de lectura",
+      "personalRating": "Calificación personal",
+      "amazonRating": "Calificación Amazon",
+      "amazonReviewCount": "Amazon #",
+      "goodreadsRating": "Calificación Goodreads",
+      "goodreadsReviewCount": "Goodreads #",
+      "hardcoverRating": "Calificación Hardcover",
+      "hardcoverReviewCount": "Hardcover #",
+      "ranobedbRating": "Calificación RanobeDB",
+      "pageCount": "Páginas",
+      "publishedDate": "Fecha de publicación",
+      "publishedYear": "Año de publicación",
+      "addedOn": "Fecha de añadido",
+      "lastReadTime": "Última lectura",
+      "dateFinished": "Fecha de finalización",
+      "readingProgress": "Progreso de lectura",
+      "fileName": "Nombre de archivo",
+      "fileSize": "Tamaño de archivo",
+      "isbn": "",
+      "library": "Biblioteca",
+      "shelf": "Estante",
+      "ageRating": "Clasificación por edad",
+      "contentRating": "Clasificación de contenido",
+      "matchScore": "Puntuación de coincidencia de metadatos",
+      "shelfStatus": "Estado del estante",
+      "comicCharacter": "Personaje de cómic",
+      "comicTeam": "Equipo de cómic",
+      "comicLocation": "Ubicación de cómic",
+      "comicCreator": "Creador de cómic",
+      "lubimyczytacRating": "Calificación Lubimyczytac",
+      "audibleReviewCount": "Cantidad de Reseñas de Audible",
+      "audibleRating": "Calificación Audible"
     }
   },
   "readerAudiobook": {
@@ -4228,416 +4062,80 @@
     "main": {
       "title": "Estadísticas de la biblioteca",
       "selectLibrary": "Seleccionar una biblioteca",
-      "totalBooks": "Total de libros",
-      "books": "Libros",
-      "totalAuthors": "Total de autores",
-      "authors": "Autores",
-      "totalSeries": "Total de series",
-      "series": "",
-      "totalPublishers": "Total de editoriales",
-      "publishers": "Editoriales",
-      "totalSize": "Tamaño total",
-      "librarySize": "Tamaño de la biblioteca",
-      "loading": "Cargando estadísticas...",
-      "noData": "No hay datos disponibles.",
-      "noDataHint": "Asegúrate de que tu biblioteca contenga libros con metadatos.",
-      "dragToReorder": "Arrastrar para reordenar"
-    },
-    "config": {
-      "title": "Configuración de gráficos",
-      "close": "Cerrar",
-      "enableAll": "Habilitar todos",
-      "disableAll": "Deshabilitar todos",
-      "resetOrder": "Restablecer orden",
-      "smallCharts": "Gráficos pequeños",
-      "largeCharts": "Gráficos grandes",
-      "xlargeCharts": "Gráficos extra grandes"
+      "books": "Libros"
     },
     "chartNames": {
       "bookFormats": "Formatos de libros",
       "languages": "Idiomas",
       "metadataScore": "Puntuación de metadatos",
-      "pageCount": "Número de páginas",
-      "publicationTimeline": "Línea temporal de publicación",
-      "readingJourney": "Recorrido de lectura",
-      "topItems": "Principales (Autores/Categorías/etc.)",
-      "authorUniverse": "Universo de autores",
-      "publicationTrend": "Tendencia de publicación"
+      "publicationTimeline": "Línea temporal de publicación"
     },
     "bookFormats": {
-      "title": "Formatos de libros",
-      "description": "Distribución de tipos de archivo en tu biblioteca",
-      "noData": "No hay libros disponibles.",
-      "tooltipLabel": "{{ label }}: {{ value }} libros ({{ percentage }}%)"
+      "title": "Formatos de libros"
     },
-    "language": {
-      "title": "Idiomas",
-      "description": "Idiomas representados en tu colección",
-      "noData": "No hay datos de idioma disponibles.",
-      "tooltipLabel": "{{ label }}: {{ value }} libros ({{ percentage }}%)"
+    "languages": {
+      "title": "Idiomas"
     },
     "metadataScore": {
-      "title": "Puntuación de metadatos",
-      "description": "Calidad de los metadatos de libros en tu biblioteca",
-      "noData": "No hay datos de puntuación de metadatos disponibles.",
-      "tooltipLabel": "{{ value }} libros ({{ percentage }}%)",
-      "excellent": "Excelente (90-100%)",
-      "good": "Bueno (70-89%)",
-      "fair": "Regular (50-69%)",
-      "poor": "Pobre (25-49%)",
-      "veryPoor": "Muy pobre (0-24%)"
+      "title": "Puntuación de metadatos"
     },
     "pageCount": {
-      "title": "Distribución de páginas",
-      "description": "Distribución de la longitud de los libros en tu biblioteca",
-      "noData": "No hay datos de páginas disponibles.",
       "tooltipTitle": "{{ label }} páginas",
-      "tooltipLabel": "{{ value }} libro",
-      "tooltipLabelPlural": "{{ value }} libros",
       "axisPageCount": "Número de páginas",
       "axisBooks": "Libros"
     },
     "publicationTimeline": {
       "title": "Línea temporal de publicación",
-      "description": "Cuando fueron publicados originalmente tus libros?",
-      "booksWithDates": "{{ count }} libros con fechas",
-      "noData": "No hay datos de fecha de publicación disponibles.",
-      "tooltipBook": "{{ value }} libro",
-      "tooltipBooks": "{{ value }} libros",
       "axisNumberOfBooks": "Número de libros",
       "insightOldest": "Más antiguo",
-      "insightAverageYear": "Año promedio",
-      "insightMedian": "Mediana: {{ year }}",
       "insightNewest": "Más reciente",
-      "insightTimeSpan": "Periodo",
-      "insightYearsOfLiterature": "años de literatura",
-      "insightPeakDecade": "Década pico",
-      "insightPeakDecadeBooks": "{{ count }} libros",
-      "insightGoldenEra": "Época dorada",
-      "insightGoldenEraRange": "{{ count }} libros",
-      "insightMostCommonYear": "Año más común",
-      "insightMostCommonYearBooks": "{{ count }} libros",
-      "insightRarityScore": "Puntuación de rareza",
-      "insightRarePicks": "selecciones raras"
-    },
-    "publicationTrend": {
-      "title": "Tendencia de publicación",
-      "description": "Libros por año de publicación mostrando tendencias de la colección",
-      "noData": "No hay datos de fecha de publicación disponibles.",
-      "tooltipTitle": "Año {{ year }}",
-      "tooltipBook": "{{ value }} libro publicado",
-      "tooltipBooks": "{{ value }} libros publicados",
-      "axisPublicationYear": "Año de publicación",
-      "axisBooks": "Libros",
-      "insightPeakYear": "Año pico",
-      "insightPeakYearBooks": "{{ count }} libros",
-      "insightLast10Years": "Últimos 10 años",
-      "insightLast10YearsBooks": "{{ count }} libros",
-      "insightAvgPerYear": "Promedio por año",
-      "insightBooksPerYear": "libros/año",
-      "insightBest5YearSpan": "Mejor periodo de 5 años",
-      "insightMostBooksPublished": "mas libros publicados",
-      "insightTimeSpan": "Periodo",
-      "insightYearsCovered": "años cubiertos",
-      "insightCentury21": "Siglo XXI",
-      "insightCentury21Books": "{{ count }} libros",
-      "insightClassics": "Clásicos",
-      "insightClassicsPre1970": "",
-      "insightUniqueYears": "Años únicos"
-    },
-    "readingJourney": {
-      "title": "Recorrido de lectura",
-      "description": "Libros añadidos vs terminados a lo largo del tiempo - la brecha es tu acumulación",
-      "noData": "No hay datos de recorrido de lectura disponibles.",
-      "noDataHint": "Los libros necesitan fechas de addedOn o dateFinished para aparecer aquí.",
-      "axisMonth": "Mes",
-      "axisCumulativeBooks": "Libros acumulados",
-      "legendBooksAdded": "Libros añadidos",
-      "legendBooksFinished": "Libros terminados",
-      "tooltipBacklog": "Acumulación: {{ count }} libros",
-      "insightCurrentBacklog": "Acumulación actual",
-      "insightBacklogPercent": "{{ percent }}% sin leer",
-      "insightAvgTimeToFinish": "Tiempo promedio para terminar",
-      "insightDaysAfterAdding": "días después de añadir",
-      "insightBestReadingMonth": "Mejor mes de lectura",
-      "insightPeakAcquisition": "Adquisición pico",
-      "insightFinishRate": "Tasa de finalización",
-      "insightBooksPerMonthAvg": "libros/mes promedio",
-      "insightLongestStreak": "Racha mas larga",
-      "insightConsecutiveMonths": "meses consecutivos",
-      "insightLast3Months": "Últimos 3 meses",
-      "insightRecentlyFinished": "terminados recientemente",
-      "insightCompletion": "Completados",
-      "insightBooksFinished": "libros terminados",
-      "recentActivityBooks": "{{ count }} libros",
-      "recentActivityNone": "Sin actividad"
+      "booksCount": "{{ count }} libros"
     },
     "topItems": {
-      "titlePrefix": "",
-      "descriptionPrefix": "Más representados",
-      "descriptionSuffix": "en tu biblioteca",
-      "shown": "mostrados",
-      "noDataPrefix": "No hay datos de",
-      "noDataSuffix": "disponibles.",
-      "noDataHintPrefix": "Asegúrate de que tus libros tengan",
-      "noDataHintSuffix": "metadatos.",
-      "axisNumberOfBooks": "Número de libros",
-      "dataTypes": {
-        "authors": "Autores",
-        "categories": "Categorías",
-        "series": "",
-        "publishers": "Editoriales",
-        "tags": "Etiquetas",
-        "moods": "Estados de ánimo"
-      },
-      "readStatus": {
-        "read": "Leído",
-        "reading": "Leyendo",
-        "reReading": "Releyendo",
-        "unread": "Sin leer",
-        "partiallyRead": "Parcialmente leído",
-        "paused": "Pausado",
-        "wontRead": "No leeré",
-        "abandoned": "Abandonado",
-        "notSet": "Sin definir"
-      },
-      "insightTop": "",
-      "insightTopValue": "{{ name }} ({{ count }} libros)",
-      "insightMostCompleted": "Más completado",
-      "insightMostCompletedValue": "{{ name }} ({{ percent }}% leído)",
-      "insightTop5Coverage": "Cobertura top 5",
-      "insightTop5CoverageValue": "{{ percent }}% de la biblioteca",
-      "insightAvgPer": "Promedio por {{ type }}",
-      "insightAvgPerValue": "{{ avg }} libros",
-      "tooltipBooks": "{{ status }}: {{ value }} libros",
-      "tooltipBook": "{{ status }}: {{ value }} libro"
-    },
-    "authorUniverse": {
-      "title": "Universo de autores",
-      "description": "Explora tus autores por libros, calificaciones y progreso de lectura",
-      "authorsBadge": "{{ count }} autores",
-      "legendNote": "Tamaño de burbuja = páginas totales • Posición = libros vs. calificación • Color = % de completado",
-      "noData": "No hay datos de autores disponibles. Los autores necesitan al menos 2 libros para aparecer.",
-      "axisBooks": "Libros en la biblioteca",
-      "axisRating": "Calificación promedio",
-      "legend75to100": "75-100% leído",
-      "legend50to74": "50-74% leído",
-      "legend25to49": "25-49% leído",
-      "legend1to24": "1-24% leído",
-      "legendUnread": "Sin leer",
-      "tooltipBooks": "Libros: {{ count }}",
-      "tooltipTotalPages": "Páginas totales: {{ count }}",
-      "tooltipAvgRating": "Calificación promedio: {{ rating }}",
-      "tooltipNoRatings": "Sin calificaciones",
-      "tooltipRead": "Leídos: {{ read }}/{{ total }} ({{ percent }}%)",
-      "tooltipGenres": "Géneros: {{ genres }}",
-      "insightMostCollected": "Más coleccionado: {{ name }} con {{ count }} libros",
-      "insightHighestRated": "Mejor calificado: {{ name }} ({{ rating }})",
-      "insightMostPages": "Más páginas: {{ name }} ({{ count }} páginas)",
-      "insightMostRead": "Más leído: {{ name }} ({{ percent }}% completo)",
-      "insightHiddenGem": "Joya oculta: {{ name }} ({{ rating }} en {{ count }} libros)",
-      "insightBiggestBacklog": "Mayor acumulación: {{ name }} ({{ count }} libros sin leer)",
-      "insightTop3Concentration": "Concentración top 3: {{ percent }}% de tu colección",
-      "insightLongestReads": "Lecturas más largas: {{ name }} (promedio {{ pages }} páginas/libro)",
-      "insightMostVersatile": "Más versátil: {{ name }} ({{ count }} géneros)",
-      "insightUntouchedAuthor": "Autor sin tocar: {{ name }} ({{ count }} libros sin leer)",
-      "insightOverallProgress": "Progreso general: {{ percent }}% páginas leídas en todos los autores"
+      "axisNumberOfBooks": "Número de libros"
     },
     "libraryFilter": {
-      "allLibraries": "Todas las bibliotecas",
-      "libraryFallback": "Biblioteca {{ id }}"
+      "allLibraries": "Todas las bibliotecas"
     }
   },
   "statsUser": {
     "main": {
       "title": "Estadísticas de lectura de {{ name }}",
-      "titleBarTitle": "Estadísticas de lectura",
-      "customizeLayout": "Personalizar diseño",
-      "chartConfig": "Configuración de gráficos",
-      "resetLayout": "Restablecer diseño",
-      "hideAll": "Ocultar todos",
-      "showAll": "Mostrar todos",
-      "close": "Cerrar"
+      "titleBarTitle": "Estadísticas de lectura"
     },
     "chartNames": {
-      "heatmap": "Mapa de calor de sesiones de lectura",
       "favoriteDays": "Días de lectura favoritos",
-      "peakHours": "Horas pico de lectura",
-      "timeline": "Línea temporal de sesiones de lectura",
-      "readingHeatmap": "Mapa de calor de actividad de lectura",
-      "personalRating": "Distribución de calificaciones personales",
-      "readingProgress": "Distribución de progreso de lectura",
-      "readStatus": "Distribución de estado de lectura",
-      "genreStats": "Estadísticas por género",
-      "completionTimeline": "Línea temporal de finalización",
+      "sessionTimeline": "Línea temporal de sesiones de lectura",
       "readingClock": "Reloj de lectura",
-      "pageTurner": "Puntuación de enganche",
-      "completionRace": "Carrera de finalización de lectura",
-      "readingSurvival": "Curva de supervivencia de lectura",
-      "bookLength": "Extensión ideal del libro",
-      "ratingTaste": "Comparación de gusto en calificaciones",
-      "seriesProgress": "Seguimiento de progreso de series",
-      "readingDna": "Perfil de ADN lector",
-      "readingHabits": "Análisis de hábitos de lectura",
-      "bookFlow": "Flujo de libros",
-      "readingDebt": "Deuda de lectura",
-      "publicationEra": "Era de publicación vs. calificación",
-      "sessionArchetypes": "Arquetipos de sesiones"
+      "bookFlow": "Flujo de libros"
     },
-    "sessionHeatmap": {
+    "sessionActivity": {
       "title": "Actividad de sesiones de lectura",
-      "tooltip": "Un mapa de calor diario de tus sesiones de lectura para el año seleccionado. Las celdas más oscuras significan más sesiones ese día. Las estadísticas de racha rastrean días consecutivos de lectura en todo el tiempo. Los hitos se desbloquean al alcanzar umbrales de racha o días totales.",
-      "description": "Vista diaria de tus sesiones de lectura a lo largo del año",
-      "previousYear": "Año anterior",
-      "nextYear": "Año siguiente",
       "currentStreak": "Racha actual",
       "longestStreak": "Racha más larga",
-      "totalDays": "Días totales",
-      "consistency": "Consistencia",
-      "readingSessions": "Sesiones de lectura",
-      "readingSession": "{{ count }} sesión de lectura",
-      "readingSessions_plural": "{{ count }} sesiones de lectura",
-      "milestone7DayStreak": "Racha de 7 días",
-      "milestone30DayStreak": "Racha de 30 días",
-      "milestone100ReadingDays": "100 días de lectura",
-      "milestone365ReadingDays": "365 días de lectura",
-      "milestoneYearOfReading": "Un año de lectura"
+      "readingSessions": "Sesiones de lectura"
     },
     "sessionTimeline": {
       "title": "Línea temporal de sesiones de lectura",
-      "tooltip": "Muestra tus sesiones de lectura distribuidas a lo largo de cada día de la semana. Cada bloque representa una sesión, dimensionado por duración. Pasa el cursor para ver el título del libro, páginas leídas y tiempo dedicado. Usa el navegador de semanas para explorar tu historial de lectura semana a semana.",
-      "description": "Vista semanal de tus sesiones de lectura y patrones",
-      "previousWeek": "Semana anterior",
-      "nextWeek": "Semana siguiente",
-      "week": "Semana {{ number }}",
-      "selectYear": "Seleccionar año",
-      "selectWeek": "Seleccionar semana",
-      "readingSession": "Sesión de lectura",
-      "tooltipTime": "Hora:",
-      "tooltipDuration": "Duración:",
-      "tooltipFormat": "Formato:",
-      "unknown": "Desconocido"
+      "readingSession": "Sesión de lectura"
     },
-    "genreStats": {
+    "readingByGenre": {
       "title": "Lectura por género",
-      "tooltip": "Clasifica tus géneros principales por tiempo total de lectura. Cada barra muestra cuantas horas has dedicado leyendo libros de ese género, para que veas donde va realmente la mayor parte de tu tiempo de lectura.",
-      "description": "Principales géneros por tiempo total de lectura",
       "axisGenres": "Géneros",
-      "axisTimeRead": "Tiempo de lectura",
-      "readingTime": "Tiempo de lectura",
-      "day": "día",
-      "days": "días",
-      "hr": "",
-      "hrs": "",
-      "min": "",
-      "sec": "seg"
-    },
-    "completionTimeline": {
-      "title": "Progreso de lectura",
-      "description": "Estadísticas mensuales de finalización de libros",
-      "previousYear": "Año anterior",
-      "nextYear": "Año siguiente",
-      "axisMonth": "Mes",
-      "axisNumberOfBooks": "Numero de libros",
-      "completed": "Completados",
-      "activeReading": "Lectura activa",
-      "paused": "Pausados",
-      "discontinued": "Descontinuados",
-      "tooltipBook": "{{ label }}: {{ value }} libro",
-      "tooltipBooks": "{{ label }}: {{ value }} libros"
+      "readingTime": "Tiempo de lectura"
     },
     "favoriteDays": {
       "title": "Días de lectura favoritos",
-      "tooltip": "Las barras muestran cuantas sesiones de lectura y tiempo total de lectura registraste cada día de la semana. Filtra por año y mes para detectar patrones estacionales. Te ayuda a encontrar tus días de lectura más productivos.",
-      "description": "Sesiones de lectura y duración por día de la semana",
-      "selectYear": "Seleccionar año",
-      "selectMonth": "Seleccionar mes",
-      "allYears": "Todos los años",
-      "allMonths": "Todos los meses",
-      "january": "Enero",
-      "february": "Febrero",
-      "march": "Marzo",
-      "april": "Abril",
-      "may": "Mayo",
-      "june": "Junio",
-      "july": "Julio",
-      "august": "Agosto",
-      "september": "Septiembre",
-      "october": "Octubre",
-      "november": "Noviembre",
-      "december": "Diciembre",
-      "axisDayOfWeek": "Día de la semana",
-      "axisNumberOfSessions": "Número de sesiones",
-      "axisDurationHours": "Duración (horas)",
-      "sessions": "Sesiones",
-      "durationHours": "Duración (horas)",
-      "tooltipSessions": "{{ label }}: {{ value }} sesión",
-      "tooltipSessionsPlural": "{{ label }}: {{ value }} sesiones"
-    },
-    "peakHours": {
-      "title": "Horas pico de lectura",
-      "tooltip": "Muestra el número de sesiones de lectura y tiempo total de lectura para cada hora del día (medianoche a 11pm). Filtra por año y mes para ver como cambian tus hábitos con el tiempo. La hora pico destaca cuando lees más.",
-      "description": "Actividad de lectura por hora del día",
-      "selectYear": "Seleccionar año",
-      "selectMonth": "Seleccionar mes",
-      "allYears": "Todos los años",
-      "allMonths": "Todos los meses",
-      "january": "Enero",
-      "february": "Febrero",
-      "march": "Marzo",
-      "april": "Abril",
-      "may": "Mayo",
-      "june": "Junio",
-      "july": "Julio",
-      "august": "Agosto",
-      "september": "Septiembre",
-      "october": "Octubre",
-      "november": "Noviembre",
-      "december": "Diciembre",
-      "axisHourOfDay": "Hora del día",
-      "axisNumberOfSessions": "Número de sesiones",
-      "axisAvgDuration": "Duración promedio (min)",
-      "sessions": "Sesiones",
-      "avgDurationMin": "Duración promedio (min)",
-      "tooltipSessions": "{{ label }}: {{ value }} sesión",
-      "tooltipSessionsPlural": "{{ label }}: {{ value }} sesiones",
-      "tooltipMin": ""
+      "axisDayOfWeek": "Día de la semana"
     },
     "personalRating": {
-      "title": "Distribución de calificaciones personales",
-      "tooltip": "Muestra cuantos libros has calificado con cada puntuación del 1 al 10. Te ayuda a ver si tiendes a calificar generosamente, severamente o agruparte alrededor de una puntuación particular. Solo se incluyen libros con calificación personal.",
-      "description": "Libros por tu calificación (1–10)",
       "axisPersonalRating": "Calificación personal",
       "axisNumberOfBooks": "Número de libros",
-      "booksByPersonalRating": "Libros por calificación personal",
-      "tooltipTitle": "Calificación personal: {{ label }}",
-      "tooltipBook": "{{ value }} libro",
-      "tooltipBooks": "{{ value }} libros"
+      "tooltipTitle": "Calificación personal: {{ label }}"
     },
-    "readStatus": {
-      "title": "Distribución de estado de lectura",
-      "tooltip": "Desglosa toda tu biblioteca por estado de lectura: leído, leyendo, parcialmente leído, pausado, abandonado, no leeré y sin leer. Te da una vista rápida de cuánto de tu colección has recorrido.",
-      "description": "Libros por su estado de lectura",
-      "unread": "Sin leer",
-      "currentlyReading": "Leyendo actualmente",
-      "reReading": "Releyendo",
-      "read": "Leído",
-      "partiallyRead": "Parcialmente leído",
-      "paused": "Pausado",
-      "wontRead": "No leeré",
-      "abandoned": "Abandonado",
-      "noStatus": "Sin estado",
-      "tooltipLabel": "{{ label }}: {{ value }} libros ({{ percentage }}%)"
-    },
+    "readStatus": {},
     "readingDna": {
-      "title": "Perfil de ADN lector",
-      "tooltip": "Un gráfico de radar que perfila tu personalidad lectora en 8 dimensiones. Las puntuaciones se calculan a partir de los géneros, calificaciones, número de páginas, fechas de publicación y progreso de lectura de tu biblioteca. Cada rasgo utiliza criterios no superpuestos para resultados precisos.",
-      "description": "Tu personalidad lectora única en 8 dimensiones",
-      "personalityTraits": "Tus rasgos de personalidad lectora",
-      "readingDnaProfile": "Perfil de ADN lector",
       "tooltipPersonality": "Personalidad {{ label }}",
-      "tooltipScore": "Puntuación: {{ score }}/100",
-      "tooltipDefaultDescription": "Tu rasgo de personalidad lectora",
       "traits": {
         "adventurous": "Aventurero",
         "perfectionist": "Perfeccionista",
@@ -4692,14 +4190,7 @@
       }
     },
     "readingHabits": {
-      "title": "Análisis de hábitos de lectura",
-      "tooltip": "Un gráfico de radar que analiza tu comportamiento de lectura en 8 dimensiones. Consistencia mide la regularidad de finalizaciones a lo largo del tiempo. Completismo rastrea la tasa de finalización vs. abandono. Metodología verifica si lees series en orden. Las puntuaciones se derivan de tu actividad de lectura, fechas y datos de progreso.",
-      "description": "Tus patrones de comportamiento de lectura en 8 dimensiones",
-      "habitPatterns": "Tus patrones de hábitos de lectura",
-      "readingHabitsProfile": "Perfil de hábitos de lectura",
       "tooltipHabit": "Hábito {{ label }}",
-      "tooltipScore": "Puntuación: {{ score }}/100",
-      "tooltipDefaultDescription": "Tu patrón de hábito de lectura",
       "habits": {
         "consistency": "Consistencia",
         "multitasking": "Multitarea",
@@ -4745,72 +4236,22 @@
           "low": "Eliges libros espontáneamente sin un sistema",
           "mid": "Muestras algunos patrones metódicos en tus elecciones de lectura",
           "high": "Trabajas sistemáticamente a través de series, autores y géneros"
-        },
-        "momentum": {
-          "low": "Tu actividad de lectura ha estado tranquila recientemente",
-          "mid": "Tienes un ritmo de lectura constante",
-          "high": "Estás en una fuerte racha de lectura activa ahora mismo"
         }
       }
     },
-    "readingHeatmap": {
-      "title": "Mapa de calor de actividad de lectura",
-      "tooltip": "Una cuadrícula de 10 años que muestra cuantos libros se añadieron a tu biblioteca cada mes. Las celdas más oscuras significan más libros. Te ayuda a visualizar tendencias de adquisición a largo plazo y ráfagas estacionales de lectura.",
-      "description": "Actividad de lectura mensual de los últimos 10 años",
-      "booksRead": "Libros leídos",
-      "tooltipBook": "{{ value }} libro leído",
-      "tooltipBooks": "{{ value }} libros leídos"
+    "booksFinished": {},
+    "booksAddedVsFinished": {
+      "axisMonth": "Mes",
+      "axisCumulativeBooks": "Libros acumulados",
+      "legendBooksAdded": "Libros añadidos",
+      "legendBooksFinished": "Libros terminados",
+      "insightCurrentBacklog": "Acumulación actual"
     },
-    "readingProgress": {
-      "title": "Distribución de progreso de lectura",
-      "tooltip": "Muestra cuántos libros caen en cada rango de progreso: no iniciados (0%), recién iniciados (1-25%), a mitad (26-50%), casi terminados (51-75%), por terminar (76-99%) y completados (100%). El progreso se basa en el punto más avanzado alcanzado en todas las sesiones de lectura.",
-      "description": "Libros por estado de completado de lectura",
-      "booksByProgress": "Libros por progreso",
-      "notStarted": "No iniciado",
-      "justStarted": "Recién iniciado",
-      "gettingIntoIt": "Avanzando",
-      "halfwayThrough": "A mitad de camino",
-      "almostFinished": "Casi terminado",
-      "completed": "Completado",
-      "tooltipLabel": "{{ value }} libro{{ plural }} ({{ description }}) - {{ percentage }}%"
-    },
-    "ratingTaste": {
-      "title": "Comparación de gusto en calificaciones",
-      "tooltip": "Cada punto es un libro graficado por su calificación externa (eje X, ej. Goodreads/Amazon) versus tu calificación personal (eje Y). Los libros en la diagonal significan que coincides con la mayoría. Arriba de la línea significa que calificaste más alto; abajo significa que calificaste más bajo. Los cuadrantes muestran tus patrones de gusto.",
-      "description": "Compara tus calificaciones personales contra calificaciones externas (Goodreads, Amazon, etc.)",
-      "booksAnalyzed": "libros analizados",
-      "axisExternalRating": "Calificación externa (escala 1-5)",
-      "axisPersonalRating": "Tu calificación personal (normalizada de 1-10)",
-      "tooltipUnknownBook": "Libro desconocido",
-      "tooltipYourRating": "Tu calificación: {{ rating }}/10 ({{ normalized }}/5)",
-      "tooltipExternalRating": "Calificación externa: {{ rating }}/5",
-      "tooltipDifference": "Diferencia: {{ diff }} (en escala de 5 puntos)",
-      "tooltipCategory": "Categoria: {{ category }}",
-      "quadrantHiddenGems": "Joyas ocultas",
-      "quadrantPopularFavorites": "Favoritos populares",
-      "quadrantAgreedMisses": "Desaciertos acordados",
-      "quadrantOverrated": "Sobrevalorados",
-      "quadrantDescHiddenGems": "Libros que calificas más alto que el público",
-      "quadrantDescPopularFavorites": "Libros que tú y el público adoran",
-      "quadrantDescAgreedMisses": "Libros que ni tú ni el público disfrutaron",
-      "quadrantDescOverrated": "Libros populares que te decepcionaron",
-      "tasteProfile": "Tu perfil de gusto",
-      "avgDeviation": "Desviación prom.:",
-      "uniqueTaste": "Gusto único",
-      "mainstream": "Convencional",
-      "balanced": "Equilibrado"
-    },
+    "ratingComparison": {},
     "seriesProgress": {
-      "title": "Seguimiento de progreso de series",
-      "tooltip": "Muestra cada serie de libros en tu biblioteca como una barra apilada: leídos, leyendo y sin leer. Las series se ordenan por porcentaje de completado. Úsalo para detectar en que series te has quedado atrás o estás cerca de terminar.",
-      "description": "Rastrea tu progreso de lectura en series de libros",
-      "series": "",
-      "avgCompletion": "Completado prom.",
-      "topRated": "Mejor calificada",
       "seriesBreakdown": "Desglose de series",
       "ofTotal": "{{ filtered }} de {{ total }}",
       "searchSeries": "Buscar series...",
-      "allStatus": "Todos los estados",
       "inProgress": "En progreso",
       "completed": "Completadas",
       "notStarted": "No iniciadas",
@@ -4825,158 +4266,31 @@
       "abandoned": "Abandonados",
       "wontRead": "No leeré",
       "unread": "Sin leer",
-      "booksRead": "{{ read }}/{{ owned }} leídos",
-      "inSeriesHint": "({{ total }} en la serie)",
       "next": "Siguiente:",
-      "axisCompletion": "Completado %",
-      "tooltipRead": "Leídos: {{ read }}/{{ owned }} propios",
-      "tooltipSeriesTotal": "Total de la serie: {{ total }} libros",
-      "tooltipYourRating": "Tu calificación: {{ rating }}/10",
       "noMatchingSearch": "No hay series que coincidan con \"{{ term }}\"",
-      "pageInfo": "Página {{ current }} de {{ total }}",
-      "noData": "No se encontraron series en tu biblioteca.",
-      "noDataHint": "Los libros necesitan metadatos de serie para aparecer aquí."
+      "pageInfo": "Página {{ current }} de {{ total }}"
     },
-    "pageTurner": {
-      "title": "Puntuación de enganche",
-      "tooltip": "Cada libro obtiene una 'puntuación de enganche' (0-100) basada en como cambio tu comportamiento de lectura con el tiempo. Mide si tus sesiones se alargaron, si los intervalos entre sesiones se acortaron y si tuviste una ráfaga de lectura al final. Puntuaciones más altas significan que el libro te atrapó más mientras leías.",
-      "description": "Que tan atrapante fue cada libro según tus patrones de lectura",
-      "mostGripping": "Más atrapante",
-      "avgGripScore": "Puntuación promedio",
-      "guiltyPleasure": "Placer culposo",
-      "sessionDurationTrend": "Tendencia de duración de sesión",
-      "gapBetweenSessionsTrend": "Tendencia de intervalo entre sesiones",
-      "finishBurst": "Ráfaga final",
-      "increasing": "Creciente",
-      "decreasing": "Decreciente",
-      "steady": "Estable",
-      "shrinking": "Reduciéndose",
-      "growing": "Creciendo",
-      "axisGripScore": "Puntuación de enganche (0-100)",
-      "gripScore": "Puntuación de enganche",
-      "tooltipGripScore": "Puntuación de enganche: {{ score }}/100",
-      "tooltipSessions": "Sesiones: {{ count }}",
-      "tooltipAvgSession": "Sesión promedio: {{ minutes }}min",
-      "tooltipRating": "Calificación: {{ rating }}/10"
-    },
-    "completionRace": {
-      "title": "Carrera de finalización de lectura",
-      "tooltip": "Cada línea representa el recorrido de lectura de un libro completado. El eje X muestra los días desde que empezaste ese libro, y el eje Y muestra tu progreso de 0% a 100%. Líneas más empinadas significan lecturas más rápidas. Solo se incluyen libros marcados como 'Leído' con sesiones rastreadas.",
-      "description": "Compara que tan rápido terminaste diferentes libros",
-      "previousYear": "Año anterior",
-      "nextYear": "Año siguiente",
-      "books": "Libros",
-      "sessions": "Sesiones",
-      "avgDays": "Días prom.",
-      "medianDays": "Días medianos",
-      "fastest": "Más rápido",
-      "slowest": "Más lento",
-      "axisDaysSinceFirstSession": "Días desde la primera sesión",
-      "axisProgress": "Progreso (%)",
-      "tooltipDayProgress": "Día {{ day }}: {{ progress }}% de progreso",
-      "noData": "No se encontraron libros completados con sesiones de lectura para {{ year }}.",
-      "noDataHint": "Completa algunos libros con sesiones de lectura rastreadas para ver tus carreras de finalización."
-    },
-    "readingSurvival": {
-      "title": "Curva de supervivencia de lectura",
-      "tooltip": "Inspirada en análisis de supervivencia: partiendo de todos los libros que has comenzado a leer, esta curva muestra que fracción llego a cada hito de progreso. Una caída pronunciada en un umbral revela donde tiendes a abandonar libros. La 'zona de peligro' destaca el punto de mayor caída.",
-      "description": "De los libros iniciados, qué porcentaje alcanzo cada umbral de progreso",
-      "started": "Iniciados",
+    "readingDropOff": {
       "completionRate": "Tasa de completado",
-      "medianDropout": "Abandono mediano",
-      "dangerZone": "Zona de peligro",
-      "survivalRate": "Tasa de supervivencia",
-      "axisProgressThreshold": "Umbral de progreso",
-      "axisBooksSurviving": "% de libros sobrevivientes",
-      "tooltipProgress": "{{ label }} de progreso",
-      "tooltipSurvival": "{{ value }}% de libros alcanzaron este punto",
-      "noData": "No se encontraron libros con progreso de lectura.",
-      "noDataHint": "Empieza a leer algunos libros para ver tu curva de supervivencia."
+      "tooltipProgress": "{{ label }} de progreso"
     },
     "readingClock": {
       "title": "Reloj de lectura",
-      "tooltip": "Cada segmento del reloj representa una hora del día (12am-11pm). El tamaño de cada segmento muestra cuantos minutos totales has dedicado a leer durante esa hora en todo el tiempo. Los colores cálidos indican tus horas más activas. Se te clasifica como Nocturno (mayor lectura 8pm-2am), Madrugador (5am-11am) o Equilibrado.",
-      "description": "Cuando lees a lo largo del día",
-      "peakHour": "Hora pico",
-      "totalRead": "Total leído",
-      "readerType": "Tipo de lector",
-      "nightOwl": "Nocturno",
-      "earlyBird": "Madrugador",
-      "balanced": "Equilibrado",
-      "tooltipReading": "{{ time }} de lectura",
-      "noData": "No se encontraron datos de sesiones de lectura.",
-      "noDataHint": "Rastrea tus sesiones de lectura para ver tu reloj de lectura."
+      "peakHour": "Hora pico"
     },
-    "bookLength": {
-      "title": "Extensión ideal del libro",
-      "tooltip": "Cada punto es un libro que has calificado, graficado por su número de páginas (eje X) y tu calificación personal (eje Y). Los colores indican estado de lectura: verde = leído, azul = leyendo, rojo = abandonado. La línea de tendencia muestra si tiendes a calificar mejor los libros más largos o más cortos. El 'punto ideal' es el rango de páginas donde tu calificación promedio es más alta.",
-      "description": "Cómo la extensión del libro se relaciona con tus calificaciones personales",
-      "booksAnalyzed": "libros analizados",
-      "sweetSpot": "Punto ideal",
-      "highestRated": "Mejor calificado",
+    "ratingsByLength": {
       "axisPageCount": "Número de páginas",
-      "axisPersonalRating": "Calificación personal",
-      "tooltipUnknownBook": "Libro desconocido",
-      "tooltipPages": "Páginas: {{ count }}",
-      "tooltipRating": "Calificación: {{ rating }}/10",
-      "tooltipStatus": "Estado: {{ status }}",
-      "statusRead": "Leído",
-      "statusReading": "Leyendo",
-      "statusAbandoned": "Abandonado",
-      "statusOther": "Otro",
-      "trend": "Tendencia"
+      "axisPersonalRating": "Calificación personal"
     },
     "bookFlow": {
       "title": "Flujo de libros",
-      "tooltip": "Un diagrama aluvial que muestra como fluyen los libros desde cuando se agregaron (izquierda) a través de su estado de lectura (centro) hasta su rango de calificación (derecha). Sigue los flujos para ver patrones en como tus adquisiciones se convierten en lecturas y calificaciones.",
-      "description": "Como fluyen los libros desde la adquisición al estado y la calificación",
       "totalBooks": "Total de libros",
-      "busiestQuarter": "Trimestre más activo",
-      "topStatus": "Estado principal",
-      "avgRating": "Calif. promedio",
-      "completionRate": "Completados",
       "colAdded": "Agregado",
       "colStatus": "Estado",
-      "colRating": "Calificación",
-      "noData": "No se encontraron libros en tu biblioteca.",
-      "noDataHint": "Agrega algunos libros para ver el diagrama de flujo."
+      "colRating": "Calificación"
     },
-    "readingDebt": {
-      "title": "Deuda de lectura",
-      "tooltip": "Cada mes muestra libros agregados (rojo) y libros terminados (verde) en los últimos 12 meses. La línea amarilla rastrea tu acumulación pendiente. Una línea ascendente significa que tu pila por leer está creciendo.",
-      "description": "Libros agregados vs terminados mensualmente con acumulación pendiente",
-      "booksAdded": "Libros agregados",
-      "booksFinished": "Libros terminados",
-      "backlog": "Pendientes",
-      "currentBacklog": "Pendientes actuales",
-      "trendLabel": "Tendencia",
-      "growing": "Creciendo",
-      "shrinking": "Reduciéndose",
-      "noData": "No se encontraron datos de actividad de libros.",
-      "noDataHint": "Agrega y termina libros para ver tu tendencia de deuda de lectura."
-    },
-    "publicationEra": {
-      "title": "Era de publicación vs. calificación",
-      "tooltip": "Cada línea representa una década de publicación, mostrando cuantos libros de esa era le diste a cada rango de calificación. Compara líneas para ver que décadas calificas más alto.",
-      "description": "Qué décadas de publicación calificas más alto",
-      "bestDecade": "Mejor década",
-      "avgRating": "Calif. promedio",
-      "booksRated": "Libros calificados",
-      "noData": "No hay suficientes libros calificados con fechas de publicación.",
-      "noDataHint": "Califica libros que tengan metadatos de fecha de publicación para ver comparaciones por era."
-    },
-    "sessionArchetypes": {
-      "title": "Arquetipos de sesiones",
-      "tooltip": "Cada punto es una sesión de lectura graficada por hora del día (X) y duración en minutos (Y), coloreada por día de la semana. Los grupos naturales revelan tus patrones de lectura.",
-      "description": "Tus patrones de sesiones de lectura por hora y duración",
-      "sessions": "Sesiones",
-      "dominantType": "Tipo dominante",
-      "archetype_morning": "Lector matutino",
-      "archetype_afternoon": "Lector vespertino",
-      "archetype_evening": "Lector nocturno",
-      "archetype_night": "Noctámbulo",
-      "noData": "No se encontraron sesiones de lectura para este año.",
-      "noDataHint": "Rastrea sesiones de lectura para descubrir tus arquetipos de sesión."
+    "ratingsByDecade": {
+      "bestDecade": "Mejor década"
     }
   },
   "magicShelf": {
@@ -5064,22 +4378,12 @@
       "fileSize": "Tamaño del Archivo (Kb)",
       "fileType": "Tipo de Archivo",
       "subtitle": "Subtítulo",
-      "amazonRating": "Calificación de Amazon",
-      "amazonReviewCount": "Cantidad de Reseñas de Amazon",
-      "goodreadsRating": "Calificación de Goodreads",
-      "goodreadsReviewCount": "Cantidad de Reseñas de Goodreads",
-      "hardcoverRating": "Calificación de Hardcover",
-      "hardcoverReviewCount": "Cantidad de Reseñas de Hardcover",
-      "ranobedbRating": "Calificación de Ranobedb",
       "genre": "Género",
       "addedOn": "Fecha de Agregado",
-      "lubimyczytacRating": "Calificación de Lubimyczytac",
       "description": "Descripción",
       "narrator": "Narrador",
       "ageRating": "Clasificación por Edad",
       "contentRating": "Clasificación de Contenido",
-      "audibleRating": "Calificación de Audible",
-      "audibleReviewCount": "Cantidad de Reseñas de Audible",
       "abridged": "Abreviado",
       "audiobookDuration": "Duración del Audiolibro (s)",
       "audiobookCodec": "Códec",
@@ -5209,31 +4513,9 @@
       "seriesTotal": "Total de la Serie",
       "isbn13": "",
       "isbn10": "",
-      "asin": "",
       "ageRating": "Clasificación por Edad",
       "contentRating": "Clasificación de Contenido",
       "personalRating": "Calificación Personal",
-      "amazonRating": "Calificación de Amazon",
-      "goodreadsRating": "Calificación de Goodreads",
-      "hardcoverRating": "Calificación de Hardcover",
-      "ranobedbRating": "Calificación de Ranobedb",
-      "lubimyczytacRating": "Calificación de Lubimyczytac",
-      "audibleRating": "Calificación de Audible",
-      "applebooksRating": "",
-      "amazonReviewCount": "Reseñas de Amazon",
-      "goodreadsReviewCount": "Reseñas de Goodreads",
-      "hardcoverReviewCount": "Reseñas de Hardcover",
-      "audibleReviewCount": "Reseñas de Audible",
-      "applebooksReviewCount": "",
-      "openlibraryId": "",
-      "goodreadsId": "ID de Goodreads",
-      "hardcoverId": "ID de Hardcover",
-      "googleId": "ID de Google",
-      "audibleId": "ID de Audible",
-      "applebooksId": "",
-      "lubimyczytacId": "ID de Lubimyczytac",
-      "ranobedbId": "ID de Ranobedb",
-      "comicvineId": "ID de ComicVine",
       "narrator": "Narrador",
       "abridged": "Abreviado",
       "audiobookDuration": "Duración",
@@ -5430,6 +4712,114 @@
         "matchSuccessDetail": "Los metadatos del autor se han actualizado correctamente.",
         "matchFailedSummary": "Error de coincidencia",
         "matchFailedDetail": "Error al asociar el autor con metadatos externos."
+      }
+    }
+  },
+  "browse": {
+    "showAll": "Mostrar todos",
+    "showMore": "",
+    "showFewer": "",
+    "clearFilters": "",
+    "filter": "",
+    "moreActions": "Más acciones",
+    "sort": {
+      "multiSort": "",
+      "addField": "",
+      "apply": "Aplicar",
+      "moveUp": "",
+      "moveDown": "",
+      "flipDirection": ""
+    },
+    "chips": {
+      "removeSearch": "",
+      "removeExcluded": ""
+    },
+    "rail": {
+      "searchValues": "",
+      "searchFields": "",
+      "searchScope": {
+        "allBooks": "",
+        "library": "",
+        "shelf": "",
+        "magicShelf": "",
+        "unshelved": "",
+        "dashboardRow": ""
+      },
+      "noMatches": "Sin coincidencias",
+      "minUnit": "",
+      "maxUnit": "",
+      "min": "",
+      "max": "",
+      "excluded": "",
+      "exclude": "",
+      "excludeValue": "",
+      "matchOptions": "",
+      "matchAny": "",
+      "matchAll": "",
+      "all": ""
+    },
+    "book": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
+    },
+    "table": {
+      "moreValues": ""
+    },
+    "toolbar": {
+      "columnGroups": {
+        "reading": "",
+        "publishing": "",
+        "file": "Archivo",
+        "categorization": "",
+        "ratings": "Calificaciones"
+      },
+      "sort": "",
+      "sortAria": "",
+      "sortAscending": "",
+      "sortDescending": "",
+      "shuffleAgain": "",
+      "viewMode": "Vista",
+      "density": "Tamaño",
+      "smallerCards": "",
+      "largerCards": "",
+      "columns": "",
+      "resetColumns": "Restablecer valores"
+    },
+    "bulk": {
+      "markAsMessage": "",
+      "editAll": "",
+      "editOneByOne": "",
+      "selectionEmpty": "",
+      "selectionLoadError": "",
+      "organizeFiles": "Organizar archivos",
+      "updateReadStatus": "Actualizar estado de lectura",
+      "lockUnlockMetadata": "Bloquear/Desbloquear metadatos"
+    },
+    "filterPage": {
+      "show": ""
+    }
+  },
+  "stats": {
+    "config": {
+      "title": "Configuración de gráficos",
+      "resetOrder": "Restablecer orden"
+    },
+    "filter": {
+      "allYears": "Todos los años",
+      "selectYear": "Seleccionar año",
+      "allMonths": "Todos los meses",
+      "selectMonth": "Seleccionar mes",
+      "week": "Semana {{ number }}",
+      "previousWeek": "Semana anterior",
+      "nextWeek": "Semana siguiente",
+      "dataTypes": {
+        "authors": "Autores",
+        "series": "",
+        "publishers": "Editoriales",
+        "tags": "Etiquetas",
+        "moods": "Estados de ánimo"
       }
     }
   }

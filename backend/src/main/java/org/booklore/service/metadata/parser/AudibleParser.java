@@ -247,7 +247,7 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
                 )
         );
 
-        HttpRequest request = HttpRequest.newBuilder(uri)
+        HttpRequest request = ParserHttpRequest.newBuilder(uri)
                 .GET()
                 .build();
 
@@ -271,7 +271,7 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
                 )
         );
 
-        HttpRequest request = HttpRequest.newBuilder(uri)
+        HttpRequest request = ParserHttpRequest.newBuilder(uri)
                 .GET()
                 .build();
 

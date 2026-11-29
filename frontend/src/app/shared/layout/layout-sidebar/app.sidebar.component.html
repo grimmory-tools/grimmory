@@ -75,6 +75,9 @@
         <app-menu-item value="create-magic-shelf" (selected)="dialogLauncherService.openMagicShelfCreateDialog()">
           {{ t('createMagicShelf') }}
         </app-menu-item>
+        <app-menu-item value="create-genre-shelf" (selected)="dialogLauncherService.openGenreShelfCreateDialog()">
+          {{ t('createGenreShelf') }}
+        </app-menu-item>
       }
     </app-menu>
 
@@ -329,7 +332,7 @@
         [attr.aria-label]="t('notifications')"
         (keydown)="onNotificationsPopoverKeydown($event)"
       >
-        <app-unified-notification-popover-component></app-unified-notification-popover-component>
+        <app-unified-notification-popover-component />
       </section>
     </ng-template>
   }

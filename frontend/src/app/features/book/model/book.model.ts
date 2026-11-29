@@ -172,7 +172,8 @@ export interface BookMetadata {
   goodreadsId?: string;
   comicvineId?: string;
   hardcoverId?: string;
-  hardcoverBookId?: number | null;
+  hardcoverBookId?: string | null;
+  doubanId?: string;
   googleId?: string;
   pageCount?: number | null;
   language?: string;
@@ -183,6 +184,9 @@ export interface BookMetadata {
   goodreadsRating?: number | null;
   goodreadsReviewCount?: number | null;
   hardcoverReviewCount?: number | null;
+  doubanRating?: number | null;
+  doubanReviewCount?: number | null;
+  babelioUrl?: string;
   lubimyczytacId?: string;
   lubimyczytacRating?: number | null;
   ranobedbId?: string;
@@ -227,6 +231,7 @@ export interface BookMetadata {
   goodreadsIdLocked?: boolean;
   hardcoverIdLocked?: boolean;
   hardcoverBookIdLocked?: boolean;
+  doubanIdLocked?: boolean;
   googleIdLocked?: boolean;
   pageCountLocked?: boolean;
   languageLocked?: boolean;
@@ -236,6 +241,9 @@ export interface BookMetadata {
   goodreadsReviewCountLocked?: boolean;
   hardcoverRatingLocked?: boolean;
   hardcoverReviewCountLocked?: boolean;
+  doubanRatingLocked?: boolean;
+  doubanReviewCountLocked?: boolean;
+  babelioUrlLocked?: boolean;
   lubimyczytacIdLocked?: boolean;
   lubimyczytacRatingLocked?: boolean;
   ranobedbIdLocked?: boolean;
@@ -299,6 +307,10 @@ export interface MetadataClearFlags {
   applebooksId?: boolean;
   applebooksRating?: boolean;
   applebooksReviewCount?: boolean;
+  doubanId?: boolean;
+  doubanRating?: boolean;
+  doubanReviewCount?: boolean;
+  babelioUrl?: boolean;
   narrator?: boolean;
   abridged?: boolean;
   authors?: boolean;
@@ -373,11 +385,6 @@ export interface BookSetting {
   [key: string]: unknown;
 }
 
-export interface BookRecommendation {
-  book: Book;
-  similarityScore: number;
-}
-
 export interface BulkMetadataUpdateRequest {
   bookIds: number[];
   authors?: string[];
@@ -401,6 +408,7 @@ export interface BulkMetadataUpdateRequest {
   mergeCategories?: boolean;
   mergeMoods?: boolean;
   mergeTags?: boolean;
+  replaceAll?: boolean;
   ageRating?: number | null;
   clearAgeRating?: boolean;
   contentRating?: string | null;
@@ -467,21 +475,6 @@ export interface BookStatusUpdateResponse {
 export interface PersonalRatingUpdateResponse {
   bookId: number;
   personalRating?: number;
-}
-
-export interface DuplicateDetectionRequest {
-  libraryId: number;
-  matchByIsbn: boolean;
-  matchByExternalId: boolean;
-  matchByTitleAuthor: boolean;
-  matchByDirectory: boolean;
-  matchByFilename: boolean;
-}
-
-export interface DuplicateGroup {
-  suggestedTargetBookId: number;
-  matchReason: string;
-  books: Book[];
 }
 
 export interface DetachBookFileResponse {

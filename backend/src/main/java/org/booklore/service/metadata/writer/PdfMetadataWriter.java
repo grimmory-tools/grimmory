@@ -36,7 +36,7 @@ public class PdfMetadataWriter implements MetadataWriter {
     private final AppSettingService appSettingService;
 
     @Override
-    public void saveMetadataToFile(File file, BookMetadataEntity metadataEntity, String thumbnailUrl, MetadataClearFlags clear) {
+    public void saveMetadataToFile(File file, BookMetadataEntity metadataEntity, MetadataClearFlags clear) {
         if (!shouldSaveMetadataToFile(file)) {
             return;
         }
@@ -383,11 +383,6 @@ public class PdfMetadataWriter implements MetadataWriter {
     private boolean hasValidSeries(BookMetadataEntity metadata, MetadataClearFlags clear) {
         // If clearing series, don't write it
         if (clear != null && (clear.isSeriesName() || clear.isSeriesNumber())) {
-            return false;
-        }
-        
-        // Check if either field is locked - if so, respect the lock
-        if (Boolean.TRUE.equals(metadata.getSeriesNameLocked()) || Boolean.TRUE.equals(metadata.getSeriesNumberLocked())) {
             return false;
         }
         

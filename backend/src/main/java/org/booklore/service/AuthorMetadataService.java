@@ -13,6 +13,7 @@ import org.booklore.model.dto.Library;
 import org.booklore.model.dto.request.AuthorMatchRequest;
 import org.booklore.model.dto.request.AuthorUpdateRequest;
 import org.booklore.model.dto.settings.AppSettings;
+import org.booklore.model.dto.settings.MetadataProviderSettings;
 import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.enums.AuditAction;
@@ -37,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -53,6 +55,28 @@ import java.util.stream.Stream;
 @AllArgsConstructor
 @Transactional(readOnly = true)
 public class AuthorMetadataService {
+
+    private static final Map<String, String> AMAZON_DOMAIN_REGIONS = Map.ofEntries(
+            Map.entry("com", "us"),
+            Map.entry("de", "de"),
+            Map.entry("co.uk", "uk"),
+            Map.entry("co.jp", "jp"),
+            Map.entry("ca", "ca"),
+            Map.entry("in", "in"),
+            Map.entry("com.au", "au"),
+            Map.entry("fr", "fr"),
+            Map.entry("it", "it"),
+            Map.entry("es", "es"),
+            Map.entry("nl", "nl"),
+            Map.entry("com.br", "br"),
+            Map.entry("sg", "sg"),
+            Map.entry("com.mx", "mx"),
+            Map.entry("se", "se"),
+            Map.entry("pl", "pl"),
+            Map.entry("ae", "ae"),
+            Map.entry("sa", "sa"),
+            Map.entry("tr", "tr")
+    );
 
     private final AuthorRepository authorRepository;
     private final Map<AuthorMetadataSource, AuthorParser> authorParserMap;
@@ -81,6 +105,7 @@ public class AuthorMetadataService {
                     .id(author.getId())
                     .name(author.getName())
                     .asin(author.getAsin())
+                    .isni(author.getIsni())
                     .bookCount((int) bookCount)
                     .hasPhoto(Files.exists(Paths.get(fileService.getAuthorThumbnailFile(author.getId()))))
                     .build());
@@ -89,19 +114,18 @@ public class AuthorMetadataService {
     }
 
     public List<AuthorSearchResult> searchAuthorMetadata(String name, String region) {
-        return authorParserMap.values().stream()
-                .flatMap(provider -> {
-                    List<AuthorSearchResult> results = provider.searchAuthors(name, region);
-                    return results != null ? results.stream() : Stream.empty();
-                })
-                .toList();
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        String resolvedRegion = resolveRegion(region, amazonSettings);
+        return searchAuthorCandidates(name, resolvedRegion);
     }
 
     public List<AuthorSearchResult> lookupAuthorByAsin(String asin, String region) {
-        return authorParserMap.values().stream()
-                .map(provider -> provider.getAuthorByAsin(asin, region))
-                .filter(Objects::nonNull)
-                .toList();
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        ensureAmazonProviderEnabled(amazonSettings);
+        String resolvedRegion = resolveRegion(region, amazonSettings);
+        AuthorParser provider = authorParserMap.get(AuthorMetadataSource.AUDNEXUS);
+        AuthorSearchResult result = provider == null ? null : provider.getAuthorById(asin, resolvedRegion);
+        return result == null ? List.of() : List.of(result);
     }
 
     @Transactional
@@ -114,7 +138,13 @@ public class AuthorMetadataService {
             throw ApiError.GENERIC_BAD_REQUEST.createException("Unsupported author metadata source: " + request.getSource());
         }
 
-        AuthorSearchResult result = provider.getAuthorByAsin(request.getAsin(), request.getRegion());
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        ensureAuthorProviderEnabled(request.getSource(), amazonSettings);
+        String region = resolveRegion(request.getRegion(), amazonSettings);
+        String providerId = request.getProviderId() == null || request.getProviderId().isBlank()
+                ? request.getAsin()
+                : request.getProviderId();
+        AuthorSearchResult result = provider.getAuthorById(providerId, region);
         if (result == null) {
             throw ApiError.GENERIC_BAD_REQUEST.createException("Failed to fetch author metadata");
         }
@@ -127,47 +157,90 @@ public class AuthorMetadataService {
         }
 
         auditService.log(AuditAction.AUTHOR_METADATA_UPDATED, "Author", authorId,
-                "Matched author '" + author.getName() + "' via " + result.getSource() + " (ASIN: " + result.getAsin() + ")");
+                "Matched author '" + author.getName() + "' via " + result.getSource()
+                        + " (ID: " + result.getProviderId() + ")");
 
         return toAuthorDetails(author);
     }
 
     @Transactional
     public AuthorDetails quickMatchAuthor(Long authorId, String region) {
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        return quickMatchAuthor(authorId, resolveRegion(region, amazonSettings), amazonSettings);
+    }
+
+    private AuthorDetails quickMatchAuthor(
+            Long authorId,
+            String region,
+            MetadataProviderSettings.Amazon amazonSettings) {
         AuthorEntity author = authorRepository.findById(authorId)
                 .orElseThrow(() -> ApiError.AUTHOR_NOT_FOUND.createException(authorId));
 
-        for (AuthorParser provider : authorParserMap.values()) {
-            AuthorSearchResult result = provider.quickSearch(author.getName(), region);
-            if (result != null) {
-                applyMetadataResult(author, result);
-                authorRepository.save(author);
-
-                if (!author.isPhotoLocked() && result.getImageUrl() != null && !result.getImageUrl().isBlank()) {
-                    fileService.createAuthorThumbnailFromUrl(author.getId(), result.getImageUrl());
-                }
-
-                auditService.log(AuditAction.AUTHOR_METADATA_UPDATED, "Author", authorId,
-                        "Quick-matched author '" + author.getName() + "' via " + result.getSource() + " (ASIN: " + result.getAsin() + ")");
-
-                return toAuthorDetails(author);
-            }
+        List<AuthorSearchResult> candidates = author.getAsin() == null || author.getAsin().isBlank()
+                || !isAmazonProviderEnabled(amazonSettings)
+                ? List.of()
+                : lookupAuthorByAsin(author.getAsin(), region);
+        if (candidates.isEmpty()) {
+            candidates = searchAuthorCandidates(author.getName(), region);
+        }
+        if (candidates.isEmpty()) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException("No metadata found for author: " + author.getName());
+        }
+        if (candidates.size() > 1) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException(
+                    "Multiple metadata matches found for author; manual validation required: " + author.getName());
         }
 
-        throw ApiError.GENERIC_BAD_REQUEST.createException("No metadata found for author: " + author.getName());
+        AuthorSearchResult result = candidates.getFirst();
+        applyMetadataResult(author, result);
+        authorRepository.save(author);
+
+        if (!author.isPhotoLocked() && result.getImageUrl() != null && !result.getImageUrl().isBlank()) {
+            fileService.createAuthorThumbnailFromUrl(author.getId(), result.getImageUrl());
+        }
+
+        auditService.log(AuditAction.AUTHOR_METADATA_UPDATED, "Author", authorId,
+                "Quick-matched author '" + author.getName() + "' via " + result.getSource()
+                        + " (ID: " + result.getProviderId() + ")");
+
+        return toAuthorDetails(author);
+    }
+
+    private List<AuthorSearchResult> searchAuthorCandidates(String name, String region) {
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        Map<String, AuthorSearchResult> candidatesById = new LinkedHashMap<>();
+        for (Map.Entry<AuthorMetadataSource, AuthorParser> entry : authorParserMap.entrySet()) {
+            if (!isAuthorProviderEnabled(entry.getKey(), amazonSettings)) {
+                continue;
+            }
+            List<AuthorSearchResult> candidates = entry.getValue().searchAuthors(name, region);
+            if (candidates == null) {
+                continue;
+            }
+            for (AuthorSearchResult candidate : candidates) {
+                String providerId = getProviderId(candidate);
+                if (providerId != null) {
+                    candidatesById.putIfAbsent(entry.getKey() + ":" + providerId, candidate);
+                }
+            }
+        }
+        return new ArrayList<>(candidatesById.values());
     }
 
     public Flux<AuthorSummary> autoMatchAuthors(List<Long> authorIds) {
+        MetadataProviderSettings.Amazon amazonSettings = getAmazonSettings();
+        String region = resolveRegion(null, amazonSettings);
         return Flux.fromIterable(authorIds)
                 .concatMap(authorId ->
                         Mono.fromCallable(() -> {
                             AuthorEntity author = authorRepository.findById(authorId).orElse(null);
                             if (author == null) return null;
-                            AuthorDetails details = quickMatchAuthor(authorId, "us");
+                            AuthorDetails details = quickMatchAuthor(authorId, region, amazonSettings);
                             return AuthorSummary.builder()
                                     .id(details.getId())
                                     .name(details.getName())
                                     .asin(details.getAsin())
+                                    .isni(details.getIsni())
                                     .hasPhoto(Files.exists(Paths.get(fileService.getAuthorThumbnailFile(authorId))))
                                     .build();
                         })
@@ -182,6 +255,59 @@ public class AuthorMetadataService {
                 .filter(Objects::nonNull);
     }
 
+    private MetadataProviderSettings.Amazon getAmazonSettings() {
+        AppSettings settings = appSettingService.getAppSettings();
+        return settings == null || settings.getMetadataProviderSettings() == null
+                ? null
+                : settings.getMetadataProviderSettings().getAmazon();
+    }
+
+    private boolean isAmazonProviderEnabled(MetadataProviderSettings.Amazon amazonSettings) {
+        return amazonSettings != null && amazonSettings.isEnabled();
+    }
+
+    private void ensureAmazonProviderEnabled(MetadataProviderSettings.Amazon amazonSettings) {
+        if (!isAmazonProviderEnabled(amazonSettings)) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException("Amazon metadata provider is disabled");
+        }
+    }
+
+    private void ensureAuthorProviderEnabled(
+            AuthorMetadataSource source,
+            MetadataProviderSettings.Amazon amazonSettings) {
+        if (!isAuthorProviderEnabled(source, amazonSettings)) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException(source + " metadata provider is disabled");
+        }
+    }
+
+    private boolean isAuthorProviderEnabled(
+            AuthorMetadataSource source,
+            MetadataProviderSettings.Amazon amazonSettings) {
+        return switch (source) {
+            case AUDNEXUS -> isAmazonProviderEnabled(amazonSettings);
+            case BNF -> true;
+        };
+    }
+
+    private String getProviderId(AuthorSearchResult result) {
+        if (result == null) {
+            return null;
+        }
+        String providerId = result.getProviderId();
+        if (providerId == null || providerId.isBlank()) {
+            providerId = result.getAsin();
+        }
+        return providerId == null || providerId.isBlank() ? null : providerId;
+    }
+
+    private String resolveRegion(String requestedRegion, MetadataProviderSettings.Amazon amazonSettings) {
+        if (requestedRegion != null && !requestedRegion.isBlank()) {
+            return requestedRegion.trim();
+        }
+        String domain = amazonSettings == null ? null : amazonSettings.getDomain();
+        return AMAZON_DOMAIN_REGIONS.getOrDefault(domain, "us");
+    }
+
     @Transactional
     public void unmatchAuthors(List<Long> authorIds) {
         for (Long authorId : authorIds) {
@@ -190,6 +316,7 @@ public class AuthorMetadataService {
 
             author.setDescription(null);
             author.setAsin(null);
+            author.setIsni(null);
             authorRepository.save(author);
             fileService.deleteAuthorImages(authorId);
 
@@ -204,20 +331,32 @@ public class AuthorMetadataService {
             AuthorEntity author = authorRepository.findById(authorId).orElse(null);
             if (author == null) continue;
 
-            String authorName = author.getName();
-
-            if (author.getBookMetadataEntityList() != null) {
-                for (BookMetadataEntity metadata : author.getBookMetadataEntityList()) {
-                    metadata.getAuthors().remove(author);
-                }
-            }
-
-            fileService.deleteAuthorImages(authorId);
-            authorRepository.delete(author);
-
-            auditService.log(AuditAction.AUTHOR_DELETED, "Author", authorId,
-                    "Deleted author '" + authorName + "'");
+            deleteAuthor(author);
         }
+    }
+
+    @Transactional
+    public int deleteAuthorsWithoutBooks() {
+        List<AuthorEntity> authors = authorRepository.findAuthorsWithoutBooks();
+        authors.forEach(this::deleteAuthor);
+        return authors.size();
+    }
+
+    private void deleteAuthor(AuthorEntity author) {
+        Long authorId = author.getId();
+        String authorName = author.getName();
+
+        if (author.getBookMetadataEntityList() != null) {
+            for (BookMetadataEntity metadata : author.getBookMetadataEntityList()) {
+                metadata.getAuthors().remove(author);
+            }
+        }
+
+        fileService.deleteAuthorImages(authorId);
+        authorRepository.delete(author);
+
+        auditService.log(AuditAction.AUTHOR_DELETED, "Author", authorId,
+                "Deleted author '" + authorName + "'");
     }
 
     private long getMaxFileUploadSizeMb() {
@@ -264,6 +403,27 @@ public class AuthorMetadataService {
     }
 
     @Transactional
+    public AuthorDetails deleteAuthorPhoto(Long authorId) {
+        AuthorEntity author = authorRepository.findById(authorId)
+                .orElseThrow(() -> ApiError.AUTHOR_NOT_FOUND.createException(authorId));
+        if (author.isPhotoLocked()) {
+            throw ApiError.METADATA_LOCKED.createException();
+        }
+
+        try {
+            Files.deleteIfExists(Paths.get(fileService.getAuthorPhotoFile(authorId)));
+            Files.deleteIfExists(Paths.get(fileService.getAuthorThumbnailFile(authorId)));
+        } catch (IOException e) {
+            log.error("Failed to delete photo for author {}", authorId, e);
+            throw ApiError.FILE_READ_ERROR.createException("Failed to delete author photo");
+        }
+
+        auditService.log(AuditAction.AUTHOR_METADATA_UPDATED, "Author", authorId,
+                "Deleted photo for author '" + author.getName() + "'");
+        return toAuthorDetails(author);
+    }
+
+    @Transactional
     public AuthorDetails updateAuthor(Long authorId, AuthorUpdateRequest request) {
         AuthorEntity author = authorRepository.findById(authorId)
                 .orElseThrow(() -> ApiError.AUTHOR_NOT_FOUND.createException(authorId));
@@ -277,6 +437,9 @@ public class AuthorMetadataService {
         if (request.getAsin() != null) {
             author.setAsin(request.getAsin().isBlank() ? null : request.getAsin());
         }
+        if (request.getIsni() != null) {
+            author.setIsni(request.getIsni().isBlank() ? null : request.getIsni().trim());
+        }
         if (request.getNameLocked() != null) {
             author.setNameLocked(request.getNameLocked());
         }
@@ -285,6 +448,9 @@ public class AuthorMetadataService {
         }
         if (request.getAsinLocked() != null) {
             author.setAsinLocked(request.getAsinLocked());
+        }
+        if (request.getIsniLocked() != null) {
+            author.setIsniLocked(request.getIsniLocked());
         }
         if (request.getPhotoLocked() != null) {
             author.setPhotoLocked(request.getPhotoLocked());
@@ -364,11 +530,17 @@ public class AuthorMetadataService {
     }
 
     private void applyMetadataResult(AuthorEntity author, AuthorSearchResult result) {
-        if (!author.isDescriptionLocked()) {
+        if (!author.isNameLocked() && result.getName() != null && !result.getName().isBlank()) {
+            author.setName(result.getName());
+        }
+        if (!author.isDescriptionLocked() && result.getDescription() != null) {
             author.setDescription(result.getDescription());
         }
-        if (!author.isAsinLocked()) {
+        if (!author.isAsinLocked() && result.getAsin() != null && !result.getAsin().isBlank()) {
             author.setAsin(result.getAsin());
+        }
+        if (!author.isIsniLocked() && result.getIsni() != null && !result.getIsni().isBlank()) {
+            author.setIsni(result.getIsni());
         }
     }
 
@@ -378,10 +550,13 @@ public class AuthorMetadataService {
                 .name(author.getName())
                 .description(author.getDescription())
                 .asin(author.getAsin())
+                .isni(author.getIsni())
                 .nameLocked(author.isNameLocked())
                 .descriptionLocked(author.isDescriptionLocked())
                 .asinLocked(author.isAsinLocked())
+                .isniLocked(author.isIsniLocked())
                 .photoLocked(author.isPhotoLocked())
+                .hasPhoto(Files.exists(Paths.get(fileService.getAuthorThumbnailFile(author.getId()))))
                 .build();
     }
 }

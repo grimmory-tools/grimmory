@@ -1,5 +1,5 @@
 import {computed, Signal} from '@angular/core';
-import {injectMutationState, MutationKey} from '@tanstack/angular-query-experimental';
+import {injectMutationState, MutationKey} from '@tanstack/angular-query';
 
 import {bookCommandKeys} from './book-command-keys';
 import {
@@ -9,6 +9,13 @@ import {
   SetBookReadStatusVariables,
 } from './book-command.models';
 import {BookReadStatus, BookSummary} from './book-response.models';
+import {shelfCommandKeys} from '../../shelf/data/shelf-command-keys';
+import type {UpdateShelfMembershipVariables} from '../../shelf/data/shelf-command.models';
+
+export interface PendingShelfMembership {
+  readonly assignShelfIds: ReadonlySet<number>;
+  readonly unassignShelfIds: ReadonlySet<number>;
+}
 
 export interface PendingBookOverlay {
   readonly readStatuses: ReadonlyMap<number, BookReadStatus>;
@@ -44,8 +51,29 @@ function injectPendingBookValues<TVariables extends BookIdsVariables, TValue>(
 
 export function injectPendingBookReadStatuses(): Signal<ReadonlyMap<number, BookReadStatus>> {
   return injectPendingBookValues<SetBookReadStatusVariables, BookReadStatus>(
-    bookCommandKeys.readStatus(),
+    bookCommandKeys.setReadStatus(),
     (_, variables) => variables.status,
+  );
+}
+
+export function injectPendingBookShelfMembership(): Signal<ReadonlyMap<number, PendingShelfMembership>> {
+  return injectPendingBookValues<UpdateShelfMembershipVariables, PendingShelfMembership>(
+    shelfCommandKeys.updateMembership(),
+    (current, variables) => {
+      const assignShelfIds = new Set(current?.assignShelfIds);
+      const unassignShelfIds = new Set(current?.unassignShelfIds);
+
+      for (const shelfId of variables.unassignShelfIds) {
+        assignShelfIds.delete(shelfId);
+        unassignShelfIds.add(shelfId);
+      }
+      for (const shelfId of variables.assignShelfIds) {
+        unassignShelfIds.delete(shelfId);
+        assignShelfIds.add(shelfId);
+      }
+
+      return {assignShelfIds, unassignShelfIds};
+    },
   );
 }
 
@@ -94,4 +122,21 @@ function clearedProgress(source: BookProgressSource): Partial<BookSummary> {
     cbxProgress: undefined,
     audiobookProgress: undefined,
   };
+}
+
+export function overlayShelfIds(
+  book: BookSummary,
+  membership: PendingShelfMembership | undefined,
+): ReadonlySet<number> {
+  const shelfIds = new Set((book.shelves ?? []).map(shelf => shelf.id));
+  if (!membership) {
+    return shelfIds;
+  }
+  for (const shelfId of membership.unassignShelfIds) {
+    shelfIds.delete(shelfId);
+  }
+  for (const shelfId of membership.assignShelfIds) {
+    shelfIds.add(shelfId);
+  }
+  return shelfIds;
 }

@@ -8,9 +8,11 @@ import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.BookRecommendationLite;
 import org.booklore.model.dto.ComicMetadata;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserContentRestrictionRepository;
 import org.booklore.security.policy.ContentRestrictionSpecification;
+import org.booklore.service.browse.BookFilterSpecification;
 import org.booklore.service.restriction.ContentRestrictionService;
 import org.booklore.util.BookUtils;
 import org.hibernate.Hibernate;
@@ -22,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.time.Instant;
 
@@ -55,23 +58,15 @@ public class BookQueryService {
         return findBooksPaged(visibleBooks(libraryIds, userId), pageable, userId);
     }
 
-    private Specification<BookEntity> distinct(Specification<BookEntity> filter) {
-        return (root, query, cb) -> {
-            // We need to query distinct because otherwise the `JOIN` + `LIMIT` cause the page sizes to be wrong.
-            //
-            // I've tried a few ways to just get only what we need - distinct IDs from the repository.
-            // With Projections, we ran into issues with the order by not getting applied.  I'm sure
-            // there's a better way but right now this works well enough, even though it over-fetches.
-
-            query.distinct(true);
-            return filter.toPredicate(root, query, cb);
-        };
+    private interface BookIdProjection {
+        Long getId();
     }
 
     public Page<Book> findBooksPaged(Specification<BookEntity> spec, Pageable pageable, Long userId) {
-        Page<BookEntity> page = bookRepository.findAll(distinct(spec), pageable);
+        Page<BookIdProjection> page = bookRepository.findBy(spec,
+                query -> query.as(BookIdProjection.class).page(pageable));
         Map<Long, BookEntity> booksById = bookRepository
-                .findAllWithMetadataByIds(page.getContent().stream().map(BookEntity::getId).collect(Collectors.toSet()))
+                .findAllWithMetadataByIds(page.getContent().stream().map(BookIdProjection::getId).collect(Collectors.toSet()))
                 .stream()
                 .collect(Collectors.toMap(BookEntity::getId, book -> book));
         List<Book> dtos = page.getContent().stream()
@@ -82,12 +77,25 @@ public class BookQueryService {
         return new PageImpl<>(dtos, pageable, page.getTotalElements());
     }
 
+    public List<Book> findBooks(Specification<BookEntity> spec, Long userId) {
+        List<BookEntity> matches = bookRepository.findAll(spec);
+        Map<Long, BookEntity> booksById = bookRepository
+                .findAllWithMetadataByIds(matches.stream().map(BookEntity::getId).collect(Collectors.toSet()))
+                .stream()
+                .collect(Collectors.toMap(BookEntity::getId, book -> book));
+        return matches.stream()
+                .map(book -> booksById.get(book.getId()))
+                .filter(Objects::nonNull)
+                .map(book -> mapBookToDto(book, false, userId, true))
+                .toList();
+    }
+
     private Specification<BookEntity> visibleBooks(Collection<Long> libraryIds, Long userId) {
         Specification<BookEntity> inLibraries = (root, query, cb) ->
                 libraryIds == null || libraryIds.isEmpty()
                         ? cb.disjunction()
                         : root.get("library").get("id").in(libraryIds);
-        return AppBookSpecification.notDeleted()
+        return BookFilterSpecification.notDeleted()
                 .and(inLibraries)
                 .and(ContentRestrictionSpecification.from(restrictionRepository.findByUserId(userId)));
     }
@@ -144,8 +152,15 @@ public class BookQueryService {
 
     @Transactional
     public void saveRecommendationsInBatches(Map<Long, Set<BookRecommendationLite>> recommendations, int batchSize) {
+        saveRecommendationsInBatches(recommendations, batchSize, () -> false);
+    }
+
+    @Transactional
+    public void saveRecommendationsInBatches(Map<Long, Set<BookRecommendationLite>> recommendations, int batchSize,
+                                             BooleanSupplier cancellationRequested) {
         List<Long> bookIds = new ArrayList<>(recommendations.keySet());
         for (int i = 0; i < bookIds.size(); i += batchSize) {
+            if (cancellationRequested.getAsBoolean()) return;
             List<Long> batchIds = bookIds.subList(i, Math.min(i + batchSize, bookIds.size()));
             List<BookEntity> batch = bookRepository.findAllById(batchIds);
             for (BookEntity book : batch) {
@@ -187,9 +202,6 @@ public class BookQueryService {
 
         BookMetadata m = dto.getMetadata();
         if (m != null) {
-            // Compute allMetadataLocked before stripping lock flags
-            m.setAllMetadataLocked(computeAllMetadataLocked(m));
-
             // Strip lock flags
             m.setTitleLocked(null);
             m.setSubtitleLocked(null);
@@ -204,6 +216,7 @@ public class BookQueryService {
             m.setOpenlibraryIdLocked(null);
             m.setAsinLocked(null);
             m.setGoodreadsIdLocked(null);
+            m.setBabelioUrlLocked(null);
             m.setComicvineIdLocked(null);
             m.setHardcoverIdLocked(null);
             m.setHardcoverBookIdLocked(null);
@@ -257,7 +270,6 @@ public class BookQueryService {
             m.setApplebooksId(null);
 
             // Strip unused detail fields
-            m.setSubtitle(null);
             m.setSeriesTotal(null);
             m.setAbridged(null);
             m.setExternalUrl(null);
@@ -333,38 +345,5 @@ public class BookQueryService {
         // Strip empty book-level collections
         if (dto.getAlternativeFormats() != null && dto.getAlternativeFormats().isEmpty()) dto.setAlternativeFormats(null);
         if (dto.getSupplementaryFiles() != null && dto.getSupplementaryFiles().isEmpty()) dto.setSupplementaryFiles(null);
-    }
-
-    private boolean computeAllMetadataLocked(BookMetadata m) {
-        Boolean[] bookLocks = {
-                m.getTitleLocked(), m.getSubtitleLocked(), m.getPublisherLocked(),
-                m.getPublishedDateLocked(), m.getDescriptionLocked(), m.getSeriesNameLocked(),
-                m.getSeriesNumberLocked(), m.getSeriesTotalLocked(), m.getIsbn13Locked(),
-                m.getIsbn10Locked(), m.getOpenlibraryIdLocked(), m.getAsinLocked(), m.getGoodreadsIdLocked(),
-                m.getComicvineIdLocked(), m.getHardcoverIdLocked(), m.getHardcoverBookIdLocked(),
-                m.getDoubanIdLocked(), m.getGoogleIdLocked(), m.getPageCountLocked(),
-                m.getLanguageLocked(), m.getAmazonRatingLocked(), m.getAmazonReviewCountLocked(),
-                m.getGoodreadsRatingLocked(), m.getGoodreadsReviewCountLocked(),
-                m.getHardcoverRatingLocked(), m.getHardcoverReviewCountLocked(),
-                m.getDoubanRatingLocked(), m.getDoubanReviewCountLocked(),
-                m.getLubimyczytacIdLocked(), m.getLubimyczytacRatingLocked(),
-                m.getRanobedbIdLocked(), m.getRanobedbRatingLocked(),
-                m.getAudibleIdLocked(), m.getAudibleRatingLocked(), m.getAudibleReviewCountLocked(),
-                m.getApplebooksIdLocked(), m.getApplebooksRatingLocked(), m.getApplebooksReviewCountLocked(),
-                m.getExternalUrlLocked(), m.getCoverLocked(), m.getAudiobookCoverLocked(),
-                m.getAuthorsLocked(), m.getCategoriesLocked(), m.getMoodsLocked(),
-                m.getTagsLocked(), m.getReviewsLocked(), m.getNarratorLocked(),
-                m.getAbridgedLocked(), m.getAgeRatingLocked(), m.getContentRatingLocked()
-        };
-
-        boolean hasAnyLock = false;
-        for (Boolean lock : bookLocks) {
-            if (Boolean.TRUE.equals(lock)) {
-                hasAnyLock = true;
-            } else {
-                return false;
-            }
-        }
-        return hasAnyLock;
     }
 }

@@ -40,6 +40,16 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
 
     List<UserBookProgressEntity> findByUserIdAndBookIdIn(Long userId, Set<Long> bookIds);
 
+    @EntityGraph(attributePaths = {"book", "book.metadata", "book.metadata.authors", "book.metadata.categories"})
+    @Query("""
+        SELECT DISTINCT progress FROM UserBookProgressEntity progress
+        WHERE progress.user.id = :userId
+          AND (progress.readStatus IN :readStatuses OR progress.personalRating IS NOT NULL)
+        """)
+    List<UserBookProgressEntity> findRecommendationInteractions(
+            @Param("userId") Long userId,
+            @Param("readStatuses") Set<ReadStatus> readStatuses);
+
     @EntityGraph(attributePaths = {"book", "book.bookFiles", "book.library", "book.libraryPath"})
     @Query("""
         SELECT DISTINCT ubp FROM UserBookProgressEntity ubp
@@ -223,14 +233,17 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
      * Returns book IDs for in-progress reading (non-audiobook), ordered by most recently read.
      */
     @Query("""
-            SELECT DISTINCT ubp.book.id FROM UserBookProgressEntity ubp
+            SELECT ubp.book.id FROM UserBookProgressEntity ubp
             JOIN ubp.book b
-            JOIN b.bookFiles bf
             WHERE ubp.user.id = :userId
               AND ubp.readStatus IN (org.booklore.model.enums.ReadStatus.READING, org.booklore.model.enums.ReadStatus.RE_READING)
               AND (b.deleted IS NULL OR b.deleted = false)
-              AND bf.isBookFormat = true
-              AND bf.bookType <> org.booklore.model.enums.BookFileType.AUDIOBOOK
+              AND EXISTS (
+                  SELECT 1 FROM BookFileEntity bf
+                  WHERE bf.book = b
+                    AND bf.isBookFormat = true
+                    AND bf.bookType <> org.booklore.model.enums.BookFileType.AUDIOBOOK
+              )
               AND b.library.id IN :libraryIds
               AND ubp.lastReadTime IS NOT NULL
             ORDER BY ubp.lastReadTime DESC
@@ -244,14 +257,17 @@ public interface UserBookProgressRepository extends JpaRepository<UserBookProgre
      * Returns book IDs for in-progress listening (audiobook), ordered by most recently read.
      */
     @Query("""
-            SELECT DISTINCT ubp.book.id FROM UserBookProgressEntity ubp
+            SELECT ubp.book.id FROM UserBookProgressEntity ubp
             JOIN ubp.book b
-            JOIN b.bookFiles bf
             WHERE ubp.user.id = :userId
               AND ubp.readStatus IN (org.booklore.model.enums.ReadStatus.READING, org.booklore.model.enums.ReadStatus.RE_READING)
               AND (b.deleted IS NULL OR b.deleted = false)
-              AND bf.isBookFormat = true
-              AND bf.bookType = org.booklore.model.enums.BookFileType.AUDIOBOOK
+              AND EXISTS (
+                  SELECT 1 FROM BookFileEntity bf
+                  WHERE bf.book = b
+                    AND bf.isBookFormat = true
+                    AND bf.bookType = org.booklore.model.enums.BookFileType.AUDIOBOOK
+              )
               AND b.library.id IN :libraryIds
               AND ubp.lastReadTime IS NOT NULL
             ORDER BY ubp.lastReadTime DESC

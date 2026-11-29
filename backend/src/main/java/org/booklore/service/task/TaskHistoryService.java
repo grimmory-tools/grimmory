@@ -50,6 +50,7 @@ public class TaskHistoryService {
             return sb.toString();
         }
         Object bookIds = options.get("bookIds");
+        Object bookCount = options.get("bookCount");
         Object libraryId = options.get("libraryId");
         if (bookIds instanceof Collection<?> ids && !ids.isEmpty()) {
             sb.append(" (").append(ids.size()).append(" books, IDs: ");
@@ -72,6 +73,8 @@ public class TaskHistoryService {
             if (truncated) {
                 sb.append(truncationSuffix);
             }
+        } else if (bookCount instanceof Number count) {
+            sb.append(" (").append(count.intValue()).append(" books)");
         } else if (libraryId != null) {
             sb.append(" (Library ID: ").append(libraryId).append(")");
         }
@@ -88,10 +91,33 @@ public class TaskHistoryService {
             if (status == TaskStatus.COMPLETED || status == TaskStatus.FAILED) {
                 task.setCompletedAt(LocalDateTime.now());
                 task.setProgressPercentage(100);
+            } else if (status == TaskStatus.CANCELLED) {
+                task.setCompletedAt(LocalDateTime.now());
             }
 
             taskHistoryRepository.save(task);
         });
+    }
+
+    @Transactional
+    public void updateTaskProgress(String taskId, int progressPercentage, String message) {
+        taskHistoryRepository.findById(taskId).ifPresent(task -> {
+            if (task.getStatus() != TaskStatus.IN_PROGRESS && task.getStatus() != TaskStatus.ACCEPTED) {
+                return;
+            }
+            task.setStatus(TaskStatus.IN_PROGRESS);
+            task.setProgressPercentage(Math.max(0, Math.min(100, progressPercentage)));
+            task.setMessage(message);
+            task.setUpdatedAt(LocalDateTime.now());
+            taskHistoryRepository.save(task);
+        });
+    }
+
+    @Transactional
+    public void cancelInProgressMetadataTasks() {
+        List<TaskType> metadataTypes = List.of(TaskType.REFRESH_METADATA_MANUAL, TaskType.BULK_UPDATE_BOOK_METADATA);
+        taskHistoryRepository.findAllByStatusInAndTypeIn(List.of(TaskStatus.ACCEPTED, TaskStatus.IN_PROGRESS), metadataTypes)
+                .forEach(task -> updateTaskStatus(task.getId(), TaskStatus.CANCELLED, "Metadata batch cancelled by user"));
     }
 
     @Transactional

@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 
@@ -68,6 +67,7 @@ public class RestClientConfig {
     }
 
     @Bean
+    @Primary
     public RestClient restClient(ClientHttpRequestFactory clientHttpRequestFactory) {
         return RestClient.builder()
                 .requestFactory(clientHttpRequestFactory)
@@ -75,14 +75,8 @@ public class RestClientConfig {
     }
 
     @Bean
-    @Primary
-    public RestTemplate restTemplate(ClientHttpRequestFactory clientHttpRequestFactory) {
-        return new RestTemplate(clientHttpRequestFactory);
-    }
-
-    @Bean
     @Qualifier("oidc")
-    public RestTemplate oidcRestTemplate(
+    public RestClient oidcRestClient(
             ClientHttpRequestFactory clientHttpRequestFactory,
             @Qualifier("unsafe")
             ClientHttpRequestFactory unsafeClientHttpRequestFactory
@@ -90,9 +84,9 @@ public class RestClientConfig {
         var isAllowingUnsafeHosts = appProperties.getOidc().getAllowUnsafeHosts();
 
         if (isAllowingUnsafeHosts) {
-            return new RestTemplate(unsafeClientHttpRequestFactory);
+            return RestClient.builder().requestFactory(unsafeClientHttpRequestFactory).build();
         }
 
-        return new RestTemplate(clientHttpRequestFactory);
+        return RestClient.builder().requestFactory(clientHttpRequestFactory).build();
     }
 }

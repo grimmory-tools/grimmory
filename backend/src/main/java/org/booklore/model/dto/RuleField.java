@@ -87,6 +87,10 @@ public enum RuleField {
     APPLEBOOKS_RATING,
     @JsonProperty("applebooksReviewCount")
     APPLEBOOKS_REVIEW_COUNT,
+    @JsonProperty("doubanRating")
+    DOUBAN_RATING,
+    @JsonProperty("doubanReviewCount")
+    DOUBAN_REVIEW_COUNT,
     @JsonProperty("abridged")
     ABRIDGED,
     @JsonProperty("audiobookDuration")
@@ -108,6 +112,8 @@ public enum RuleField {
     @JsonProperty("readingProgress")
     READING_PROGRESS,
     @JsonProperty("metadataPresence")
-    METADATA_PRESENCE
+    METADATA_PRESENCE,
+    @JsonProperty("metadataLookupFailed")
+    METADATA_LOOKUP_FAILED
 }
 

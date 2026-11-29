@@ -71,7 +71,7 @@
                   [toggleMask]="true"
                   [fluid]="true"
                   autocomplete="current-password"
-                ></p-password>
+                />
               </div>
 
               <p-button
@@ -79,9 +79,8 @@
                 type="submit"
                 [label]="t('signIn')"
                 icon="pi pi-sign-in"
-                [disabled]="!loginForm.valid || !username || !password"
-                class="login-button">
-              </p-button>
+                [disabled]="!loginForm.valid || !username || !password || isLoginInProgress()"
+                class="login-button" />
 
               @if (oidcEnabled) {
                 <div class="divider">

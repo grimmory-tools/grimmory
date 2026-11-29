@@ -5,10 +5,11 @@ import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
 import org.booklore.model.dto.*;
 import org.booklore.model.entity.*;
+import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.task.TaskCronService;
-import org.flywaydb.core.Flyway;
+import org.booklore.test.DatabaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,17 +38,10 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+@DatabaseTest
 @SpringBootTest(classes = {BookloreApplication.class})
 @Transactional
 @TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-        "spring.datasource.url=jdbc:h2:mem:ruleeval_fields;DB_CLOSE_DELAY=-1",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
         "app.path-config=build/tmp/test-config",
         "app.bookdrop-folder=build/tmp/test-bookdrop",
         "spring.main.allow-bean-definition-overriding=true",
@@ -61,12 +56,6 @@ class BookRuleEvaluatorFieldCoverageTest {
 
     @TestConfiguration
     static class TestConfig {
-        @Bean("flyway")
-        @Primary
-        public Flyway flyway() {
-            return mock(Flyway.class);
-        }
-
         @Bean
         @Primary
         public TaskCronService taskCronService() {
@@ -210,6 +199,17 @@ class BookRuleEvaluatorFieldCoverageTest {
             List<Long> ids = findMatchingIds(singleRule(RuleField.LIBRARY, RuleOperator.INCLUDES_ANY,
                     List.of(String.valueOf(library.getId()), String.valueOf(library2.getId()))));
             assertThat(ids).contains(book1.getId(), book2.getId());
+        }
+
+        @Test
+        void equals_matchesTextLibraryId() {
+            BookEntity book1 = createBook("Lib1 Book", library, libraryPath);
+            createBook("Lib2 Book", library2, libraryPath2);
+            em.flush();
+            em.clear();
+
+            List<Long> ids = findMatchingIds(singleRule(RuleField.LIBRARY, RuleOperator.EQUALS, String.valueOf(library.getId())));
+            assertThat(ids).containsExactly(book1.getId());
         }
     }
 
@@ -1382,13 +1382,22 @@ class BookRuleEvaluatorFieldCoverageTest {
         @Test
         void thisPeriod_year_matchesThisYearFinished() {
             BookEntity thisYear = createBook("Recently Finished");
+            Instant midYear = Instant.now()
+                    .atZone(ZoneId.systemDefault())
+                    .withMonth(6)
+                    .withDayOfMonth(15)
+                    .withHour(17)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0)
+                    .toInstant();
             UserBookProgressEntity p1 = createProgress(thisYear, ReadStatus.READ);
-            p1.setDateFinished(Instant.now().minus(10, ChronoUnit.DAYS));
+            p1.setDateFinished(midYear);
             em.merge(p1);
 
             BookEntity lastYear = createBook("Finished Last Year");
             UserBookProgressEntity p2 = createProgress(lastYear, ReadStatus.READ);
-            p2.setDateFinished(Instant.now().minus(400, ChronoUnit.DAYS));
+            p2.setDateFinished(midYear.minus(400, ChronoUnit.DAYS));
             em.merge(p2);
             em.flush();
             em.clear();
@@ -1421,6 +1430,46 @@ class BookRuleEvaluatorFieldCoverageTest {
             List<Long> ids = findMatchingIds(singleRule(RuleField.TITLE, RuleOperator.ENDS_WITH, "rings"));
             assertThat(ids).contains(book.getId());
             assertThat(ids).doesNotContain(other.getId());
+        }
+    }
+
+    @Nested
+    class FileTypeFieldTests {
+        private BookEntity createBookWithFile(String title, String fileName, BookFileType type) {
+            BookEntity book = createBook(title);
+            em.persist(BookFileEntity.builder().book(book).fileName(fileName).fileSubPath("")
+                    .isBookFormat(true).bookType(type).build());
+            return book;
+        }
+
+        @Test
+        void equals_matchesExtensionAfterLastDot() {
+            BookEntity epub = createBookWithFile("Dune", "Dune.Part.One.EPUB", BookFileType.EPUB);
+            BookEntity cbz = createBookWithFile("Mort", "Mort.cbz", BookFileType.CBX);
+            em.flush();
+            em.clear();
+
+            List<Long> ids = findMatchingIds(singleRule(RuleField.FILE_TYPE, RuleOperator.EQUALS, "epub"));
+            assertThat(ids).containsExactly(epub.getId());
+            assertThat(ids).doesNotContain(cbz.getId());
+        }
+    }
+
+    @Nested
+    class NonTextEmptyTests {
+        @Test
+        void isEmpty_onNumberMatchesOnlyMissingValues() {
+            BookEntity missing = createBook("No Pages");
+            BookEntity zero = createBook("Zero Pages");
+            zero.getMetadata().setPageCount(0);
+            BookEntity some = createBook("Some Pages");
+            some.getMetadata().setPageCount(300);
+            em.flush();
+            em.clear();
+
+            assertThat(findMatchingIds(singleRule(RuleField.PAGE_COUNT, RuleOperator.IS_EMPTY, null))).containsExactly(missing.getId());
+            assertThat(findMatchingIds(singleRule(RuleField.PAGE_COUNT, RuleOperator.IS_NOT_EMPTY, null)))
+                    .containsExactlyInAnyOrder(zero.getId(), some.getId());
         }
     }
 }

@@ -4,71 +4,98 @@
       <i class="pi pi-pencil header-icon"></i>
     </div>
     <div class="header-text">
-      <h2 class="panel-title">Bulk Edit Metadata</h2>
-      <p class="panel-description">{{ books.length }} book{{ books.length !== 1 ? 's' : '' }} selected</p>
+      <h2 class="panel-title">{{ 'bulkMetadata.title' | transloco }}</h2>
+      <p class="panel-description">{{ (bookIds.length === 1 ? 'fileMover.selectedBook' : 'fileMover.selectedBooks') | transloco: {count: bookIds.length} }}</p>
     </div>
     <p-button
       icon="pi pi-times"
       [rounded]="true"
       [text]="true"
       severity="secondary"
+      [disabled]="loading"
       (click)="ref.close()"
-      class="close-button">
-    </p-button>
+      class="close-button" />
   </div>
 
   <div class="dialog-content">
-    @if (loading) {
-      <div class="loading-overlay">
-        <p-progressSpinner></p-progressSpinner>
+    @if (progressMessage) {
+      <div class="task-progress" role="status" aria-live="polite">
+        <div class="task-progress-heading">
+          <strong>{{ progressMessage }}</strong>
+          @if (activeTaskId) {
+            <span>{{ 'bulkMetadata.progress.count' | transloco: {processed: processedCount, total: bookIds.length} }}</span>
+          }
+        </div>
+        @if (loading) {
+          <progress class="task-progress-bar" max="100" [value]="taskProgress"></progress>
+        }
+        @if (activeTaskId) {
+          <small>{{ 'bulkMetadata.progress.results' | transloco: {updated: succeededCount, failed: failedCount} }}</small>
+        }
       </div>
     }
 
-    <div class="info-box">
-      <div class="info-header">
-        <p class="info-title">
-          Editing {{ books.length }} Book{{ books.length !== 1 ? 's' : '' }}
-        </p>
-        <button
-          type="button"
-          (click)="showBookList = !showBookList"
-          class="toggle-list-btn">
-          {{ showBookList ? 'Hide' : 'Show' }} Titles
-        </button>
-      </div>
-
-      @if (showBookList) {
-        <div class="book-list-panel">
-          <ul class="book-list">
-            @for (book of books; track book.id) {
-              <li>{{ book.metadata?.title || 'Untitled Book' }}</li>
-            }
-          </ul>
+    @if (failedBooks.length > 0 && !loading) {
+      <section class="failed-books" aria-labelledby="failed-books-title">
+        <div class="failed-books-heading">
+          <div>
+            <h3 id="failed-books-title">{{ 'bulkMetadata.failures.title' | transloco: {count: failedCount} }}</h3>
+            <p>{{ 'bulkMetadata.failures.description' | transloco }}</p>
+          </div>
+          <p-button [label]="'bulkMetadata.failures.exportCsv' | transloco" icon="pi pi-download" size="small" (onClick)="downloadFailedBooks()" />
         </div>
-      }
-    </div>
+        <ul class="failed-books-list">
+          @for (failure of visibleFailedBooks; track failure.bookId) {
+            <li>
+              <strong>{{ failure.title || ('#' + failure.bookId) }}</strong>
+              @if (failure.title) { <span>(#{{ failure.bookId }})</span> }
+              — {{ failure.reason }}
+            </li>
+          }
+        </ul>
+        @if (failedBooks.length > visibleFailedBooks.length) {
+          <small>{{ 'bulkMetadata.failures.showing' | transloco: {visible: visibleFailedBooks.length, total: failedBooks.length} }}</small>
+        }
+      </section>
+    }
 
     <div class="warning-text">
       <i class="pi pi-exclamation-triangle warning-icon"></i>
-      Checking <strong>Clear</strong> will remove that field's metadata from <strong>all selected books</strong>.
+      {{ 'bulkMetadata.clearWarning' | transloco }}
     </div>
 
     <form [formGroup]="metadataForm" (ngSubmit)="onSubmit()" (keydown)="onFormKeydown($event)" class="bulk-form">
+      <div class="replace-all-option">
+        <p-checkbox
+          inputId="replaceAllMetadata"
+          [(ngModel)]="replaceAll"
+          [ngModelOptions]="{standalone: true}"
+          binary="true"
+          [disabled]="loading" />
+        <label for="replaceAllMetadata" class="replace-all-label">
+          {{ 'bulkMetadata.replaceAll' | transloco }}
+        </label>
+      </div>
+      @if (replaceAll) {
+        <p class="replace-all-warning">
+          {{ 'bulkMetadata.replaceAllWarning' | transloco }}
+        </p>
+      }
 
       <div class="form-row">
         <!-- Authors -->
         <div class="field-group field-group--wide">
           <label for="authors" class="field-label-row">
             <span class="field-label-text">
-              Author(s)
+              {{ 'bulkMetadata.fields.authors' | transloco }}
               <i class="pi pi-info-circle info-icon"
-                pTooltip="Enter multiple authors. Press Enter after typing each name."
+                [pTooltip]="'bulkMetadata.tooltips.authors' | transloco"
                 tooltipPosition="right"
                 style="cursor: pointer"></i>
             </span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.authors" [ngModelOptions]="{standalone: true}" (onChange)="onFieldClearToggle('authors')" binary="true" inputId="clearAuthors"/>
-              <label for="clearAuthors" class="clear-label">Clear</label>
+              <label for="clearAuthors" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <p-autoComplete
@@ -79,21 +106,19 @@
             [multiple]="true"
             [dropdown]="false"
             [forceSelection]="false"
-            [suggestions]="filteredAuthors"
-            (completeMethod)="filterAuthors($event)"
+            appFacetSuggestions="author"
             (onKeyUp)="onAutoCompleteKeyUp('authors', $event)"
-            (onSelect)="onAutoCompleteSelect('authors', $event)">
-          </p-autoComplete>
+            (onSelect)="onAutoCompleteSelect('authors', $event)" />
         </div>
 
         <!-- Language -->
         <div class="field-group field-group--narrow">
           <label for="language" class="field-label-row">
-            <span>Language</span>
+            <span>{{ 'bulkMetadata.fields.language' | transloco }}</span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.language" [ngModelOptions]="{standalone: true}"
                           (onChange)="onFieldClearToggle('language')" binary="true" inputId="clearLanguage"/>
-              <label for="clearLanguage" class="clear-label">Clear</label>
+              <label for="clearLanguage" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <input pInputText id="language" formControlName="language" [disabled]="clearFields.language" class="full-width"/>
@@ -104,11 +129,11 @@
         <!-- Publisher -->
         <div class="field-group field-group--wide">
           <label for="publisher" class="field-label-row">
-            <span>Publisher</span>
+            <span>{{ 'bulkMetadata.fields.publisher' | transloco }}</span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.publisher" [ngModelOptions]="{standalone: true}"
                           (onChange)="onFieldClearToggle('publisher')" binary="true" inputId="clearPublisher"/>
-              <label for="clearPublisher" class="clear-label">Clear</label>
+              <label for="clearPublisher" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <p-autoComplete
@@ -121,19 +146,17 @@
             [dropdown]="false"
             [showClear]="true"
             [forceSelection]="false"
-            [suggestions]="filteredPublishers"
-            (completeMethod)="filterPublishers($event)">
-          </p-autoComplete>
+            appFacetSuggestions="publisher" />
         </div>
 
         <!-- Published Date -->
         <div class="field-group field-group--narrow">
           <label for="publishedDate" class="field-label-row">
-            <span>Published Date</span>
+            <span>{{ 'bulkMetadata.fields.publishedDate' | transloco }}</span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.publishedDate" [ngModelOptions]="{standalone: true}"
                           (onChange)="onFieldClearToggle('publishedDate')" binary="true" inputId="clearPublishedDate"/>
-              <label for="clearPublishedDate" class="clear-label">Clear</label>
+              <label for="clearPublishedDate" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <p-datepicker
@@ -147,8 +170,7 @@
             [showIcon]="true"
             [iconDisplay]="'input'"
             fluid="true"
-            appendTo="body">
-          </p-datepicker>
+            appendTo="body" />
         </div>
       </div>
 
@@ -156,11 +178,11 @@
         <!-- Series Name -->
         <div class="field-group field-group--wide">
           <label for="seriesName" class="field-label-row">
-            <span>Series Name</span>
+            <span>{{ 'bulkMetadata.fields.seriesName' | transloco }}</span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.seriesName" [ngModelOptions]="{standalone: true}"
                           (onChange)="onFieldClearToggle('seriesName')" binary="true" inputId="clearSeriesName"/>
-              <label for="clearSeriesName" class="clear-label">Clear</label>
+              <label for="clearSeriesName" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <p-autoComplete
@@ -173,25 +195,23 @@
             [dropdown]="false"
             [showClear]="true"
             [forceSelection]="false"
-            [suggestions]="filteredSeries"
-            (completeMethod)="filterSeries($event)">
-          </p-autoComplete>
+            appFacetSuggestions="series" />
         </div>
 
         <!-- Series Total -->
         <div class="field-group field-group--narrow">
           <label for="seriesTotal" class="field-label-row">
             <span class="field-label-text">
-              Total Books
+              {{ 'bulkMetadata.fields.totalBooks' | transloco }}
               <i class="pi pi-info-circle info-icon"
-                pTooltip="Total number of books in the series."
+                [pTooltip]="'bulkMetadata.tooltips.totalBooks' | transloco"
                 tooltipPosition="right"
                 style="cursor: pointer"></i>
             </span>
             <div class="clear-checkbox">
               <p-checkbox [(ngModel)]="clearFields.seriesTotal" [ngModelOptions]="{standalone: true}"
                           (onChange)="onFieldClearToggle('seriesTotal')" binary="true" inputId="clearSeriesTotal"/>
-              <label for="clearSeriesTotal" class="clear-label">Clear</label>
+              <label for="clearSeriesTotal" class="clear-label">{{ 'common.clear' | transloco }}</label>
             </div>
           </label>
           <input pInputText id="seriesTotal" type="number" min="1" formControlName="seriesTotal"
@@ -199,20 +219,68 @@
         </div>
       </div>
 
+      <div class="form-row">
+        <!-- Age Rating -->
+        <div class="field-group field-group--half">
+          <label for="ageRating" class="field-label-row">
+            <span>{{ 'bulkMetadata.fields.ageRating' | transloco }}</span>
+            <div class="clear-checkbox">
+              <p-checkbox [(ngModel)]="clearFields.ageRating" [ngModelOptions]="{standalone: true}"
+                          (onChange)="onFieldClearToggle('ageRating')" binary="true" inputId="clearAgeRating"/>
+              <label for="clearAgeRating" class="clear-label">{{ 'common.clear' | transloco }}</label>
+            </div>
+          </label>
+          <p-select
+            class="full-width"
+            inputId="ageRating"
+            formControlName="ageRating"
+            [options]="ageRatingOptions"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="'bulkMetadata.leaveUnchanged' | transloco"
+            [showClear]="true"
+            [disabled]="clearFields.ageRating"
+            appendTo="body"/>
+        </div>
+
+        <!-- Content Rating -->
+        <div class="field-group field-group--half">
+          <label for="contentRating" class="field-label-row">
+            <span>{{ 'bulkMetadata.fields.contentRating' | transloco }}</span>
+            <div class="clear-checkbox">
+              <p-checkbox [(ngModel)]="clearFields.contentRating" [ngModelOptions]="{standalone: true}"
+                          (onChange)="onFieldClearToggle('contentRating')" binary="true" inputId="clearContentRating"/>
+              <label for="clearContentRating" class="clear-label">{{ 'common.clear' | transloco }}</label>
+            </div>
+          </label>
+          <p-select
+            class="full-width"
+            inputId="contentRating"
+            formControlName="contentRating"
+            [options]="contentRatingOptions"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="'bulkMetadata.leaveUnchanged' | transloco"
+            [showClear]="true"
+            [disabled]="clearFields.contentRating"
+            appendTo="body"/>
+        </div>
+      </div>
+
       <!-- Genres -->
       <div class="field-group">
         <label for="genres" class="field-label-row">
           <span class="field-label-text">
-            Genre(s)
+            {{ 'bulkMetadata.fields.genres' | transloco }}
             <i class="pi pi-info-circle info-icon"
-               pTooltip="Enter multiple genres. Press Enter after typing each genre."
+               [pTooltip]="'bulkMetadata.tooltips.genres' | transloco"
                tooltipPosition="right"
                style="cursor: pointer"></i>
           </span>
           <div class="clear-checkbox">
             <p-checkbox [(ngModel)]="clearFields.genres" [ngModelOptions]="{standalone: true}"
                         (onChange)="onFieldClearToggle('genres')" binary="true" inputId="clearGenres"/>
-            <label for="clearGenres" class="clear-label">Clear</label>
+            <label for="clearGenres" class="clear-label">{{ 'common.clear' | transloco }}</label>
           </div>
         </label>
         <p-autoComplete
@@ -223,11 +291,9 @@
           [multiple]="true"
           [dropdown]="false"
           [forceSelection]="false"
-          [suggestions]="filteredGenres"
-          (completeMethod)="filterGenres($event)"
+          appFacetSuggestions="genre"
           (onKeyUp)="onAutoCompleteKeyUp('genres', $event)"
-          (onSelect)="onAutoCompleteSelect('genres', $event)">
-        </p-autoComplete>
+          (onSelect)="onAutoCompleteSelect('genres', $event)" />
 
         <div class="merge-option">
           <p-checkbox
@@ -236,9 +302,10 @@
             [(ngModel)]="mergeCategories"
             [ngModelOptions]="{ standalone: true }"
             binary="true"
+            [disabled]="replaceAll || loading"
           />
           <label for="mergeCategories" class="clear-label">
-            Keep existing genres and add new ones (uncheck to remove all existing genres)
+            {{ 'bulkMetadata.merge.genres' | transloco }}
           </label>
         </div>
       </div>
@@ -247,16 +314,16 @@
       <div class="field-group">
         <label for="moods" class="field-label-row">
           <span class="field-label-text">
-            Mood(s)
+            {{ 'bulkMetadata.fields.moods' | transloco }}
             <i class="pi pi-info-circle info-icon"
-               pTooltip="Enter multiple moods. Press Enter after typing each mood."
+               [pTooltip]="'bulkMetadata.tooltips.moods' | transloco"
                tooltipPosition="right"
                style="cursor: pointer"></i>
           </span>
           <div class="clear-checkbox">
             <p-checkbox [(ngModel)]="clearFields.moods" [ngModelOptions]="{standalone: true}"
                         (onChange)="onFieldClearToggle('moods')" binary="true" inputId="clearMoods"/>
-            <label for="clearMoods" class="clear-label">Clear</label>
+            <label for="clearMoods" class="clear-label">{{ 'common.clear' | transloco }}</label>
           </div>
         </label>
         <p-autoComplete
@@ -267,11 +334,9 @@
           [multiple]="true"
           [dropdown]="false"
           [forceSelection]="false"
-          [suggestions]="filteredMoods"
-          (completeMethod)="filterMoods($event)"
+          appFacetSuggestions="mood"
           (onKeyUp)="onAutoCompleteKeyUp('moods', $event)"
-          (onSelect)="onAutoCompleteSelect('moods', $event)">
-        </p-autoComplete>
+          (onSelect)="onAutoCompleteSelect('moods', $event)" />
 
         <div class="merge-option">
           <p-checkbox
@@ -280,9 +345,10 @@
             [(ngModel)]="mergeMoods"
             [ngModelOptions]="{ standalone: true }"
             binary="true"
+            [disabled]="replaceAll || loading"
           />
           <label for="mergeMoods" class="clear-label">
-            Keep existing moods and add new ones (uncheck to remove all existing moods)
+            {{ 'bulkMetadata.merge.moods' | transloco }}
           </label>
         </div>
       </div>
@@ -291,16 +357,16 @@
       <div class="field-group">
         <label for="tags" class="field-label-row">
           <span class="field-label-text">
-            Tag(s)
+            {{ 'bulkMetadata.fields.tags' | transloco }}
             <i class="pi pi-info-circle info-icon"
-               pTooltip="Enter multiple tags. Press Enter after typing each tag."
+               [pTooltip]="'bulkMetadata.tooltips.tags' | transloco"
                tooltipPosition="right"
                style="cursor: pointer"></i>
           </span>
           <div class="clear-checkbox">
             <p-checkbox [(ngModel)]="clearFields.tags" [ngModelOptions]="{standalone: true}"
                         (onChange)="onFieldClearToggle('tags')" binary="true" inputId="clearTags"/>
-            <label for="clearTags" class="clear-label">Clear</label>
+            <label for="clearTags" class="clear-label">{{ 'common.clear' | transloco }}</label>
           </div>
         </label>
         <p-autoComplete
@@ -311,11 +377,9 @@
           [multiple]="true"
           [dropdown]="false"
           [forceSelection]="false"
-          [suggestions]="filteredTags"
-          (completeMethod)="filterTags($event)"
+          appFacetSuggestions="tag"
           (onKeyUp)="onAutoCompleteKeyUp('tags', $event)"
-          (onSelect)="onAutoCompleteSelect('tags', $event)">
-        </p-autoComplete>
+          (onSelect)="onAutoCompleteSelect('tags', $event)" />
 
         <div class="merge-option">
           <p-checkbox
@@ -324,9 +388,10 @@
             [(ngModel)]="mergeTags"
             [ngModelOptions]="{ standalone: true }"
             binary="true"
+            [disabled]="replaceAll || loading"
           />
           <label for="mergeTags" class="clear-label">
-            Keep existing tags and add new ones (uncheck to remove all existing tags)
+            {{ 'bulkMetadata.merge.tags' | transloco }}
           </label>
         </div>
       </div>
@@ -335,10 +400,10 @@
       <div class="cover-section">
         <span class="cover-label">
           <i class="pi pi-image"></i>
-          Cover Image
+          {{ 'bulkMetadata.fields.coverImage' | transloco }}
         </span>
         <p class="cover-description">
-          Upload an image to set as the cover for all selected books.
+          {{ 'bulkMetadata.coverDescription' | transloco }}
         </p>
         <div class="cover-actions">
           @if (selectedCoverFile) {
@@ -351,9 +416,8 @@
                 size="small"
                 severity="danger"
                 (onClick)="clearCoverFile()"
-                pTooltip="Remove file"
-                tooltipPosition="top">
-              </p-button>
+                [pTooltip]="'bulkMetadata.removeFile' | transloco"
+                tooltipPosition="top" />
             </div>
           } @else {
             <input
@@ -364,18 +428,17 @@
               class="file-input-hidden">
             <p-button
               icon="pi pi-upload"
-              label="Select Image"
+              [label]="'bulkMetadata.selectImage' | transloco"
               [outlined]="true"
               size="small"
               severity="info"
-              (onClick)="coverFileInput.click()">
-            </p-button>
+              (onClick)="coverFileInput.click()" />
           }
         </div>
       </div>
 
       <div class="form-submit">
-        <p-button type="submit" label="Apply to Selected" [disabled]="loading"/>
+        <p-button type="submit" [label]="'bulkMetadata.apply' | transloco" [disabled]="loading"/>
       </div>
     </form>
   </div>

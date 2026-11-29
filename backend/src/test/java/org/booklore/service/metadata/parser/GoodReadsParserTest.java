@@ -18,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -166,6 +167,39 @@ public class GoodReadsParserTest {
         // The description is very long, but we need to make sure we're in the right ballpark.
         assertThat(result.getDescription()).startsWith("In Anthony Burgess's influential");
         assertThat(result.getDescription()).hasSize(511);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void fetchTopMetadataStopsAfterAnIsbnMatchInsteadOfSearchingAgain() throws Exception {
+        mockSettings(true);
+        HttpResponse<Void> redirectResponse = (HttpResponse<Void>) mock(HttpResponse.class);
+        when(redirectResponse.uri()).thenReturn(URI.create("https://www.goodreads.com/book/show/41817486.clockwork-orange"));
+        when(httpClient.<Void>send(
+                argThat(request -> request != null && request.uri().toString().startsWith("https://www.goodreads.com/book/isbn/")),
+                any()
+        )).thenReturn(redirectResponse);
+        mockHttpClientResponse("https://kxbwmqov6jgg3daaamb744ycu4.appsync-api.us-east-1.amazonaws.com/graphql",
+                200, exampleGraphqlResponseFixture);
+
+        Book book = Book.builder()
+                .title("A Clockwork Orange")
+                .metadata(BookMetadata.builder().title("A Clockwork Orange").build())
+                .build();
+        FetchMetadataRequest request = FetchMetadataRequest.builder()
+                .isbn("9780393341768")
+                .title("A Clockwork Orange")
+                .build();
+
+        BookMetadata result = parser.fetchTopMetadata(book, request);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getGoodreadsId()).isEqualTo("41817486");
+        verify(httpClient, never()).send(
+                argThat(httpRequest -> httpRequest != null
+                        && httpRequest.uri().toString().startsWith("https://www.goodreads.com/book/auto_complete")),
+                any()
+        );
     }
 
     @Test

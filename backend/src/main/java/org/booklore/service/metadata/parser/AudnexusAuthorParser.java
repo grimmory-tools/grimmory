@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public class AudnexusAuthorParser implements AuthorParser {
 
     private static final String BASE_URL = "https://api.audnex.us";
+    private static final String PATH_AUTHORS = "/authors";
+    private static final String PATH_AUTHOR_ASIN = "/authors/{asin}";
     private static final long MIN_REQUEST_INTERVAL_MS = 150;
 
     private final HttpClient httpClient;
@@ -36,7 +38,8 @@ public class AudnexusAuthorParser implements AuthorParser {
         try {
             waitForRateLimit();
 
-            URI uri = UriComponentsBuilder.fromUriString(BASE_URL + "/authors")
+            URI uri = UriComponentsBuilder.fromUriString(BASE_URL)
+                    .path(PATH_AUTHORS)
                     .queryParam("name", name)
                     .queryParam("region", region)
                     .build()
@@ -44,7 +47,7 @@ public class AudnexusAuthorParser implements AuthorParser {
 
             log.info("Audnexus author search URL: {}", uri);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .GET()
                     .build();
@@ -80,55 +83,18 @@ public class AudnexusAuthorParser implements AuthorParser {
     }
 
     @Override
-    public AuthorSearchResult quickSearch(String name, String region) {
+    public AuthorSearchResult getAuthorById(String asin, String region) {
         try {
             waitForRateLimit();
 
-            URI uri = UriComponentsBuilder.fromUriString(BASE_URL + "/authors")
-                    .queryParam("name", name)
+            URI uri = UriComponentsBuilder.fromUriString(BASE_URL)
+                    .path(PATH_AUTHOR_ASIN)
                     .queryParam("region", region)
-                    .build()
-                    .toUri();
-
-            log.info("Audnexus author quick search URL: {}", uri);
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(uri)
-                    .GET()
-                    .build();
-
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-
-            if (response.statusCode() == 200) {
-                AudnexusAuthorResponse[] authors = objectMapper.readValue(response.body(), AudnexusAuthorResponse[].class);
-                if (authors.length == 0) return null;
-                return getAuthorByAsin(authors[0].getAsin(), region);
-            }
-
-            log.warn("Audnexus author quick search returned status {}", response.statusCode());
-            return null;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
-        } catch (Exception e) {
-            log.error("Audnexus author quick search failed for name: {}", name, e);
-            return null;
-        }
-    }
-
-    @Override
-    public AuthorSearchResult getAuthorByAsin(String asin, String region) {
-        try {
-            waitForRateLimit();
-
-            URI uri = UriComponentsBuilder.fromUriString(BASE_URL + "/authors/" + asin)
-                    .queryParam("region", region)
-                    .build()
-                    .toUri();
+                    .build(asin);
 
             log.info("Audnexus author detail URL: {}", uri);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .GET()
                     .build();
@@ -152,9 +118,14 @@ public class AudnexusAuthorParser implements AuthorParser {
         }
     }
 
+    public AuthorSearchResult getAuthorByAsin(String asin, String region) {
+        return getAuthorById(asin, region);
+    }
+
     private AuthorSearchResult toSearchResult(AudnexusAuthorResponse response) {
         return AuthorSearchResult.builder()
                 .source(AuthorMetadataSource.AUDNEXUS)
+                .providerId(response.getAsin())
                 .asin(response.getAsin())
                 .name(response.getName())
                 .description(response.getDescription())

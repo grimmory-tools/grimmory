@@ -14,13 +14,18 @@ import org.booklore.model.websocket.Topic;
 import org.booklore.service.NotificationService;
 import org.booklore.service.book.BookQueryService;
 import org.booklore.service.recommender.BookVectorService;
+import org.booklore.service.task.TaskHistoryService;
 import org.booklore.task.TaskStatus;
+import org.booklore.task.TaskCancellationManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.PriorityQueue;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 @Component
@@ -31,10 +36,13 @@ public class BookRecommendationUpdaterTask implements Task {
     private final BookQueryService bookQueryService;
     private final BookVectorService vectorService;
     private final NotificationService notificationService;
+    private final TaskHistoryService taskHistoryService;
+    private final TaskCancellationManager cancellationManager;
 
-    private static final int RECOMMENDATION_LIMIT = 25;
+    private static final int RECOMMENDATION_CANDIDATE_POOL_SIZE = 100;
     private static final int BATCH_SIZE = 500;
     private static final long MIN_NOTIFICATION_INTERVAL_MS = 250;
+    private static final long MIN_HISTORY_UPDATE_INTERVAL_MS = 30_000;
 
     @Override
     public void validatePermissions(BookLoreUser user, TaskCreateRequest request) {
@@ -55,15 +63,16 @@ public class BookRecommendationUpdaterTask implements Task {
         log.info("{}: Task started", getTaskType());
 
         long lastNotificationTime = 0;
+        AtomicLong lastHistoryUpdateTime = new AtomicLong(0);
 
-        lastNotificationTime = sendTaskProgressNotification(taskId, 0, "Starting book recommendation update", TaskStatus.IN_PROGRESS, lastNotificationTime, true);
+        lastNotificationTime = sendTaskProgressNotification(taskId, 0, "Starting book recommendation update", TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, true);
 
         // Load books in batches, generate embeddings, store lightweight data only
         long totalBooks = bookQueryService.countAllNonDeleted();
         Map<Long, double[]> embeddings = new HashMap<>();
         Map<Long, String> seriesNames = new HashMap<>();
 
-        lastNotificationTime = sendTaskProgressNotification(taskId, 2, String.format("Found %d books, generating embeddings in batches...", totalBooks), TaskStatus.IN_PROGRESS, lastNotificationTime, false);
+        lastNotificationTime = sendTaskProgressNotification(taskId, 2, String.format("Found %d books, generating embeddings in batches...", totalBooks), TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, false);
 
         int embeddingProgress = 0;
         int batchPage = 0;
@@ -73,6 +82,7 @@ public class BookRecommendationUpdaterTask implements Task {
             if (batch.isEmpty()) break;
 
             for (BookEntity book : batch) {
+                if (isCancelled(taskId)) return cancelled(builder, taskId, lastNotificationTime, lastHistoryUpdateTime);
                 double[] embedding = vectorService.generateEmbedding(book);
                 embeddings.put(book.getId(), embedding);
 
@@ -98,13 +108,13 @@ public class BookRecommendationUpdaterTask implements Task {
             int progress = 5 + (int) (embeddingProgress * 30L / totalBooks);
             lastNotificationTime = sendTaskProgressNotification(taskId, progress,
                     String.format("Generated embeddings: %d/%d books", embeddingProgress, totalBooks),
-                    TaskStatus.IN_PROGRESS, lastNotificationTime, false);
+                    TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, false);
 
             if (batch.size() < BATCH_SIZE) break;
             batchPage++;
         }
 
-        lastNotificationTime = sendTaskProgressNotification(taskId, 35, "Computing book similarities...", TaskStatus.IN_PROGRESS, lastNotificationTime, false);
+        lastNotificationTime = sendTaskProgressNotification(taskId, 35, "Computing book similarities...", TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, false);
 
         // Compute similarities using only in-memory vectors (no entities needed)
         Set<Long> allBookIds = embeddings.keySet();
@@ -112,6 +122,7 @@ public class BookRecommendationUpdaterTask implements Task {
 
         int processedBooks = 0;
         for (Map.Entry<Long, double[]> entry : embeddings.entrySet()) {
+            if (isCancelled(taskId)) return cancelled(builder, taskId, lastNotificationTime, lastHistoryUpdateTime);
             Long targetId = entry.getKey();
             try {
                 double[] targetVector = entry.getValue();
@@ -119,26 +130,32 @@ public class BookRecommendationUpdaterTask implements Task {
 
                 String targetSeries = seriesNames.get(targetId);
 
-                List<BookVectorService.ScoredBook> candidates = allBookIds.stream()
-                        .filter(candidateId -> !candidateId.equals(targetId))
-                        .filter(candidateId -> {
-                            if (targetSeries == null) return true;
-                            String candidateSeries = seriesNames.get(candidateId);
-                            return !targetSeries.equals(candidateSeries);
-                        })
-                        .map(candidateId -> {
-                            double[] candidateVector = embeddings.get(candidateId);
-                            double similarity = vectorService.cosineSimilarity(targetVector, candidateVector);
-                            return new BookVectorService.ScoredBook(candidateId, similarity);
-                        })
-                        .filter(scored -> scored.getScore() > 0.1)
+                Comparator<BookVectorService.ScoredBook> worstFirst = Comparator
+                        .comparingDouble(BookVectorService.ScoredBook::getScore)
+                        .thenComparing(BookVectorService.ScoredBook::getBookId, Comparator.reverseOrder());
+                PriorityQueue<BookVectorService.ScoredBook> topCandidates = new PriorityQueue<>(RECOMMENDATION_CANDIDATE_POOL_SIZE, worstFirst);
+                int candidateIndex = 0;
+                for (Long candidateId : allBookIds) {
+                    if ((candidateIndex++ & 255) == 0 && isCancelled(taskId)) {
+                        return cancelled(builder, taskId, lastNotificationTime, lastHistoryUpdateTime);
+                    }
+                    if (candidateId.equals(targetId)) continue;
+                    String candidateSeries = seriesNames.get(candidateId);
+                    if (targetSeries != null && targetSeries.equals(candidateSeries)) continue;
+                    double similarity = vectorService.cosineSimilarity(targetVector, embeddings.get(candidateId));
+                    if (similarity <= 0.1) continue;
+                    BookVectorService.ScoredBook scored = new BookVectorService.ScoredBook(candidateId, similarity);
+                    if (topCandidates.size() < RECOMMENDATION_CANDIDATE_POOL_SIZE) {
+                        topCandidates.add(scored);
+                    } else if (worstFirst.compare(scored, topCandidates.peek()) > 0) {
+                        topCandidates.poll();
+                        topCandidates.add(scored);
+                    }
+                }
+                List<BookVectorService.ScoredBook> topSimilar = topCandidates.stream()
+                        .sorted(Comparator.comparingDouble(BookVectorService.ScoredBook::getScore).reversed()
+                                .thenComparing(BookVectorService.ScoredBook::getBookId))
                         .toList();
-
-                List<BookVectorService.ScoredBook> topSimilar = vectorService.findTopKSimilar(
-                        targetVector,
-                        candidates,
-                        RECOMMENDATION_LIMIT
-                );
 
                 Set<BookRecommendationLite> recommendations = topSimilar.stream()
                         .map(scored -> new BookRecommendationLite(scored.getBookId(), scored.getScore()))
@@ -155,44 +172,64 @@ public class BookRecommendationUpdaterTask implements Task {
                 int progress = 35 + (int) (processedBooks * 50L / totalBooks);
                 lastNotificationTime = sendTaskProgressNotification(taskId, progress,
                         String.format("Computing similarities: %d/%d books", processedBooks, totalBooks),
-                        TaskStatus.IN_PROGRESS, lastNotificationTime, false);
+                        TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, false);
             }
         }
 
         // Save recommendations in batches
-        lastNotificationTime = sendTaskProgressNotification(taskId, 85, String.format("Saving recommendations for %d books...", allRecommendations.size()), TaskStatus.IN_PROGRESS, lastNotificationTime, false);
+        lastNotificationTime = sendTaskProgressNotification(taskId, 85, String.format("Saving recommendations for %d books...", allRecommendations.size()), TaskStatus.IN_PROGRESS, lastNotificationTime, lastHistoryUpdateTime, false);
 
-        bookQueryService.saveRecommendationsInBatches(allRecommendations, BATCH_SIZE);
+        if (isCancelled(taskId)) return cancelled(builder, taskId, lastNotificationTime, lastHistoryUpdateTime);
+        bookQueryService.saveRecommendationsInBatches(allRecommendations, BATCH_SIZE, () -> isCancelled(taskId));
+        if (isCancelled(taskId)) return cancelled(builder, taskId, lastNotificationTime, lastHistoryUpdateTime);
 
         long endTime = System.currentTimeMillis();
         log.info("{}: Task completed. Duration: {} ms", getTaskType(), endTime - startTime);
 
-        sendTaskProgressNotification(taskId, 100, String.format("Updated recommendations for %d books in %d ms", totalBooks, endTime - startTime), TaskStatus.COMPLETED, lastNotificationTime, true);
+        sendTaskProgressNotification(taskId, 100, String.format("Updated recommendations for %d books in %d ms", totalBooks, endTime - startTime), TaskStatus.COMPLETED, lastNotificationTime, lastHistoryUpdateTime, true);
 
         return builder
                 .status(TaskStatus.COMPLETED)
                 .build();
     }
 
-    private long sendTaskProgressNotification(String taskId, int progress, String message, TaskStatus taskStatus, long lastNotificationTime, boolean force) {
+    private boolean isCancelled(String taskId) {
+        return cancellationManager.isTaskCancelled(taskId);
+    }
+
+    private TaskCreateResponse cancelled(TaskCreateResponse.TaskCreateResponseBuilder builder, String taskId,
+                                         long lastNotificationTime, AtomicLong lastHistoryUpdateTime) {
+        sendTaskProgressNotification(taskId, 0, "Cancellation requested; stopping recommendation update",
+                TaskStatus.CANCELLED, lastNotificationTime, lastHistoryUpdateTime, true);
+        return builder.status(TaskStatus.CANCELLED).build();
+    }
+
+    private long sendTaskProgressNotification(String taskId, int progress, String message, TaskStatus taskStatus,
+                                              long lastNotificationTime, AtomicLong lastHistoryUpdateTime, boolean force) {
         long currentTime = System.currentTimeMillis();
 
         // Send if forced (start/end) or if enough time has passed
         if (force || (currentTime - lastNotificationTime) >= MIN_NOTIFICATION_INTERVAL_MS) {
+            TaskProgressPayload payload = TaskProgressPayload.builder()
+                    .taskId(taskId)
+                    .taskType(TaskType.UPDATE_BOOK_RECOMMENDATIONS)
+                    .message(message)
+                    .progress(progress)
+                    .taskStatus(taskStatus)
+                    .build();
             try {
-                TaskProgressPayload payload = TaskProgressPayload.builder()
-                        .taskId(taskId)
-                        .taskType(TaskType.UPDATE_BOOK_RECOMMENDATIONS)
-                        .message(message)
-                        .progress(progress)
-                        .taskStatus(taskStatus)
-                        .build();
-
                 notificationService.sendMessage(Topic.TASK_PROGRESS, payload);
-                return currentTime;
             } catch (Exception e) {
                 log.error("Failed to send task progress notification for taskId={}: {}", taskId, e.getMessage(), e);
             }
+
+            long previousHistoryUpdate = lastHistoryUpdateTime.get();
+            if (force || taskStatus != TaskStatus.IN_PROGRESS
+                    || currentTime - previousHistoryUpdate >= MIN_HISTORY_UPDATE_INTERVAL_MS) {
+                taskHistoryService.updateTaskProgress(taskId, progress, message);
+                lastHistoryUpdateTime.set(currentTime);
+            }
+            return currentTime;
         }
 
         return lastNotificationTime;

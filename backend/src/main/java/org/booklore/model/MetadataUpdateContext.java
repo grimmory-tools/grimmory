@@ -19,4 +19,7 @@ public class MetadataUpdateContext {
     private boolean mergeMoods;
     private boolean mergeTags;
     private MetadataReplaceMode replaceMode;
+    private boolean failOnFileWriteError;
+    private boolean databaseOnly;
+    private boolean userEdit;
 }

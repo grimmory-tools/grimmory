@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.ListJoin;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
@@ -14,7 +15,9 @@ import org.booklore.browse.SortRegistry;
 import org.booklore.model.entity.BookEntity;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class BookSortRegistry {
@@ -30,33 +33,33 @@ public class BookSortRegistry {
     }
 
     private static SortRegistry<BookEntity> build() {
-        SortRegistry<BookEntity> registry = new SortRegistry<>();
+        Map<String, SortOrderBuilder<BookEntity>> builders = new LinkedHashMap<>();
 
-        registry.register("id", rootField("id"));
-        registry.register("addedOn", rootField("addedOn"));
+        builders.put("id", rootField("id"));
+        builders.put("addedOn", rootField("addedOn"));
 
         for (String field : List.of(
-                "title", "seriesName", "seriesNumber", "publisher", "publishedDate",
+                "title", "subtitle", "seriesName", "seriesNumber", "publisher", "publishedDate",
                 "amazonRating", "amazonReviewCount", "goodreadsRating", "goodreadsReviewCount",
                 "hardcoverRating", "hardcoverReviewCount", "ranobedbRating",
                 "lubimyczytacRating",
                 "audibleRating", "audibleReviewCount",
                 "applebooksRating", "applebooksReviewCount",
                 "narrator", "pageCount", "language")) {
-            registry.register(field, metadataField(field));
+            builders.put(field, metadataField(field));
         }
 
         for (String field : List.of("personalRating", "lastReadTime", "readStatus", "dateFinished")) {
-            registry.register(field, progressField(field));
+            builders.put(field, progressField(field));
         }
 
-        registry.register("authorName", authorField("name"));
-        registry.register("authorSortName", authorField("sortName"));
+        builders.put("authorName", authorField("name"));
+        builders.put("authorSortName", authorField("sortName"));
 
-        registry.register("readingProgress", readingProgress());
-        registry.register("random", random());
+        builders.put("readingProgress", readingProgress());
+        builders.put("random", random());
 
-        return registry;
+        return new SortRegistry<>(builders);
     }
 
     private static SortOrderBuilder<BookEntity> rootField(String field) {
@@ -89,29 +92,12 @@ public class BookSortRegistry {
     }
 
     private static SortOrderBuilder<BookEntity> random() {
-        return ctx -> {
-            CriteriaBuilder cb = ctx.cb();
+        return ctx -> List.of(order(ctx, randomOrderExpression(ctx.cb(), ctx.root().<Long>get("id"), ctx.randomSeed())));
+    }
 
-            // If the random seed isn't set (null) we hard code it to 0.  This means
-            // that the "randomness" will never change until a new book is added.
-            // This is a decent enough fallback because:
-            // * We don't care if this isn't _that_ random, just that it's good enough
-            // * It's a reasonable approach for most folks use cases.
-            int randomSeed = ctx.randomSeed() == null ? 0 : ctx.randomSeed();
-
-            // This is hard coded to the mariadb "RAND" function.  This has poor performance
-            // on larger tables but gives a consistent sort every time.  This is done by
-            // seeding the random number generator which we use for ordering.
-            //
-            // While just the seed for the pagination "session" is sufficient for MariaDB,
-            // H2 will emit the same number every row - so we have to include the current ID.
-            Expression<Double> random = cb.function(
-                    "RAND",
-                    Double.class,
-                    cb.sum(cb.literal(randomSeed), ctx.root().get("id"))
-            );
-            return List.of(order(ctx, random));
-        };
+    static Expression<byte[]> randomOrderExpression(CriteriaBuilder cb, Expression<Long> id, Integer randomSeed) {
+        int seed = randomSeed == null ? 0 : randomSeed;
+        return cb.function("md5", byte[].class, cb.concat(id.cast(String.class), ":" + seed));
     }
 
     private static Expression<Float> greatestOf(CriteriaBuilder cb, Expression<Float> a, Expression<Float> b) {
@@ -165,8 +151,8 @@ public class BookSortRegistry {
     }
 
     private static Join<?, ?> authorJoin(SortContext<BookEntity> ctx) {
-        var parent = metadataJoin(ctx);
-
-        return getSortJoin(parent, "authors");
+        var authors = (ListJoin<?, ?>) getSortJoin(metadataJoin(ctx), "authors");
+        authors.on(ctx.cb().equal(authors.index(), 0));
+        return authors;
     }
 }

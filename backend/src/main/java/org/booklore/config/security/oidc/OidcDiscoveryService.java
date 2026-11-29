@@ -3,7 +3,7 @@ package org.booklore.config.security.oidc;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.time.Instant;
@@ -23,13 +23,13 @@ public class OidcDiscoveryService {
     private final ConcurrentMap<String, CachedDiscovery> cache = new ConcurrentHashMap<>();
 
     @Qualifier("oidc")
-    private final RestTemplate oidcRestTemplate;
+    private final RestClient oidcRestClient;
 
     public OidcDiscoveryService(
             @Qualifier("oidc")
-            RestTemplate oidcRestTemplate
+            RestClient oidcRestClient
     ) {
-        this.oidcRestTemplate = oidcRestTemplate;
+        this.oidcRestClient = oidcRestClient;
     }
 
     public record DiscoveryDocument(
@@ -71,10 +71,10 @@ public class OidcDiscoveryService {
         String discoveryUrl = issuerUri + "/.well-known/openid-configuration";
         log.info("Fetching OIDC discovery document from {}", discoveryUrl);
 
-        Map<String, Object> doc = oidcRestTemplate.getForObject(
-                    discoveryUrl,
-                    Map.class
-                );
+        Map<String, Object> doc = oidcRestClient.get()
+                .uri(discoveryUrl)
+                .retrieve()
+                .body(Map.class);
 
         if (doc == null) {
             throw new IllegalStateException("Failed to fetch OIDC discovery document from " + discoveryUrl);

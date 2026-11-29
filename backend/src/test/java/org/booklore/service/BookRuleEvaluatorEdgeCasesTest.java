@@ -5,9 +5,11 @@ import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
 import org.booklore.model.dto.*;
 import org.booklore.model.entity.*;
+import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.task.TaskCronService;
+import org.booklore.test.DatabaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,19 +33,11 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
-import org.flywaydb.core.Flyway;
 
+@DatabaseTest
 @SpringBootTest(classes = {BookloreApplication.class})
 @Transactional
 @TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-        "spring.datasource.url=jdbc:h2:mem:ruleeval_edge;DB_CLOSE_DELAY=-1",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
         "app.path-config=build/tmp/test-config",
         "app.bookdrop-folder=build/tmp/test-bookdrop",
         "spring.main.allow-bean-definition-overriding=true",
@@ -57,12 +52,6 @@ class BookRuleEvaluatorEdgeCasesTest {
 
     @TestConfiguration
     static class TestConfig {
-        @Bean("flyway")
-        @Primary
-        public Flyway flyway() {
-            return mock(Flyway.class);
-        }
-
         @Bean
         @Primary
         public TaskCronService taskCronService() {
@@ -766,7 +755,7 @@ class BookRuleEvaluatorEdgeCasesTest {
         }
 
         @Test
-        void excludesAll_noProgress_withOtherUserProgress_bookExcludedByUserFilter() {
+        void excludesAll_noProgress_withOtherUserProgress() {
             BookLoreUserEntity user2 = BookLoreUserEntity.builder()
                     .username("otheruser2")
                     .passwordHash("hash2")
@@ -786,8 +775,33 @@ class BookRuleEvaluatorEdgeCasesTest {
 
             List<Long> ids = findMatchingIds(singleRule(RuleField.READ_STATUS, RuleOperator.EXCLUDES_ALL,
                     List.of("READ", "ABANDONED")));
-            assertThat(ids).doesNotContain(book.getId());
-            assertThat(ids).contains(noProgressBook.getId());
+            assertThat(ids).containsExactlyInAnyOrder(book.getId(), noProgressBook.getId());
+        }
+
+        @Test
+        void noOperator_noProgress_withOtherUserProgress() {
+            BookLoreUserEntity user2 = BookLoreUserEntity.builder()
+                    .username("otheruser2")
+                    .passwordHash("hash2")
+                    .isDefaultPassword(true)
+                    .name("Other User 2")
+                    .build();
+            em.persist(user2);
+
+            BookEntity book = createBook("Multi User Book");
+            UserBookProgressEntity otherProgress = UserBookProgressEntity.builder()
+                    .user(user2).book(book).readStatus(ReadStatus.READ).build();
+            em.persist(otherProgress);
+
+            em.flush();
+            em.clear();
+
+            GroupRule group = new GroupRule();
+            group.setJoin(JoinType.AND);
+            group.setRules(null);
+
+            List<Long> ids = findMatchingIds(group);
+            assertThat(ids).containsExactly(book.getId());
         }
     }
 
@@ -892,7 +906,16 @@ class BookRuleEvaluatorEdgeCasesTest {
         @Test
         void thisPeriod_defaultsToYear() {
             BookEntity recent = createBook("Recent");
-            recent.setAddedOn(Instant.now().minusSeconds(86400));
+            Instant midYear = Instant.now()
+                    .atZone(ZoneId.systemDefault())
+                    .withMonth(6)
+                    .withDayOfMonth(15)
+                    .withHour(17)
+                    .withMinute(0)
+                    .withSecond(0)
+                    .withNano(0)
+                    .toInstant();
+            recent.setAddedOn(midYear);
             em.merge(recent);
             em.flush();
             em.clear();
@@ -981,6 +1004,24 @@ class BookRuleEvaluatorEdgeCasesTest {
             List<Long> ids = findMatchingIds(group);
             assertThat(ids).contains(match.getId());
             assertThat(ids).doesNotContain(wrongLang.getId());
+        }
+
+        @Test
+        void fileFieldRule_returnsBookOnceAcrossMultipleMatchingFiles() {
+            BookEntity multiFile = createBook("Multi File Book");
+            em.persist(BookFileEntity.builder().book(multiFile).fileName("a.epub").fileSubPath("").isBookFormat(true).bookType(BookFileType.EPUB).fileSizeKb(500L).addedOn(Instant.now()).build());
+            em.persist(BookFileEntity.builder().book(multiFile).fileName("b.epub").fileSubPath("").isBookFormat(true).bookType(BookFileType.EPUB).fileSizeKb(800L).addedOn(Instant.now()).build());
+            BookEntity fileless = createBook("Fileless Book");
+            em.flush();
+            em.clear();
+
+            GroupRule sizeRule = singleRule(RuleField.FILE_SIZE, RuleOperator.GREATER_THAN, 100);
+            GroupRule typeRule = singleRule(RuleField.FILE_TYPE, RuleOperator.EQUALS, "epub");
+            assertThat(bookRepository.count(evaluator.toSpecification(sizeRule, user.getId()))).isEqualTo(1);
+            assertThat(bookRepository.count(evaluator.toSpecification(typeRule, user.getId()))).isEqualTo(1);
+            assertThat(findMatchingIds(sizeRule)).containsExactly(multiFile.getId());
+            assertThat(findMatchingIds(typeRule)).containsExactly(multiFile.getId());
+            assertThat(findMatchingIds(singleRule(RuleField.FILE_SIZE, RuleOperator.IS_EMPTY, null))).containsExactly(fileless.getId());
         }
     }
 }

@@ -6,7 +6,8 @@ import {InputText} from '@openng/optimus-ui/inputtext';
 import {Select} from '@openng/optimus-ui/select';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {InputNumber} from '@openng/optimus-ui/inputnumber';
-import {ReadStatus} from '../../book/model/book.model';
+import {BOOK_READ_STATUSES} from '../../book/data/book-response.models';
+import {BOOK_CONTENT_RATING_LABEL_KEYS, BOOK_CONTENT_RATINGS, BOOK_READ_STATUS_LABEL_KEYS} from '../../book/data/book-values';
 import {LibraryService} from '../../book/service/library.service';
 import {MagicShelf, MagicShelfService} from '../service/magic-shelf.service';
 import {MessageService} from '@openng/optimus-ui/api';
@@ -19,11 +20,12 @@ import {CheckboxChangeEvent, Checkbox} from "@openng/optimus-ui/checkbox";
 import {UserService} from "../../settings/user-management/user.service";
 import {IconDisplayComponent} from '../../../shared/components/icon-display/icon-display.component';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {BookService} from '../../book/service/book.service';
+import {FacetSuggestionsDirective} from '../../book/components/facet-suggestions.directive';
 import {ShelfService} from '../../book/service/shelf.service';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {Textarea} from '@openng/optimus-ui/textarea';
 import {IconSelection, toIconSelection} from '../../../shared/icons/icon-selection';
+import {METADATA_PROVIDER_FIELDS, METADATA_PROVIDER_SCORE_FIELDS, providerFieldRecord, type MetadataProviderFieldRole, type MetadataProviderScoreFieldName} from '../../../shared/metadata';
 
 export type RuleOperator =
   | 'equals'
@@ -46,7 +48,7 @@ export type RuleOperator =
   | 'older_than'
   | 'this_period'
 
-export type RuleField =
+type GenericRuleField =
   | 'library'
   | 'shelf'
   | 'title'
@@ -62,13 +64,6 @@ export type RuleField =
   | 'language'
   | 'isbn13'
   | 'isbn10'
-  | 'amazonRating'
-  | 'amazonReviewCount'
-  | 'goodreadsRating'
-  | 'goodreadsReviewCount'
-  | 'hardcoverRating'
-  | 'hardcoverReviewCount'
-  | 'ranobedbRating'
   | 'personalRating'
   | 'fileType'
   | 'fileSize'
@@ -79,15 +74,10 @@ export type RuleField =
   | 'moods'
   | 'tags'
   | 'addedOn'
-  | 'lubimyczytacRating'
   | 'description'
   | 'narrator'
   | 'ageRating'
   | 'contentRating'
-  | 'audibleRating'
-  | 'audibleReviewCount'
-  | 'applebooksRating'
-  | 'applebooksReviewCount'
   | 'abridged'
   | 'audiobookDuration'
   | 'audiobookCodec'
@@ -98,13 +88,17 @@ export type RuleField =
   | 'seriesGaps'
   | 'seriesPosition'
   | 'readingProgress'
-  | 'metadataPresence';
+  | 'metadataPresence'
+  | 'metadataLookupFailed';
+
+export type RuleField = GenericRuleField | MetadataProviderScoreFieldName;
 
 
 interface FullFieldConfig {
   label: string;
   type?: FieldType;
   max?: number;
+  labelKey?: string;
 }
 
 type FieldType = 'number' | 'decimal' | 'date' | 'boolean' | undefined;
@@ -143,7 +137,9 @@ export type GroupFormGroup = FormGroup<{
   rules: FormArray<GroupFormGroup | RuleFormGroup>;
 }>;
 
-const FIELD_CONFIGS: Record<RuleField, FullFieldConfig> = {
+const RULE_UNSUPPORTED_PROVIDER_FIELD = 'hardcoverBookId';
+
+const GENERIC_FIELD_CONFIGS = {
   library: {label: 'library'},
   shelf: {label: 'shelf'},
   readStatus: {label: 'readStatus'},
@@ -168,23 +164,11 @@ const FIELD_CONFIGS: Record<RuleField, FullFieldConfig> = {
   fileSize: {label: 'fileSize', type: 'number'},
   fileType: {label: 'fileType'},
   subtitle: {label: 'subtitle'},
-  amazonRating: {label: 'amazonRating', type: 'decimal', max: 5},
-  amazonReviewCount: {label: 'amazonReviewCount', type: 'number'},
-  goodreadsRating: {label: 'goodreadsRating', type: 'decimal', max: 5},
-  goodreadsReviewCount: {label: 'goodreadsReviewCount', type: 'number'},
-  hardcoverRating: {label: 'hardcoverRating', type: 'decimal', max: 5},
-  hardcoverReviewCount: {label: 'hardcoverReviewCount', type: 'number'},
-  ranobedbRating: {label: 'ranobedbRating', type: 'decimal', max: 5},
   addedOn: {label: 'addedOn', type: 'date'},
-  lubimyczytacRating: {label: 'lubimyczytacRating', type: 'decimal', max: 5},
   description: {label: 'description'},
   narrator: {label: 'narrator'},
   ageRating: {label: 'ageRating', type: 'number'},
   contentRating: {label: 'contentRating'},
-  audibleRating: {label: 'audibleRating', type: 'decimal', max: 5},
-  audibleReviewCount: {label: 'audibleReviewCount', type: 'number'},
-  applebooksRating: {label: 'applebooksRating', type: 'decimal', max: 5},
-  applebooksReviewCount: {label: 'applebooksReviewCount', type: 'number'},
   abridged: {label: 'abridged', type: 'boolean'},
   audiobookDuration: {label: 'audiobookDuration', type: 'number'},
   audiobookCodec: {label: 'audiobookCodec'},
@@ -195,7 +179,15 @@ const FIELD_CONFIGS: Record<RuleField, FullFieldConfig> = {
   seriesGaps: {label: 'seriesGaps'},
   seriesPosition: {label: 'seriesPosition'},
   readingProgress: {label: 'readingProgress', type: 'decimal', max: 100},
-  metadataPresence: {label: 'metadataPresence'}
+  metadataPresence: {label: 'metadataPresence'},
+  metadataLookupFailed: {label: 'metadataLookupFailed', type: 'boolean'}
+} satisfies Record<GenericRuleField, FullFieldConfig>;
+
+const FIELD_CONFIGS: Record<RuleField, FullFieldConfig> = {
+  ...GENERIC_FIELD_CONFIGS,
+  ...providerFieldRecord(METADATA_PROVIDER_SCORE_FIELDS, (field): FullFieldConfig => ({
+    label: field.name, labelKey: field.labelKey, type: field.providerRole === 'rating' ? 'decimal' : 'number', max: field.providerRole === 'rating' ? 5 : undefined,
+  })),
 };
 
 interface FieldGroup {
@@ -203,17 +195,21 @@ interface FieldGroup {
   fields: RuleField[];
 }
 
-const FIELD_GROUPS: FieldGroup[] = [
+const GENERIC_FIELD_GROUPS: FieldGroup[] = [
   { translationKey: 'organization', fields: ['library', 'shelf', 'readStatus', 'readingProgress'] },
   { translationKey: 'bookInfo', fields: ['title', 'subtitle', 'description', 'authors', 'categories', 'publisher', 'language', 'pageCount', 'ageRating', 'contentRating'] },
   { translationKey: 'series', fields: ['seriesName', 'seriesNumber', 'seriesTotal', 'seriesStatus', 'seriesGaps', 'seriesPosition'] },
   { translationKey: 'dates', fields: ['publishedDate', 'dateFinished', 'lastReadTime', 'addedOn'] },
-  { translationKey: 'ratingsReviews', fields: ['personalRating', 'amazonRating', 'amazonReviewCount', 'goodreadsRating', 'goodreadsReviewCount', 'hardcoverRating', 'hardcoverReviewCount', 'ranobedbRating', 'lubimyczytacRating', 'audibleRating', 'audibleReviewCount', 'applebooksRating', 'applebooksReviewCount'] },
-  { translationKey: 'qualityMetadata', fields: ['metadataScore', 'metadataPresence'] },
+  { translationKey: 'ratingsReviews', fields: ['personalRating'] },
+  { translationKey: 'qualityMetadata', fields: ['metadataScore', 'metadataPresence', 'metadataLookupFailed'] },
   { translationKey: 'tagsMoods', fields: ['moods', 'tags'] },
   { translationKey: 'audiobook', fields: ['narrator', 'abridged', 'audiobookDuration', 'audiobookCodec', 'audiobookChapterCount', 'audiobookBitrate'] },
   { translationKey: 'fileIdentifiers', fields: ['fileType', 'fileSize', 'isbn13', 'isbn10', 'isPhysical'] }
 ];
+
+const FIELD_GROUPS: FieldGroup[] = GENERIC_FIELD_GROUPS.map(group => group.translationKey === 'ratingsReviews'
+  ? {...group, fields: [...group.fields, ...METADATA_PROVIDER_SCORE_FIELDS.map(field => field.name)]}
+  : group);
 
 const DATE_UNITS = ['days', 'weeks', 'months', 'years'];
 const DATE_PERIODS = ['week', 'month', 'year'];
@@ -222,18 +218,6 @@ function isRelativeAmount(value: unknown): boolean {
   if (typeof value !== 'number' && typeof value !== 'string') return false;
   return String(value).trim() !== '' && Number.isFinite(Number(value));
 }
-
-const READ_STATUS_KEYS: Record<string, string> = {
-  UNREAD: 'unread',
-  READING: 'reading',
-  RE_READING: 'reReading',
-  READ: 'read',
-  PARTIALLY_READ: 'partiallyRead',
-  PAUSED: 'paused',
-  WONT_READ: 'wontRead',
-  ABANDONED: 'abandoned',
-  UNSET: 'unset'
-};
 
 @Component({
   selector: 'app-magic-shelf',
@@ -251,6 +235,7 @@ const READ_STATUS_KEYS: Record<string, string> = {
     InputNumber,
     MultiSelect,
     AutoComplete,
+    FacetSuggestionsDirective,
     Checkbox,
     IconDisplayComponent,
     Tooltip,
@@ -262,10 +247,18 @@ export class MagicShelfComponent implements OnInit {
 
   private readonly t = inject(TranslocoService);
   private readonly injector = inject(Injector);
+  libraryService = inject(LibraryService);
+  shelfService = inject(ShelfService);
+  magicShelfService = inject(MagicShelfService);
+  ref = inject(DynamicDialogRef);
+  messageService = inject(MessageService);
+  config = inject(DynamicDialogConfig);
+  userService = inject(UserService);
+  private readonly iconPicker = inject(IconPickerService);
   private readonly controlIds = new WeakMap<AbstractControl, string>();
   private controlIdCounter = 0;
 
-  numericFieldConfigMap = new Map<RuleField, FieldConfig>(
+  readonly numericFieldConfigMap = new Map<RuleField, FieldConfig>(
     Object.entries(FIELD_CONFIGS)
       .filter(([, config]) => config.type)
       .map(([key, config]) => [key as RuleField, {type: config.type!, max: config.max}])
@@ -286,7 +279,7 @@ export class MagicShelfComponent implements OnInit {
           const config = FIELD_CONFIGS[field];
           const translationKey = field === 'categories' ? 'genre' : config.label;
           return {
-            label: this.t.translate(`magicShelf.fields.${translationKey}`),
+            label: this.t.translate(config.labelKey ?? `magicShelf.fields.${translationKey}`),
             value: field
           };
         })
@@ -310,9 +303,9 @@ export class MagicShelfComponent implements OnInit {
   ];
 
   get readStatusOptions() {
-    return Object.entries(ReadStatus).map(([key, value]) => ({
-      label: this.t.translate(`magicShelf.readStatuses.${READ_STATUS_KEYS[key]}`),
-      value
+    return BOOK_READ_STATUSES.map(value => ({
+      label: this.t.translate(BOOK_READ_STATUS_LABEL_KEYS[value]),
+      value,
     }));
   }
 
@@ -324,13 +317,10 @@ export class MagicShelfComponent implements OnInit {
   }
 
   get contentRatingOptions() {
-    return [
-      {label: this.t.translate('magicShelf.contentRatings.everyone'), value: 'EVERYONE'},
-      {label: this.t.translate('magicShelf.contentRatings.teen'), value: 'TEEN'},
-      {label: this.t.translate('magicShelf.contentRatings.mature'), value: 'MATURE'},
-      {label: this.t.translate('magicShelf.contentRatings.adult'), value: 'ADULT'},
-      {label: this.t.translate('magicShelf.contentRatings.explicit'), value: 'EXPLICIT'},
-    ];
+    return BOOK_CONTENT_RATINGS.map(value => ({
+      label: this.t.translate(BOOK_CONTENT_RATING_LABEL_KEYS[value]),
+      value,
+    }));
   }
 
   get seriesStatusOptions() {
@@ -360,6 +350,12 @@ export class MagicShelfComponent implements OnInit {
     ];
   }
 
+  private providerFieldOptions(role: MetadataProviderFieldRole) {
+    return METADATA_PROVIDER_FIELDS
+      .filter(field => field.providerRole === role && field.name !== RULE_UNSUPPORTED_PROVIDER_FIELD)
+      .map(field => ({label: this.t.translate(field.labelKey), value: field.name}));
+  }
+
   get metadataPresenceOptions() {
     return [
       { label: this.t.translate('magicShelf.metadataFieldGroups.bookInfo'), items: [
@@ -386,7 +382,6 @@ export class MagicShelfComponent implements OnInit {
       { label: this.t.translate('magicShelf.metadataFieldGroups.identifiers'), items: [
         {label: this.t.translate('magicShelf.metadataFields.isbn13'), value: 'isbn13'},
         {label: this.t.translate('magicShelf.metadataFields.isbn10'), value: 'isbn10'},
-        {label: this.t.translate('magicShelf.metadataFields.asin'), value: 'asin'},
       ]},
       { label: this.t.translate('magicShelf.metadataFieldGroups.contentClassification'), items: [
         {label: this.t.translate('magicShelf.metadataFields.ageRating'), value: 'ageRating'},
@@ -394,32 +389,10 @@ export class MagicShelfComponent implements OnInit {
       ]},
       { label: this.t.translate('magicShelf.metadataFieldGroups.ratings'), items: [
         {label: this.t.translate('magicShelf.metadataFields.personalRating'), value: 'personalRating'},
-        {label: this.t.translate('magicShelf.metadataFields.amazonRating'), value: 'amazonRating'},
-        {label: this.t.translate('magicShelf.metadataFields.goodreadsRating'), value: 'goodreadsRating'},
-        {label: this.t.translate('magicShelf.metadataFields.hardcoverRating'), value: 'hardcoverRating'},
-        {label: this.t.translate('magicShelf.metadataFields.ranobedbRating'), value: 'ranobedbRating'},
-        {label: this.t.translate('magicShelf.metadataFields.lubimyczytacRating'), value: 'lubimyczytacRating'},
-        {label: this.t.translate('magicShelf.metadataFields.audibleRating'), value: 'audibleRating'},
-        {label: this.t.translate('magicShelf.metadataFields.applebooksRating'), value: 'applebooksRating'},
+        ...this.providerFieldOptions('rating'),
       ]},
-      { label: this.t.translate('magicShelf.metadataFieldGroups.reviewCounts'), items: [
-        {label: this.t.translate('magicShelf.metadataFields.amazonReviewCount'), value: 'amazonReviewCount'},
-        {label: this.t.translate('magicShelf.metadataFields.goodreadsReviewCount'), value: 'goodreadsReviewCount'},
-        {label: this.t.translate('magicShelf.metadataFields.hardcoverReviewCount'), value: 'hardcoverReviewCount'},
-        {label: this.t.translate('magicShelf.metadataFields.audibleReviewCount'), value: 'audibleReviewCount'},
-        {label: this.t.translate('magicShelf.metadataFields.applebooksReviewCount'), value: 'applebooksReviewCount'},
-      ]},
-      { label: this.t.translate('magicShelf.metadataFieldGroups.externalIds'), items: [
-        {label: this.t.translate('magicShelf.metadataFields.openlibraryId'), value: 'openlibraryId'},
-        {label: this.t.translate('magicShelf.metadataFields.goodreadsId'), value: 'goodreadsId'},
-        {label: this.t.translate('magicShelf.metadataFields.hardcoverId'), value: 'hardcoverId'},
-        {label: this.t.translate('magicShelf.metadataFields.googleId'), value: 'googleId'},
-        {label: this.t.translate('magicShelf.metadataFields.audibleId'), value: 'audibleId'},
-        {label: this.t.translate('magicShelf.metadataFields.lubimyczytacId'), value: 'lubimyczytacId'},
-        {label: this.t.translate('magicShelf.metadataFields.ranobedbId'), value: 'ranobedbId'},
-        {label: this.t.translate('magicShelf.metadataFields.comicvineId'), value: 'comicvineId'},
-        {label: this.t.translate('magicShelf.metadataFields.applebooksId'), value: 'applebooksId'},
-      ]},
+      { label: this.t.translate('magicShelf.metadataFieldGroups.reviewCounts'), items: this.providerFieldOptions('reviewCount')},
+      { label: this.t.translate('magicShelf.metadataFieldGroups.externalIds'), items: this.providerFieldOptions('id')},
       { label: this.t.translate('magicShelf.metadataFieldGroups.audiobook'), items: [
         {label: this.t.translate('magicShelf.metadataFields.narrator'), value: 'narrator'},
         {label: this.t.translate('magicShelf.metadataFields.abridged'), value: 'abridged'},
@@ -447,29 +420,18 @@ export class MagicShelfComponent implements OnInit {
     return DATE_PERIODS.map(period => ({label: this.t.translate(`magicShelf.datePeriods.${period}`), value: period}));
   }
 
-  libraryOptions = computed(() =>
+  readonly libraryOptions = computed(() =>
     this.libraryService.libraries().map(library => ({
       label: library.name,
       value: library.id!
     }))
   );
-  shelfOptions = computed(() =>
+  readonly shelfOptions = computed(() =>
     this.shelfService.shelves().map(shelf => ({
       label: shelf.name,
       value: shelf.id!
     }))
   );
-  categoryOptions = computed(() => {
-    const categoriesSet = new Set<string>();
-    this.bookService.books().forEach(book => {
-      book.metadata?.categories?.forEach(category => categoriesSet.add(category));
-    });
-
-    return Array.from(categoriesSet).map(category => ({
-      label: category,
-      value: category
-    })).sort((a, b) => a.label.localeCompare(b.label));
-  });
 
   form = new FormGroup({
     name: new FormControl<string | null>(null),
@@ -483,16 +445,6 @@ export class MagicShelfComponent implements OnInit {
   editMode!: boolean;
   showImportPanel = false;
   importJson = '';
-
-  libraryService = inject(LibraryService);
-  shelfService = inject(ShelfService);
-  bookService = inject(BookService);
-  magicShelfService = inject(MagicShelfService);
-  ref = inject(DynamicDialogRef);
-  messageService = inject(MessageService);
-  config = inject(DynamicDialogConfig);
-  userService = inject(UserService);
-  private iconPicker = inject(IconPickerService);
 
   selectedIcon: IconSelection | null = null;
   private formInitializedFromShelf = false;
@@ -688,13 +640,13 @@ export class MagicShelfComponent implements OnInit {
       value: new FormControl<string | null>(null),
       valueStart: new FormControl<string | null>(null),
       valueEnd: new FormControl<string | null>(null),
-    }) as RuleFormGroup;
+    });
   }
 
   createGroup(): GroupFormGroup {
     return new FormGroup({
       type: new FormControl<'group'>('group' as const),
-      join: new FormControl<'and' | 'or'>('and' as 'and' | 'or'),
+      join: new FormControl<'and' | 'or'>('and'),
       rules: new FormArray([] as (GroupFormGroup | RuleFormGroup)[]),
     }) as GroupFormGroup;
   }

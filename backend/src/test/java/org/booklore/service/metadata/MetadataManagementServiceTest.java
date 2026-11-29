@@ -1,6 +1,7 @@
 package org.booklore.service.metadata;
 
 import org.booklore.config.AppProperties;
+import org.booklore.model.dto.Book;
 import org.booklore.model.dto.FileMoveResult;
 import org.booklore.model.dto.settings.AppSettings;
 import org.booklore.model.dto.settings.MetadataPersistenceSettings;
@@ -9,9 +10,12 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MergeMetadataType;
 import org.booklore.repository.*;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.service.browse.BrowseService;
 import org.booklore.service.file.FileMoveService;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.metadata.writer.MetadataWriter;
 import org.booklore.service.metadata.writer.MetadataWriterFactory;
+import org.booklore.util.FileService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,6 +48,9 @@ class MetadataManagementServiceTest {
     @Mock private MetadataWriterFactory metadataWriterFactory;
     @Mock private FileMoveService fileMoveService;
     @Mock private BookRepository bookRepository;
+    @Mock private FileService fileService;
+    @Mock private BrowseService<BookEntity, Book> bookBrowse;
+    @Mock private BookFileMutationGuard bookFileMutationGuard;
 
     @InjectMocks
     private MetadataManagementService service;
@@ -58,6 +65,18 @@ class MetadataManagementServiceTest {
                                 .build())
                         .build()
         );
+    }
+
+    @Test
+    void reservedMutationRejectsMetadataChangesBeforeReadingBooks() {
+        doThrow(new IllegalStateException("reserved")).when(bookFileMutationGuard).beforeMutation();
+        assertThatThrownBy(() -> service.consolidateMetadata(MergeMetadataType.authors, List.of("A"), List.of("B")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("reserved");
+        assertThatThrownBy(() -> service.mergeAuthorsById(1L, List.of(2L)))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("reserved");
+        assertThatThrownBy(() -> service.deleteMetadata(MergeMetadataType.authors, List.of("A")))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("reserved");
+        verifyNoInteractions(authorRepository, bookMetadataRepository, metadataWriterFactory, fileMoveService);
     }
 
     @Test
@@ -78,7 +97,55 @@ class MetadataManagementServiceTest {
         assertThat(metadata.getAuthors()).contains(targetAuthor);
         assertThat(metadata.getAuthors()).doesNotContain(oldAuthor);
         verify(authorRepository).delete(oldAuthor);
-        verify(bookMetadataRepository).saveAll(anyList());
+        verify(fileService).deleteAuthorImages(1L);
+        verify(bookMetadataRepository).flush();
+    }
+
+    @Test
+    void consolidateAuthorsProcessesSharedBooksOnlyOnce() {
+        AuthorEntity oldAuthorOne = AuthorEntity.builder().id(1L).name("Old One").build();
+        AuthorEntity oldAuthorTwo = AuthorEntity.builder().id(2L).name("Old Two").build();
+        AuthorEntity targetAuthor = AuthorEntity.builder().id(3L).name("Target").build();
+        when(authorRepository.findByNameIgnoreCase("Target")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
+        when(authorRepository.findByNameIgnoreCase("Old One")).thenReturn(Optional.of(oldAuthorOne));
+        when(authorRepository.findByNameIgnoreCase("Old Two")).thenReturn(Optional.of(oldAuthorTwo));
+        when(appSettingService.getAppSettings()).thenReturn(
+                AppSettings.builder()
+                        .metadataPersistenceSettings(MetadataPersistenceSettings.builder()
+                                .moveFilesToLibraryPattern(true)
+                                .build())
+                        .build()
+        );
+
+        BookFileEntity bookFile = BookFileEntity.builder()
+                .fileName("old.epub")
+                .bookType(BookFileType.EPUB)
+                .isBookFormat(true)
+                .build();
+        BookEntity book = BookEntity.builder().id(10L).bookFiles(Set.of(bookFile)).build();
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .bookId(10L)
+                .authors(new ArrayList<>(List.of(oldAuthorOne, oldAuthorTwo)))
+                .book(book)
+                .build();
+        book.setMetadata(metadata);
+        when(bookMetadataRepository.findAllByAuthorsContaining(oldAuthorOne)).thenReturn(List.of(metadata));
+        when(bookMetadataRepository.findAllByAuthorsContaining(oldAuthorTwo)).thenReturn(List.of(metadata));
+        when(fileMoveService.moveSingleFile(book)).thenReturn(
+                FileMoveResult.builder().moved(true).newFileName("target.epub").newFileSubPath("").build()
+        );
+
+        service.consolidateMetadata(
+                MergeMetadataType.authors,
+                List.of("Target"),
+                List.of("Old One", "Old Two")
+        );
+
+        assertThat(metadata.getAuthors()).containsExactly(targetAuthor);
+        verify(fileMoveService, times(1)).moveSingleFile(book);
+        verify(bookMetadataRepository, times(1)).flush();
+        verify(bookRepository, times(1)).flush();
     }
 
     @Test
@@ -97,6 +164,56 @@ class MetadataManagementServiceTest {
         service.consolidateMetadata(MergeMetadataType.authors, List.of("New Author"), List.of("Old"));
 
         verify(authorRepository).delete(oldAuthor);
+    }
+
+    @Test
+    void consolidateAuthorsDoesNotDeleteTheTargetWhenItIsIncludedAmongMergeValues() {
+        AuthorEntity oldAuthor = AuthorEntity.builder().id(1L).name("Old Author").build();
+        AuthorEntity targetAuthor = AuthorEntity.builder().id(2L).name("Target Author").build();
+
+        when(authorRepository.findByNameIgnoreCase("Target Author")).thenReturn(Optional.of(targetAuthor));
+        when(authorRepository.save(targetAuthor)).thenReturn(targetAuthor);
+        when(authorRepository.findByNameIgnoreCase("Old Author")).thenReturn(Optional.of(oldAuthor));
+        when(bookMetadataRepository.findAllByAuthorsContaining(oldAuthor)).thenReturn(List.of());
+
+        service.consolidateMetadata(
+                MergeMetadataType.authors,
+                List.of("Target Author"),
+                List.of("Target Author", "Old Author")
+        );
+
+        verify(authorRepository, never()).delete(targetAuthor);
+        verify(authorRepository).delete(oldAuthor);
+    }
+
+    @Test
+    void mergeAuthorsByIdKeepsTheChosenRecordWhenNamesAreIdentical() {
+        AuthorEntity target = AuthorEntity.builder().id(1L).name("Jean Dupont").build();
+        AuthorEntity source = AuthorEntity.builder().id(2L).name("Jean Dupont").build();
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .bookId(10L).authors(new ArrayList<>(List.of(source, target))).build();
+        when(authorRepository.findById(1L)).thenReturn(Optional.of(target));
+        when(authorRepository.findById(2L)).thenReturn(Optional.of(source));
+        when(bookMetadataRepository.findAllByAuthorsContaining(source)).thenReturn(List.of(metadata));
+
+        service.mergeAuthorsById(1L, List.of(2L));
+
+        assertThat(metadata.getAuthors()).containsExactly(target);
+        verify(authorRepository).delete(source);
+        verify(authorRepository, never()).delete(target);
+        verify(fileService).deleteAuthorImages(2L);
+    }
+
+    @Test
+    void mergeAuthorsByIdRejectsMissingOrInvalidRecordsBeforeChangingAnything() {
+        AuthorEntity target = AuthorEntity.builder().id(1L).name("Target").build();
+        when(authorRepository.findById(1L)).thenReturn(Optional.of(target));
+        when(authorRepository.findById(2L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.mergeAuthorsById(1L, List.of(2L))).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> service.mergeAuthorsById(1L, List.of(1L))).isInstanceOf(RuntimeException.class);
+        verify(authorRepository, never()).delete(any());
+        verify(bookMetadataRepository, never()).flush();
     }
 
     @Test
@@ -254,8 +371,8 @@ class MetadataManagementServiceTest {
             service.consolidateMetadata(MergeMetadataType.authors, List.of("Target"), List.of("Old"));
         }
 
-        verify(writer).saveMetadataToFile(any(), eq(metadata), isNull(), isNull());
-        verify(bookRepository).saveAndFlush(book);
+        verify(writer).saveMetadataToFile(any(), eq(metadata), isNull());
+        verify(bookRepository).flush();
 
         Files.deleteIfExists(tempFile);
         Files.deleteIfExists(subDir);
@@ -314,7 +431,7 @@ class MetadataManagementServiceTest {
 
         assertThat(bookFile.getFileName()).isEqualTo("new.epub");
         assertThat(bookFile.getFileSubPath()).isEqualTo("new/sub");
-        verify(bookRepository).saveAndFlush(book);
+        verify(bookRepository).flush();
 
         Files.deleteIfExists(tempFile);
         Files.deleteIfExists(subDir);
@@ -456,7 +573,7 @@ class MetadataManagementServiceTest {
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
 
         verify(metadataWriterFactory, never()).getWriter(any());
-        verify(bookRepository, never()).saveAndFlush(any());
+        verify(bookRepository, never()).flush();
     }
 
     @Test
@@ -479,7 +596,7 @@ class MetadataManagementServiceTest {
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
 
         verify(metadataWriterFactory, never()).getWriter(any());
-        verify(bookRepository, never()).saveAndFlush(any());
+        verify(bookRepository, never()).flush();
     }
 
     @Test
@@ -514,7 +631,7 @@ class MetadataManagementServiceTest {
 
         service.consolidateMetadata(MergeMetadataType.series, List.of("New"), List.of("Old"));
 
-        verify(bookRepository, never()).saveAndFlush(any());
+        verify(bookRepository, never()).flush();
 
         Files.deleteIfExists(tempFile);
         Files.deleteIfExists(subDir);
@@ -572,7 +689,7 @@ class MetadataManagementServiceTest {
         service.consolidateMetadata(MergeMetadataType.authors, List.of("Target"), List.of("Old"));
 
         assertThat(bookFile.getFileName()).isEqualTo("original.epub");
-        verify(bookRepository, never()).saveAndFlush(any());
+        verify(bookRepository, never()).flush();
 
         Files.deleteIfExists(tempFile);
         Files.deleteIfExists(subDir);
@@ -644,7 +761,24 @@ class MetadataManagementServiceTest {
         assertThat(metadata.getAuthors()).contains(targetAuthor);
         assertThat(metadata.getAuthors()).doesNotContain(oldAuthor);
         verify(metadataWriterFactory, never()).getWriter(any());
-        verify(bookRepository, never()).saveAndFlush(any());
+        verify(bookRepository, never()).flush();
         verify(authorRepository).delete(oldAuthor);
+    }
+
+    @Test
+    void resolveSelectAllReturnsEveryMatchExceptTheExcludedValues() {
+        when(bookBrowse.allValues("tag", "zeb")).thenReturn(List.of("Zebra", "Zebu"));
+
+        assertThat(service.resolve(MergeMetadataType.tags, null, true, "zeb", null))
+                .containsExactly("Zebra", "Zebu");
+        assertThat(service.resolve(MergeMetadataType.tags, null, true, "zeb", Set.of("Zebu")))
+                .containsExactly("Zebra");
+    }
+
+    @Test
+    void resolveWithoutSelectAllReturnsTheGivenValues() {
+        assertThat(service.resolve(MergeMetadataType.tags, List.of("Zebra"), false, null, null))
+                .containsExactly("Zebra");
+        verifyNoInteractions(bookBrowse);
     }
 }

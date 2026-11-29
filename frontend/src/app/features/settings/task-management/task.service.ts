@@ -1,4 +1,4 @@
-import {inject, Injectable} from '@angular/core';
+import {inject, Service} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {BehaviorSubject, Observable} from 'rxjs';
 import {API_CONFIG} from '../../../core/config/api-config';
@@ -12,7 +12,9 @@ export enum TaskType {
   SYNC_LIBRARY_FILES = 'SYNC_LIBRARY_FILES',
   BOOKDROP_PERIODIC_SCANNING = 'BOOKDROP_PERIODIC_SCANNING',
   CLEANUP_TEMP_METADATA = 'CLEANUP_TEMP_METADATA',
-  REFRESH_METADATA_MANUAL = 'REFRESH_METADATA_MANUAL'
+  REFRESH_METADATA_MANUAL = 'REFRESH_METADATA_MANUAL',
+  BULK_UPDATE_BOOK_METADATA = 'BULK_UPDATE_BOOK_METADATA',
+  REPAIR_EPUB_CONTAINERS = 'REPAIR_EPUB_CONTAINERS'
 }
 
 export const TASK_TYPE_CONFIG: Record<TaskType, { parallel: boolean; async: boolean; displayOrder: number }> = {
@@ -24,6 +26,8 @@ export const TASK_TYPE_CONFIG: Record<TaskType, { parallel: boolean; async: bool
   [TaskType.CLEANUP_TEMP_METADATA]: {parallel: false, async: false, displayOrder: 6},
   [TaskType.REFRESH_METADATA_MANUAL]: {parallel: false, async: false, displayOrder: 7},
   [TaskType.CLEAR_PDF_CACHE]: {parallel: false, async: false, displayOrder: 8},
+  [TaskType.BULK_UPDATE_BOOK_METADATA]: {parallel: false, async: true, displayOrder: 9},
+  [TaskType.REPAIR_EPUB_CONTAINERS]: {parallel: false, async: true, displayOrder: 10},
 };
 
 export enum MetadataReplaceMode {
@@ -42,11 +46,10 @@ export interface TaskCreateRequest {
 }
 
 export interface TaskCreateResponse {
-  id?: string;
-  type: string;
+  taskId: string;
+  taskType: TaskType;
   status: TaskStatus;
   message?: string;
-  createdAt?: string;
 }
 
 export interface TaskStatusResponse {
@@ -111,20 +114,29 @@ export interface TaskProgressPayload {
   message: string;
   progress: number; // 0-100 percentage
   taskStatus: TaskStatus;
+  processedCount?: number;
+  totalCount?: number;
+  succeededCount?: number;
+  failedCount?: number;
+  failedBooks?: BulkMetadataUpdateFailure[];
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface BulkMetadataUpdateFailure {
+  bookId: number;
+  title?: string | null;
+  reason: string;
+}
+
+@Service()
 export class TaskService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_CONFIG.BASE_URL}/api/v1/tasks`;
 
-  private taskProgressSubject = new BehaviorSubject<TaskProgressPayload | null>(null);
+  private readonly taskProgressSubject = new BehaviorSubject<TaskProgressPayload | null>(null);
   public taskProgress$ = this.taskProgressSubject.asObservable();
 
   getAvailableTasks(): Observable<TaskInfo[]> {
-    return this.http.get<TaskInfo[]>(`${this.baseUrl}`);
+    return this.http.get<TaskInfo[]>((this.baseUrl));
   }
 
   startTask(request: TaskCreateRequest): Observable<TaskCreateResponse> {

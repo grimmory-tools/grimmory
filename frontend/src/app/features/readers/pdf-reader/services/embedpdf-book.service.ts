@@ -1,5 +1,5 @@
 import {Injectable, NgZone, inject} from '@angular/core';
-import {ReplaySubject, Subject, skip, take} from 'rxjs';
+import {ReplaySubject, Subject} from 'rxjs';
 import type {
   EmbedPdfContainer,
   PluginRegistry,
@@ -61,9 +61,11 @@ interface GrimmoryWindowState {
   __grimmoryOrigRelease?: typeof Element.prototype.releasePointerCapture;
 }
 
+export const PDF_PAGE_COLOR = {dark: '#1a1a1a', light: '#f5f5f5'};
+
 @Injectable()
 export class EmbedPdfBookService {
-  private zone = inject(NgZone);
+  private readonly zone = inject(NgZone);
 
   private container: EmbedPdfContainer | null = null;
   private registry: PluginRegistry | null = null;
@@ -89,7 +91,7 @@ export class EmbedPdfBookService {
 
 
   private getMutableWindow(): Window & typeof globalThis & GrimmoryWindowState {
-    return window as Window & typeof globalThis & GrimmoryWindowState;
+    return window;
   }
 
   pageChange$ = new Subject<PageChangeEvent>();
@@ -268,25 +270,9 @@ export class EmbedPdfBookService {
     const page = this.currentPage;
     this.scrollLayout = layout;
     this.applyScrollLayout(layout);
-
-    // EmbedPDF layout changes are asynchronous and can reset the current page internally.
-    // We wait for the layout engine to settle before restoring the page position.
-    let handled = false;
-    const restorePage = () => {
-      if (handled) return;
-      handled = true;
+    if (page > 1) {
       this.scrollToPage(page, 'instant');
-    };
-
-    // Use a short timeout as fallback
-    const timeoutId = setTimeout(restorePage, 100);
-
-    // If the engine supports onLayoutReady, it will fire layoutReady$.
-    // We skip the current replayed value and wait for the next emission.
-    this.layoutReady$.pipe(skip(1), take(1)).subscribe(() => {
-      clearTimeout(timeoutId);
-      restorePage();
-    });
+    }
   }
 
   scrollToPage(pageNumber: number, behavior: 'instant' | 'smooth' = 'smooth'): void {
@@ -365,7 +351,11 @@ export class EmbedPdfBookService {
   }
 
   setSpreadMode(mode: string): void {
+    const page = this.currentPage;
     this.spread?.setSpreadMode?.(mode as SpreadMode);
+    if (page > 1 && this.scrollLayout === 'vertical') {
+      this.scrollToPage(page, 'instant');
+    }
   }
 
   // --- Rotation ---
@@ -536,7 +526,7 @@ export class EmbedPdfBookService {
       return {
         title: String(entry.title || ''),
         pageIndex: pageIndex,
-        children: this.convertBookmarks(entry.children || []),
+        children: this.convertBookmarks(entry.children ?? []),
       };
     });
   }
@@ -607,7 +597,7 @@ export class EmbedPdfBookService {
     w.__grimmoryOrigBlob = OrigBlob;
     const PatchedBlob = function (parts: BlobPart[], opts?: BlobPropertyBag): Blob {
       if (parts?.length >= 1 && typeof parts[0] === 'string') {
-        const src = parts[0] as string;
+        const src = parts[0];
         if (src.includes('wasmInit') && src.includes('runner.prepare()')) {
           let patched = src;
           patched = patched.replace(
@@ -744,7 +734,7 @@ export class EmbedPdfBookService {
         }
 
         :host {
-          --ep-background-app: #1a1a1a;
+          --ep-background-app: ${PDF_PAGE_COLOR.dark};
           --ep-background-surface: #2d2d2d;
           --ep-border-default: #404040;
           --ep-border-subtle: #333333;
@@ -754,7 +744,7 @@ export class EmbedPdfBookService {
         }
 
         :host([data-color-scheme="light"]) {
-          --ep-background-app: #f5f5f5;
+          --ep-background-app: ${PDF_PAGE_COLOR.light};
           --ep-background-surface: #ffffff;
           --ep-border-default: #d0d0d0;
           --ep-border-subtle: #e0e0e0;

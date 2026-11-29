@@ -14,8 +14,8 @@ on:
         default: true
 
 jobs:
-  backend-tests:
-    name: Backend Tests
+  backend-unit-tests:
+    name: Backend Unit Tests
     runs-on: ubuntu-latest
 
     permissions:
@@ -26,16 +26,15 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           ref: ${{ inputs.checkout_ref }}
 
       - name: Install just
-        uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2.87.5
+        uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
         with:
           tool: just
 
       - name: Set Up JDK 25
-        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -46,45 +45,129 @@ jobs:
             **/settings.gradle*
             **/gradle/wrapper/gradle-wrapper.properties
 
-      # Needed for NightCompress
-      - name: Install libarchive
-        run: |
-          sudo apt-get update 
-          sudo apt-get install libarchive-dev --yes
-
-          # Place libarchive somewhere that java looks for it.
-          sudo mkdir -p /usr/java/packages/lib/
-          sudo cp /usr/lib/x86_64-linux-gnu/libarchive.* /usr/java/packages/lib/
-
-      - name: Execute Backend Tests
+      - name: Execute Backend Unit Tests
         id: backend_tests
         run: |
-          echo "Running backend tests..."
+          echo "Running backend unit tests..."
           just api test
         continue-on-error: true
 
-      - name: Publish Backend Test Results
-        uses: EnricoMi/publish-unit-test-result-action@d0a4676d0e0b938bc201470d88276b7c74c712b3 # v2
+      - name: Publish Backend Unit Test Results
+        uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2
         if: ${{ always() && inputs.publish_test_results }}
         with:
-          files: backend/build/test-results/**/*.xml
-          check_name: Backend Test Results
+          files: backend/build/test-results/test/**/*.xml
+          check_name: Backend Unit Test Results
 
       - name: Upload Backend Test Reports
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: backend-test-reports
           path: |
-            backend/build/reports/tests/
-            backend/build/test-results/
+            backend/build/reports/tests/test/
+            backend/build/test-results/test/
           retention-days: 30
 
-      - name: Validate Backend Test Results
+      - name: Validate Backend Unit Test Results
         if: steps.backend_tests.outcome == 'failure'
         run: |
-          echo "❌ Backend tests failed"
+          echo "❌ Backend unit tests failed"
           exit 1
+
+  database-tests:
+    name: Database Tests (${{ matrix.database }} ${{ matrix.version }})
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      checks: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - database: mariadb
+            version: '11.4'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref }}
+
+      - name: Install just
+        uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+        with:
+          tool: just
+
+      - name: Set Up JDK 25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle.lockfile
+            **/settings.gradle*
+            **/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Execute Database Tests
+        id: database_tests
+        env:
+          TEST_DATABASE: ${{ matrix.database }}
+          TEST_DATABASE_VERSION: ${{ matrix.version }}
+        run: |
+          echo "Running database tests against ${TEST_DATABASE} ${TEST_DATABASE_VERSION}..."
+          just api test-database "${TEST_DATABASE}" "${TEST_DATABASE_VERSION}"
+        continue-on-error: true
+
+      - name: Publish Database Test Results
+        uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2
+        if: ${{ always() && inputs.publish_test_results }}
+        with:
+          files: backend/build/test-results/databaseTest/**/*.xml
+          check_name: Database Test Results (${{ matrix.database }} ${{ matrix.version }})
+
+      - name: Upload Database Test Reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: database-test-reports-${{ matrix.database }}-${{ matrix.version }}
+          path: |
+            backend/build/reports/tests/databaseTest/
+            backend/build/test-results/databaseTest/
+          retention-days: 30
+
+      - name: Validate Database Test Results
+        if: steps.database_tests.outcome == 'failure'
+        run: |
+          echo "❌ Database tests failed"
+          exit 1
+
+  backend-tests:
+    name: Backend Tests
+    needs: [backend-unit-tests, database-tests]
+    if: always()
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Verify All Backend Test Jobs Passed
+        env:
+          UNIT_RESULT: ${{ needs.backend-unit-tests.result }}
+          DB_RESULT: ${{ needs.database-tests.result }}
+        run: |
+          echo "Backend Unit Tests: ${UNIT_RESULT}"
+          echo "Database Tests: ${DB_RESULT}"
+          if [ "${UNIT_RESULT}" != "success" ] || [ "${DB_RESULT}" != "success" ]; then
+            echo "❌ Backend tests failed"
+            exit 1
+          fi
+          echo "✅ Backend tests passed"
 
   frontend-tests:
     name: Frontend Tests
@@ -98,21 +181,20 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           ref: ${{ inputs.checkout_ref }}
 
       - name: Install just
-        uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2.87.5
+        uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
         with:
           tool: just
 
-      - name: Set Up pnpm
-        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
-
-      - name: Set Up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+      - name: Set Up pnpm and Node.js
+        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
         with:
           node-version-file: .nvmrc
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/develop' }}
+          install: false
 
       - name: Install Frontend Dependencies
         run: just ui install-ci
@@ -131,14 +213,14 @@ jobs:
         continue-on-error: true
 
       - name: Publish Frontend Test Results
-        uses: EnricoMi/publish-unit-test-result-action@d0a4676d0e0b938bc201470d88276b7c74c712b3 # v2
+        uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2
         if: ${{ always() && inputs.publish_test_results }}
         with:
           files: frontend/test-results/vitest-results.xml
           check_name: Frontend Test Results
 
       - name: Upload Frontend Test Reports
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: frontend-test-reports

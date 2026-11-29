@@ -1,11 +1,56 @@
 <ng-container *transloco="let t; prefix: 'metadata.fetchOptions'">
 <div class="metadata-fetch-options-container">
   <div class="dialog-content">
+    @if (isLibraryPreviewAvailable) {
+      <section class="score-preview" aria-labelledby="score-preview-title">
+        <h3 id="score-preview-title">{{ t('previewTitle') }}</h3>
+        <label for="metadata-score-threshold">{{ t('previewThreshold') }}</label>
+        <input pInputText id="metadata-score-threshold" type="number" min="0" max="100" step="any"
+               [ngModel]="previewThreshold" (ngModelChange)="onPreviewThresholdChange($event)">
+        <p-button [label]="t('previewButton')" [loading]="previewLoading()" (onClick)="loadPreview()"
+                  [disabled]="!isPreviewThresholdValid || previewLoading()" />
+        @if (previewError()) {
+          <p role="alert">{{ t('previewError') }}</p>
+        }
+        @if (preview(); as result) {
+          <ul aria-live="polite">
+            <li>{{ t('previewTotal') }}: {{ result.total }}</li>
+            <li>{{ t('previewAnalyzed') }}: {{ result.belowThreshold - result.previouslyUnmatchedBelowThreshold }}</li>
+            <li>{{ t('previewBelow') }}: {{ result.belowThreshold }}</li>
+            <li>{{ t('previewAbove') }}: {{ result.atOrAboveThreshold }}</li>
+            <li>{{ t('previewUnknown') }}: {{ result.unknown }}</li>
+            <li>{{ t('previewPreviouslyUnmatched') }}: {{ result.previouslyUnmatched }}</li>
+          </ul>
+        }
+        <label>
+          <input type="checkbox" [(ngModel)]="applyThreshold">
+          {{ t('applyThreshold') }}
+        </label>
+        @if (applyThreshold() && !isPreviewThresholdValid) {
+          <p role="alert">{{ t('thresholdInvalid') }}</p>
+        }
+        <p>{{ t('scoreNotice') }}</p>
+        <label>
+          <input type="checkbox" [ngModel]="retryBooksWithoutOnlineMetadata()"
+                 (ngModelChange)="retryBooksWithoutOnlineMetadata.set($event)">
+          {{ t('retryPreviouslyUnmatched') }}
+        </label>
+      </section>
+    }
+    <section class="database-only">
+      <label>
+        <input type="checkbox" [(ngModel)]="databaseOnly" aria-describedby="database-only-notice">
+        {{ t('databaseOnly') }}
+      </label>
+      <p id="database-only-notice">{{ t('databaseOnlyNotice') }}</p>
+      @if (databaseOnlyReviewConflict()) {
+        <p role="alert">{{ t('databaseOnlyReviewConflict') }}</p>
+      }
+    </section>
     <app-metadata-advanced-fetch-options
       (metadataOptionsSubmitted)="onMetadataSubmit($event)"
       [currentMetadataOptions]="currentMetadataOptions"
-      [submitButtonLabel]="t('startRefresh')">
-    </app-metadata-advanced-fetch-options>
+      [submitButtonLabel]="t('startRefresh')" />
   </div>
 </div>
 </ng-container>

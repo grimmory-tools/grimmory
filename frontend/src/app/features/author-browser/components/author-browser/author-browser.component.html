@@ -6,12 +6,20 @@
         [style]="{'width': '60px', 'height': '60px'}"
         strokeWidth="3"
         fill="transparent"
-        animationDuration="1.5s">
-      </p-progressSpinner>
+        animationDuration="1.5s" />
+      @if (bookDetailsRequired()) {
+        <p role="status">{{ t('bookDetails.loading') }}</p>
+      }
     </div>
   }
 
-  @if (!loading()) {
+  @else if (bookDetailsRequired() && !bookDetailsAvailable() && bookDetailsError()) {
+    <div class="loading-state book-details-error" role="alert">
+      <p>{{ t('bookDetails.loadFailed') }}</p>
+      <p-button [label]="'common.retry' | transloco" (onClick)="retryBookDetails()" />
+      <p-button [label]="t('bookDetails.back')" [outlined]="true" (onClick)="returnToBasicAuthors()" />
+    </div>
+  } @else {
     <div class="browse-header">
       <h2 class="browse-title">{{ t('browseAllAuthors') }}</h2>
 
@@ -28,6 +36,26 @@
             class="search-input"/>
         </div>
 
+        @if (canBulkEditMetadata) {
+          <p-button
+            [label]="t('duplicates.button')"
+            icon="pi pi-users"
+            [outlined]="true"
+            [loading]="findingDuplicates()"
+            [disabled]="findingDuplicates()"
+            (onClick)="openDuplicateAuthors()" />
+        }
+
+        @if (canDeleteBook) {
+          <p-button
+            [label]="t('cleanup.button')"
+            icon="pi pi-user-minus"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="deletingAuthorsWithoutBooks()"
+            (onClick)="cleanupAuthorsWithoutBooks()" />
+        }
+
         <div class="filter-sort-wrapper">
           <p-select
             [options]="sortOptions"
@@ -35,14 +63,13 @@
             (ngModelChange)="onSortChange($event)"
             optionLabel="label"
             optionValue="value"
-            class="sort-dropdown">
-          </p-select>
+            class="sort-dropdown" />
 
-          <button class="sort-direction-btn" (click)="toggleSortDirection()">
+          <button type="button" class="sort-direction-btn" (click)="toggleSortDirection()">
             <i class="pi" [class.pi-arrow-up]="sortDirection() === 'asc'" [class.pi-arrow-down]="sortDirection() === 'desc'"></i>
           </button>
 
-          <button class="filter-btn" (click)="filterPopover.toggle($event)">
+          <button type="button" class="filter-btn" (click)="requestBookDetails(); filterPopover.toggle($event)">
             <i class="pi pi-filter"></i>
             @if (activeFilterCount() > 0) {
               <span class="filter-badge"></span>
@@ -72,6 +99,14 @@
 
       <p-popover #filterPopover>
             <div class="filter-popover-content">
+              @if (!bookDetailsAvailable()) {
+                @if (bookDetailsError()) {
+                  <p role="alert">{{ t('bookDetails.loadFailed') }}</p>
+                  <p-button [label]="'common.retry' | transloco" (onClick)="retryBookDetails()" />
+                } @else {
+                  <p role="status">{{ t('bookDetails.loading') }}</p>
+                }
+              }
               <div class="filter-group">
                 <span class="filter-label">{{ t('filters.matchStatus') }}</span>
                 <p-select
@@ -84,8 +119,7 @@
                   (ngModelChange)="onFilterChange('matchStatus', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               <div class="filter-group">
@@ -100,13 +134,13 @@
                   (ngModelChange)="onFilterChange('photoStatus', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               <div class="filter-group">
                 <span class="filter-label">{{ t('filters.readStatus') }}</span>
                 <p-select
+                  [disabled]="!bookDetailsAvailable()"
                   [options]="[
                     {label: t('filters.all'), value: 'all'},
                     {label: t('filters.allRead'), value: 'all-read'},
@@ -118,8 +152,7 @@
                   (ngModelChange)="onFilterChange('readStatus', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               <div class="filter-group">
@@ -142,32 +175,31 @@
                   (ngModelChange)="onFilterChange('bookCount', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               <div class="filter-group">
                 <span class="filter-label">{{ t('filters.library') }}</span>
                 <p-select
+                  [disabled]="!bookDetailsAvailable()"
                   [options]="libraryOptions()"
                   [ngModel]="filters().library"
                   (ngModelChange)="onFilterChange('library', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               <div class="filter-group">
                 <span class="filter-label">{{ t('filters.genre') }}</span>
                 <p-select
+                  [disabled]="!bookDetailsAvailable()"
                   [options]="genreOptions()"
                   [ngModel]="filters().genre"
                   (ngModelChange)="onFilterChange('genre', $event)"
                   optionLabel="label"
                   optionValue="value"
-                  class="filter-dropdown">
-                </p-select>
+                  class="filter-dropdown" />
               </div>
 
               @if (activeFilterCount() > 0) {
@@ -178,8 +210,7 @@
                   [outlined]="true"
                   size="small"
                   (onClick)="resetFilters()"
-                  class="filter-reset-btn">
-                </p-button>
+                  class="filter-reset-btn" />
               }
             </div>
       </p-popover>
@@ -214,8 +245,7 @@
                     (editAuthor)="navigateToAuthorEdit($event)"
                     (deleteAuthor)="deleteAuthor($event)"
                     (quickMatched)="onAuthorQuickMatched($event)"
-                    (checkboxClick)="onCheckboxClicked($event)">
-                  </app-author-card>
+                    (checkboxClick)="onCheckboxClicked($event)" />
                 </div>
               }
             }
@@ -225,25 +255,46 @@
     }
 
     @if (currentUser(); as user) {
-      <div class="author-browser-footer" [class.footer-hidden]="selectedCount() === 0">
+      <div class="author-browser-footer" [class.footer-hidden]="selectedCount() === 0 && !autoMatchInProgress()">
         <div class="footer-content">
-          <div class="selected-count-badge">
-            <i class="pi pi-check-circle"></i>
-            <span class="selected-count">{{ selectedCount() }}</span>
-            <span class="selected-label">{{ t('footer.selected') }}</span>
-          </div>
-          @if (canEditMetadata || canDeleteBook) {
-            <p-divider layout="vertical"></p-divider>
+          @if (autoMatchInProgress()) {
+            <div class="auto-match-progress" role="status" aria-live="polite">
+              <span>{{ t('footer.autoMatchProgress', {completed: autoMatchProgress().processed, total: autoMatchProgress().total}) }}</span>
+              <progress
+                [value]="autoMatchProgress().processed"
+                [max]="autoMatchProgress().total"
+                [attr.aria-label]="t('footer.autoMatchProgress', {completed: autoMatchProgress().processed, total: autoMatchProgress().total})"></progress>
+            </div>
+          } @else {
+            <div class="selected-count-badge">
+              <i class="pi pi-check-circle"></i>
+              <span class="selected-count">{{ selectedCount() }}</span>
+              <span class="selected-label">{{ t('footer.selected') }}</span>
+            </div>
+          }
+          @if (canEditMetadata || canBulkEditMetadata || canDeleteBook) {
+            <p-divider layout="vertical" />
             <div class="action-buttons-group">
+              @if (canBulkEditMetadata) {
+                <p-button
+                  icon="pi pi-users"
+                  outlined="true"
+                  severity="help"
+                  [disabled]="selectedCount() < 2 || mergingAuthors() || autoMatchInProgress()"
+                  (onClick)="openMergeAuthorsDialog()"
+                  [pTooltip]="t('footer.mergeAuthors')"
+                  tooltipPosition="top" />
+              }
               @if (canEditMetadata) {
                 <p-button
                   icon="pi pi-bolt"
                   outlined="true"
                   severity="info"
+                  [loading]="autoMatchInProgress()"
+                  [disabled]="autoMatchInProgress()"
                   (onClick)="autoMatchSelected()"
                   [pTooltip]="t('footer.autoMatch')"
-                  tooltipPosition="top">
-                </p-button>
+                  tooltipPosition="top" />
               }
               @if (canDeleteBook) {
                 <p-button
@@ -252,12 +303,11 @@
                   severity="danger"
                   (onClick)="deleteSelected()"
                   [pTooltip]="t('footer.deleteSelected')"
-                  tooltipPosition="top">
-                </p-button>
+                  tooltipPosition="top" />
               }
             </div>
           }
-          <p-divider layout="vertical"></p-divider>
+          <p-divider layout="vertical" />
           <div class="action-buttons-group">
             <p-button
               outlined="true"
@@ -265,20 +315,203 @@
               severity="success"
               (click)="selectAllAuthors()"
               [pTooltip]="t('footer.selectAll')"
-              tooltipPosition="top">
-            </p-button>
+              tooltipPosition="top" />
             <p-button
               outlined="true"
               icon="pi pi-times"
               severity="warn"
               (click)="deselectAllAuthors()"
               [pTooltip]="t('footer.deselectAll')"
-              tooltipPosition="top">
-            </p-button>
+              tooltipPosition="top" />
           </div>
         </div>
       </div>
     }
   }
+  <app-author-match-validation-dialog
+    [visible]="pendingMatch() !== null"
+    [authorName]="pendingMatch()?.author?.name ?? ''"
+    [candidates]="pendingMatch()?.candidates ?? []"
+    [disabled]="applyingPendingMatch()"
+    (candidateSelected)="selectPendingMatch($event)"
+    (dismissed)="skipPendingMatch()" />
+  <p-dialog
+    [header]="t('duplicates.title')"
+    [visible]="duplicateDialogVisible()"
+    (onHide)="duplicateDialogVisible.set(false)"
+    [modal]="true"
+    [closable]="!batchProgress()"
+    [closeOnEscape]="!batchProgress()"
+    [dismissableMask]="!batchProgress()"
+    [style]="{width: 'min(48rem, 95vw)'}">
+    <p>{{ t('duplicates.description') }}</p>
+    @if (batchProgress(); as progress) {
+      <p role="status">{{ t('duplicates.batchProgress', {completed: progress.completed, total: progress.total}) }}</p>
+    }
+    @if (plannedMerges().length > 0) {
+      <div class="planned-merges">
+        <h3>{{ t('duplicates.plannedTitle', {count: plannedMerges().length}) }}</h3>
+        @for (plan of plannedMerges(); track plan.groupKey) {
+          <div class="planned-merge">
+            <div>
+              <strong>{{ t('duplicates.plannedTarget', {name: plan.target.name, id: plan.target.id}) }}</strong>
+              <ul>
+                @for (source of plan.sources; track source.id) {
+                  <li>{{ source.name }} — #{{ source.id }}</li>
+                }
+              </ul>
+            </div>
+            <p-button
+              [label]="t('duplicates.removePlan')"
+              [outlined]="true"
+              [disabled]="!!batchProgress()"
+              (onClick)="removePlannedMerge(plan.groupKey)" />
+          </div>
+        }
+        <p-button
+          [label]="t('duplicates.mergePlanned', {count: plannedMerges().length})"
+          icon="pi pi-users"
+          [disabled]="!!batchProgress() || findingDuplicates()"
+          (onClick)="confirmPlannedMerges()" />
+      </div>
+    }
+    @if (findingDuplicates()) {
+      <p role="status">{{ 'common.loading' | transloco }}</p>
+    } @else if (duplicateGroups().length === 0) {
+      <p>{{ t('duplicates.empty') }}</p>
+    } @else {
+      <p>{{ t('duplicates.count', {count: duplicateGroups().length}) }}</p>
+      <div class="duplicate-groups">
+        @for (group of duplicateGroups().slice(0, duplicateLimit()); track group[0].id) {
+          <div class="duplicate-group" [class.duplicate-group-planned]="isGroupPlanned(group)">
+            @let selection = getDuplicateGroupSelection(group);
+            <div class="duplicate-author-rows">
+              @for (author of group; track author.id) {
+                <div class="duplicate-author-row"
+                     [class.selected-target]="selection.targetId === author.id"
+                     [class.excluded-from-merge]="!selection.includedIds.has(author.id)">
+                  <p-checkbox
+                    [binary]="true"
+                    [ngModel]="selection.includedIds.has(author.id)"
+                    (onChange)="toggleDuplicateAuthor(group, author.id, !!$event.checked)"
+                    [disabled]="!!batchProgress() || isGroupPlanned(group) || selection.targetId === author.id"
+                    [ariaLabel]="t('duplicates.includeAuthor', {name: author.name})" />
+                  @if (author.hasPhoto) {
+                    <img class="duplicate-author-photo" [src]="duplicateAuthorThumbnailUrl(author.id)" alt="" loading="lazy" decoding="async" />
+                  } @else {
+                    <div class="duplicate-author-photo-placeholder" aria-hidden="true"><i class="pi pi-user"></i></div>
+                  }
+                  <div class="duplicate-author-info">
+                    <strong>{{ author.name }}</strong>
+                    <span>#{{ author.id }} · {{ author.bookCount }} {{ t('card.books') }}</span>
+                  </div>
+                  <div class="duplicate-author-target">
+                    <p-radioButton
+                      [name]="'duplicate-author-target-' + group[0].id"
+                      [value]="author.id"
+                      [ngModel]="selection.targetId"
+                      (ngModelChange)="selectDuplicateTarget(group, $event)"
+                      [disabled]="!!batchProgress() || isGroupPlanned(group) || !selection.includedIds.has(author.id)"
+                      [ariaLabel]="t('mergeAuthors.keepAuthor', {name: author.name})" />
+                    @if (selection.targetId === author.id) {
+                      <span class="target-label">{{ t('mergeAuthors.targetLabel') }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            <p-button
+              [label]="isGroupPlanned(group) ? t('duplicates.editPlan') : t('duplicates.reviewSelection')"
+              [outlined]="true"
+              [disabled]="!!batchProgress() || !canReviewDuplicateGroup(group)"
+              (onClick)="reviewDuplicateGroup(group)" />
+          </div>
+        }
+      </div>
+      @if (duplicateLimit() < duplicateGroups().length) {
+        <p-button [label]="t('duplicates.showMore')" [outlined]="true" [disabled]="!!batchProgress()" (onClick)="showMoreDuplicates()" />
+      }
+    }
+  </p-dialog>
+  <p-dialog
+    [header]="t('mergeAuthors.title')"
+    [visible]="mergeAuthorsDialogVisible()"
+    (onHide)="closeMergeAuthorsDialog()"
+    [modal]="true"
+    [closable]="!mergingAuthors()"
+    [closeOnEscape]="!mergingAuthors()"
+    [dismissableMask]="!mergingAuthors()"
+    [style]="{width: 'min(56rem, 95vw)', maxHeight: '90vh'}">
+    <p>{{ t('mergeAuthors.description', {count: mergeCandidates().length}) }}</p>
+    <div class="merge-target-field">
+      <label for="merge-author-target">{{ t('mergeAuthors.targetLabel') }}</label>
+      <p-select
+        inputId="merge-author-target"
+        [options]="includedMergeCandidates()"
+        [ngModel]="mergeTargetAuthorId()"
+        (ngModelChange)="mergeTargetAuthorId.set($event)"
+        [filter]="true"
+        filterBy="name"
+        optionLabel="label"
+        optionValue="id"
+        [placeholder]="t('mergeAuthors.targetPlaceholder')"
+        class="merge-target-select" />
+    </div>
+    <ul class="merge-author-list">
+      @for (author of mergeCandidates(); track author.id) {
+        <li>
+          <label>
+            <input type="checkbox" [ngModel]="includedMergeIds().has(author.id)"
+              (ngModelChange)="toggleMergeCandidate(author.id, $event)" />
+            {{ author.name }} <span>#{{ author.id }} ({{ author.bookCount }} {{ t('card.books') }})</span>
+          </label>
+        </li>
+      }
+    </ul>
+    <ng-template #footer>
+      <p-button
+        [label]="'common.cancel' | transloco"
+        severity="secondary"
+        [disabled]="mergingAuthors()"
+        (onClick)="closeMergeAuthorsDialog()" />
+      @if (canPlanMerge) {
+        <p-button
+          [label]="t('duplicates.planGroup')"
+          [outlined]="true"
+          [disabled]="mergingAuthors() || mergeTargetAuthorId() === null || includedMergeIds().size < 2"
+          (onClick)="planMergeAuthors()" />
+      }
+      <p-button
+        [label]="t('mergeAuthors.confirm')"
+        icon="pi pi-users"
+        [loading]="mergingAuthors()"
+        [disabled]="mergingAuthors() || mergeTargetAuthorId() === null || includedMergeIds().size < 2"
+        (onClick)="confirmMergeAuthors()" />
+    </ng-template>
+  </p-dialog>
+  <p-dialog
+    [header]="t('duplicates.batchConfirmTitle')"
+    [visible]="batchConfirmVisible()"
+    (onHide)="cancelPlannedMerges()"
+    [modal]="true"
+    [style]="{width: 'min(48rem, 95vw)'}">
+    <p>{{ t('duplicates.batchConfirmMessage', {count: plannedMerges().length}) }}</p>
+    <ul class="batch-confirm-list">
+      @for (plan of plannedMerges(); track plan.groupKey) {
+        <li>
+          <strong>{{ t('duplicates.plannedTarget', {name: plan.target.name, id: plan.target.id}) }}</strong>
+          <ul>
+            @for (source of plan.sources; track source.id) {
+              <li>{{ source.name }} — #{{ source.id }}</li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+    <ng-template #footer>
+      <p-button [label]="'common.cancel' | transloco" severity="secondary" (onClick)="cancelPlannedMerges()" />
+      <p-button [label]="t('duplicates.batchConfirmAccept')" severity="danger" (onClick)="mergePlannedAuthors()" />
+    </ng-template>
+  </p-dialog>
 </div>
 </ng-container>

@@ -1,8 +1,10 @@
+import type {Shelf} from '../../shelf/data/shelf-query.models';
+
 export const BOOK_FILE_TYPES = ['PDF', 'EPUB', 'CBX', 'FB2', 'MOBI', 'AZW3', 'AUDIOBOOK'] as const;
-export type BookFileType = typeof BOOK_FILE_TYPES[number] | (string & {});
+export type BookFileType = typeof BOOK_FILE_TYPES[number];
 
 export const BOOK_ARCHIVE_TYPES = ['ZIP', 'RAR', 'SEVEN_ZIP', 'UNKNOWN'] as const;
-export type BookArchiveType = typeof BOOK_ARCHIVE_TYPES[number] | (string & {});
+export type BookArchiveType = typeof BOOK_ARCHIVE_TYPES[number];
 
 export const BOOK_READ_STATUSES = [
   'UNREAD',
@@ -15,21 +17,7 @@ export const BOOK_READ_STATUSES = [
   'ABANDONED',
   'UNSET',
 ] as const;
-export type KnownBookReadStatus = typeof BOOK_READ_STATUSES[number];
-export type BookReadStatus = KnownBookReadStatus | (string & {});
-
-export const BOOK_METADATA_PROVIDERS = [
-  'Amazon',
-  'GoodReads',
-  'Google',
-  'Hardcover',
-  'Comicvine',
-  'Douban',
-  'Lubimyczytac',
-  'Ranobedb',
-  'Audible',
-] as const;
-export type BookMetadataProvider = typeof BOOK_METADATA_PROVIDERS[number] | (string & {});
+export type BookReadStatus = typeof BOOK_READ_STATUSES[number];
 
 export interface BookFileResponse {
   id: number;
@@ -45,26 +33,6 @@ export interface BookFileResponse {
   extension?: string;
   description?: string;
   addedOn?: string;
-}
-
-export type BookShelfIconType = 'LUCIDE' | 'CUSTOM_SVG' | (string & {});
-
-export type BookShelfSortDirection = 'ASCENDING' | 'DESCENDING';
-
-export interface BookShelfSort {
-  field: string | null;
-  direction: BookShelfSortDirection | null;
-}
-
-export interface BookShelf {
-  id: number;
-  name: string;
-  icon?: string;
-  iconType?: BookShelfIconType;
-  sort?: BookShelfSort;
-  userId?: number;
-  publicShelf: boolean;
-  bookCount: number;
 }
 
 export interface BookLibraryPath {
@@ -128,12 +96,14 @@ export interface BookSummaryComicMetadata {
 interface BookMetadataFields {
   bookId: number;
   title?: string;
+  subtitle?: string;
   publisher?: string;
   publishedDate?: string;
   seriesName?: string;
   seriesNumber?: number;
   isbn13?: string;
   isbn10?: string;
+  babelioUrl?: string;
   pageCount?: number;
   language?: string;
   narrator?: string;
@@ -144,6 +114,11 @@ interface BookMetadataFields {
   hardcoverRating?: number;
   hardcoverReviewCount?: number;
   ranobedbRating?: number;
+  lubimyczytacRating?: number;
+  audibleRating?: number;
+  audibleReviewCount?: number;
+  applebooksRating?: number;
+  applebooksReviewCount?: number;
   coverUpdatedOn?: string;
   audiobookCoverUpdatedOn?: string;
   authors?: string[];
@@ -178,7 +153,7 @@ interface BookRecord<TMetadata extends BookMetadataFields> {
   koreaderProgress?: BookKoReaderProgress;
   koboProgress?: BookKoboProgress;
   personalRating?: number;
-  shelves?: BookShelf[];
+  shelves?: Shelf[];
   readStatus?: BookReadStatus;
   dateFinished?: string;
   alternativeFormats?: BookFileResponse[];
@@ -186,7 +161,9 @@ interface BookRecord<TMetadata extends BookMetadataFields> {
   isPhysical?: boolean;
 }
 
-export type BookSummary = BookRecord<BookSummaryMetadata>;
+export type BookSummary = BookRecord<BookSummaryMetadata> & {
+  seriesBookIds?: readonly number[];
+};
 
 export interface BookDetailAudiobookChapter {
   index?: number;
@@ -242,7 +219,6 @@ export interface BookDetailComicMetadata extends BookSummaryComicMetadata {
 }
 
 export interface BookDetailMetadata extends BookMetadataFields {
-  subtitle?: string;
   description?: string;
   seriesTotal?: number;
   asin?: string;
@@ -267,7 +243,7 @@ export interface BookDetailMetadata extends BookMetadataFields {
   abridged?: boolean;
   audiobookMetadata?: BookDetailAudiobookMetadata;
   comicMetadata?: BookDetailComicMetadata;
-  provider?: BookMetadataProvider;
+  provider?: string;
   externalUrl?: string;
   thumbnailUrl?: string;
   titleLocked?: boolean;
@@ -309,6 +285,7 @@ export interface BookDetailMetadata extends BookMetadataFields {
   applebooksRatingLocked?: boolean;
   applebooksReviewCountLocked?: boolean;
   externalUrlLocked?: boolean;
+  babelioUrlLocked?: boolean;
   coverLocked?: boolean;
   audiobookCoverLocked?: boolean;
   authorsLocked?: boolean;
@@ -326,7 +303,16 @@ export interface BookDetail extends BookRecord<BookDetailMetadata> {
   libraryPath?: BookLibraryPath;
 }
 
-export interface BookRecommendation {
-  book: BookDetail;
-  similarityScore: number;
+export interface BookReviewResponse {
+  readonly id: number;
+  readonly metadataProvider?: string;
+  readonly reviewerName?: string;
+  readonly title?: string;
+  readonly rating?: number;
+  readonly date?: string;
+  readonly body?: string;
+  readonly country?: string;
+  readonly spoiler?: boolean;
+  readonly followersCount?: number;
+  readonly textReviewsCount?: number;
 }

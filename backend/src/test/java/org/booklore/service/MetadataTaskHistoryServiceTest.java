@@ -14,6 +14,9 @@ import org.booklore.model.enums.MetadataFetchTaskStatus;
 import org.booklore.repository.MetadataFetchJobRepository;
 import org.booklore.repository.MetadataFetchProposalRepository;
 import org.booklore.service.metadata.MetadataTaskService;
+import org.booklore.service.NotificationService;
+import org.booklore.service.task.TaskHistoryService;
+import org.booklore.task.TaskCancellationManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
@@ -40,13 +43,20 @@ class MetadataTaskHistoryServiceTest {
 
     @Mock
     private AuthenticationService authenticationService;
+    @Mock
+    private TaskCancellationManager cancellationManager;
+    @Mock
+    private TaskHistoryService taskHistoryService;
+    @Mock
+    private NotificationService notificationService;
 
-    @InjectMocks
     private MetadataTaskService service;
 
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
+        service = new MetadataTaskService(jobRepository, proposalRepository, fetchedProposalMapper,
+                authenticationService, cancellationManager, taskHistoryService, notificationService);
     }
 
     @Test
@@ -186,6 +196,8 @@ class MetadataTaskHistoryServiceTest {
 
         when(job1.getTaskId()).thenReturn("task1");
         when(job1.getStatus()).thenReturn(MetadataFetchTaskStatus.COMPLETED);
+        when(job1.getTotalBooksCount()).thenReturn(1);
+        when(job1.getCompletedBooks()).thenReturn(0);
         when(job1.getProposals()).thenReturn(List.of(p1, p2));
         when(p1.getStatus()).thenReturn(FetchedMetadataProposalStatus.ACCEPTED);
         when(p2.getStatus()).thenReturn(FetchedMetadataProposalStatus.REJECTED);
@@ -194,6 +206,8 @@ class MetadataTaskHistoryServiceTest {
         MetadataFetchProposalEntity p3 = mock(MetadataFetchProposalEntity.class);
         when(job2.getTaskId()).thenReturn("task2");
         when(job2.getStatus()).thenReturn(MetadataFetchTaskStatus.COMPLETED);
+        when(job2.getTotalBooksCount()).thenReturn(1);
+        when(job2.getCompletedBooks()).thenReturn(0);
         when(job2.getProposals()).thenReturn(List.of(p3));
         when(p3.getStatus()).thenReturn(FetchedMetadataProposalStatus.FETCHED);
 
@@ -207,15 +221,15 @@ class MetadataTaskHistoryServiceTest {
                 .filter(n -> n.getTaskId().equals("task1"))
                 .findFirst().orElseThrow();
         assertThat(n1.getTotal()).isEqualTo(1);
-        assertThat(n1.getCompleted()).isEqualTo(1);
-        assertThat(n1.getMessage()).contains("Metadata fetch completed! 0 books need review.");
+        assertThat(n1.getCompleted()).isZero();
+        assertThat(n1.getMessage()).contains("0 books processed");
 
         MetadataBatchProgressNotification n2 = notifications.stream()
                 .filter(n -> n.getTaskId().equals("task2"))
                 .findFirst().orElseThrow();
         assertThat(n2.getTotal()).isEqualTo(1);
         assertThat(n2.getCompleted()).isEqualTo(0);
-        assertThat(n2.getMessage()).contains("Metadata fetch completed! 1 books need review.");
+        assertThat(n2.getMessage()).contains("0 books processed");
 
         verify(jobRepository).findAllWithProposals();
     }

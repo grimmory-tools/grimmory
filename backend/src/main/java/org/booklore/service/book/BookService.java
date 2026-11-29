@@ -16,6 +16,7 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.repository.*;
 import org.booklore.service.FileStreamingService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
@@ -70,6 +71,7 @@ public class BookService {
     private final SidecarMetadataWriter sidecarMetadataWriter;
     private final FileStreamingService fileStreamingService;
     private final AuditService auditService;
+    private final BookFileMutationGuard bookFileMutationGuard;
 
 
     public List<Book> getBookDTOs(boolean includeDescription, boolean stripForListView) {
@@ -140,38 +142,6 @@ public class BookService {
                 .map(Library::getId)
                 .collect(Collectors.toSet());
     }
-    public List<Book> getBooksByIds(Set<Long> bookIds, boolean withDescription) {
-        BookLoreUser user = authenticationService.getAuthenticatedUser();
-        boolean isAdmin = user.getPermissions().isAdmin();
-
-        List<BookEntity> bookEntities = bookQueryService.findAllWithMetadataByIds(bookIds);
-
-        if (!isAdmin) {
-            Set<Long> userLibraryIds = getUserLibraryIds(user);
-            bookEntities = bookEntities.stream()
-                    .filter(book -> userLibraryIds.contains(book.getLibrary().getId()))
-                    .toList();
-        }
-
-        Set<Long> entityIds = bookEntities.stream().map(BookEntity::getId).collect(Collectors.toSet());
-
-        Map<Long, UserBookProgressEntity> progressMap =
-                readingProgressService.fetchUserProgress(user.getId(), entityIds);
-        Map<Long, UserBookFileProgressEntity> fileProgressMap =
-                readingProgressService.fetchUserFileProgress(user.getId(), entityIds);
-
-        return bookEntities.stream().map(bookEntity -> {
-            Book book = bookMapper.toBook(bookEntity);
-            if (!withDescription) book.getMetadata().setDescription(null);
-            readingProgressService.enrichBookWithProgress(
-                    book,
-                    progressMap.get(bookEntity.getId()),
-                    fileProgressMap.get(bookEntity.getId())
-            );
-            return book;
-        }).toList();
-    }
-
     public Book getBook(long bookId, boolean withDescription) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookEntity bookEntity = bookRepository.findByIdWithBookFiles(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
@@ -368,7 +338,9 @@ public class BookService {
                 .body(new FileSystemResource(file));
     }
 
+    @Transactional
     public void replaceBookContent(long bookId, String bookType, InputStream content) throws IOException {
+        bookFileMutationGuard.beforeMutation();
         BookEntity bookEntity = bookRepository.findByIdWithBookFiles(bookId)
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
 
@@ -389,6 +361,7 @@ public class BookService {
 
     @Transactional
     public ResponseEntity<BookDeletionResponse> deleteBooks(Set<Long> ids) {
+        bookFileMutationGuard.beforeMutation();
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(ids);
 
@@ -425,13 +398,13 @@ public class BookService {
                                 .map(Path::normalize)
                                 .collect(Collectors.toSet());
 
-                        deleteEmptyParentDirsUpToLibraryFolders(fullFilePath.getParent(), libraryRoots);
-
                         try {
                             sidecarMetadataWriter.deleteSidecarFiles(fullFilePath);
                         } catch (Exception e) {
                             log.warn("Failed to delete sidecar files for: {}", fullFilePath, e);
                         }
+
+                        deleteEmptyParentDirsUpToLibraryFolders(fullFilePath.getParent(), libraryRoots);
                     }
                 } catch (IOException e) {
                     log.warn("Failed to delete book file: {}", fullFilePath, e);

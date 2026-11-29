@@ -159,7 +159,7 @@ public class RanobeDbParser implements BookParser {
 
             URI uri = builder.build().toUri();
 
-          HttpRequest request = HttpRequest.newBuilder()
+          HttpRequest request = ParserHttpRequest.newBuilder()
                   .uri(uri)
                   .header("User-Agent", USER_AGENT)
                   .GET()
@@ -215,7 +215,7 @@ public class RanobeDbParser implements BookParser {
                     .build()
                     .toUri();
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .header("User-Agent", USER_AGENT)
                     .GET()
@@ -303,7 +303,7 @@ public class RanobeDbParser implements BookParser {
                     .build()
                     .toUri();
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .header("User-Agent", USER_AGENT)
                     .GET()

@@ -1,4 +1,4 @@
-import {Component, effect, inject, OnInit} from '@angular/core';
+import {Component, effect, inject, OnInit, signal} from '@angular/core';
 import {AuthService} from '../../service/auth.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {FormsModule} from '@angular/forms';
@@ -25,6 +25,12 @@ import {OidcService} from '../../../core/security/oidc.service';
   styleUrls: ['./login.component.scss']
 })
 export class LoginComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly oidcService = inject(OidcService);
+  private readonly appSettingsService = inject(AppSettingsService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly translocoService = inject(TranslocoService);
   username = '';
   password = '';
   errorMessage = '';
@@ -32,14 +38,9 @@ export class LoginComponent implements OnInit {
   oidcEnabled = false;
   oidcName = 'OIDC';
   isOidcLoginInProgress = false;
+  readonly isLoginInProgress = signal(false);
   showLocalLogin = true;
   private oidcOnlyAutoRedirect = false;
-  private authService = inject(AuthService);
-  private oidcService = inject(OidcService);
-  private appSettingsService = inject(AppSettingsService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private translocoService = inject(TranslocoService);
 
   private readonly initPublicSettingsEffect = effect(() => {
     const publicSettings = this.appSettingsService.publicAppSettings();
@@ -124,6 +125,14 @@ export class LoginComponent implements OnInit {
   }
 
   login(): void {
+    // A slow response invites a second click; ignore it so we do not create
+    // a second refresh token (and invalidate the first one) for one login attempt.
+    if (this.isLoginInProgress()) {
+      return;
+    }
+    this.isLoginInProgress.set(true);
+    this.errorMessage = '';
+
     this.authService.internalLogin({username: this.username, password: this.password}).subscribe({
       next: (response) => {
         if (response.isDefaultPassword) {
@@ -141,6 +150,8 @@ export class LoginComponent implements OnInit {
           this.errorMessage = error?.error?.message || this.translocoService.translate('auth.login.unexpectedError');
         }
       }
+    }).add(() => {
+      this.isLoginInProgress.set(false);
     });
   }
 
@@ -161,7 +172,7 @@ export class LoginComponent implements OnInit {
       }
 
       const details = publicSettings.oidcProviderDetails;
-      const pkce = await this.oidcService.generatePkce();
+      const pkce = this.oidcService.generatePkce();
       const state = await this.oidcService.fetchState();
       const nonce = this.oidcService.generateRandomString();
 

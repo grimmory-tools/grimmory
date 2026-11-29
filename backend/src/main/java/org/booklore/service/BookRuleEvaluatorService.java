@@ -33,24 +33,23 @@ public class BookRuleEvaluatorService {
             RuleField.SERIES_STATUS, RuleField.SERIES_GAPS, RuleField.SERIES_POSITION
     );
 
+    private static final Set<RuleField> FILE_FIELDS = Set.of(
+            RuleField.FILE_SIZE, RuleField.FILE_TYPE, RuleField.AUDIOBOOK_DURATION,
+            RuleField.AUDIOBOOK_CODEC, RuleField.AUDIOBOOK_CHAPTER_COUNT, RuleField.AUDIOBOOK_BITRATE
+    );
+
     public Specification<BookEntity> toSpecification(GroupRule groupRule, Long userId) {
         return (root, query, cb) -> {
-            // JOINs on multi-valued associations (authors, tags, shelves, etc.) can
-            // produce duplicate rows — use DISTINCT so pagination counts and page
-            // content reflect unique BookEntity results.
-            query.distinct(true);
+            Join<BookEntity, UserBookProgressEntity> progressJoin = joinProgress(root, cb, JoinType.LEFT, userId);
 
-            Join<BookEntity, UserBookProgressEntity> progressJoin = root.join("userBookProgress", JoinType.LEFT);
-
-            Predicate userPredicate = cb.or(
-                    cb.isNull(progressJoin.get("user").get("id")),
-                    cb.equal(progressJoin.get("user").get("id"), userId)
-            );
-
-            Predicate rulePredicate = buildPredicate(groupRule, query, cb, root, progressJoin, userId);
-
-            return cb.and(userPredicate, rulePredicate);
+            return buildPredicate(groupRule, query, cb, root, progressJoin, userId);
         };
+    }
+
+    private Join<BookEntity, UserBookProgressEntity> joinProgress(Root<BookEntity> root, CriteriaBuilder cb, JoinType joinType, Long userId) {
+        Join<BookEntity, UserBookProgressEntity> progressJoin = root.join("userBookProgress", JoinType.LEFT);
+        progressJoin = progressJoin.on(cb.equal(progressJoin.get("user").get("id"), userId));
+        return progressJoin;
     }
 
     private Predicate buildPredicate(GroupRule group, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin, Long userId) {
@@ -103,6 +102,20 @@ public class BookRuleEvaluatorService {
             return buildCompositeFieldPredicate(rule, query, cb, root, progressJoin, userId);
         }
 
+        if (FILE_FIELDS.contains(rule.getField())) {
+            Subquery<Long> matchingFile = query.subquery(Long.class);
+            Root<BookEntity> book = matchingFile.from(BookEntity.class);
+            matchingFile.select(cb.literal(1L)).where(
+                    cb.equal(book.get("id"), root.get("id")),
+                    buildOperatorPredicate(rule, query, cb, book, progressJoin)
+            );
+            return cb.exists(matchingFile);
+        }
+
+        return buildOperatorPredicate(rule, query, cb, root, progressJoin);
+    }
+
+    private Predicate buildOperatorPredicate(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
         return switch (rule.getOperator()) {
             case EQUALS -> buildEquals(rule, query, cb, root, progressJoin);
             case NOT_EQUALS -> buildNotEquals(rule, query, cb, root, progressJoin);
@@ -269,7 +282,7 @@ public class BookRuleEvaluatorService {
             // String fields on BookMetadataEntity
             case "title", "subtitle", "description", "publisher", "language", "seriesName",
                  "isbn13", "isbn10", "asin", "contentRating", "narrator",
-                 "goodreadsId", "hardcoverId", "googleId", "audibleId", "applebooksId",
+                 "goodreadsId", "hardcoverId", "googleId", "audibleId", "applebooksId", "doubanId", "babelioUrl",
                  "lubimyczytacId", "ranobedbId", "comicvineId", "openlibraryId" ->
                     stringPresence(cb, root.get("metadata").get(metadataField));
 
@@ -278,6 +291,7 @@ public class BookRuleEvaluatorService {
                  "amazonRating", "goodreadsRating", "hardcoverRating", "ranobedbRating",
                  "lubimyczytacRating", "audibleRating",
                  "applebooksRating", "applebooksReviewCount",
+                 "doubanRating", "doubanReviewCount",
                  "amazonReviewCount", "goodreadsReviewCount", "hardcoverReviewCount", "audibleReviewCount" ->
                     cb.isNotNull(root.get("metadata").get(metadataField));
 
@@ -333,7 +347,8 @@ public class BookRuleEvaluatorService {
     private Predicate seriesHasReadStatus(CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Long userId, List<String> statuses) {
         Subquery<Long> sub = query.subquery(Long.class);
         Root<BookEntity> subRoot = sub.from(BookEntity.class);
-        Join<Object, Object> subProgress = subRoot.join("userBookProgress", JoinType.INNER);
+
+        var subProgress = joinProgress(subRoot, cb, JoinType.INNER, userId);
 
         List<ReadStatus> readStatuses = statuses.stream()
                 .map(ReadStatus::valueOf)
@@ -341,7 +356,6 @@ public class BookRuleEvaluatorService {
 
         sub.select(cb.literal(1L)).where(
                 cb.equal(subRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
-                cb.equal(subProgress.get("user").get("id"), userId),
                 subProgress.get("readStatus").in(readStatuses)
         );
         return cb.exists(sub);
@@ -350,11 +364,15 @@ public class BookRuleEvaluatorService {
     private Predicate seriesAllRead(CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Long userId) {
         Subquery<Long> notReadSub = query.subquery(Long.class);
         Root<BookEntity> nrRoot = notReadSub.from(BookEntity.class);
-        Join<Object, Object> nrProgress = nrRoot.join("userBookProgress", JoinType.INNER);
+
+        var nrProgress = joinProgress(nrRoot, cb, JoinType.LEFT, userId);
+
         notReadSub.select(cb.literal(1L)).where(
                 cb.equal(nrRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
-                cb.equal(nrProgress.get("user").get("id"), userId),
-                cb.notEqual(nrProgress.get("readStatus"), ReadStatus.READ)
+                cb.or(
+                        cb.isNull(nrProgress.get("readStatus")),
+                        cb.notEqual(nrProgress.get("readStatus"), ReadStatus.READ)
+                )
         );
 
         return cb.and(
@@ -489,7 +507,7 @@ public class BookRuleEvaluatorService {
 
         Subquery<Long> lowerUnreadSub = query.subquery(Long.class);
         Root<BookEntity> luRoot = lowerUnreadSub.from(BookEntity.class);
-        Join<Object, Object> luProgress = luRoot.join("userBookProgress", JoinType.LEFT);
+        var luProgress = joinProgress(luRoot, cb, JoinType.LEFT, userId);
         lowerUnreadSub.select(cb.literal(1L)).where(
                 cb.equal(luRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
                 cb.isNotNull(luRoot.get("metadata").get("seriesNumber")),
@@ -497,22 +515,17 @@ public class BookRuleEvaluatorService {
                 cb.or(
                         cb.isNull(luProgress.get("readStatus")),
                         cb.notEqual(luProgress.get("readStatus"), ReadStatus.READ)
-                ),
-                cb.or(
-                        cb.isNull(luProgress.get("user").get("id")),
-                        cb.equal(luProgress.get("user").get("id"), userId)
                 )
         );
         Predicate noLowerUnread = cb.not(cb.exists(lowerUnreadSub));
 
         Subquery<Long> priorReadSub = query.subquery(Long.class);
         Root<BookEntity> prRoot = priorReadSub.from(BookEntity.class);
-        Join<Object, Object> prProgress = prRoot.join("userBookProgress", JoinType.INNER);
+        var prProgress = joinProgress(prRoot, cb, JoinType.INNER, userId);
         priorReadSub.select(cb.literal(1L)).where(
                 cb.equal(prRoot.get("metadata").get("seriesName"), root.get("metadata").get("seriesName")),
                 cb.isNotNull(prRoot.get("metadata").get("seriesNumber")),
                 cb.lt(prRoot.get("metadata").get("seriesNumber"), root.get("metadata").get("seriesNumber")),
-                cb.equal(prProgress.get("user").get("id"), userId),
                 cb.equal(prProgress.get("readStatus"), ReadStatus.READ)
         );
         Predicate hasPriorRead = cb.exists(priorReadSub);
@@ -547,7 +560,7 @@ public class BookRuleEvaluatorService {
         } else if (value instanceof Number) {
             return cb.equal(field, value);
         }
-        return cb.equal(cb.lower(field.as(String.class)), value.toString().toLowerCase());
+        return cb.equal(cb.lower(toTextExpression(field)), value.toString().toLowerCase());
     }
 
     private Predicate buildNotEquals(Rule rule, CriteriaQuery<?> query, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -595,7 +608,7 @@ public class BookRuleEvaluatorService {
         Expression<?> fieldExpr = getFieldExpression(field, cb, root, progressJoin);
         if (fieldExpr == null) return cb.conjunction();
 
-        return predicateBuilder.apply(fieldExpr.as(String.class));
+        return predicateBuilder.apply(toTextExpression(fieldExpr));
     }
 
     private Predicate buildGreaterThan(Rule rule, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -691,6 +704,7 @@ public class BookRuleEvaluatorService {
 
         Expression<?> field = getFieldExpression(rule.getField(), cb, root, progressJoin);
         if (field == null) return cb.conjunction();
+        if (field.getJavaType() != String.class) return cb.isNull(field);
 
         return cb.or(cb.isNull(field), cb.equal(cb.trim(field.as(String.class)), ""));
     }
@@ -761,7 +775,7 @@ public class BookRuleEvaluatorService {
         }
 
         List<String> lowerList = ruleList.stream().map(String::toLowerCase).toList();
-        return cb.lower(field.as(String.class)).in(lowerList);
+        return cb.lower(toTextExpression(field)).in(lowerList);
     }
 
     private Expression<?> getFieldExpression(RuleField field, CriteriaBuilder cb, Root<BookEntity> root, Join<BookEntity, UserBookProgressEntity> progressJoin) {
@@ -774,6 +788,7 @@ public class BookRuleEvaluatorService {
             case PERSONAL_RATING -> progressJoin.get("personalRating");
             case FILE_SIZE -> root.join("bookFiles", JoinType.LEFT).get("fileSizeKb");
             case METADATA_SCORE -> root.get("metadataMatchScore");
+            case METADATA_LOOKUP_FAILED -> root.get("metadataLookupFailed");
             case TITLE -> root.get("metadata").get("title");
             case SUBTITLE -> root.get("metadata").get("subtitle");
             case PUBLISHER -> root.get("metadata").get("publisher");
@@ -802,6 +817,8 @@ public class BookRuleEvaluatorService {
             case AUDIBLE_REVIEW_COUNT -> root.get("metadata").get("audibleReviewCount");
             case APPLEBOOKS_RATING -> root.get("metadata").get("applebooksRating");
             case APPLEBOOKS_REVIEW_COUNT -> root.get("metadata").get("applebooksReviewCount");
+            case DOUBAN_RATING -> root.get("metadata").get("doubanRating");
+            case DOUBAN_REVIEW_COUNT -> root.get("metadata").get("doubanReviewCount");
             case ABRIDGED -> root.get("metadata").get("abridged");
             case AUDIOBOOK_DURATION -> root.join("bookFiles", JoinType.LEFT).get("durationSeconds");
             case AUDIOBOOK_CODEC -> root.join("bookFiles", JoinType.LEFT).get("codec");
@@ -816,8 +833,8 @@ public class BookRuleEvaluatorService {
                 Expression<Float> cbx = cb.coalesce(progressJoin.get("cbxProgressPercent"), 0f);
                 yield cb.function("GREATEST", Float.class, koreader, kobo, pdf, epub, cbx);
             }
-            case FILE_TYPE -> cb.function("SUBSTRING_INDEX", String.class,
-                    root.join("bookFiles", JoinType.LEFT).get("fileName"), cb.literal("."), cb.literal(-1));
+            case FILE_TYPE -> cb.function("REGEXP_REPLACE", String.class,
+                    root.join("bookFiles", JoinType.LEFT).get("fileName"), cb.literal("^.*[.]"), cb.literal(""));
             default -> null;
         };
     }
@@ -838,7 +855,7 @@ public class BookRuleEvaluatorService {
 
     private Expression<String> getArrayFieldNameExpression(RuleField field, Join<?, ?> arrayJoin) {
         if (field == RuleField.SHELF) {
-            return arrayJoin.get("id").as(String.class);
+            return arrayJoin.get("id").cast(String.class);
         }
         return arrayJoin.get("name");
     }
@@ -905,7 +922,7 @@ public class BookRuleEvaluatorService {
             return value.toString();
         }
 
-        if (field == RuleField.ABRIDGED || field == RuleField.IS_PHYSICAL) {
+        if (field == RuleField.ABRIDGED || field == RuleField.IS_PHYSICAL || field == RuleField.METADATA_LOOKUP_FAILED) {
             return Boolean.valueOf(value.toString());
         }
 
@@ -959,6 +976,7 @@ public class BookRuleEvaluatorService {
             RuleField.LUBIMYCZYTAC_RATING, RuleField.RANOBEDB_RATING,
             RuleField.AUDIBLE_RATING, RuleField.AUDIBLE_REVIEW_COUNT,
             RuleField.APPLEBOOKS_RATING, RuleField.APPLEBOOKS_REVIEW_COUNT,
+            RuleField.DOUBAN_RATING, RuleField.DOUBAN_REVIEW_COUNT,
             RuleField.AUDIOBOOK_CHAPTER_COUNT, RuleField.AUDIOBOOK_BITRATE
     );
 
@@ -969,6 +987,10 @@ public class BookRuleEvaluatorService {
     @SuppressWarnings("unchecked")
     private static Expression<Number> toNumericExpression(Expression<?> expr) {
         return (Expression<Number>) expr;
+    }
+
+    private static Expression<String> toTextExpression(Expression<?> expr) {
+        return expr.getJavaType() == String.class ? expr.as(String.class) : expr.cast(String.class);
     }
 
     private String escapeLike(String value) {

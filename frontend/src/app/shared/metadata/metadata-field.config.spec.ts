@@ -4,6 +4,7 @@ import {
   ALL_COMIC_METADATA_FIELDS,
   ALL_METADATA_FIELDS,
   COMIC_FORM_TO_MODEL_LOCK,
+  GENERIC_METADATA_FIELDS,
   getArrayFields,
   getBookDetailsFields,
   getBottomFields,
@@ -64,15 +65,18 @@ describe('metadata-field.config', () => {
       applebooksId: false,
       applebooksRating: false,
       applebooksReviewCount: false,
+      doubanId: false,
+      doubanRating: false,
+      doubanReviewCount: false,
     };
 
-    expect(getProviderFields(enabledFields).map((field) => field.controlName)).toEqual(['googleId']);
-    expect(getBottomFields(enabledFields).some((field) => field.controlName === 'googleId')).toBe(true);
+    expect(getProviderFields(ALL_METADATA_FIELDS, enabledFields).map((field) => field.controlName)).toEqual(['googleId']);
+    expect(getBottomFields(ALL_METADATA_FIELDS, enabledFields).some((field) => field.controlName === 'googleId')).toBe(true);
   });
 
   it('keeps comic metadata fields and lock mappings aligned', () => {
     expect(ALL_COMIC_METADATA_FIELDS.length).toBeGreaterThan(0);
     expect(COMIC_FORM_TO_MODEL_LOCK['comicIssueNumberLocked']).toBe('issueNumberLocked');
-    expect(ALL_METADATA_FIELDS.some((field) => field.controlName === 'title')).toBe(true);
+    expect(GENERIC_METADATA_FIELDS.some((field) => field.controlName === 'title')).toBe(true);
   });
 });

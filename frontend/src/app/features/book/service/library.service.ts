@@ -1,33 +1,35 @@
-import {computed, effect, inject, Injectable} from '@angular/core';
+import {computed, effect, inject, Service} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {from, lastValueFrom, Observable} from 'rxjs';
 import {tap} from 'rxjs/operators';
-import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query-experimental';
+import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 
 import {Library} from '../model/library.model';
-import {BookService} from './book.service';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {AuthService} from '../../../shared/service/auth.service';
-import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {LIBRARIES_QUERY_KEY, libraryFormatCountsQueryKey} from './library-query-keys';
+import {AUTHORS_QUERY_KEY} from '../../author-browser/service/author-query-keys';
+import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
+import {libraryQueryKeys} from '../../library/data/library-query-keys';
+import {invalidateAllBookCaches} from './legacy-book-cache';
+import {SHELVES_QUERY_KEY} from './shelf-query-keys';
 
-@Injectable({providedIn: 'root'})
+@Service()
 export class LibraryService {
+  private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
+  private readonly queryClient = inject(QueryClient);
   private readonly url = `${API_CONFIG.BASE_URL}/api/v1/libraries`;
-  private http = inject(HttpClient);
-  private bookService = inject(BookService);
-  private authService = inject(AuthService);
-  private queryClient = inject(QueryClient);
   private readonly token = this.authService.token;
 
-  private librariesQuery = injectQuery(() => ({
+  private readonly librariesQuery = injectQuery(() => ({
     ...this.getLibrariesQueryOptions(),
     enabled: !!this.token(),
   }));
 
-  libraries = computed(() => this.librariesQuery.data() ?? []);
+  readonly libraries = computed(() => this.librariesQuery.data() ?? []);
 
-  librariesError = computed<string | null>(() => {
+  readonly librariesError = computed<string | null>(() => {
     if (!this.token() || !this.librariesQuery.isError()) {
       return null;
     }
@@ -36,7 +38,7 @@ export class LibraryService {
     return error instanceof Error ? error.message : 'Failed to load libraries';
   });
 
-  isLibrariesLoading = computed(() => !!this.token() && this.librariesQuery.isPending());
+  readonly isLibrariesLoading = computed(() => !!this.token() && this.librariesQuery.isPending());
 
   constructor() {
     effect(() => {
@@ -72,6 +74,7 @@ export class LibraryService {
     return this.http.post<Library>(this.url, lib).pipe(
       tap(() => {
         void this.queryClient.invalidateQueries({queryKey: LIBRARIES_QUERY_KEY, exact: true});
+        void this.queryClient.invalidateQueries({queryKey: libraryQueryKeys.all()});
       })
     );
   }
@@ -80,7 +83,8 @@ export class LibraryService {
     return this.http.put<Library>(`${this.url}/${id}`, lib).pipe(
       tap(() => {
         void this.queryClient.invalidateQueries({queryKey: LIBRARIES_QUERY_KEY, exact: true});
-        void this.queryClient.invalidateQueries({queryKey: BOOKS_QUERY_KEY, exact: true});
+        void this.queryClient.invalidateQueries({queryKey: libraryQueryKeys.all()});
+        invalidateAllBookCaches(this.queryClient);
       })
     );
   }
@@ -89,7 +93,11 @@ export class LibraryService {
     return this.http.delete<void>(`${this.url}/${id}`).pipe(
       tap(() => {
         void this.queryClient.invalidateQueries({queryKey: LIBRARIES_QUERY_KEY, exact: true});
-        void this.queryClient.invalidateQueries({queryKey: BOOKS_QUERY_KEY, exact: true});
+        void this.queryClient.invalidateQueries({queryKey: libraryQueryKeys.all()});
+        invalidateAllBookCaches(this.queryClient);
+        void this.queryClient.invalidateQueries({queryKey: shelfQueryKeys.all()});
+        void this.queryClient.invalidateQueries({queryKey: SHELVES_QUERY_KEY, exact: true});
+        void this.queryClient.invalidateQueries({queryKey: AUTHORS_QUERY_KEY, exact: true});
         this.queryClient.removeQueries({queryKey: libraryFormatCountsQueryKey(id), exact: true});
       })
     );
@@ -99,6 +107,7 @@ export class LibraryService {
     return this.http.put<void>(`${this.url}/${id}/refresh`, {}).pipe(
       tap(() => {
         void this.queryClient.invalidateQueries({queryKey: LIBRARIES_QUERY_KEY, exact: true});
+        void this.queryClient.invalidateQueries({queryKey: libraryQueryKeys.all()});
       })
     );
   }
@@ -109,6 +118,7 @@ export class LibraryService {
       .pipe(
         tap(() => {
           void this.queryClient.invalidateQueries({queryKey: LIBRARIES_QUERY_KEY, exact: true});
+          void this.queryClient.invalidateQueries({queryKey: libraryQueryKeys.all()});
         })
       );
   }
@@ -121,22 +131,8 @@ export class LibraryService {
     return this.libraries().find(library => library.id === id);
   }
 
-  getBookCountValue(libraryId: number): number {
-    return this.bookService.books().filter(book => book.libraryId === libraryId).length;
-  }
-
-  readonly bookCountByLibraryId = computed(() => {
-    const counts = new Map<number, number>();
-    for (const book of this.bookService.books()) {
-      if (book.libraryId != null) {
-        counts.set(book.libraryId, (counts.get(book.libraryId) ?? 0) + 1);
-      }
-    }
-    return counts;
-  });
-
   getBookCountsByFormat(libraryId: number): Observable<Record<string, number>> {
-    return from(this.queryClient.ensureQueryData(this.getLibraryFormatCountsQueryOptions(libraryId)));
+    return from(this.queryClient.query({...this.getLibraryFormatCountsQueryOptions(libraryId), staleTime: 'static'}));
   }
 
   private sortLibraries(libraries: Library[]): Library[] {

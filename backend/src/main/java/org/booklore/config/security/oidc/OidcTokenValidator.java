@@ -2,9 +2,8 @@ package org.booklore.config.security.oidc;
 
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.jwk.source.DefaultJWKSetCache;
 import com.nimbusds.jose.jwk.source.JWKSource;
-import com.nimbusds.jose.jwk.source.RemoteJWKSet;
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
 import com.nimbusds.jose.proc.JWSKeySelector;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
@@ -31,7 +30,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.TimeUnit;
 import java.text.ParseException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -89,8 +87,10 @@ public class OidcTokenValidator {
         URI jwksUri = discovery.jwksUri();
 
         var resourceRetriever = new DefaultResourceRetriever(10_000, 10_000);
-        var jwkSetCache = new DefaultJWKSetCache(JWKS_CACHE_TTL_MS, JWKS_REFRESH_MS, TimeUnit.MILLISECONDS);
-        JWKSource<SecurityContext> jwkSource = new RemoteJWKSet<>(uriToUrl(jwksUri), resourceRetriever, jwkSetCache);
+        JWKSource<SecurityContext> jwkSource = JWKSourceBuilder
+                .create(uriToUrl(jwksUri), resourceRetriever)
+                .cache(JWKS_CACHE_TTL_MS, JWKS_REFRESH_MS)
+                .build();
 
         Set<JWSAlgorithm> jwsAlgs = new HashSet<>();
         jwsAlgs.addAll(JWSAlgorithm.Family.RSA);

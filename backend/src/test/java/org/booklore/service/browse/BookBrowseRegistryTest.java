@@ -3,7 +3,6 @@ package org.booklore.service.browse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
-import org.booklore.browse.FacetLogic;
 import org.booklore.browse.SortParser;
 import org.booklore.browse.SortTerm;
 import org.booklore.model.entity.AuthorEntity;
@@ -18,7 +17,7 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.task.TaskCronService;
-import org.flywaydb.core.Flyway;
+import org.booklore.test.DatabaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,17 +40,10 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@DatabaseTest
 @SpringBootTest(classes = BookloreApplication.class)
 @Transactional
 @TestPropertySource(properties = {
-        "spring.flyway.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
-        "spring.datasource.url=jdbc:h2:mem:browsetest;DB_CLOSE_DELAY=-1;NON_KEYWORDS=VALUE;MODE=MYSQL",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
         "app.path-config=build/tmp/test-config",
         "app.bookdrop-folder=build/tmp/test-bookdrop",
         "spring.main.allow-bean-definition-overriding=true",
@@ -81,12 +73,6 @@ class BookBrowseRegistryTest {
 
     @TestConfiguration
     public static class TestConfig {
-        @Bean("flyway")
-        @Primary
-        public Flyway flyway() {
-            return org.mockito.Mockito.mock(Flyway.class);
-        }
-
         @Bean
         @Primary
         public TaskCronService taskCronService() {
@@ -159,8 +145,8 @@ class BookBrowseRegistryTest {
         return bookRepository.findAll(spec).stream().map(BookEntity::getId).toList();
     }
 
-    private Set<Long> facetIds(String facet, List<String> values, FacetLogic logic, Long userId) {
-        return bookRepository.findAll(facetRegistry.toSpecification(facet, values, logic, userId)).stream()
+    private Set<Long> facetIds(String facet, List<String> values, Long userId) {
+        return bookRepository.findAll(facetRegistry.registry().find(facet).filter().matching(values, new BrowseScope(userId, true, Set.of(), null))).stream()
                 .map(BookEntity::getId).collect(Collectors.toSet());
     }
 
@@ -192,7 +178,7 @@ class BookBrowseRegistryTest {
         Long b = book("Bravo", null, null, Instant.now(), List.of(), List.of("Sally O'Malley"), null).getId();
         Long c = book("Charlie", null, null, Instant.now(), List.of(), List.of("Haily Yelp"), null).getId();
         em.flush();
-        assertThat(sortedIds("authorName", user.getId())).containsExactly(a, c, b);
+        assertThat(sortedIds("authorName", user.getId())).containsExactly(c, b, a);
         assertThat(sortedIds("-authorName", user.getId())).containsExactly(b, c, a);
     }
 
@@ -203,9 +189,8 @@ class BookBrowseRegistryTest {
         Long c = book("Charlie", null, null, Instant.now(), List.of(), List.of("Haily Yelp"), null).getId();
         em.flush();
 
-        // These are the same because of how the sorting works with multiple authors.
-        // `b` has both the highest and lowest.
-        assertThat(sortedIds("authorName", user.getId())).containsExactly(b, a, c);
+        // Books with multiple authors sort by their first credited author.
+        assertThat(sortedIds("authorName", user.getId())).containsExactly(c, a, b);
         assertThat(sortedIds("-authorName", user.getId())).containsExactly(b, a, c);
     }
 
@@ -271,12 +256,12 @@ class BookBrowseRegistryTest {
     // ---- facets ----
 
     @Test
-    void genreFacetOrAndNot() {
+    void genreFacetMatchesAnyValue() {
         Long horror = book("H", null, null, Instant.now(), List.of("Horror"), List.of(), null).getId();
         Long romance = book("R", null, null, Instant.now(), List.of("Romance"), List.of(), null).getId();
         em.flush();
-        assertThat(facetIds("genre", List.of("Horror"), FacetLogic.OR, user.getId())).containsExactlyInAnyOrder(horror);
-        assertThat(facetIds("genre", List.of("Horror"), FacetLogic.NOT, user.getId())).contains(romance).doesNotContain(horror);
+        assertThat(facetIds("genre", List.of("Horror"), user.getId())).containsExactlyInAnyOrder(horror);
+        assertThat(facetIds("genre", List.of("Horror", "Romance"), user.getId())).containsExactlyInAnyOrder(horror, romance);
     }
 
     @Test
@@ -286,7 +271,7 @@ class BookBrowseRegistryTest {
         progress(read, user, null, ReadStatus.READ, null, null);
         progress(unread, user, null, ReadStatus.UNREAD, null, null);
         em.flush();
-        assertThat(facetIds("read_status", List.of("READ"), FacetLogic.OR, user.getId())).containsExactlyInAnyOrder(read.getId());
+        assertThat(facetIds("read_status", List.of("READ"), user.getId())).containsExactlyInAnyOrder(read.getId());
     }
 
     // ---- query ----

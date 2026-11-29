@@ -20,13 +20,18 @@ import org.booklore.repository.LibraryRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.service.watcher.BookFileEventSuppression;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.time.Duration;
 import java.util.stream.Collectors;
 
 @AllArgsConstructor
@@ -36,6 +41,7 @@ import java.util.stream.Collectors;
 public class FileMoveService {
 
     private static final long EVENT_DRAIN_TIMEOUT_MS = 300;
+    private final Object moveTransactionKey = new Object();
 
     private final AppProperties appProperties;
     private final BookRepository bookRepository;
@@ -49,9 +55,15 @@ public class FileMoveService {
     private final EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
     private final SidecarMetadataWriter sidecarMetadataWriter;
+    private final BookFileMutationGuard bookFileMutationGuard;
+    private final BookFileEventSuppression bookFileEventSuppression;
 
+    private record PlannedMove(Path source, Path temp, Path target) {}
+
+    private record MoveAttempt(Long bookId, List<PlannedMove> moves, AtomicBoolean restored) {}
 
     public void bulkMoveFiles(FileMoveRequest request) {
+        bookFileMutationGuard.beforeMutation();
         List<FileMoveRequest.Move> moves = request.getMoves();
 
         validateLocalStorage();
@@ -67,13 +79,16 @@ public class FileMoveService {
             for (FileMoveRequest.Move move : moves) {
                 processSingleMove(move);
             }
-            // Ensure any file system events from the moves are drained/ignored while we are still unregistered
-            sleep(EVENT_DRAIN_TIMEOUT_MS);
         } finally {
+            List<Library> librariesToRegister = new ArrayList<>();
             for (Long libraryId : allAffectedLibraryIds) {
                 libraryRepository.findByIdWithPaths(libraryId)
-                        .ifPresent(library -> monitoringRegistrationService.registerLibrary(libraryMapper.toLibrary(library)));
+                        .ifPresent(library -> librariesToRegister.add(libraryMapper.toLibrary(library)));
             }
+            afterMoveCompletion(() -> {
+                sleep(EVENT_DRAIN_TIMEOUT_MS);
+                librariesToRegister.forEach(monitoringRegistrationService::registerLibrary);
+            });
         }
     }
 
@@ -81,7 +96,9 @@ public class FileMoveService {
         Set<Long> libraryIds = new HashSet<>();
         
         for (FileMoveRequest.Move move : moves) {
-            libraryIds.add(move.getTargetLibraryId());
+            if (move.getTargetLibraryId() != null) {
+                libraryIds.add(move.getTargetLibraryId());
+            }
             bookRepository.findByIdWithBookFiles(move.getBookId())
                     .ifPresent(book -> libraryIds.add(book.getLibrary().getId()));
         }
@@ -94,27 +111,31 @@ public class FileMoveService {
         Long targetLibraryId = move.getTargetLibraryId();
         Long targetLibraryPathId = move.getTargetLibraryPathId();
 
-        record PlannedMove(Path source, Path temp, Path target) {}
-
         Map<Long, PlannedMove> plannedMovesByBookFileId = new HashMap<>();
+        List<PlannedMove> committedMoves = new ArrayList<>();
+        AtomicBoolean restored = new AtomicBoolean();
+        boolean databaseUpdated = false;
         Set<Path> sourceParentsToCleanup = new HashSet<>();
 
         try {
             Optional<BookEntity> optionalBook = bookRepository.findByIdWithBookFiles(bookId);
-            Optional<LibraryEntity> optionalLibrary = libraryRepository.findByIdWithPaths(targetLibraryId);
             if (optionalBook.isEmpty()) {
                 log.warn("Book not found for move operation: bookId={}", bookId);
                 return;
             }
+            BookEntity bookEntity = optionalBook.get();
+            if (targetLibraryId == null) {
+                targetLibraryId = bookEntity.getLibrary().getId();
+            }
+            Optional<LibraryEntity> optionalLibrary = libraryRepository.findByIdWithPaths(targetLibraryId);
             if (optionalLibrary.isEmpty()) {
                 log.warn("Target library not found for move operation: libraryId={}", targetLibraryId);
                 return;
             }
-            BookEntity bookEntity = optionalBook.get();
             LibraryEntity targetLibrary = optionalLibrary.get();
 
             Optional<LibraryPathEntity> optionalLibraryPathEntity = targetLibrary.getLibraryPaths().stream()
-                    .filter(libraryPath -> Objects.equals(libraryPath.getId(), targetLibraryPathId))
+                    .filter(libraryPath -> targetLibraryPathId == null || Objects.equals(libraryPath.getId(), targetLibraryPathId))
                     .findFirst();
             if (optionalLibraryPathEntity.isEmpty()) {
                 log.warn("Target library path not found for move operation: libraryId={}, pathId={}", targetLibraryId, targetLibraryPathId);
@@ -179,6 +200,9 @@ public class FileMoveService {
                     continue;
                 }
 
+                bookFileEventSuppression.suppress(sourcePath, Duration.ofMinutes(2), bookFile.isFolderBased());
+                bookFileEventSuppression.suppress(targetPath, Duration.ofMinutes(2), bookFile.isFolderBased());
+
                 Path tempPath = fileMoveHelper.moveFileWithBackup(sourcePath);
                 plannedMovesByBookFileId.put(bookFile.getId(), new PlannedMove(sourcePath, tempPath, targetPath));
                 if (sourcePath.getParent() != null) {
@@ -190,8 +214,6 @@ public class FileMoveService {
                 return;
             }
 
-            List<PlannedMove> committedMoves = new ArrayList<>();
-
             // Commit file moves FIRST before updating database
             for (PlannedMove planned : plannedMovesByBookFileId.values()) {
                 fileMoveHelper.commitMove(planned.temp(), planned.target());
@@ -200,32 +222,22 @@ public class FileMoveService {
             plannedMovesByBookFileId.clear();
 
             // Only update database after all file commits succeed
-            try {
-                transactionTemplate.executeWithoutResult(status -> {
-                    for (var bookFile : bookFiles) {
-                        String newFileName;
-                        if (bookFile.isBook()) {
-                            Path targetPath = fileMoveHelper.generateNewFilePath(bookEntity, bookFile, libraryPathEntity, pattern);
-                            newFileName = targetPath.getFileName().toString();
-                        } else {
-                            newFileName = bookFile.getFileName();
-                        }
-                        bookFileRepository.updateFileNameAndSubPath(bookFile.getId(), newFileName, newFileSubPath);
+            transactionTemplate.executeWithoutResult(status -> {
+                registerMoveRollback(new MoveAttempt(bookId, List.copyOf(committedMoves), restored));
+                for (var bookFile : bookFiles) {
+                    String newFileName;
+                    if (bookFile.isBook()) {
+                        Path targetPath = fileMoveHelper.generateNewFilePath(bookEntity, bookFile, libraryPathEntity, pattern);
+                        newFileName = targetPath.getFileName().toString();
+                    } else {
+                        newFileName = bookFile.getFileName();
                     }
-
-                    bookRepository.updateLibrary(bookEntity.getId(), targetLibrary.getId(), libraryPathEntity);
-                });
-            } catch (Exception e) {
-                log.error("Database update failed after files were moved. Attempting to rollback file moves for book ID {}", bookId, e);
-                for (PlannedMove committed : committedMoves) {
-                    try {
-                        fileMoveHelper.moveFile(committed.target(), committed.source());
-                    } catch (Exception rollbackEx) {
-                        log.error("Failed to rollback file move (Target -> Source) for book ID {}: {} -> {}", bookId, committed.target(), committed.source(), rollbackEx);
-                    }
+                    bookFileRepository.updateFileNameAndSubPath(bookFile.getId(), newFileName, newFileSubPath);
                 }
-                throw e;
-            }
+
+                bookRepository.updateLibrary(bookEntity.getId(), targetLibrary.getId(), libraryPathEntity);
+            });
+            databaseUpdated = true;
 
             Set<Path> libraryRoots = targetLibrary.getLibraryPaths().stream()
                     .map(LibraryPathEntity::getPath)
@@ -236,15 +248,12 @@ public class FileMoveService {
             // Also protect the source library root so cleanup doesn't traverse above it
             libraryRoots.add(Paths.get(bookEntity.getLibraryPath().getPath()).toAbsolutePath().normalize());
 
-            try {
+            afterMoveCommit(() -> {
                 sidecarMetadataWriter.moveSidecarFiles(currentPrimaryFilePath, newFilePath);
-            } catch (Exception e) {
-                log.warn("Failed to move sidecar files for book ID {}: {}", bookId, e.getMessage());
-            }
-
-            for (Path sourceParent : sourceParentsToCleanup) {
-                fileMoveHelper.deleteEmptyParentDirsUpToLibraryFolders(sourceParent, libraryRoots);
-            }
+                for (Path sourceParent : sourceParentsToCleanup) {
+                    fileMoveHelper.deleteEmptyParentDirsUpToLibraryFolders(sourceParent, libraryRoots);
+                }
+            });
 
             entityManager.clear();
 
@@ -255,6 +264,9 @@ public class FileMoveService {
         } catch (Exception e) {
             log.error("Error moving file for book ID {}: {}", bookId, e.getMessage(), e);
         } finally {
+            if (!databaseUpdated) {
+                restoreCommittedMoves(new MoveAttempt(bookId, committedMoves, restored));
+            }
             for (PlannedMove planned : plannedMovesByBookFileId.values()) {
                 fileMoveHelper.rollbackMove(planned.temp(), planned.source());
             }
@@ -262,7 +274,7 @@ public class FileMoveService {
     }
 
     public FileMoveResult moveSingleFile(BookEntity bookEntity) {
-        record PlannedMove(Path source, Path temp, Path target) {}
+        bookFileMutationGuard.beforeMutation();
 
         validateLocalStorage();
 
@@ -281,21 +293,23 @@ public class FileMoveService {
 
         boolean isLibraryMonitoredWhenCalled = false;
         Map<Long, PlannedMove> plannedMovesByBookFileId = new HashMap<>();
+        List<PlannedMove> committedMoves = new ArrayList<>();
+        AtomicBoolean restored = new AtomicBoolean();
+        boolean databaseUpdated = false;
         Set<Path> sourceParentsToCleanup = new HashSet<>();
 
         try {
             Set<Path> existingPaths = monitoringRegistrationService.getPathsForLibraries(Set.of(libraryId));
             isLibraryMonitoredWhenCalled = monitoringRegistrationService.isLibraryMonitored(libraryId) || !existingPaths.isEmpty();
 
-            // Ensure bookFiles are loaded
-            BookEntity bookWithFiles = bookEntity;
-            if (bookEntity.getBookFiles() == null || bookEntity.getBookFiles().isEmpty()) {
-                Optional<BookEntity> optionalBook = bookRepository.findByIdWithBookFiles(bookEntity.getId());
-                if (optionalBook.isEmpty()) {
-                    log.warn("Book not found for move operation: bookId={}", bookEntity.getId());
-                    return FileMoveResult.builder().moved(false).build();
-                }
-                bookWithFiles = optionalBook.get();
+            // Always use the current persistence-context instance. The caller may have already
+            // changed metadata or the file hash in this transaction; a separately loaded or
+            // detached BookFileEntity would be stale when the move updates its path.
+            BookEntity bookWithFiles = bookRepository.findByIdWithBookFiles(bookEntity.getId())
+                    .orElse(null);
+            if (bookWithFiles == null) {
+                log.warn("Book not found for move operation: bookId={}", bookEntity.getId());
+                return FileMoveResult.builder().moved(false).build();
             }
 
             if (bookWithFiles.getBookFiles() == null || bookWithFiles.getBookFiles().isEmpty()) {
@@ -367,8 +381,6 @@ public class FileMoveService {
                 return FileMoveResult.builder().moved(false).build();
             }
 
-            List<PlannedMove> committedMoves = new ArrayList<>();
-
             // Commit all file moves FIRST before updating database
             for (PlannedMove planned : plannedMovesByBookFileId.values()) {
                 fileMoveHelper.commitMove(planned.temp(), planned.target());
@@ -376,32 +388,24 @@ public class FileMoveService {
             }
             plannedMovesByBookFileId.clear();
 
-            // Update database for ALL BookFileEntity records (only after all commits succeed)
-            BookEntity finalBookWithFiles = bookWithFiles;
-            try {
-                transactionTemplate.executeWithoutResult(status -> {
-                    for (var bookFile : bookFiles) {
-                        String newFileName;
-                        if (bookFile.isBook()) {
-                            Path targetPath = fileMoveHelper.generateNewFilePath(finalBookWithFiles, bookFile, finalBookWithFiles.getLibraryPath(), pattern);
-                            newFileName = targetPath.getFileName().toString();
-                        } else {
-                            newFileName = bookFile.getFileName();
-                        }
-                        bookFileRepository.updateFileNameAndSubPath(bookFile.getId(), newFileName, newFileSubPath);
+            // Update the managed rows directly. A bulk JPQL update here bypasses Hibernate's
+            // first-level cache; the dirty managed BookFileEntity would then flush its stale
+            // snapshot at transaction commit and collide with that update under MariaDB.
+            transactionTemplate.executeWithoutResult(status -> {
+                registerMoveRollback(new MoveAttempt(bookEntity.getId(), List.copyOf(committedMoves), restored));
+                for (var bookFile : bookFiles) {
+                    String newFileName;
+                    if (bookFile.isBook()) {
+                        Path targetPath = fileMoveHelper.generateNewFilePath(bookWithFiles, bookFile, bookWithFiles.getLibraryPath(), pattern);
+                        newFileName = targetPath.getFileName().toString();
+                    } else {
+                        newFileName = bookFile.getFileName();
                     }
-                });
-            } catch (Exception e) {
-                log.error("Database update failed after files were moved. Attempting to rollback file moves for book ID {}", bookEntity.getId(), e);
-                for (PlannedMove committed : committedMoves) {
-                    try {
-                        fileMoveHelper.moveFile(committed.target(), committed.source());
-                    } catch (Exception rollbackEx) {
-                        log.error("Failed to rollback file move (Target -> Source) for book ID {}: {} -> {}", bookEntity.getId(), committed.target(), committed.source(), rollbackEx);
-                    }
+                    bookFile.setFileName(newFileName);
+                    bookFile.setFileSubPath(newFileSubPath);
                 }
-                throw e;
-            }
+            });
+            databaseUpdated = true;
 
             // Clean up empty parent directories – load library paths via a separate query
             // to avoid LazyInitializationException (OSIV is disabled) and MultipleBagFetchException
@@ -417,20 +421,12 @@ public class FileMoveService {
             // Also protect the source library root so cleanup doesn't traverse above it
             libraryRoots.add(Paths.get(bookWithFiles.getLibraryPath().getPath()).toAbsolutePath().normalize());
 
-            try {
+            afterMoveCommit(() -> {
                 sidecarMetadataWriter.moveSidecarFiles(currentPrimaryFilePath, expectedPrimaryFilePath);
-            } catch (Exception e) {
-                log.warn("Failed to move sidecar files for book ID {}: {}", bookEntity.getId(), e.getMessage());
-            }
-
-            for (Path sourceParent : sourceParentsToCleanup) {
-                fileMoveHelper.deleteEmptyParentDirsUpToLibraryFolders(sourceParent, libraryRoots);
-            }
-
-            if (isLibraryMonitoredWhenCalled) {
-                // Ensure any file system events from the move and cleanup are drained/ignored while we are still unregistered
-                sleep(EVENT_DRAIN_TIMEOUT_MS);
-            }
+                for (Path sourceParent : sourceParentsToCleanup) {
+                    fileMoveHelper.deleteEmptyParentDirsUpToLibraryFolders(sourceParent, libraryRoots);
+                }
+            });
 
             String newFileName = expectedPrimaryFilePath.getFileName().toString();
 
@@ -442,6 +438,9 @@ public class FileMoveService {
         } catch (Exception e) {
             log.error("Failed to move files for book ID {}: {}", bookEntity.getId(), e.getMessage(), e);
         } finally {
+            if (!databaseUpdated) {
+                restoreCommittedMoves(new MoveAttempt(bookEntity.getId(), committedMoves, restored));
+            }
             // Rollback any uncommitted moves
             for (PlannedMove planned : plannedMovesByBookFileId.values()) {
                 fileMoveHelper.rollbackMove(planned.temp(), planned.source());
@@ -452,12 +451,112 @@ public class FileMoveService {
                 libraryRepository.findByIdWithPaths(libraryId).ifPresent(lib -> {
                     Library library = libraryMapper.toLibrary(lib);
                     library.setWatch(true);
-                    monitoringRegistrationService.registerLibrary(library);
+                    afterMoveCompletion(() -> {
+                        sleep(EVENT_DRAIN_TIMEOUT_MS);
+                        monitoringRegistrationService.registerLibrary(library);
+                    });
                 });
             }
         }
 
         return FileMoveResult.builder().moved(false).build();
+    }
+
+    private void registerMoveRollback(MoveAttempt attempt) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            moveTransaction().attempts.add(attempt);
+        }
+    }
+
+    private void afterMoveCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            moveTransaction().afterCommit.add(action);
+        } else {
+            action.run();
+        }
+    }
+
+    private void afterMoveCompletion(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            moveTransaction().afterCompletion.add(action);
+        } else {
+            action.run();
+        }
+    }
+
+    private MoveTransaction moveTransaction() {
+        MoveTransaction transaction = (MoveTransaction) TransactionSynchronizationManager.getResource(moveTransactionKey);
+        if (transaction == null) {
+            transaction = new MoveTransaction();
+            TransactionSynchronizationManager.bindResource(moveTransactionKey, transaction);
+            TransactionSynchronizationManager.registerSynchronization(transaction);
+        }
+        return transaction;
+    }
+
+    private void restoreCommittedMoves(MoveAttempt attempt) {
+        if (!attempt.restored().compareAndSet(false, true)) {
+            return;
+        }
+        for (PlannedMove committed : attempt.moves().reversed()) {
+            try {
+                fileMoveHelper.moveFile(committed.target(), committed.source());
+            } catch (Exception rollbackEx) {
+                log.error("Failed to rollback file move for book ID {}: {} -> {}",
+                        attempt.bookId(), committed.target(), committed.source(), rollbackEx);
+            }
+        }
+    }
+
+    private final class MoveTransaction implements TransactionSynchronization {
+        private final List<MoveAttempt> attempts = new ArrayList<>();
+        private final List<Runnable> afterCommit = new ArrayList<>();
+        private final List<Runnable> afterCompletion = new ArrayList<>();
+
+        @Override
+        public void suspend() {
+            TransactionSynchronizationManager.unbindResource(moveTransactionKey);
+        }
+
+        @Override
+        public void resume() {
+            TransactionSynchronizationManager.bindResource(moveTransactionKey, this);
+        }
+
+        @Override
+        public void afterCommit() {
+            for (Runnable action : afterCommit) {
+                try {
+                    action.run();
+                } catch (Exception e) {
+                    log.error("Failed to finish a committed file move", e);
+                }
+            }
+        }
+
+        @Override
+        public void afterCompletion(int status) {
+            try {
+                if (status == STATUS_ROLLED_BACK) {
+                    for (MoveAttempt attempt : attempts.reversed()) {
+                        restoreCommittedMoves(attempt);
+                    }
+                } else if (status == STATUS_UNKNOWN) {
+                    log.error("File move transaction outcome is unknown; manual reconciliation is required");
+                }
+                if (status != STATUS_UNKNOWN) {
+                    for (Runnable action : afterCompletion) {
+                        try {
+                            action.run();
+                        } catch (Exception e) {
+                            log.error("Failed to restore monitoring after file moves", e);
+                        }
+                    }
+                }
+            } finally {
+                TransactionSynchronizationManager.unbindResource(moveTransactionKey);
+            }
+        }
     }
 
     protected void sleep(long millis) {

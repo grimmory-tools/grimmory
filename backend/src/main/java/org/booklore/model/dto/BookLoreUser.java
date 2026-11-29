@@ -21,6 +21,7 @@ public class BookLoreUser {
     private boolean isDefaultPassword;
     private String name;
     private String email;
+    private String kindleEmail;
     private String locale;
     private String theme;
     private String themeAccent;
@@ -30,7 +31,6 @@ public class BookLoreUser {
     private List<Library> assignedLibraries;
     private UserPermissions permissions;
     private UserSettings userSettings;
-
     @Data
     public static class UserPermissions {
         private boolean isAdmin;
@@ -115,6 +115,7 @@ public class BookLoreUser {
             private String sortDir;
             private List<SortCriterion> sortCriteria;
             private String view;
+            private String cardDetail;
             private Float coverSize;
             @JsonAlias("seriesCollapse")
             private Boolean seriesCollapsed;
@@ -140,6 +141,7 @@ public class BookLoreUser {
             private String sortDir;
             private List<SortCriterion> sortCriteria;
             private String view;
+            private String cardDetail;
             @JsonAlias("seriesCollapse")
             private Boolean seriesCollapsed;
             private Boolean overlayBookType;
@@ -260,6 +262,8 @@ public class BookLoreUser {
             private int order;
             private Integer maxItems;
             private Long magicShelfId;
+            private Long libraryId;
+            private Long shelfId;
             private String sortField;
             private String sortDirection;
         }

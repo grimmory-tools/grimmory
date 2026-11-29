@@ -1,4 +1,4 @@
-import {ChangeDetectorRef, Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
+import {ChangeDetectorRef, Component, inject, Input, OnChanges, output, SimpleChanges} from '@angular/core';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {CheckboxChangeEvent, Checkbox} from '@openng/optimus-ui/checkbox';
@@ -6,41 +6,43 @@ import {FormsModule} from '@angular/forms';
 import {TieredMenu} from '@openng/optimus-ui/tieredmenu';
 import {Button} from '@openng/optimus-ui/button';
 import {MenuItem, MessageService} from '@openng/optimus-ui/api';
-import {AuthorSummary} from '../../model/author.model';
+import {AuthorDetails, AuthorSearchResult, AuthorSummary} from '../../model/author.model';
 import {AuthorService} from '../../service/author.service';
+import {AuthorMatchValidationDialogComponent} from '../author-match-validation-dialog/author-match-validation-dialog.component';
 
 @Component({
   selector: 'app-author-card',
   standalone: true,
   templateUrl: './author-card.component.html',
   styleUrls: ['./author-card.component.scss'],
-  imports: [TranslocoPipe, Tooltip, Checkbox, FormsModule, TieredMenu, Button]
+  imports: [TranslocoPipe, Tooltip, Checkbox, FormsModule, TieredMenu, Button, AuthorMatchValidationDialogComponent]
 })
 export class AuthorCardComponent implements OnChanges {
+  private readonly authorService = inject(AuthorService);
+  private readonly messageService = inject(MessageService);
+  private readonly t = inject(TranslocoService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Input({required: true}) author!: AuthorSummary;
   @Input() canQuickMatch = false;
   @Input() canDelete = false;
   @Input() isCheckboxEnabled = false;
   @Input() isSelected = false;
-  @Output() cardClick = new EventEmitter<AuthorSummary>();
-  @Output() quickMatched = new EventEmitter<AuthorSummary>();
-  @Output() checkboxClick = new EventEmitter<{ index: number; author: AuthorSummary; selected: boolean; shiftKey: boolean }>();
-  @Output() viewAuthor = new EventEmitter<AuthorSummary>();
-  @Output() editAuthor = new EventEmitter<AuthorSummary>();
-  @Output() deleteAuthor = new EventEmitter<AuthorSummary>();
-  @Output() menuToggled = new EventEmitter<boolean>();
+  readonly cardClick = output<AuthorSummary>();
+  readonly quickMatched = output<AuthorSummary>();
+  readonly checkboxClick = output<{ index: number; author: AuthorSummary; selected: boolean; shiftKey: boolean }>();
+  readonly viewAuthor = output<AuthorSummary>();
+  readonly editAuthor = output<AuthorSummary>();
+  readonly deleteAuthor = output<AuthorSummary>();
+  readonly menuToggled = output<boolean>();
   @Input() index = 0;
   @Input() cacheBuster = 0;
-
-  private authorService = inject(AuthorService);
-  private messageService = inject(MessageService);
-  private t = inject(TranslocoService);
-  private cdr = inject(ChangeDetectorRef);
   private lastShiftKey = false;
 
   hasPhoto = false;
   quickMatching = false;
+  showMatchValidation = false;
+  matchCandidates: AuthorSearchResult[] = [];
 
   items: MenuItem[] = [];
   private menuInitialized = false;
@@ -133,7 +135,7 @@ export class AuthorCardComponent implements OnChanges {
         {
           label: this.t.translate('authorBrowser.card.menu.quickMatch'),
           icon: this.quickMatching ? 'pi pi-spin pi-spinner' : 'pi pi-bolt',
-          disabled: this.quickMatching,
+          disabled: this.quickMatching || this.showMatchValidation,
           command: () => this.onQuickMatch()
         }
       ] : []),
@@ -148,30 +150,80 @@ export class AuthorCardComponent implements OnChanges {
   }
 
   private onQuickMatch(): void {
-    if (this.quickMatching) return;
+    if (this.quickMatching || this.showMatchValidation) return;
 
     this.quickMatching = true;
-    this.authorService.quickMatchAuthor(this.author.id).subscribe({
-      next: (updated) => {
+    this.authorService.resolveAuthorMatch(this.author.id, this.author.name, undefined, this.author.asin).subscribe({
+      next: (resolution) => {
         this.quickMatching = false;
-        this.author = {...this.author, asin: updated.asin, hasPhoto: true};
-        this.hasPhoto = true;
-        this.menuInitialized = false;
-        this.quickMatched.emit(this.author);
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('authorBrowser.toast.quickMatchSuccessSummary'),
-          detail: this.t.translate('authorBrowser.toast.quickMatchSuccessDetail')
-        });
+        if (resolution.status === 'matched') {
+          this.finishQuickMatch(resolution.author, resolution.candidate);
+        } else if (resolution.status === 'ambiguous') {
+          this.matchCandidates = resolution.candidates;
+          this.showMatchValidation = true;
+        } else {
+          this.showQuickMatchError();
+        }
+        this.cdr.markForCheck();
       },
       error: () => {
         this.quickMatching = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('authorBrowser.toast.quickMatchFailedSummary'),
-          detail: this.t.translate('authorBrowser.toast.quickMatchFailedDetail')
-        });
+        this.showQuickMatchError();
+        this.cdr.markForCheck();
       }
+    });
+  }
+
+  selectMatchCandidate(candidate: AuthorSearchResult): void {
+    if (this.quickMatching) return;
+    this.quickMatching = true;
+    this.showMatchValidation = false;
+    this.authorService.matchAuthor(this.author.id, {
+      source: candidate.source,
+      providerId: candidate.providerId ?? candidate.asin,
+      asin: candidate.asin,
+    }).subscribe({
+      next: updated => {
+        this.quickMatching = false;
+        this.finishQuickMatch(updated, candidate);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.quickMatching = false;
+        this.showQuickMatchError();
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  dismissMatchValidation(): void {
+    this.showMatchValidation = false;
+    this.matchCandidates = [];
+  }
+
+  private finishQuickMatch(updated: AuthorDetails, candidate: AuthorSearchResult): void {
+    this.author = {
+      ...this.author,
+      name: updated.name,
+      asin: updated.asin,
+      hasPhoto: updated.hasPhoto ?? (this.author.hasPhoto || !!candidate.imageUrl),
+    };
+    this.hasPhoto = this.author.hasPhoto;
+    this.matchCandidates = [];
+    this.menuInitialized = false;
+    this.quickMatched.emit(this.author);
+    this.messageService.add({
+      severity: 'success',
+      summary: this.t.translate('authorBrowser.toast.quickMatchSuccessSummary'),
+      detail: this.t.translate('authorBrowser.toast.quickMatchSuccessDetail')
+    });
+  }
+
+  private showQuickMatchError(): void {
+    this.messageService.add({
+      severity: 'error',
+      summary: this.t.translate('authorBrowser.toast.quickMatchFailedSummary'),
+      detail: this.t.translate('authorBrowser.toast.quickMatchFailedDetail')
     });
   }
 }

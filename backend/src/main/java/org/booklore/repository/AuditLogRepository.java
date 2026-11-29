@@ -22,8 +22,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> 
             WHERE (:action IS NULL OR a.action = :action)
             AND (:userId IS NULL OR a.userId = :userId)
             AND (:username IS NULL OR a.username = :username)
-            AND (:from IS NULL OR a.createdAt >= :from)
-            AND (:to IS NULL OR a.createdAt <= :to)
+            AND (cast(:from as LocalDateTime) IS NULL OR a.createdAt >= :from)
+            AND (cast(:to as LocalDateTime) IS NULL OR a.createdAt <= :to)
             ORDER BY a.createdAt DESC
             """)
     Page<AuditLogEntity> findFiltered(
@@ -36,4 +36,13 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> 
 
     @Query("SELECT DISTINCT a.username FROM AuditLogEntity a ORDER BY a.username")
     List<String> findDistinctUsernames();
+
+    @Query("""
+            SELECT DISTINCT a.entityId FROM AuditLogEntity a
+            WHERE a.userId = :userId
+              AND a.action = :action
+              AND a.entityType = 'Book'
+              AND a.entityId IS NOT NULL
+            """)
+    List<Long> findBookIdsByUserIdAndAction(@Param("userId") Long userId, @Param("action") AuditAction action);
 }

@@ -4,10 +4,12 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.AppProperties;
 import org.booklore.exception.ApiError;
+import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookdropFileMapper;
 import org.booklore.model.FileProcessResult;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
+import org.booklore.model.dto.Book;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.BookdropFile;
 import org.booklore.model.dto.BookdropFileNotification;
@@ -28,6 +30,7 @@ import org.booklore.repository.BookdropFileRepository;
 import org.booklore.repository.LibraryRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.event.BookAddedEvent;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.file.FileMovingHelper;
 import org.booklore.service.fileprocessor.BookFileProcessor;
 import org.booklore.service.fileprocessor.BookFileProcessorRegistry;
@@ -72,10 +75,12 @@ public class BookDropService {
     private final BookFileProcessorRegistry processorRegistry;
     private final AppProperties appProperties;
     private final BookdropFileMapper mapper;
+    private final BookMapper bookMapper;
     private final ObjectMapper objectMapper;
     private final FileMovingHelper fileMovingHelper;
     private final MonitoringRegistrationService monitoringRegistrationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final BookFileMutationGuard bookFileMutationGuard;
 
     private static final int CHUNK_SIZE = 100;
 
@@ -104,6 +109,7 @@ public class BookDropService {
     }
 
     public BookdropFinalizeResult finalizeImport(BookdropFinalizeRequest request) {
+        bookFileMutationGuard.beforeMutation();
         try {
             bookdropMonitoringService.pauseMonitoring();
             return processFinalizationRequest(request);
@@ -485,9 +491,8 @@ public class BookDropService {
                 .build();
 
         metadataRefreshService.updateBookMetadata(context);
-        eventPublisher.publishEvent(new BookAddedEvent(fileProcessResult.getBook()));
-
-        notificationService.sendMessage(Topic.BOOK_ADD, fileProcessResult.getBook());
+        Book updatedBook = bookMapper.toBookWithDescription(bookEntity, true);
+        eventPublisher.publishEvent(new BookAddedEvent(updatedBook));
 
         cleanupBookdropData(bookdropFile);
 

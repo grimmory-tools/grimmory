@@ -82,6 +82,11 @@ public class SecurityUtil {
         return user != null && user.getPermissions().isCanBulkEditMetadata();
     }
 
+    public boolean canBulkAutoFetchMetadata() {
+        var user = getCurrentUser();
+        return user != null && user.getPermissions().isCanBulkAutoFetchMetadata();
+    }
+
     public boolean canBulkLockUnlockMetadata() {
         var user = getCurrentUser();
         return user != null && user.getPermissions().isCanBulkLockUnlockMetadata();
@@ -125,6 +130,11 @@ public class SecurityUtil {
     public boolean canAccessBookdrop() {
         var user = getCurrentUser();
         return user != null && user.getPermissions().isCanAccessBookdrop();
+    }
+
+    public boolean canAccessLibraryStats() {
+        var user = getCurrentUser();
+        return user != null && user.getPermissions().isCanAccessLibraryStats();
     }
 
     public boolean canAccessUserStats() {

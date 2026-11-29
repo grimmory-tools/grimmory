@@ -1,11 +1,11 @@
 import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
-import {DecimalPipe, NgClass} from '@angular/common';
+import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
 import {BookFileService} from '../../../../book/service/book-file.service';
 import {Rating, RatingRateEvent} from '@openng/optimus-ui/rating';
 import {FormsModule} from '@angular/forms';
-import {Book, BookFile, BookMetadata, BookRecommendation, BookType, ComicMetadata, FileInfo, ReadStatus} from '../../../../book/model/book.model';
+import {Book, BookFile, BookMetadata, BookType, ComicMetadata, FileInfo, ReadStatus} from '../../../../book/model/book.model';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
 import {UserService} from '../../../../settings/user-management/user.service';
@@ -14,69 +14,90 @@ import {ConfirmationService, MenuItem, MessageService} from '@openng/optimus-ui/
 import {DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {EmailService} from '../../../../settings/email-v2/email.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
 import {MetadataRefreshType} from '../../../model/request/metadata-refresh-type.enum';
 import {Router} from '@angular/router';
-import {catchError, map, switchMap, take} from 'rxjs/operators';
-import {of} from 'rxjs';
+import {take} from 'rxjs/operators';
 import {Menu} from '@openng/optimus-ui/menu';
 import {ResetProgressType, ResetProgressTypes} from '../../../../../shared/constants/reset-progress-type';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TieredMenu} from '@openng/optimus-ui/tieredmenu';
-import {BookDialogHelperService} from '../../../../book/components/book-browser/book-dialog-helper.service';
+import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
 import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
 import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
-import {AGE_RATING_OPTIONS, CONTENT_RATING_LABELS, matchScoreRanges, pageCountRanges} from '../../../../book/components/book-browser/book-filter/book-filter.config';
-import {BookNavigationService} from '../../../../book/service/book-navigation.service';
+import {formatRangeToken} from '../../../../../shared/browse/facet-ranges';
+import {BOOK_READ_STATUSES} from '../../../../book/data/book-response.models';
+import {
+  BOOK_READ_STATUS_LABEL_KEYS,
+  bookAgeRatingLabelKey,
+  bookContentRatingLabelKey,
+  bookReadStatusLabelKey,
+  CLEAR_BOOK_READ_STATUS,
+  findBookMatchScoreBand,
+} from '../../../../book/data/book-values';
+import {BookNavigationService, type ReadOptions} from '../../../../book/service/book-navigation.service';
 import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
-import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent, ReadEvent} from './metadata-tabs/metadata-tabs.component';
+import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {AuthorService} from '../../../../author-browser/service/author.service';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
+import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
+import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
+import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
+interface ProviderBadge {
+  id: MetadataProviderId;
+  labelKey: string;
+  rating: number | null;
+  tooltip: string | undefined;
+}
+
+const PAGE_COUNT_RANGES = [
+  {min: 0, max: 50},
+  {min: 50, max: 100},
+  {min: 100, max: 200},
+  {min: 200, max: 400},
+  {min: 400, max: 600},
+  {min: 600, max: 1000},
+  {min: 1000, max: null},
+] as const;
 
 @Component({
   selector: 'app-metadata-viewer',
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, Rating, FormsModule, SplitButton, NgClass, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
+  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
 })
 export class MetadataViewerComponent implements OnInit, AfterViewChecked {
-  private bookService = inject(BookService);
-  private currentBook = signal<Book | null>(null);
-  private readonly seriesLookupBookId = computed(() => {
-    const metadata = this.currentBook()?.metadata;
-    return metadata?.seriesName ? metadata.bookId : null;
-  });
-  private readonly bookInSeriesSignal = toSignal(
-    toObservable(this.seriesLookupBookId).pipe(
-      switchMap(bookId =>
-        bookId == null
-          ? of([])
-          : this.bookService.getBooksInSeries(bookId).pipe(
-            catchError(() => of([]))
-          )
-      ),
-      map(series => [...series].sort((a, b) => (a.metadata?.seriesNumber ?? 0) - (b.metadata?.seriesNumber ?? 0)))
-    ),
-    {initialValue: []}
-  );
-  private readonly originalRecommendedBooks = signal<BookRecommendation[]>([]);
-  readonly filteredRecommendedBooks = computed(() => {
-    const bookInSeriesIds = new Set(this.bookInSeriesSignal().map(book => book.id));
-
-    return this.originalRecommendedBooks().filter(
-      rec => !bookInSeriesIds.has(rec.book.id)
-    );
-  });
+  private readonly bookService = inject(BookService);
+  private readonly t = inject(TranslocoService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly bookDialogHelperService = inject(BookDialogHelperService)
+  private readonly emailService = inject(EmailService);
+  private readonly messageService = inject(MessageService);
+  private readonly bookFileService = inject(BookFileService);
+  private readonly taskHelperService = inject(TaskHelperService);
+  private readonly authorService = inject(AuthorService);
+  protected urlHelper = inject(UrlHelperService);
+  protected userService = inject(UserService);
+  protected languageResolver = inject(LanguageResolverService);
+  private readonly appSettingsService = inject(AppSettingsService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
+  private readonly catalog = inject(MetadataCatalogService);
+  private readonly bookNavigationService = inject(BookNavigationService);
+  private readonly metadataHostService = inject(BookMetadataHostService);
+  private readonly currentBook = signal<Book | null>(null);
 
   @Input()
   set book(value: Book | null) {
@@ -94,30 +115,57 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return this.currentBook();
   }
 
-  @Input()
-  set recommendedBooks(value: BookRecommendation[]) {
-    this.originalRecommendedBooks.set(value);
+  private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
+  private readonly userState = this.userService.currentUser;
+  private readonly appSettings = this.appSettingsService.appSettings;
+
+  readonly providerBadges = computed((): ProviderBadge[] => {
+    const metadata = this.currentBook()?.metadata;
+    if (!metadata) {
+      return [];
+    }
+
+    return this.catalog.providers().map(provider => {
+      const score = (role: 'rating' | 'reviewCount') => {
+        const field = METADATA_PROVIDER_SCORE_FIELDS.find(candidate => candidate.provider === provider.id && candidate.providerRole === role);
+        return (field ? metadata[field.name] : null) ?? null;
+      };
+      const rating = score('rating');
+
+      return {
+        id: provider.id,
+        labelKey: provider.labelKey,
+        rating,
+        tooltip: this.ratingTooltip(rating, score('reviewCount')),
+      };
+    }).filter(provider => provider.rating !== null);
+  });
+
+  private ratingTooltip(rating: number | null, reviewCount: number | null): string | undefined {
+    if (rating === null) return undefined;
+    return reviewCount === null
+      ? this.t.translate('metadata.viewer.ratingTooltipNoReviews', {rating}, this.activeLang())
+      : this.t.translate('metadata.viewer.ratingTooltip', {rating, reviews: reviewCount.toLocaleString()}, this.activeLang());
   }
 
-  private readonly t = inject(TranslocoService);
-  private libraryService = inject(LibraryService);
-  private bookDialogHelperService = inject(BookDialogHelperService)
-  private emailService = inject(EmailService);
-  private messageService = inject(MessageService);
-  private bookFileService = inject(BookFileService);
-  private taskHelperService = inject(TaskHelperService);
-  private authorService = inject(AuthorService);
-  protected urlHelper = inject(UrlHelperService);
-  protected userService = inject(UserService);
-  protected languageResolver = inject(LanguageResolverService);
-  private appSettingsService = inject(AppSettingsService);
-  private confirmationService = inject(ConfirmationService);
-
-  private router = inject(Router);
-  private destroyRef = inject(DestroyRef);
-  private dialogRef = inject(DynamicDialogRef, { optional: true });
-  private userState = this.userService.currentUser;
-  private appSettings = this.appSettingsService.appSettings;
+  getBabelioUrl(value: string | null | undefined): string | null {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      const host = url.hostname.toLowerCase();
+      return url.protocol === 'https:'
+        && !url.username
+        && !url.password
+        && !url.port
+        && (host === 'babelio.com' || host.endsWith('.babelio.com'))
+        && url.pathname.startsWith('/livres/')
+        && url.pathname.length > '/livres/'.length
+        ? url.href
+        : null;
+    } catch {
+      return null;
+    }
+  }
 
   private navigateAfterDialogClose(navigate: () => void): void {
     if (this.metadataCenterViewMode !== 'dialog') {
@@ -149,7 +197,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       items.push({
         label: this.t.translate('metadata.viewer.menuStreamingReader'),
         icon: 'pi pi-play',
-        command: () => this.read(book.id, 'epub-streaming')
+        command: () => this.bookNavigationService.readBook(book, {streaming: true})
       });
     }
 
@@ -171,12 +219,12 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
             {
               label: this.t.translate('metadata.viewer.menuStandardReader'),
               icon: 'pi pi-book',
-              command: () => this.read(book.id, undefined, formatType)
+              command: () => this.bookNavigationService.readBook(book, {bookType: formatType})
             },
             {
               label: this.t.translate('metadata.viewer.menuStreamingReader'),
               icon: 'pi pi-play',
-              command: () => this.read(book.id, 'epub-streaming', formatType)
+              command: () => this.bookNavigationService.readBook(book, {bookType: formatType, streaming: true})
             }
           ]
         });
@@ -186,7 +234,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       items.push({
         label: formatType,
         icon: this.getFileIcon(formatType ?? null),
-        command: () => this.read(book.id, undefined, formatType)
+        command: () => this.bookNavigationService.readBook(book, {bookType: formatType})
       });
     });
 
@@ -203,7 +251,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     if (book.alternativeFormats?.length) {
       book.alternativeFormats.forEach(format => {
         items.push({
-          label: `${format.bookType ?? 'File'} · ${this.formatFileSize(format)}`,
+          label: `${format.bookType ?? this.t.translate('metadata.viewer.fileLabel', {}, this.activeLang())} · ${this.formatFileSize(format)}`,
           icon: this.getFileIcon(format.bookType ?? null),
           command: () => this.downloadAdditionalFile(book, format.id)
         });
@@ -271,6 +319,12 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
 
     const hasFiles = this.hasAnyFiles(book);
+    const kindleCompatibleFile = [book.primaryFile, ...(book.alternativeFormats ?? [])]
+      .filter((file): file is BookFile => !!file)
+      .find(file => file.bookType === 'EPUB')
+      ?? [book.primaryFile, ...(book.alternativeFormats ?? [])]
+        .filter((file): file is BookFile => !!file)
+        .find(file => file.bookType === 'PDF');
 
     if (hasFiles && (permissions?.canManageLibrary || permissions?.admin) && appSettings?.diskType === 'LOCAL') {
       items.push({
@@ -291,6 +345,12 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
             label: this.t.translate('metadata.viewer.menuQuickSend'),
             icon: 'pi pi-bolt',
             command: () => this.quickSend(book)
+          },
+          {
+            label: this.t.translate('metadata.viewer.menuSendToKindle'),
+            icon: 'pi pi-tablet',
+            disabled: !this.userService.currentUser()?.kindleEmail?.trim() || !kindleCompatibleFile,
+            command: () => this.quickSendToKindle(book, kindleCompatibleFile)
           },
           {
             label: this.t.translate('metadata.viewer.menuCustomSend'),
@@ -325,7 +385,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
         const isPrimaryOnly = !hasMultipleFormats;
         const truncatedName = this.truncateFileName(book.primaryFile.fileName, 25);
         deleteFormatItems.push({
-          label: `${truncatedName} (${this.formatFileSize(book.primaryFile)}) [Primary]`,
+          label: `${truncatedName} (${this.formatFileSize(book.primaryFile)}) [${this.t.translate('metadata.viewer.primaryFileLabel', {}, this.activeLang())}]`,
           icon: this.getFileIcon(extension),
           tooltipOptions: {tooltipLabel: book.primaryFile.fileName, tooltipPosition: 'left'},
           command: () => this.deleteBookFile(book, book.primaryFile!.id, book.primaryFile!.fileName || 'file', true, isPrimaryOnly)
@@ -427,9 +487,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
     return items;
   });
-  get bookInSeries(): Book[] {
-    return this.bookInSeriesSignal();
-  }
   @ViewChild('descriptionContent') descriptionContentRef?: ElementRef<HTMLElement>;
   isExpanded = false;
   isOverflowing = false;
@@ -446,20 +503,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private detachFileId = 0;
   detachFileName = '';
 
-  readStatusOptions: { value: ReadStatus, labelKey: string }[] = [
-    {value: ReadStatus.UNREAD, labelKey: 'metadata.viewer.readStatusUnread'},
-    {value: ReadStatus.PAUSED, labelKey: 'metadata.viewer.readStatusPaused'},
-    {value: ReadStatus.READING, labelKey: 'metadata.viewer.readStatusReading'},
-    {value: ReadStatus.RE_READING, labelKey: 'metadata.viewer.readStatusReReading'},
-    {value: ReadStatus.READ, labelKey: 'metadata.viewer.readStatusRead'},
-    {value: ReadStatus.PARTIALLY_READ, labelKey: 'metadata.viewer.readStatusPartiallyRead'},
-    {value: ReadStatus.ABANDONED, labelKey: 'metadata.viewer.readStatusAbandoned'},
-    {value: ReadStatus.WONT_READ, labelKey: 'metadata.viewer.readStatusWontRead'},
-    {value: ReadStatus.UNSET, labelKey: 'metadata.viewer.readStatusUnset'},
-  ];
-
-  private bookNavigationService = inject(BookNavigationService);
-  private metadataHostService = inject(BookMetadataHostService);
+  readStatusOptions = BOOK_READ_STATUSES.map(status => ({
+    value: ReadStatus[status],
+    labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
+  }));
   readonly navigationState = this.bookNavigationService.navigationState;
   readonly canNavigatePrevious = this.bookNavigationService.canNavigatePrevious;
   readonly canNavigateNext = this.bookNavigationService.canNavigateNext;
@@ -475,7 +522,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     if (user) {
       this.metadataCenterViewMode = user.userSettings.metadataCenterViewMode ?? 'route';
     }
-
   }
 
   ngAfterViewChecked(): void {
@@ -493,8 +539,8 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return html ? DOMPurify.sanitize(html) : '';
   }
 
-  read(bookId: number | undefined, reader?: "epub-streaming", bookType?: BookType): void {
-    if (bookId) this.bookService.readBook(bookId, reader, bookType);
+  protected readBook(book: Book, options?: ReadOptions): void {
+    this.bookNavigationService.readBook(book, options);
   }
 
   isInProgressStatus(): boolean {
@@ -523,10 +569,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   // Event handlers for MetadataTabsComponent
-  onReadBook(event: ReadEvent): void {
-    this.read(event.bookId, event.reader, event.bookType);
-  }
-
   onDownloadBook(event: DownloadEvent): void {
     this.download(event.book);
   }
@@ -681,6 +723,39 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
   }
 
+  private quickSendToKindle(book: Book, kindleFile?: BookFile) {
+    if (!kindleFile) return;
+    const doSend = () => {
+      this.emailService.emailBookToKindle(book.id).subscribe({
+        next: () => this.messageService.add({
+          severity: 'info',
+          summary: this.t.translate('metadata.viewer.toast.kindleSendSuccessSummary'),
+          detail: this.t.translate('metadata.viewer.toast.kindleSendSuccessDetail'),
+        }),
+        error: (err) => this.messageService.add({
+          severity: 'error',
+          summary: this.t.translate('metadata.viewer.toast.kindleSendErrorSummary'),
+          detail: err?.error?.message || this.t.translate('metadata.viewer.toast.kindleSendErrorDetail'),
+        })
+      });
+    };
+
+    if (kindleFile.fileSizeKb && kindleFile.fileSizeKb > 25 * 1024) {
+      this.confirmationService.confirm({
+        message: this.t.translate('metadata.viewer.confirm.largeFileMessage'),
+        header: this.t.translate('metadata.viewer.confirm.largeFileHeader'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: this.t.translate('metadata.viewer.confirm.sendAnyway'),
+        rejectLabel: this.t.translate('common.cancel'),
+        acceptButtonProps: {severity: 'warn'},
+        rejectButtonProps: {severity: 'secondary'},
+        accept: doSend,
+      });
+    } else {
+      doSend();
+    }
+  }
+
   async assignShelf(book: Book) {
     await this.bookDialogHelperService.openShelfAssignerDialog(book, null);
   }
@@ -801,7 +876,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToCategory(category: string): void {
-    this.handleMetadataClick('category', category);
+    this.handleMetadataClick('genre', category);
   }
 
   goToMood(mood: string): void {
@@ -835,7 +910,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   goToPublishedYear(publishedDate: string): void {
     const year = this.extractYear(publishedDate);
     if (year) {
-      this.handleMetadataClick('publishedDate', year);
+      this.handleMetadataClick('published_year', year);
     }
   }
 
@@ -853,46 +928,46 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       if (["MP3", "M4A", "M4B", "OPUS"].includes(filterValue)) {
         filterValue = 'AUDIOBOOK';
       }
-      this.handleMetadataClick('bookType', filterValue);
+      this.handleMetadataClick('file_type', filterValue);
     }
   }
 
   goToReadStatus(status: ReadStatus): void {
-    this.handleMetadataClick('readStatus', status);
+    this.handleMetadataClick('read_status', status);
   }
 
   goToPageCountRange(pageCount: number): void {
-    const range = pageCountRanges.find(r => pageCount >= r.min && pageCount < r.max);
-    if (range) {
-      this.handleMetadataClick('pageCount', range.id.toString());
+    const range = PAGE_COUNT_RANGES.find(r => pageCount >= r.min && (r.max == null || pageCount < r.max));
+    const token = range && formatRangeToken(range);
+    if (token) {
+      this.handleMetadataClick('page_count', token);
     }
   }
 
   goToMatchScoreRange(score: number): void {
-    const normalizedScore = score > 1 ? score / 100 : score;
-    const range = matchScoreRanges.find(r => normalizedScore >= r.min && normalizedScore < r.max);
-    if (range) {
-      this.handleMetadataClick('matchScore', range.id.toString());
+    const band = findBookMatchScoreBand(score);
+    const token = band && formatRangeToken(band);
+    if (token) {
+      this.handleMetadataClick('match_score', token);
     }
   }
 
   goToAgeRating(ageRating: number): void {
-    this.handleMetadataClick('ageRating', ageRating.toString());
+    this.handleMetadataClick('age_rating', ageRating.toString());
   }
 
   goToContentRating(contentRating: string): void {
-    this.handleMetadataClick('contentRating', contentRating);
+    this.handleMetadataClick('content_rating', contentRating);
   }
 
-  getAgeRatingLabel(ageRating: number | null | undefined): string {
-    if (ageRating == null) return '-';
-    const match = AGE_RATING_OPTIONS.find(r => r.id === ageRating);
-    return match?.label ?? `${ageRating}+`;
+  getAgeRatingLabel(ageRating: number): string {
+    const labelKey = bookAgeRatingLabelKey(ageRating);
+    return labelKey ? this.t.translate(labelKey) : String(ageRating);
   }
 
-  getContentRatingLabel(contentRating: string | null | undefined): string {
-    if (!contentRating) return '-';
-    return CONTENT_RATING_LABELS[contentRating] ?? contentRating;
+  getContentRatingLabel(contentRating: string): string {
+    const labelKey = bookContentRatingLabelKey(contentRating);
+    return labelKey ? this.t.translate(labelKey) : contentRating;
   }
 
   private extractYear(dateString: string | null | undefined): string | null {
@@ -904,11 +979,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private navigateToFilteredBooks(filterKey: string, filterValue: string): void {
     this.router.navigate(['/all-books'], {
       queryParams: {
-        view: 'grid',
-        sort: 'title',
-        direction: 'asc',
-        sidebar: true,
-        filter: `${filterKey}:${encodeURIComponent(filterValue)}`
+        facet: `${filterKey}:${filterValue}`,
       }
     });
   }
@@ -1088,18 +1159,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
 
-  getMatchScoreColor(score: number): TagColor {
-    if (score >= 0.95) return 'emerald';
-    if (score >= 0.90) return 'green';
-    if (score >= 0.80) return 'lime';
-    if (score >= 0.70) return 'yellow';
-    if (score >= 0.60) return 'amber';
-    if (score >= 0.50) return 'orange';
-    if (score >= 0.40) return 'red';
-    if (score >= 0.30) return 'rose';
-    return 'pink';
-  }
-
   getStatusColor(status: string | null | undefined): TagColor {
     const normalized = status?.toUpperCase() ?? '';
     switch (normalized) {
@@ -1139,40 +1198,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return p != null ? Math.round(p * 10) / 10 : null;
   }
 
-  getRatingTooltip(book: Book, source: 'amazon' | 'goodreads' | 'hardcover' | 'lubimyczytac' | 'ranobedb' | 'audible'): string {
-    const meta = book?.metadata;
-    if (!meta) return '';
-
-    switch (source) {
-      case 'amazon':
-        return meta.amazonRating != null
-          ? `★ ${meta.amazonRating} | ${meta.amazonReviewCount?.toLocaleString() ?? '0'} reviews`
-          : '';
-      case 'goodreads':
-        return meta.goodreadsRating != null
-          ? `★ ${meta.goodreadsRating} | ${meta.goodreadsReviewCount?.toLocaleString() ?? '0'} reviews`
-          : '';
-      case 'hardcover':
-        return meta.hardcoverRating != null
-          ? `★ ${meta.hardcoverRating} | ${meta.hardcoverReviewCount?.toLocaleString() ?? '0'} reviews`
-          : '';
-      case 'lubimyczytac':
-        return meta.lubimyczytacRating != null
-          ? `★ ${meta.lubimyczytacRating}`
-          : '';
-      case 'ranobedb':
-        return meta.ranobedbRating != null
-          ? `★ ${meta.ranobedbRating}`
-          : '';
-      case 'audible':
-        return meta.audibleRating != null
-          ? `★ ${meta.audibleRating} | ${meta.audibleReviewCount?.toLocaleString() ?? '0'} reviews`
-          : '';
-      default:
-        return '';
-    }
-  }
-
   getRatingPercent(rating: number | null | undefined): number {
     if (rating == null) return 0;
     return Math.round((rating / 5) * 100);
@@ -1183,9 +1208,8 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     command: () => this.updateReadStatus(option.value)
   }));
 
-  getStatusLabel(value: string): string {
-    const option = this.readStatusOptions.find(o => o.value === value);
-    return option ? this.t.translate(option.labelKey).toUpperCase() : 'UNSET';
+  getStatusLabel(status: ReadStatus): string {
+    return this.t.translate(bookReadStatusLabelKey(status) ?? BOOK_READ_STATUS_LABEL_KEYS[CLEAR_BOOK_READ_STATUS]);
   }
 
 
@@ -1262,7 +1286,7 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  private navigateToBook(bookId: number): void {
+  protected navigateToBook(bookId: number): void {
     this.bookNavigationService.updateCurrentBook(bookId);
     if (this.metadataCenterViewMode === 'route') {
       this.router.navigate(['/book', bookId], {
@@ -1345,19 +1369,19 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToCharacter(character: string): void {
-    this.handleMetadataClick('comicCharacter', character);
+    this.handleMetadataClick('comic_character', character);
   }
 
   goToTeam(team: string): void {
-    this.handleMetadataClick('comicTeam', team);
+    this.handleMetadataClick('comic_team', team);
   }
 
   goToLocation(location: string): void {
-    this.handleMetadataClick('comicLocation', location);
+    this.handleMetadataClick('comic_location', location);
   }
 
   goToCreator(name: string, role: string): void {
-    this.handleMetadataClick('comicCreator', `${name}:${role}`);
+    this.handleMetadataClick('comic_creator', `${name}:${role}`);
   }
 
   // Audiobook metadata helpers

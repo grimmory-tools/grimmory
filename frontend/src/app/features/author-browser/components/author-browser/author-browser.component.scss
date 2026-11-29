@@ -14,9 +14,16 @@
 .loading-state {
   display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.75rem;
   min-height: 0;
+  text-align: center;
+}
+
+.book-details-error {
+  color: var(--color-text-secondary);
 }
 
 .browse-header {
@@ -246,6 +253,21 @@
   margin-left: 0.2188rem;
 }
 
+.auto-match-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 180px;
+  padding: 0 0.875rem;
+  color: var(--color-text);
+  font-size: 0.7875rem;
+
+  progress {
+    width: 100%;
+    accent-color: var(--color-primary);
+  }
+}
+
 .action-buttons-group {
   display: flex;
   gap: 1.3125rem;
@@ -289,4 +311,152 @@
   .display-settings-btn {
     width: 36px;
   }
+}
+
+.merge-target-field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.merge-target-select {
+  width: 100%;
+}
+
+.merge-author-list {
+  max-height: 40vh;
+  overflow: auto;
+  padding-left: 1.25rem;
+}
+
+.merge-author-list:has(> li:nth-child(2):last-child) {
+  padding-bottom: 1lh;
+}
+
+.merge-author-list span {
+  color: var(--color-text-secondary);
+}
+
+.duplicate-groups {
+  display: grid;
+  gap: 0.75rem;
+  max-height: 55vh;
+  overflow: auto;
+  margin-bottom: 1rem;
+}
+
+.duplicate-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.duplicate-group-planned {
+  background: color-mix(in srgb, var(--p-green-500) 16%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--p-green-500) 45%, transparent);
+}
+
+.duplicate-author-rows {
+  flex: 1;
+  min-width: 0;
+}
+
+.duplicate-author-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  transition: background-color 0.1s;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  &:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  &.selected-target {
+    background: var(--p-highlight-background);
+  }
+
+  &.excluded-from-merge {
+    opacity: 0.55;
+  }
+}
+
+.duplicate-author-photo,
+.duplicate-author-photo-placeholder {
+  width: 36px;
+  height: 48px;
+  flex: 0 0 36px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--color-card);
+}
+
+.duplicate-author-photo-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--p-text-muted-color);
+}
+
+.duplicate-author-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--p-text-muted-color);
+    font-size: var(--app-text-xs);
+  }
+}
+
+.duplicate-author-target {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+
+  .target-label {
+    color: var(--p-primary-color);
+    font-size: var(--app-text-xs);
+    font-weight: 700;
+  }
+}
+
+.planned-merges {
+  max-height: 30vh;
+  overflow: auto;
+  margin-bottom: 1rem;
+}
+
+.planned-merge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.planned-merge ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.batch-confirm-list {
+  max-height: 45vh;
+  overflow: auto;
 }

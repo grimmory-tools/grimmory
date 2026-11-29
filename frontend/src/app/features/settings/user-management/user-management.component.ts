@@ -47,18 +47,19 @@ export interface UserWithEditing extends User {
   styleUrls: ['./user-management.component.scss'],
 })
 export class UserManagementComponent implements OnInit {
+  private readonly dialogLauncherService = inject(DialogLauncherService);
+  private readonly userService = inject(UserService);
+  private readonly libraryService = inject(LibraryService);
+  private readonly messageService = inject(MessageService);
+  private readonly t = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
   ref: DynamicDialogRef | undefined | null;
-  private dialogLauncherService = inject(DialogLauncherService);
-  private userService = inject(UserService);
-  private libraryService = inject(LibraryService);
-  private messageService = inject(MessageService);
-  private t = inject(TranslocoService);
-  private destroyRef = inject(DestroyRef);
   get allLibraries() { return this.libraryService.libraries(); }
 
-  users: WritableSignal<UserWithEditing[]> = signal([]);
+  readonly users: WritableSignal<UserWithEditing[]> = signal([]);
   currentUser: User | null = null;
   editingLibraryIds: number[] = [];
+  private readonly originalKindleEmails = new Map<number, string | null>();
   expandedRows: Record<string, boolean> = {};
 
   isPasswordDialogVisible = false;
@@ -85,7 +86,7 @@ export class UserManagementComponent implements OnInit {
         this.users.set(data.map((user: UserWithEditing) => ({
           ...user,
           isEditing: false,
-          selectedLibraryIds: user.assignedLibraries?.map((lib) => lib.id!).filter(id => id !== undefined) as number[] || [],
+          selectedLibraryIds: user.assignedLibraries?.map((lib) => lib.id!).filter(id => id !== undefined) || [],
           libraryNames:
             user.assignedLibraries?.map((lib) => lib.name).join(', ') || '',
         })));
@@ -112,8 +113,13 @@ export class UserManagementComponent implements OnInit {
   toggleEdit(user: UserWithEditing) {
     user.isEditing = !user.isEditing;
     if (user.isEditing) {
-      this.editingLibraryIds = [...(user.selectedLibraryIds || [])];
+      this.editingLibraryIds = [...(user.selectedLibraryIds ?? [])];
+      this.originalKindleEmails.set(user.id, user.kindleEmail ?? null);
     } else {
+      if (this.originalKindleEmails.has(user.id)) {
+        user.kindleEmail = this.originalKindleEmails.get(user.id) ?? null;
+        this.originalKindleEmails.delete(user.id);
+      }
       user.libraryNames =
         user.assignedLibraries
           ?.map((lib: Library) => lib.name)
@@ -138,6 +144,7 @@ export class UserManagementComponent implements OnInit {
     const updateRequest: UserUpdateRequest = {
       name: user.name,
       email: user.email,
+      kindleEmail: user.kindleEmail ?? '',
       permissions: user.permissions,
       assignedLibraries: user.selectedLibraryIds || [],
     };
@@ -146,6 +153,7 @@ export class UserManagementComponent implements OnInit {
       .subscribe({
         next: () => {
           user.isEditing = false;
+          this.originalKindleEmails.delete(user.id);
           this.loadUsers();
           this.messageService.add({
             severity: 'success',

@@ -14,6 +14,8 @@ import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.repository.*;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.file.BookFileMutationGuard;
+import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
 import org.booklore.util.FileService;
@@ -21,6 +23,7 @@ import org.booklore.util.FileUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -35,6 +38,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.nio.file.Files;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
@@ -79,7 +84,11 @@ class BookServiceTest {
     @Mock
     private AuditService auditService;
     @Mock
+    private SidecarMetadataWriter sidecarMetadataWriter;
+    @Mock
     private EntityManager entityManager;
+    @Mock
+    private BookFileMutationGuard bookFileMutationGuard;
 
     @InjectMocks
     private BookService bookService;
@@ -88,6 +97,8 @@ class BookServiceTest {
 
     private Path epubPath;
     private Path pdfPath;
+    @TempDir
+    private Path tempDir;
 
     @BeforeEach
     void setUp() {
@@ -104,6 +115,36 @@ class BookServiceTest {
     }
 
     @Test
+    void reservedMutationRejectsReplacementAndDeletionBeforeLoadingBooks() {
+        doThrow(new IllegalStateException("reserved")).when(bookFileMutationGuard).beforeMutation();
+        assertThrows(IllegalStateException.class,
+                () -> bookService.replaceBookContent(1L, null, new ByteArrayInputStream(new byte[0])));
+        assertThrows(IllegalStateException.class, () -> bookService.deleteBooks(Set.of(1L)));
+        verifyNoInteractions(bookRepository, bookQueryService, authenticationService);
+    }
+
+    @Test
+    void replaceBookContentStillReplacesSelectedFile(@TempDir Path tempDir) throws Exception {
+        Path file = tempDir.resolve("book.epub");
+        Files.writeString(file, "old");
+        BookEntity book = new BookEntity();
+        LibraryPathEntity libraryPath = new LibraryPathEntity();
+        libraryPath.setPath(tempDir.toString());
+        book.setLibraryPath(libraryPath);
+        BookFileEntity bookFile = new BookFileEntity();
+        bookFile.setBook(book);
+        bookFile.setBookType(BookFileType.EPUB);
+        bookFile.setFileSubPath("");
+        bookFile.setFileName("book.epub");
+        book.setBookFiles(Set.of(bookFile));
+        when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(book));
+
+        bookService.replaceBookContent(1L, "EPUB", new ByteArrayInputStream("new".getBytes(StandardCharsets.UTF_8)));
+
+        assertEquals("new", Files.readString(file));
+    }
+
+    @Test
     void getBookDTOs_adminUser_returnsBooksWithProgress() {
         Book book = Book.builder().id(1L).primaryFile(BookFile.builder().bookType(BookFileType.PDF).build()).shelves(Set.of()).build();
         when(bookQueryService.getAllBooks(anyBoolean(), anyBoolean())).thenReturn(List.of(book));
@@ -114,34 +155,6 @@ class BookServiceTest {
 
         assertEquals(1, result.size());
         verify(bookQueryService).getAllBooks(true, false);
-    }
-
-    @Test
-    void getBooksByIds_returnsMappedBooksWithProgress() {
-        BookEntity entity = new BookEntity();
-        entity.setId(2L);
-        BookFileEntity primaryFile = new BookFileEntity();
-        primaryFile.setBook(entity);
-        primaryFile.setBookType(BookFileType.EPUB);
-        entity.setBookFiles(Set.of(primaryFile));
-        LibraryPathEntity libPath = new LibraryPathEntity();
-        libPath.setPath("/tmp/library");
-        LibraryEntity library = new LibraryEntity();
-        library.setLibraryPaths(List.of(libPath));
-        entity.setLibrary(library);
-        when(bookQueryService.findAllWithMetadataByIds(anySet())).thenReturn(List.of(entity));
-        when(readingProgressService.fetchUserProgress(anyLong(), anySet())).thenReturn(Map.of(2L, new UserBookProgressEntity()));
-        Book mappedBook = Book.builder().id(2L).primaryFile(BookFile.builder().bookType(BookFileType.EPUB).build()).metadata(BookMetadata.builder().build()).build();
-        when(bookMapper.toBook(entity)).thenReturn(mappedBook);
-        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
-
-        try (MockedStatic<FileUtils> fileUtilsMock = mockStatic(FileUtils.class)) {
-            fileUtilsMock.when(() -> FileUtils.getBookFullPath(entity)).thenReturn(epubPath);
-            List<Book> result = bookService.getBooksByIds(Set.of(2L), false);
-
-            assertEquals(1, result.size());
-            assertEquals(2L, result.getFirst().getId());
-        }
     }
 
     @Test
@@ -435,6 +448,86 @@ class BookServiceTest {
         assertTrue(response.getFailedFileDeletions().isEmpty());
         assertEquals(Set.of(11L), response.getDeleted());
         Files.deleteIfExists(filePath);
+    }
+
+    @Test
+    void deleteBooks_deletesEmptyParentDirsAfterDeletingSidecars() throws Exception {
+        Path libraryRoot = Files.createDirectory(tempDir.resolve("library"));
+        Path bookDir = Files.createDirectories(libraryRoot.resolve("Author/Series"));
+        Path filePath = Files.writeString(bookDir.resolve("Book.epub"), "book");
+        Path metadataPath = Files.writeString(bookDir.resolve("Book.metadata.json"), "metadata");
+        Path coverPath = Files.writeString(bookDir.resolve("Book.cover.jpg"), "cover");
+
+        BookEntity entity = new BookEntity();
+        entity.setId(11L);
+        LibraryPathEntity libPath = new LibraryPathEntity();
+        libPath.setPath(libraryRoot.toString());
+        LibraryEntity library = new LibraryEntity();
+        library.setId(42L);
+        library.setLibraryPaths(List.of(libPath));
+        entity.setLibrary(library);
+        entity.setLibraryPath(libPath);
+        BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBook(entity);
+        primaryFile.setFileSubPath("Author/Series");
+        primaryFile.setFileName("Book.epub");
+        entity.setBookFiles(Set.of(primaryFile));
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L))).thenReturn(List.of(entity));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+        doNothing().when(bookRepository).deleteAllInBatch(anyList());
+        doAnswer(invocation -> {
+            Files.deleteIfExists(metadataPath);
+            Files.deleteIfExists(coverPath);
+            return null;
+        }).when(sidecarMetadataWriter).deleteSidecarFiles(filePath);
+
+        bookService.deleteBooks(Set.of(11L));
+
+        assertFalse(Files.exists(bookDir));
+        assertTrue(Files.exists(libraryRoot));
+    }
+
+    @Test
+    void deleteBooks_preservesParentDirContainingUnrelatedFile() throws Exception {
+        Path libraryRoot = Files.createDirectory(tempDir.resolve("library"));
+        Path bookDir = Files.createDirectories(libraryRoot.resolve("Author/Series"));
+        Path filePath = Files.writeString(bookDir.resolve("Book.epub"), "book");
+        Path metadataPath = Files.writeString(bookDir.resolve("Book.metadata.json"), "metadata");
+        Path coverPath = Files.writeString(bookDir.resolve("Book.cover.jpg"), "cover");
+        Path unrelatedFile = Files.writeString(bookDir.resolve("notes.txt"), "keep");
+
+        BookEntity entity = new BookEntity();
+        entity.setId(11L);
+        LibraryPathEntity libPath = new LibraryPathEntity();
+        libPath.setPath(libraryRoot.toString());
+        LibraryEntity library = new LibraryEntity();
+        library.setId(42L);
+        library.setLibraryPaths(List.of(libPath));
+        entity.setLibrary(library);
+        entity.setLibraryPath(libPath);
+        BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBook(entity);
+        primaryFile.setFileSubPath("Author/Series");
+        primaryFile.setFileName("Book.epub");
+        entity.setBookFiles(Set.of(primaryFile));
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L))).thenReturn(List.of(entity));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+        doNothing().when(bookRepository).deleteAllInBatch(anyList());
+        doAnswer(invocation -> {
+            Files.deleteIfExists(metadataPath);
+            Files.deleteIfExists(coverPath);
+            return null;
+        }).when(sidecarMetadataWriter).deleteSidecarFiles(filePath);
+
+        bookService.deleteBooks(Set.of(11L));
+
+        assertFalse(Files.exists(filePath));
+        assertFalse(Files.exists(metadataPath));
+        assertFalse(Files.exists(coverPath));
+        assertTrue(Files.exists(unrelatedFile));
+        assertTrue(Files.isDirectory(bookDir));
     }
 
     @Test

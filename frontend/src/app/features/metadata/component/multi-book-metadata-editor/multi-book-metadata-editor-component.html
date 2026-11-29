@@ -4,8 +4,8 @@
       <i class="pi pi-pencil header-icon"></i>
     </div>
     <div class="header-text">
-      <h2 class="panel-title">Edit Metadata</h2>
-      <p class="panel-description">{{ filteredBooks().length }} book{{ filteredBooks().length !== 1 ? 's' : '' }} selected</p>
+      <h2 class="panel-title">{{ 'multiBookMetadata.title' | transloco }}</h2>
+      <p class="panel-description">{{ (bookIds.length === 1 ? 'fileMover.selectedBook' : 'fileMover.selectedBooks') | transloco: {count: bookIds.length} }}</p>
     </div>
     <p-button
       icon="pi pi-times"
@@ -13,18 +13,17 @@
       [text]="true"
       severity="secondary"
       (click)="ref.close()"
-      class="close-button">
-    </p-button>
+      class="close-button" />
   </div>
 
   <div class="dialog-content">
     <p-tabs [value]="'edit'" lazy="true">
       <p-tablist>
         @if (admin || canEditMetadata) {
-          <p-tab value="edit">Edit Metadata</p-tab>
+          <p-tab value="edit">{{ 'multiBookMetadata.editTab' | transloco }}</p-tab>
         }
         @if (admin || canEditMetadata) {
-          <p-tab value="match">Search Metadata</p-tab>
+          <p-tab value="match">{{ 'multiBookMetadata.searchTab' | transloco }}</p-tab>
         }
       </p-tablist>
       <p-tabpanels>
@@ -38,12 +37,12 @@
               (previousBookClicked)="handlePreviousBook()"
               (closeDialogButtonClicked)="handleCloseDialogButton()"
               [showNavigationButtons]="true"
-            ></app-metadata-editor>
+            />
           </p-tabpanel>
         }
         @if (admin || canEditMetadata) {
           <p-tabpanel value="match">
-            <app-metadata-searcher [book]="currentBook()"></app-metadata-searcher>
+            <app-metadata-searcher [book]="currentBook()" />
           </p-tabpanel>
         }
       </p-tabpanels>

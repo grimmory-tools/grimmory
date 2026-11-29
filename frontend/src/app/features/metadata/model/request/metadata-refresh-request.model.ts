@@ -6,4 +6,7 @@ export interface MetadataRefreshRequest {
   libraryId?: number;
   bookIds?: number[];
   refreshOptions?: MetadataRefreshOptions;
+  scoreThreshold?: number;
+  retryBooksWithoutOnlineMetadata?: boolean;
+  databaseOnly?: boolean;
 }

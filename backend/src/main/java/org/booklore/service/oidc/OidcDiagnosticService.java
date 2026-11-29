@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.booklore.util.FileUtils;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Slf4j
 @Service
@@ -24,13 +24,13 @@ public class OidcDiagnosticService {
 
     public enum CheckStatus { PASS, FAIL, WARN, SKIP }
 
-    private final RestTemplate oidcRestTemplate;
+    private final RestClient oidcRestClient;
 
     public OidcDiagnosticService(
             @Qualifier("oidc")
-            RestTemplate oidcRestTemplate
+            RestClient oidcRestClient
     ) {
-        this.oidcRestTemplate = oidcRestTemplate;
+        this.oidcRestClient = oidcRestClient;
     }
 
     @SuppressWarnings("unchecked")
@@ -44,7 +44,7 @@ public class OidcDiagnosticService {
             String issuerUri = FileUtils.trimTrailingSlashes(providerDetails.getIssuerUri());
             String discoveryUrl = issuerUri + "/.well-known/openid-configuration";
 
-            doc = oidcRestTemplate.getForObject(discoveryUrl, Map.class);
+            doc = oidcRestClient.get().uri(discoveryUrl).retrieve().body(Map.class);
 
             if (doc == null) {
                 checks.add(new OidcTestCheck("Discovery Document", CheckStatus.FAIL, "Empty response from discovery endpoint"));
@@ -84,7 +84,7 @@ public class OidcDiagnosticService {
         // 3. Fetch JWKS
         if (jwksUri != null && !jwksUri.isBlank()) {
             try {
-                Map<String, Object> jwksDoc = oidcRestTemplate.getForObject(jwksUri, Map.class);
+                Map<String, Object> jwksDoc = oidcRestClient.get().uri(jwksUri).retrieve().body(Map.class);
 
                 if (jwksDoc == null) {
                     jwksDoc = Map.of();

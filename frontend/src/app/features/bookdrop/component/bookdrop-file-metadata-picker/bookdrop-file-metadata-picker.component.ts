@@ -1,7 +1,6 @@
-import {Component, effect, EventEmitter, inject, Input, Output} from '@angular/core';
+import {Component, computed, effect, inject, Input, output, signal} from '@angular/core';
 import {FormGroup, FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {Button} from '@openng/optimus-ui/button';
-import {NgClass} from '@angular/common';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {BookMetadata} from '../../../book/model/book.model';
@@ -14,7 +13,7 @@ import {ConfirmationService} from '@openng/optimus-ui/api';
 import {CdkDragDrop, CdkDropList, CdkDrag, moveItemInArray} from '@angular/cdk/drag-drop';
 import {AutoCompleteSelectEvent} from '@openng/optimus-ui/autocomplete';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
-import {ALL_METADATA_FIELDS, getArrayFields, getBottomFields, getTextareaFields, MetadataFieldConfig} from '../../../../shared/metadata';
+import {ALL_METADATA_FIELDS, GENERIC_METADATA_FIELDS, getArrayFields, getBottomFields, getTextareaFields, MetadataFieldConfig} from '../../../../shared/metadata';
 import {MetadataUtilsService} from '../../../../shared/metadata';
 import {MetadataProviderSpecificFields} from '../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
@@ -27,7 +26,6 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
     Button,
     Tooltip,
     InputText,
-    NgClass,
     FormsModule,
     Textarea,
     AutoComplete,
@@ -56,17 +54,17 @@ export class BookdropFileMetadataPickerComponent {
   @Input() savedFields: Record<string, boolean> = {};
   @Input() bookdropFileId!: number;
 
-  @Output() metadataCopied = new EventEmitter<boolean>();
+  readonly metadataCopied = output<boolean>();
 
   authorInputValue = '';
 
-  private enabledProviderFields: MetadataProviderSpecificFields | null = null;
+  private readonly enabledProviderFields = signal<MetadataProviderSpecificFields | null>(null);
 
-  metadataFieldsTop: MetadataFieldConfig[] = ALL_METADATA_FIELDS.filter(f =>
+  metadataFieldsTop: MetadataFieldConfig[] = GENERIC_METADATA_FIELDS.filter(f =>
     ['title', 'subtitle', 'publisher'].includes(f.controlName)
   );
 
-  metadataPublishDate: MetadataFieldConfig[] = ALL_METADATA_FIELDS.filter(f =>
+  metadataPublishDate: MetadataFieldConfig[] = GENERIC_METADATA_FIELDS.filter(f =>
     f.controlName === 'publishedDate'
   );
 
@@ -74,15 +72,18 @@ export class BookdropFileMetadataPickerComponent {
 
   metadataDescription: MetadataFieldConfig[] = getTextareaFields();
 
-  metadataFieldsBottom: MetadataFieldConfig[] = getBottomFields();
+  readonly metadataFieldsBottom = computed(() => getBottomFields(ALL_METADATA_FIELDS, this.enabledProviderFields()));
 
   private readonly syncProviderFieldsEffect = effect(() => {
     const settings = this.appSettingsService.appSettings();
     if (settings?.metadataProviderSpecificFields) {
-      this.enabledProviderFields = settings.metadataProviderSpecificFields;
-      this.metadataFieldsBottom = getBottomFields(this.enabledProviderFields);
+      this.enabledProviderFields.set(settings.metadataProviderSpecificFields);
     }
   });
+
+  fieldLabel(field: MetadataFieldConfig): string {
+    return field.labelKey ? this.t.translate(field.labelKey) : field.label ?? field.controlName;
+  }
 
   copyMissing(): void {
     this.metadataUtils.copyMissingFields(

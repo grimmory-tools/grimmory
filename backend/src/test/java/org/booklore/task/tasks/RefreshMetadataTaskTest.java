@@ -3,8 +3,10 @@ package org.booklore.task.tasks;
 import org.booklore.exception.APIException;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.request.MetadataRefreshRequest;
+import org.booklore.model.dto.request.MetadataRefreshOptions;
 import org.booklore.model.dto.request.TaskCreateRequest;
 import org.booklore.model.dto.response.TaskCreateResponse;
+import org.booklore.model.enums.MetadataFetchTaskStatus;
 import org.booklore.service.metadata.MetadataRefreshService;
 import org.booklore.task.TaskStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +65,27 @@ class RefreshMetadataTaskTest {
     }
 
     @Test
+    void validatePermissions_rejectsInvalidScoreThresholdBeforeScheduling() {
+        metadataRefreshRequest.setRefreshType(MetadataRefreshRequest.RefreshType.LIBRARY);
+        metadataRefreshRequest.setScoreThreshold(101f);
+        user.getPermissions().setCanBulkAutoFetchMetadata(true);
+
+        APIException error = assertThrows(APIException.class,
+                () -> refreshMetadataTask.validatePermissions(user, taskCreateRequest));
+        assertEquals(org.springframework.http.HttpStatus.BAD_REQUEST, error.getStatus());
+    }
+
+    @Test
+    void validatePermissions_rejectsDatabaseOnlyWithoutExplicitNonReviewOptions() {
+        metadataRefreshRequest.setDatabaseOnly(true);
+        assertThrows(APIException.class, () -> refreshMetadataTask.validatePermissions(user, taskCreateRequest));
+        metadataRefreshRequest.setRefreshOptions(MetadataRefreshOptions.builder().reviewBeforeApply(true).build());
+        assertThrows(APIException.class, () -> refreshMetadataTask.validatePermissions(user, taskCreateRequest));
+        metadataRefreshRequest.getRefreshOptions().setReviewBeforeApply(false);
+        assertDoesNotThrow(() -> refreshMetadataTask.validatePermissions(user, taskCreateRequest));
+    }
+
+    @Test
     void validatePermissions_shouldThrowException_whenMultipleBooksAndNoBulkPermission() {
         metadataRefreshRequest.setRefreshType(MetadataRefreshRequest.RefreshType.BOOKS);
         metadataRefreshRequest.setBookIds(Set.of(1L, 2L));
@@ -114,6 +137,7 @@ class RefreshMetadataTaskTest {
     @Test
     void execute_shouldHandleMissingOptions() {
         taskCreateRequest.setOptions(null);
+        when(metadataRefreshService.refreshMetadata(null, "task-1")).thenReturn(MetadataFetchTaskStatus.COMPLETED);
 
         refreshMetadataTask.execute(taskCreateRequest);
 
@@ -125,6 +149,8 @@ class RefreshMetadataTaskTest {
 
     @Test
     void execute_shouldCallServiceAndReturnCompleted() {
+        when(metadataRefreshService.refreshMetadata(metadataRefreshRequest, "task-1"))
+                .thenReturn(MetadataFetchTaskStatus.COMPLETED);
         TaskCreateResponse response = refreshMetadataTask.execute(taskCreateRequest);
 
         assertEquals(TaskStatus.COMPLETED, response.getStatus());
@@ -150,5 +176,13 @@ class RefreshMetadataTaskTest {
         doThrow(new CancellationException("Task cancelled")).when(metadataRefreshService).refreshMetadata(metadataRefreshRequest, "task-1");
 
         assertThrows(CancellationException.class, () -> refreshMetadataTask.execute(taskCreateRequest));
+    }
+
+    @Test
+    void execute_shouldReturnCancelledWhenRefreshStops() {
+        when(metadataRefreshService.refreshMetadata(metadataRefreshRequest, "task-1"))
+                .thenReturn(MetadataFetchTaskStatus.CANCELLED);
+
+        assertEquals(TaskStatus.CANCELLED, refreshMetadataTask.execute(taskCreateRequest).getStatus());
     }
 }

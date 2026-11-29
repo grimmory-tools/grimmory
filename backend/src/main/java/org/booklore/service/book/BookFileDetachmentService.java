@@ -19,6 +19,7 @@ import org.booklore.repository.BookFileRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.metadata.BookCoverService;
 import org.booklore.service.progress.ReadingProgressService;
 import org.springframework.stereotype.Service;
@@ -47,9 +48,11 @@ public class BookFileDetachmentService {
     private final BookService bookService;
     private final AuditService auditService;
     private final BookCoverService bookCoverService;
+    private final BookFileMutationGuard bookFileMutationGuard;
 
     @Transactional
     public DetachBookFileResponse detachBookFile(Long bookId, Long fileId, boolean copyMetadata) {
+        bookFileMutationGuard.beforeMutation();
         BookEntity sourceBook = bookRepository.findByIdWithBookFiles(bookId)
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
 
@@ -157,6 +160,7 @@ public class BookFileDetachmentService {
         copy.setOpenlibraryId(source.getOpenlibraryId());
         copy.setAsin(source.getAsin());
         copy.setGoodreadsId(source.getGoodreadsId());
+        copy.setBabelioUrl(source.getBabelioUrl());
         copy.setHardcoverId(source.getHardcoverId());
         copy.setHardcoverBookId(source.getHardcoverBookId());
         copy.setGoogleId(source.getGoogleId());
@@ -167,6 +171,9 @@ public class BookFileDetachmentService {
         copy.setApplebooksId(source.getApplebooksId());
         copy.setApplebooksRating(source.getApplebooksRating());
         copy.setApplebooksReviewCount(source.getApplebooksReviewCount());
+        copy.setDoubanId(source.getDoubanId());
+        copy.setDoubanRating(source.getDoubanRating());
+        copy.setDoubanReviewCount(source.getDoubanReviewCount());
         copy.setNarrator(source.getNarrator());
         copy.setAbridged(source.getAbridged());
         copy.setAgeRating(source.getAgeRating());

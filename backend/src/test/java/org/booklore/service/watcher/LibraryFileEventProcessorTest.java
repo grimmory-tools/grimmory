@@ -51,7 +51,8 @@ class LibraryFileEventProcessorTest {
         mocks = MockitoAnnotations.openMocks(this);
         processor = new LibraryFileEventProcessor(
                 libraryRepository, bookRepository, bookFileTransactionalHandler,
-                bookFilePersistenceService, libraryProcessingService, pendingDeletionPool);
+                bookFilePersistenceService, libraryProcessingService, pendingDeletionPool,
+                mock(BookFileEventSuppression.class));
 
         libraryPath = new LibraryPathEntity();
         libraryPath.setId(1L);
@@ -431,7 +432,8 @@ class LibraryFileEventProcessorTest {
             // Reinitialize so tearDown's shutdown doesn't fail
             processor = new LibraryFileEventProcessor(
                     libraryRepository, bookRepository, bookFileTransactionalHandler,
-                    bookFilePersistenceService, libraryProcessingService, pendingDeletionPool);
+                    bookFilePersistenceService, libraryProcessingService, pendingDeletionPool,
+                    mock(BookFileEventSuppression.class));
         }
     }
 }

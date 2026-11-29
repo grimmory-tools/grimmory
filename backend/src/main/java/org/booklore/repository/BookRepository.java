@@ -1,6 +1,7 @@
 package org.booklore.repository;
 
 import org.booklore.repository.projection.BookEmbeddingProjection;
+import org.booklore.repository.projection.MetadataScorePreview;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,9 @@ import java.util.Set;
 public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpecificationExecutor<BookEntity> {
     Optional<BookEntity> findBookByIdAndLibraryId(long id, long libraryId);
 
+    @Query("SELECT COUNT(b) > 0 FROM BookEntity b JOIN b.metadata m WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false) AND (m.isbn13 = :isbn13 OR UPPER(m.isbn10) = :isbn10)")
+    boolean existsInLibraryByIsbn(@Param("libraryId") long libraryId, @Param("isbn13") String isbn13, @Param("isbn10") String isbn10);
+
     @EntityGraph(attributePaths = { "metadata", "metadata.authors", "bookFiles", "libraryPath" })
     @Query("SELECT b FROM BookEntity b WHERE b.id = :id AND (b.deleted IS NULL OR b.deleted = false)")
     Optional<BookEntity> findByIdForAudiobook(@Param("id") Long id);
@@ -42,6 +46,13 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @EntityGraph(attributePaths = { "metadata", "metadata.authors", "metadata.categories", "metadata.moods", "metadata.tags", "metadata.comicMetadata", "bookFiles" })
     @Query("SELECT b FROM BookEntity b WHERE b.id = :id AND (b.deleted IS NULL OR b.deleted = false)")
     Optional<BookEntity> findByIdFull(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {
+        "metadata", "metadata.authors", "metadata.categories", "metadata.moods", "metadata.tags",
+        "library", "libraryPath", "bookFiles"
+    })
+    @Query("SELECT b FROM BookEntity b WHERE b.id = :id AND (b.deleted IS NULL OR b.deleted = false)")
+    Optional<BookEntity> findByIdForBulkMetadataEpubUpdate(@Param("id") Long id);
 
     @EntityGraph(attributePaths = { "metadata", "metadata.authors", "metadata.categories", "metadata.tags", "metadata.comicMetadata", "libraryPath", "library", "bookFiles" })
     @Query("SELECT b FROM BookEntity b WHERE b.id = :id AND (b.deleted IS NULL OR b.deleted = false)")
@@ -65,6 +76,49 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
 
     @Query("SELECT b.id FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     Set<Long> findBookIdsByLibraryId(@Param("libraryId") long libraryId);
+
+    @Query("SELECT b.id FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false) AND (:includePreviousMisses = true OR b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)")
+    Set<Long> findBookIdsByLibraryIdForMetadataRefresh(@Param("libraryId") long libraryId,
+                                                       @Param("includePreviousMisses") boolean includePreviousMisses);
+
+    @Query("""
+            SELECT b.id FROM BookEntity b
+            WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
+              AND (b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)
+              AND (b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
+                   OR b.metadataMatchScore > 100 OR b.metadataMatchScore < :threshold)
+            """)
+    Set<Long> findBookIdsBelowMetadataThreshold(@Param("libraryId") long libraryId,
+                                                @Param("threshold") float threshold);
+
+    @Query("""
+            SELECT b.id FROM BookEntity b
+            WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
+              AND (:includePreviousMisses = true OR b.metadataLookupFailed = false OR b.metadataLookupFailed IS NULL)
+              AND (b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
+                   OR b.metadataMatchScore > 100 OR b.metadataMatchScore < :threshold)
+            """)
+    Set<Long> findBookIdsBelowMetadataThresholdForRefresh(@Param("libraryId") long libraryId,
+                                                          @Param("threshold") float threshold,
+                                                          @Param("includePreviousMisses") boolean includePreviousMisses);
+
+    @Query("""
+            SELECT COUNT(b.id) AS total,
+                   COUNT(CASE WHEN b.metadataMatchScore >= 0 AND b.metadataMatchScore < :threshold
+                              THEN b.id END) AS belowThreshold,
+                   COUNT(CASE WHEN b.metadataLookupFailed = true
+                                   AND b.metadataMatchScore >= 0 AND b.metadataMatchScore < :threshold
+                              THEN b.id END) AS previouslyUnmatchedBelowThreshold,
+                   COUNT(CASE WHEN b.metadataMatchScore >= :threshold AND b.metadataMatchScore <= 100
+                              THEN b.id END) AS atOrAboveThreshold,
+                   COUNT(CASE WHEN b.metadataMatchScore IS NULL OR b.metadataMatchScore < 0
+                                   OR b.metadataMatchScore > 100 THEN b.id END) AS unknown,
+                   COUNT(CASE WHEN b.metadataLookupFailed = true THEN b.id END) AS previouslyUnmatched
+            FROM BookEntity b
+            WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)
+            """)
+    MetadataScorePreview previewMetadataScores(@Param("libraryId") long libraryId,
+                                               @Param("threshold") float threshold);
 
     @Query("SELECT DISTINCT b FROM BookEntity b JOIN b.bookFiles bf WHERE b.libraryPath.id = :libraryPathId AND (bf.fileSubPath = :fileSubPathPrefix OR bf.fileSubPath LIKE CONCAT(:fileSubPathPrefix, '/%')) AND bf.isBookFormat = true AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllByLibraryPathIdAndFileSubPathStartingWith(@Param("libraryPathId") Long libraryPathId, @Param("fileSubPathPrefix") String fileSubPathPrefix);
@@ -92,14 +146,13 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
 
     @EntityGraph(attributePaths = {
         "metadata", "metadata.comicMetadata",
-        "metadata.comicMetadata.characters", "metadata.comicMetadata.teams", "metadata.comicMetadata.locations", "metadata.comicMetadata.creatorMappings",
         "metadata.authors", "metadata.categories", "metadata.moods", "metadata.tags",
         "shelves", "libraryPath", "library", "bookFiles"
     })
     @Query("SELECT b FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllWithMetadataByLibraryId(@Param("libraryId") Long libraryId);
 
-    @EntityGraph(attributePaths = {"metadata", "bookFiles", "library"})
+    @EntityGraph(attributePaths = {"metadata", "metadata.comicMetadata", "bookFiles", "library"})
     @Query("SELECT b FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllByLibraryIdWithFiles(@Param("libraryId") Long libraryId);
 
@@ -112,7 +165,7 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     List<BookEntity> findDeletedByLibraryIdWithFiles(@Param("libraryId") Long libraryId);
 
     // Only ToOne paths in EntityGraph; collections (authors, bookFiles) loaded via @BatchSize.
-    @EntityGraph(attributePaths = {"metadata", "libraryPath"})
+    @EntityGraph(attributePaths = {"metadata", "metadata.comicMetadata", "libraryPath"})
     @Query("SELECT b FROM BookEntity b WHERE b.library.id = :libraryId AND (b.deleted IS NULL OR b.deleted = false)")
     List<BookEntity> findAllForDuplicateDetection(@Param("libraryId") Long libraryId);
 
@@ -123,7 +176,6 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
 
     @EntityGraph(attributePaths = {
         "metadata", "metadata.comicMetadata",
-        "metadata.comicMetadata.characters", "metadata.comicMetadata.teams", "metadata.comicMetadata.locations", "metadata.comicMetadata.creatorMappings",
         "metadata.authors", "metadata.categories", "metadata.moods", "metadata.tags",
         "shelves", "libraryPath", "library", "bookFiles"
     })
@@ -239,7 +291,14 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
             """)
     List<BookEntity> findFilelessBooksByLibraryId(@Param("libraryId") Long libraryId);
 
-    @Query("SELECT b.id as id, m.coverUpdatedOn as coverUpdatedOn FROM BookEntity b LEFT JOIN b.metadata m WHERE b.id IN :bookIds")
+    @Query("""
+            SELECT b.id as id,
+                   m.coverUpdatedOn as coverUpdatedOn,
+                   m.audiobookCoverUpdatedOn as audiobookCoverUpdatedOn
+            FROM BookEntity b
+            LEFT JOIN b.metadata m
+            WHERE b.id IN :bookIds
+            """)
     List<BookCoverUpdateProjection> findCoverUpdateInfoByIds(@Param("bookIds") Collection<Long> bookIds);
 
     @Modifying
@@ -350,7 +409,7 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
      */
     @EntityGraph(attributePaths = {"metadata", "metadata.comicMetadata", "shelves", "libraryPath", "bookFiles"})
     @Query("""
-            SELECT DISTINCT b FROM BookEntity b
+            SELECT b FROM BookEntity b
             LEFT JOIN b.metadata m
             WHERE b.library.id = :libraryId
             AND (
@@ -400,7 +459,7 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
      */
     @EntityGraph(attributePaths = {"metadata", "metadata.comicMetadata", "shelves", "libraryPath", "bookFiles"})
     @Query("""
-            SELECT DISTINCT b FROM BookEntity b
+            SELECT b FROM BookEntity b
             LEFT JOIN b.metadata m
             WHERE (
                 (m.seriesName = :seriesName)
@@ -471,6 +530,7 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
     @Query("""
             SELECT DISTINCT b FROM BookEntity b
             LEFT JOIN FETCH b.metadata m
+            LEFT JOIN FETCH m.comicMetadata
             LEFT JOIN FETCH m.authors
             LEFT JOIN FETCH m.categories
             WHERE (b.deleted IS NULL OR b.deleted = false)

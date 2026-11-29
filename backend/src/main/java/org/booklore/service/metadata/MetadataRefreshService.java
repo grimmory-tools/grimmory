@@ -1,8 +1,8 @@
 package org.booklore.service.metadata;
 
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.APIException;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.model.MetadataUpdateContext;
@@ -27,17 +27,26 @@ import org.booklore.repository.LibraryRepository;
 import org.booklore.repository.MetadataFetchJobRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.appsettings.AppSettingService;
+import org.booklore.service.file.BookFileMutationGuard;
+import org.booklore.service.metadata.bulk.BulkMetadataFileUpdateService;
 import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.task.TaskCancellationManager;
+import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -45,7 +54,6 @@ import java.util.stream.Collectors;
 import static org.booklore.model.enums.MetadataProvider.*;
 
 @Slf4j
-@AllArgsConstructor
 @Service
 public class MetadataRefreshService {
 
@@ -61,13 +69,57 @@ public class MetadataRefreshService {
     private final PlatformTransactionManager transactionManager;
     private final AuthenticationService authenticationService;
     private final TaskCancellationManager cancellationManager;
+    private final BookFileMutationGuard bookFileMutationGuard;
+    private final BulkMetadataFileUpdateService bulkMetadataFileUpdateService;
+    private final Executor metadataProviderExecutor;
 
+    public MetadataRefreshService(LibraryRepository libraryRepository,
+                                  MetadataFetchJobRepository metadataFetchJobRepository,
+                                  BookMapper bookMapper,
+                                  BookMetadataUpdater bookMetadataUpdater,
+                                  NotificationService notificationService,
+                                  AppSettingService appSettingService,
+                                  Map<MetadataProvider, BookParser> parserMap,
+                                  ObjectMapper objectMapper,
+                                  BookRepository bookRepository,
+                                  PlatformTransactionManager transactionManager,
+                                  AuthenticationService authenticationService,
+                                  TaskCancellationManager cancellationManager,
+                                  BookFileMutationGuard bookFileMutationGuard,
+                                  BulkMetadataFileUpdateService bulkMetadataFileUpdateService,
+                                  @Qualifier("metadataProviderExecutor") Executor metadataProviderExecutor) {
+        this.libraryRepository = libraryRepository;
+        this.metadataFetchJobRepository = metadataFetchJobRepository;
+        this.bookMapper = bookMapper;
+        this.bookMetadataUpdater = bookMetadataUpdater;
+        this.notificationService = notificationService;
+        this.appSettingService = appSettingService;
+        this.parserMap = parserMap;
+        this.objectMapper = objectMapper;
+        this.bookRepository = bookRepository;
+        this.transactionManager = transactionManager;
+        this.authenticationService = authenticationService;
+        this.cancellationManager = cancellationManager;
+        this.bookFileMutationGuard = bookFileMutationGuard;
+        this.bulkMetadataFileUpdateService = bulkMetadataFileUpdateService;
+        this.metadataProviderExecutor = metadataProviderExecutor;
+    }
 
-    public void refreshMetadata(MetadataRefreshRequest request, String jobId) {
+    private record RefreshProgress(String message, boolean review, Long bookId, BookMetadata fetched,
+                                   MetadataReplaceMode replaceMode, boolean mergeCategories,
+                                   boolean refreshCover) {}
+
+    public MetadataFetchTaskStatus refreshMetadata(MetadataRefreshRequest request, String jobId) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("Metadata refresh must start outside a transaction");
+        }
+        validateDatabaseOnly(request);
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         Long userId = user != null ? user.getId() : null;
-        final Set<Long> bookIds = null;
         final int totalBooks;
+        MetadataFetchJobEntity startedTask = null;
+        int completedBooksForError = 0;
+        int totalBooksForError = 0;
         try {
             AppSettings appSettings = appSettingService.getAppSettings();
 
@@ -82,6 +134,7 @@ public class MetadataRefreshService {
 
             final Set<Long> actualBookIds = getBookEntities(request);
             totalBooks = actualBookIds.size();
+            totalBooksForError = totalBooks;
 
             MetadataRefreshOptions reviewModeOptions = requestRefreshOptions != null ?
                     requestRefreshOptions :
@@ -97,6 +150,7 @@ public class MetadataRefreshService {
                     .completedBooks(0)
                     .build();
             metadataFetchJobRepository.save(task);
+            startedTask = task;
 
             TransactionTemplate txTemplate = new TransactionTemplate(transactionManager);
             int completedCount = 0;
@@ -104,21 +158,26 @@ public class MetadataRefreshService {
             for (Long bookId : actualBookIds) {
                 if (cancellationManager.isTaskCancelled(jobId)) {
                     log.info("RefreshMetadataTask {} was cancelled, stopping execution", jobId);
-                    cancelTask(task);
-                    cancellationManager.clearCancellation(jobId);
-                    return;
+                    cancelTask(task, completedCount);
+                    return MetadataFetchTaskStatus.CANCELLED;
                 }
 
                 int finalCompletedCount = completedCount;
-                txTemplate.execute(status -> {
+                RefreshProgress progress = txTemplate.execute(status -> {
+                    bookFileMutationGuard.beforeMutation();
                     BookEntity book = bookRepository.findAllWithMetadataByIds(Collections.singleton(bookId))
                             .stream().findFirst()
                             .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
                     try {
+                        if (isLibraryRefresh && !request.isRetryBooksWithoutOnlineMetadata()
+                                && Boolean.TRUE.equals(book.getMetadataLookupFailed())) {
+                            return new RefreshProgress("Skipped: no online metadata found previously — " + book.getMetadata().getTitle(),
+                                    isReviewMode, null, null, null, false, false);
+                        }
                         if (book.getMetadata().areAllFieldsLocked()) {
                             log.info("Skipping locked book: {}", getBookIdentifier(book));
-                            sendBatchProgressNotification(jobId, finalCompletedCount, totalBooks, "Skipped locked book: " + book.getMetadata().getTitle(), MetadataFetchTaskStatus.IN_PROGRESS, isReviewMode);
-                            return null;
+                            return new RefreshProgress("Skipped locked book: " + book.getMetadata().getTitle(),
+                                    isReviewMode, null, null, null, false, false);
                         }
 
                         MetadataRefreshOptions refreshOptions;
@@ -134,72 +193,95 @@ public class MetadataRefreshService {
                             refreshOptions = resolveMetadataRefreshOptions(book.getLibrary().getId(), appSettings);
                             providers = prepareProviders(refreshOptions);
                         }
+                        refreshOptions = Objects.requireNonNull(refreshOptions,
+                                "Metadata refresh options are required");
 
                         reportProgressIfNeeded(task, jobId, finalCompletedCount, totalBooks, book, isReviewMode);
-                        Map<MetadataProvider, BookMetadata> metadataMap = fetchMetadataForBook(providers, book);
-                        if (providers.contains(GoodReads)) {
-                            try {
-                                Thread.sleep(ThreadLocalRandom.current().nextLong(500, 1500));
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                                status.setRollbackOnly();
-                                return null;
-                            }
-                        }
-                        BookMetadata fetched = null;
-                        boolean bookReviewMode = false;
-                        if (refreshOptions != null) {
-                            fetched = buildFetchMetadata(bookMapper.toBook(book).getMetadata(), book.getId(), refreshOptions, metadataMap);
-                            bookReviewMode = Boolean.TRUE.equals(refreshOptions.getReviewBeforeApply());
-                        }
+                        BookMetadata fetched = prepareFetchedMetadata(book, refreshOptions, providers);
+                        boolean bookReviewMode = refreshOptions != null
+                                && Boolean.TRUE.equals(refreshOptions.getReviewBeforeApply());
 
                         if (bookReviewMode) {
                             saveProposal(task, book.getId(), fetched);
+                            return new RefreshProgress("Processed: " + book.getMetadata().getTitle(), true,
+                                    null, null, null, false, false);
                         } else {
-                            // Use the replaceMode from options - allows user to control whether to replace existing or only fill missing
-                            MetadataReplaceMode replaceMode = refreshOptions.getReplaceMode() != null 
-                                    ? refreshOptions.getReplaceMode() 
+                            MetadataReplaceMode replaceMode = refreshOptions.getReplaceMode() != null
+                                    ? refreshOptions.getReplaceMode()
                                     : MetadataReplaceMode.REPLACE_MISSING;
-                            updateBookMetadata(book, fetched, refreshOptions.isRefreshCovers(), refreshOptions.isMergeCategories(), replaceMode);
+                            return new RefreshProgress("Processed: " + book.getMetadata().getTitle(), false,
+                                    book.getId(), fetched, replaceMode, refreshOptions.isMergeCategories(),
+                                    refreshOptions.isRefreshCovers());
                         }
-
-                        sendBatchProgressNotification(jobId, finalCompletedCount + 1, totalBooks, "Processed: " + book.getMetadata().getTitle(), MetadataFetchTaskStatus.IN_PROGRESS, bookReviewMode);
                     } catch (Exception e) {
-                        if (Thread.currentThread().isInterrupted()) {
-                            log.info("Processing interrupted for book: {}", getBookIdentifier(book));
-                            status.setRollbackOnly();
-                            return null;
-                        }
                         log.error("Metadata update failed for book: {}", getBookIdentifier(book), e);
-                        sendBatchProgressNotification(jobId, finalCompletedCount, totalBooks, String.format("Failed to process: %s - %s", book.getMetadata().getTitle(), e.getMessage()), MetadataFetchTaskStatus.ERROR, isReviewMode);
+                        throw e;
                     }
-                    bookRepository.saveAndFlush(book);
-                    return null;
                 });
+                if (!progress.review() && progress.fetched() != null) {
+                    if (request.isDatabaseOnly() || progress.refreshCover()
+                            || !bulkMetadataFileUpdateService.supportsSafeEpubUpdate(progress.bookId())) {
+                        updateBookOutsideFetchTransaction(progress, request.isDatabaseOnly());
+                    } else {
+                        bulkMetadataFileUpdateService.apply(jobId, progress.bookId(), progress.fetched(),
+                                progress.replaceMode(), progress.mergeCategories());
+                    }
+                    notificationService.sendMessage(Topic.BOOK_METADATA_UPDATE, loadMetadataUpdateNotification(progress.bookId()));
+                }
                 completedCount++;
+                completedBooksForError = completedCount;
+                sendBatchProgressNotification(jobId, completedCount, totalBooks, progress.message(),
+                        MetadataFetchTaskStatus.IN_PROGRESS, progress.review());
             }
 
             completeTask(task, completedCount, totalBooks, isReviewMode);
-            cancellationManager.clearCancellation(jobId);
             log.info("Metadata refresh task {} completed successfully", jobId);
+            return MetadataFetchTaskStatus.COMPLETED;
 
         } catch (RuntimeException e) {
-            cancellationManager.clearCancellation(jobId);
-            if (e.getCause() instanceof InterruptedException) {
-                log.info("Metadata refresh task {} cancelled successfully", jobId);
-                return;
-            }
             log.error("Fatal error during metadata refresh", e);
-            int totalBooksForError = 0;
-            sendBatchProgressNotification(jobId, 0, totalBooksForError, "Fatal error during metadata refresh: " + e.getMessage(), MetadataFetchTaskStatus.ERROR, false);
+            if (startedTask != null) {
+                try {
+                    if (metadataFetchJobRepository.updateFailure(jobId, MetadataFetchTaskStatus.ERROR, e.getMessage(), Instant.now(), completedBooksForError) != 1) {
+                        log.error("Failed to mark metadata refresh task {} as failed: job not found", jobId);
+                    }
+                } catch (RuntimeException persistenceError) {
+                    e.addSuppressed(persistenceError);
+                    log.error("Failed to mark metadata refresh task {} as failed", jobId, persistenceError);
+                }
+            }
+
+            sendBatchProgressNotification(jobId, completedBooksForError, totalBooksForError, "Fatal error during metadata refresh: " + e.getMessage(), MetadataFetchTaskStatus.ERROR, false);
             throw e;
         } catch (Exception fatal) {
-            cancellationManager.clearCancellation(jobId);
             log.error("Fatal error during metadata refresh", fatal);
-            int totalBooksForError = bookIds != null ? bookIds.size() : 0;
-            sendBatchProgressNotification(jobId, 0, totalBooksForError, "Fatal error during metadata refresh: " + fatal.getMessage(), MetadataFetchTaskStatus.ERROR, false);
+            sendBatchProgressNotification(jobId, completedBooksForError, totalBooksForError, "Fatal error during metadata refresh: " + fatal.getMessage(), MetadataFetchTaskStatus.ERROR, false);
             throw fatal;
         }
+    }
+
+    private void updateBookOutsideFetchTransaction(RefreshProgress progress, boolean databaseOnly) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.executeWithoutResult(status -> {
+            bookFileMutationGuard.beforeMutation();
+            BookEntity book = bookRepository.findAllWithMetadataByIds(Collections.singleton(progress.bookId()))
+                    .stream().findFirst()
+                    .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(progress.bookId()));
+            bookMetadataUpdater.setBookMetadata(metadataUpdateContext(book, progress.fetched(),
+                    progress.refreshCover(), progress.mergeCategories(), progress.replaceMode(), databaseOnly));
+            // BookMetadataUpdater persists metadata itself. When automatic file moves are enabled,
+            // FileMoveService clears the persistence context and updates book_file directly. Saving
+            // this old BookEntity again would merge stale BookFileEntity state and can conflict with
+            // the library watcher under MariaDB snapshot isolation.
+        });
+    }
+
+    private Book loadMetadataUpdateNotification(long bookId) {
+        return new TransactionTemplate(transactionManager).execute(status ->
+                bookRepository.findAllWithMetadataByIds(Collections.singleton(bookId))
+                        .stream().findFirst()
+                        .map(this::metadataUpdateNotification)
+                        .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId)));
     }
 
     MetadataRefreshOptions resolveMetadataRefreshOptions(Long libraryId, AppSettings appSettings) {
@@ -217,26 +299,66 @@ public class MetadataRefreshService {
     }
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, Book book) {
-        return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toMap(
-                        BookMetadata::getProvider,
-                        metadata -> metadata,
-                        (existing, replacement) -> existing
-                ));
+        return fetchMetadataFromProviders(providers, book);
     }
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, BookEntity bookEntity) {
         Book book = bookMapper.toBook(bookEntity);
-        return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toMap(
-                        BookMetadata::getProvider,
-                        metadata -> metadata,
-                        (existing, replacement) -> existing
-                ));
+        return fetchMetadataFromProviders(providers, book);
+    }
+
+    private Map<MetadataProvider, BookMetadata> fetchMetadataFromProviders(List<MetadataProvider> providers,
+                                                                            Book book) {
+        List<CompletableFuture<BookMetadata>> fetches = providers.stream()
+                .map(provider -> CompletableFuture.supplyAsync(
+                        () -> fetchTopMetadataFromAProvider(provider, book), metadataProviderExecutor))
+                .toList();
+
+        try {
+            CompletableFuture.allOf(fetches.toArray(CompletableFuture[]::new)).get();
+        } catch (InterruptedException e) {
+            fetches.forEach(fetch -> fetch.cancel(true));
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Metadata refresh interrupted", e);
+        } catch (ExecutionException | CompletionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("Metadata provider request failed", cause);
+        }
+        if (Thread.currentThread().isInterrupted()) {
+            throw new IllegalStateException("Metadata refresh interrupted", new InterruptedException());
+        }
+
+        Map<MetadataProvider, BookMetadata> metadataByProvider = new EnumMap<>(MetadataProvider.class);
+        for (CompletableFuture<BookMetadata> fetch : fetches) {
+            BookMetadata metadata = fetch.join();
+            if (metadata != null) {
+                metadataByProvider.putIfAbsent(metadata.getProvider(), metadata);
+            }
+        }
+        return metadataByProvider;
+    }
+
+    /**
+     * Fetches and combines provider metadata without applying it to the book.
+     * The caller is responsible for a consistent book snapshot and for applying
+     * the result under the appropriate transaction and file coordination.
+     * A null options argument preserves the refresh task's existing behavior:
+     * providers are queried but no candidate is returned.
+     */
+    public BookMetadata prepareFetchedMetadata(BookEntity book, MetadataRefreshOptions options,
+                                               List<MetadataProvider> providers) {
+        Map<MetadataProvider, BookMetadata> metadataMap = fetchMetadataForBook(providers, book);
+        if (!providers.isEmpty()) {
+            book.setMetadataLookupFailed(metadataMap.isEmpty());
+        }
+        return options == null ? null
+                : buildFetchMetadata(bookMapper.toBook(book).getMetadata(), book.getId(), options, metadataMap);
     }
 
     private void reportProgressIfNeeded(MetadataFetchJobEntity task, String taskId, int completedCount, int total, BookEntity book, boolean isReviewMode) {
@@ -269,9 +391,10 @@ public class MetadataRefreshService {
         sendBatchProgressNotification(task.getTaskId(), completed, total, "Batch metadata fetch successfully completed!", MetadataFetchTaskStatus.COMPLETED, isReviewMode);
     }
 
-    private void cancelTask(MetadataFetchJobEntity task) {
+    private void cancelTask(MetadataFetchJobEntity task, int completed) {
         task.setStatus(MetadataFetchTaskStatus.CANCELLED);
         task.setCompletedAt(Instant.now());
+        task.setCompletedBooks(completed);
         metadataFetchJobRepository.save(task);
         sendBatchProgressNotification(task.getTaskId(), task.getCompletedBooks(), task.getTotalBooksCount(), "Task cancelled by user", MetadataFetchTaskStatus.CANCELLED, false);
     }
@@ -293,34 +416,39 @@ public class MetadataRefreshService {
     }
 
     public void updateBookMetadata(BookEntity bookEntity, BookMetadata metadata, boolean replaceCover, boolean mergeCategories, MetadataReplaceMode replaceMode) {
-        MetadataUpdateContext context = MetadataUpdateContext.builder()
+        updateBookMetadata(metadataUpdateContext(bookEntity, metadata, replaceCover, mergeCategories, replaceMode, false));
+    }
+
+    private MetadataUpdateContext metadataUpdateContext(BookEntity bookEntity, BookMetadata metadata, boolean replaceCover,
+                                                        boolean mergeCategories, MetadataReplaceMode replaceMode, boolean databaseOnly) {
+        return MetadataUpdateContext.builder()
                 .bookEntity(bookEntity)
                 .metadataUpdateWrapper(MetadataUpdateWrapper.builder()
                         .metadata(metadata)
                         .build())
-                .updateThumbnail(replaceCover)
+                .updateThumbnail(replaceCover && !databaseOnly)
+                .databaseOnly(databaseOnly)
                 .mergeCategories(mergeCategories)
                 .replaceMode(replaceMode)
                 .mergeMoods(true)
                 .mergeTags(true)
                 .build();
-
-        updateBookMetadata(context);
     }
 
     public void updateBookMetadata(MetadataUpdateContext context) {
         if (context.getMetadataUpdateWrapper() != null && context.getMetadataUpdateWrapper().getMetadata() != null) {
             bookMetadataUpdater.setBookMetadata(context);
-
-            Book book = bookMapper.toBookWithDescription(context.getBookEntity(), true);
-            
-            BookLoreUser user = authenticationService.getAuthenticatedUser();
-            if (user != null && book.getShelves() != null) {
-                book.setShelves(filterShelvesByUserId(book.getShelves(), user.getId()));
-            }
-            
-            notificationService.sendMessage(Topic.BOOK_METADATA_UPDATE, book);
+            notificationService.sendMessage(Topic.BOOK_METADATA_UPDATE, metadataUpdateNotification(context.getBookEntity()));
         }
+    }
+
+    private Book metadataUpdateNotification(BookEntity bookEntity) {
+        Book book = bookMapper.toBookWithDescription(bookEntity, true);
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        if (user != null && book.getShelves() != null) {
+            book.setShelves(filterShelvesByUserId(book.getShelves(), user.getId()));
+        }
+        return book;
     }
 
     public List<MetadataProvider> prepareProviders(MetadataRefreshOptions refreshOptions) {
@@ -371,6 +499,9 @@ public class MetadataRefreshService {
             addProviderToSet(fieldOptions.getApplebooksId(), uniqueProviders);
             addProviderToSet(fieldOptions.getApplebooksRating(), uniqueProviders);
             addProviderToSet(fieldOptions.getApplebooksReviewCount(), uniqueProviders);
+            addProviderToSet(fieldOptions.getDoubanId(), uniqueProviders);
+            addProviderToSet(fieldOptions.getDoubanRating(), uniqueProviders);
+            addProviderToSet(fieldOptions.getDoubanReviewCount(), uniqueProviders);
             addProviderToSet(fieldOptions.getMoods(), uniqueProviders);
             addProviderToSet(fieldOptions.getTags(), uniqueProviders);
         }
@@ -400,7 +531,13 @@ public class MetadataRefreshService {
             return null;
         }
 
-        return parser.fetchTopMetadata(book, buildFetchMetadataRequestFromBook(book));
+        long startedAt = System.nanoTime();
+        try {
+            return parser.fetchTopMetadata(book, buildFetchMetadataRequestFromBook(book));
+        } finally {
+            log.debug("Metadata provider {} completed for book {} in {} ms", provider, book.getId(),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
+        }
     }
 
     private BookParser getParser(MetadataProvider provider) {
@@ -711,6 +848,30 @@ public class MetadataRefreshService {
             metadata.setApplebooksReviewCount(existingMetadata.getApplebooksReviewCount());
         }
 
+        if (enabledFields.isDoubanId()) {
+            if (metadataMap.containsKey(Douban)) {
+                metadata.setDoubanId(metadataMap.get(Douban).getDoubanId());
+            }
+        } else if (isReplaceAll && existingMetadata != null) {
+            metadata.setDoubanId(existingMetadata.getDoubanId());
+        }
+
+        if (enabledFields.isDoubanRating()) {
+            if (metadataMap.containsKey(Douban)) {
+                metadata.setDoubanRating(metadataMap.get(Douban).getDoubanRating());
+            }
+        } else if (isReplaceAll && existingMetadata != null) {
+            metadata.setDoubanRating(existingMetadata.getDoubanRating());
+        }
+
+        if (enabledFields.isDoubanReviewCount()) {
+            if (metadataMap.containsKey(Douban)) {
+                metadata.setDoubanReviewCount(metadataMap.get(Douban).getDoubanReviewCount());
+            }
+        } else if (isReplaceAll && existingMetadata != null) {
+            metadata.setDoubanReviewCount(existingMetadata.getDoubanReviewCount());
+        }
+
         if (enabledFields.isMoods()) {
             if (metadataMap.containsKey(Hardcover)) {
                 metadata.setMoods(metadataMap.get(Hardcover).getMoods());
@@ -770,6 +931,7 @@ public class MetadataRefreshService {
             metadata.setHardcoverIdLocked(existingMetadata.getHardcoverIdLocked());
             metadata.setHardcoverBookIdLocked(existingMetadata.getHardcoverBookIdLocked());
             metadata.setDoubanIdLocked(existingMetadata.getDoubanIdLocked());
+            metadata.setBabelioUrlLocked(existingMetadata.getBabelioUrlLocked());
             metadata.setGoogleIdLocked(existingMetadata.getGoogleIdLocked());
             metadata.setLubimyczytacIdLocked(existingMetadata.getLubimyczytacIdLocked());
             metadata.setLubimyczytacRatingLocked(existingMetadata.getLubimyczytacRatingLocked());
@@ -813,6 +975,7 @@ public class MetadataRefreshService {
             if (metadata.getIsbn10() == null) metadata.setIsbn10(existingMetadata.getIsbn10());
             if (metadata.getLanguage() == null) metadata.setLanguage(existingMetadata.getLanguage());
             if (metadata.getPageCount() == null) metadata.setPageCount(existingMetadata.getPageCount());
+            metadata.setBabelioUrl(existingMetadata.getBabelioUrl());
             if (metadata.getThumbnailUrl() == null) metadata.setThumbnailUrl(existingMetadata.getThumbnailUrl());
             if (metadata.getCategories() == null) metadata.setCategories(existingMetadata.getCategories());
             if (metadata.getMoods() == null) metadata.setMoods(existingMetadata.getMoods());
@@ -893,6 +1056,7 @@ public class MetadataRefreshService {
     }
 
     protected Set<Long> getBookEntities (MetadataRefreshRequest request){
+        validateScoreThreshold(request);
         MetadataRefreshRequest.RefreshType refreshType = request.getRefreshType();
         if (refreshType != MetadataRefreshRequest.RefreshType.LIBRARY && refreshType != MetadataRefreshRequest.RefreshType.BOOKS) {
             throw ApiError.INVALID_REFRESH_TYPE.createException();
@@ -900,10 +1064,30 @@ public class MetadataRefreshService {
         return switch (refreshType) {
             case LIBRARY -> {
                 LibraryEntity libraryEntity = libraryRepository.findById(request.getLibraryId()).orElseThrow(() -> ApiError.LIBRARY_NOT_FOUND.createException(request.getLibraryId()));
-                yield bookRepository.findBookIdsByLibraryId(libraryEntity.getId());
+                yield request.getScoreThreshold() == null
+                        ? bookRepository.findBookIdsByLibraryIdForMetadataRefresh(libraryEntity.getId(), request.isRetryBooksWithoutOnlineMetadata())
+                        : bookRepository.findBookIdsBelowMetadataThresholdForRefresh(libraryEntity.getId(), request.getScoreThreshold(), request.isRetryBooksWithoutOnlineMetadata());
             }
             case BOOKS -> request.getBookIds();
         };
+    }
+
+    public static void validateScoreThreshold(MetadataRefreshRequest request) {
+        Float threshold = request.getScoreThreshold();
+        if (threshold != null && (request.getRefreshType() != MetadataRefreshRequest.RefreshType.LIBRARY
+                || !Float.isFinite(threshold) || threshold < 0 || threshold > 100)) {
+            throw new APIException("Score threshold must be between 0 and 100 and applies only to library refreshes",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+    }
+
+    public static void validateDatabaseOnly(MetadataRefreshRequest request) {
+        if (request.isDatabaseOnly() && (request.getRefreshOptions() == null
+                || Boolean.TRUE.equals(request.getRefreshOptions().getReviewBeforeApply()))) {
+            throw new APIException("Database-only refresh requires explicit options and does not support manual review",
+                    HttpStatus.BAD_REQUEST);
+        }
     }
 
     private Set<Shelf> filterShelvesByUserId(Set<Shelf> shelves, Long userId) {

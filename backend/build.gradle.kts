@@ -7,15 +7,15 @@ import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
     java
-    id("org.springframework.boot") version "4.1.1"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("org.hibernate.orm") version "7.4.8.Final"
-    id("com.github.ben-manes.versions") version "0.62.0"
+    id("org.hibernate.orm") version "7.4.17.Final"
+    id("io.github.ben-manes.versions") version "0.67.0"
     jacoco
 }
 
 group = "org.booklore"
-version = (System.getenv("APP_VERSION") ?: "0.0.1-SNAPSHOT").replace(Regex("^v"), "")
+version = (System.getenv("APP_VERSION") ?: "0.0.3-SNAPSHOT").replace(Regex("^v"), "")
 
 val defaultFrontendDistDir = file("${rootDir}/../frontend/dist/grimmory/browser")
 val configuredFrontendDistDir = providers.gradleProperty("frontendDistDir")
@@ -33,10 +33,31 @@ tasks.withType<JavaCompile>().configureEach {
 
 val useLocalLibs = providers.gradleProperty("useLocalLibs").isPresent
 val mainSourceSet = the<SourceSetContainer>()["main"]
+val testSourceSet = the<SourceSetContainer>()["test"]
 val openApiOutputDir = layout.buildDirectory.dir("openapi")
 val openApiOutputFile = openApiOutputDir.map { it.file("grimmory-openapi.json") }
 val openApiLogFile = openApiOutputDir.map { it.file("export-openapi.log") }
 val openApiExportScript = layout.projectDirectory.file("scripts/export-openapi.sh")
+
+tasks.register<Zip>("nasMariaDbTestBundle") {
+    dependsOn(tasks.named("testClasses"))
+    archiveFileName.set("nas-mariadb-test-bundle.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("nas-mariadb-test"))
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    into("classes") {
+        from(mainSourceSet.output)
+        from(testSourceSet.output) {
+            include("org/booklore/service/metadata/writer/NasEpubMariaDbCoordinatorTest*.class")
+            include("org/booklore/service/metadata/writer/NasEpubMariaDbTestRunner.class")
+            include("org/booklore/service/metadata/writer/NasEpubAgentTest*.class")
+            include("org/booklore/service/metadata/writer/NasEpubRealCopyTest*.class")
+            include("db/nas-synthetic-job.sql")
+        }
+    }
+    into("lib") {
+        from(configurations.testRuntimeClasspath)
+    }
+}
 
 repositories {
     if (useLocalLibs) mavenLocal()
@@ -100,7 +121,7 @@ configurations {
     }
 }
 
-val openApiExportRuntimeOnly by configurations.creating
+val openApiExportRuntimeOnly = configurations.create("openApiExportRuntimeOnly")
 
 dependencies {
     // --- Spring Boot ---
@@ -112,42 +133,43 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("org.springframework.boot:spring-boot-http-client")
-    implementation("com.nimbusds:nimbus-jose-jwt:10.9.1")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
 
     // --- Reactive Streams ---
     implementation("io.projectreactor:reactor-core")
 
     // --- Database & Migration ---
-    implementation("org.mariadb.jdbc:mariadb-java-client:3.5.10")
+    implementation("org.mariadb.jdbc:mariadb-java-client:4.0.0")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
-    implementation("org.flywaydb:flyway-mysql:13.6.0")
+    implementation("org.flywaydb:flyway-core:13.13.0")
+    implementation("org.flywaydb:flyway-mysql:13.13.0")
 
     // --- Lombok (For Clean Code) ---
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")
 
     // --- Book & Image Processing ---
-    val pdfium4jVersion = if (useLocalLibs) "+" else "1.2.0"
+    val pdfium4jVersion = if (useLocalLibs) "+" else "1.3.0"
     implementation("org.grimmory:pdfium4j:$pdfium4jVersion")
     runtimeOnly("org.grimmory:pdfium4j:$pdfium4jVersion:${pdfiumNativesClassifier()}")
 
     // --- TwelveMonkeys ImageIO ---
-    implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.15.0")
-    implementation("com.twelvemonkeys.imageio:imageio-tiff:3.15.0")
-    implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.0")
-    implementation("com.twelvemonkeys.imageio:imageio-bmp:3.15.0")
+    implementation("com.twelvemonkeys.imageio:imageio-jpeg:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-tiff:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
+    implementation("com.twelvemonkeys.imageio:imageio-bmp:3.15.3")
 
     // epub4j-grimmory fork publishes as org.grimmory:epub4j-core
     implementation("org.grimmory:epub4j-core:2.1.0")
 
     // --- Audio Metadata (Audiobook Support) ---
-    implementation("com.github.RouHim:jaudiotagger:2.0.27")
+    implementation("com.github.RouHim:jaudiotagger:2.0.42")
 
     // --- Archive Support ---
-    implementation("com.github.junrar:junrar:8.1.1")
+    implementation("com.github.junrar:junrar:8.1.2")
 
     // --- JSON & Web Scraping ---
-    implementation("org.jsoup:jsoup:1.23.2")
+    implementation("org.jsoup:jsoup:1.24.1")
 
     // --- i18n / Language Normalization ---
     implementation("com.neovisionaries:nv-i18n:1.29")
@@ -157,13 +179,13 @@ dependencies {
     annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
 
     // --- API Documentation ---
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.1.1")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.12") // Required by commons-compress for 7z support
     implementation("org.apache.commons:commons-text:1.15.0")
 
     // --- MIME Detection ---
-    implementation("org.apache.tika:tika-core:4.0.0")
+    implementation("org.apache.tika:tika-core:4.2.0")
 
     // --- XML Support (JAXB) ---
     implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
@@ -173,23 +195,26 @@ dependencies {
     implementation("org.freemarker:freemarker:2.3.35")
 
     // --- Jackson 3 ---
-    implementation(platform("tools.jackson:jackson-bom:3.2.2"))
     implementation("tools.jackson.core:jackson-core")
     implementation("tools.jackson.core:jackson-databind")
 
     // --- Jackson 2 (Compatibility) ---
-    // jackson-annotations version is managed by Jackson 3 BOM (requires 2.20+)
     implementation("com.fasterxml.jackson.core:jackson-annotations")
+    // NAS helpers still use Jackson 2's ObjectMapper API.
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.21.8")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.8")
 
     // --- Caching ---
     implementation("org.springframework.boot:spring-boot-starter-cache")
-    implementation("com.github.ben-manes.caffeine:caffeine:3.2.4")
+    implementation("com.github.ben-manes.caffeine:caffeine:3.3.1")
 
     // --- Test Dependencies ---
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-test-autoconfigure")
     testImplementation("org.assertj:assertj-core:3.27.7")
+    testImplementation("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("com.h2database:h2")
+    testImplementation("org.testcontainers:testcontainers-mariadb")
     add(openApiExportRuntimeOnly.name, "com.h2database:h2")
 }
 
@@ -197,22 +222,57 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
+jacoco {
+    toolVersion = "0.8.16"
+}
+
 hibernate {
-    enhancement {
-        enableAssociationManagement = false
-        enableLazyInitialization = true
-    }
+    enhancement {}
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2560m"
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "--enable-native-access=ALL-UNNAMED", "--enable-preview")
 }
 
 tasks.named<Test>("test") {
-    useJUnitPlatform()
-    maxHeapSize = "2560m"
-    jvmArgs("-XX:+EnableDynamicAgentLoading", "--enable-native-access=ALL-UNNAMED", "--enable-preview")
+    useJUnitPlatform {
+        excludeTags("database")
+    }
     finalizedBy(tasks.named("jacocoTestReport"))
+}
+
+val databaseTest = tasks.register<Test>("databaseTest") {
+    group = "verification"
+    description = "Run database tests via Testcontainers (configured by TEST_DATABASE and TEST_DATABASE_VERSION)."
+    testClassesDirs = testSourceSet.output.classesDirs
+    classpath = testSourceSet.runtimeClasspath
+    useJUnitPlatform {
+        includeTags("database")
+    }
+    inputs.property("testDatabase", providers.environmentVariable("TEST_DATABASE").orElse(""))
+    inputs.property("testDatabaseVersion", providers.environmentVariable("TEST_DATABASE_VERSION").orElse(""))
+    shouldRunAfter(tasks.named("test"))
+}
+
+tasks.named("check") {
+    dependsOn(databaseTest)
 }
 
 tasks.named<JacocoReport>("jacocoTestReport") {
     dependsOn(tasks.named("test"))
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+}
+
+val jacocoFullReport = tasks.register<JacocoReport>("jacocoFullReport") {
+    group = "verification"
+    description = "Generate a combined JaCoCo coverage report from unit and database tests."
+    dependsOn(tasks.named("test"), databaseTest)
+    executionData(tasks.named("test").get(), databaseTest.get())
+    sourceSets(mainSourceSet)
     reports {
         xml.required.set(true)
         html.required.set(true)

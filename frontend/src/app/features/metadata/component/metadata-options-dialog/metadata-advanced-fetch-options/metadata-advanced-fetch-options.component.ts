@@ -1,4 +1,5 @@
-import {Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
+import {Component, computed, inject, Input, OnChanges, output, SimpleChanges} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {Select} from '@openng/optimus-ui/select';
 import {FormsModule} from '@angular/forms';
 
@@ -13,6 +14,10 @@ import {
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 
+import {METADATA_PROVIDER_FIELDS} from '../../../../../shared/metadata';
+import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
+import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
+
 @Component({
   selector: 'app-metadata-advanced-fetch-options',
   templateUrl: './metadata-advanced-fetch-options.component.html',
@@ -22,38 +27,14 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 })
 export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
 
-  @Output() metadataOptionsSubmitted = new EventEmitter<MetadataRefreshOptions>();
+  private readonly messageService = inject(MessageService);
+  private readonly t = inject(TranslocoService);
+  private readonly sources = inject(MetadataSourceQueryService);
+  private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
+
+  readonly metadataOptionsSubmitted = output<MetadataRefreshOptions>();
   @Input() currentMetadataOptions!: MetadataRefreshOptions;
   @Input() submitButtonLabel!: string;
-
-  fields: (keyof FieldOptions)[] = [
-    'title', 'subtitle', 'description', 'authors', 'publisher', 'publishedDate',
-    'seriesName', 'seriesNumber', 'seriesTotal', 'isbn13', 'isbn10',
-    'language', 'categories', 'cover', 'pageCount',
-    'openlibraryId',
-    'asin', 'amazonRating', 'amazonReviewCount',
-    'googleId',
-    'goodreadsId', 'goodreadsRating', 'goodreadsReviewCount',
-    'hardcoverId', 'hardcoverBookId', 'hardcoverRating', 'hardcoverReviewCount', 'moods', 'tags',
-    'comicvineId',
-    'lubimyczytacId', 'lubimyczytacRating',
-    'ranobedbId', 'ranobedbRating',
-    'audibleId', 'audibleRating', 'audibleReviewCount',
-    'applebooksId', 'applebooksRating', 'applebooksReviewCount',
-  ];
-
-  providerSpecificFields: (keyof FieldOptions)[] = [
-    'openlibraryId',
-    'asin', 'amazonRating', 'amazonReviewCount',
-    'googleId',
-    'goodreadsId', 'goodreadsRating', 'goodreadsReviewCount',
-    'hardcoverId', 'hardcoverBookId', 'hardcoverRating', 'hardcoverReviewCount', 'moods', 'tags',
-    'comicvineId',
-    'lubimyczytacId', 'lubimyczytacRating',
-    'ranobedbId', 'ranobedbRating',
-    'audibleId', 'audibleRating', 'audibleReviewCount',
-    'applebooksId', 'applebooksRating', 'applebooksReviewCount',
-  ];
 
   nonProviderSpecificFields: (keyof FieldOptions)[] = [
     'title', 'subtitle', 'description', 'authors', 'publisher', 'publishedDate',
@@ -61,33 +42,34 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     'language', 'categories', 'cover', 'pageCount',
   ];
 
-  providers: string[] = [
-    'OpenLibrary',
-    'Amazon',
-    'Google',
-    'GoodReads',
-    'Hardcover',
-    'Comicvine',
-    'Douban',
-    'Lubimyczytac',
-    'Ranobedb',
-    'Audible',
-    'AppleBooks'
+  readonly providerSpecificFields: (keyof FieldOptions)[] = [
+    ...METADATA_PROVIDER_FIELDS.map(field => field.name),
+    'moods', 'tags',
   ];
-  providersWithClear: string[] = [
-    'Clear All',
-    'OpenLibrary',
-    'Amazon',
-    'Google',
-    'GoodReads',
-    'Hardcover',
-    'Comicvine',
-    'Douban',
-    'Lubimyczytac',
-    'Ranobedb',
-    'Audible',
-    'AppleBooks'
-  ];
+
+  readonly fields: (keyof FieldOptions)[] = [...this.nonProviderSpecificFields, ...this.providerSpecificFields];
+
+  readonly providerOptions = computed(() => this.sources.enabledProviders().map(provider => ({
+    value: provider.id,
+    label: this.t.translate(provider.labelKey, {}, this.activeLang()),
+  })));
+  readonly providerOptionsWithClear = computed(() => [
+    {value: 'Clear All', label: this.t.translate('metadata.advancedFetchOptions.clearAll', {}, this.activeLang())},
+    ...this.providerOptions(),
+  ]);
+
+  providerOptionsFor(selected: string | null) {
+    const enabled = this.providerOptions();
+    if (!selected || enabled.some(option => option.value === selected)) return enabled;
+
+    const provider = this.sources.providers().find(provider => provider.id === selected);
+    const label = provider ? this.t.translate(provider.labelKey, {}, this.activeLang()) : selected;
+    return [...enabled, {
+      value: selected,
+      label: this.t.translate('metadata.advancedFetchOptions.inactiveProvider', {provider: label}, this.activeLang()),
+      disabled: true,
+    }];
+  }
 
   refreshCovers: boolean = false;
   mergeCategories: boolean = false;
@@ -110,45 +92,7 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
   bulkP3: string | null = null;
   bulkP4: string | null = null;
 
-  private messageService = inject(MessageService);
-  private readonly t = inject(TranslocoService);
-
   private justSubmitted = false;
-
-  private providerSpecificFieldsList = [
-    // OpenLibrary
-    'openlibraryId',
-
-    // Amazon
-    'asin', 'amazonRating', 'amazonReviewCount',
-
-    // Google
-    'googleId',
-
-    // Goodreads
-    'goodreadsId', 'goodreadsRating', 'goodreadsReviewCount',
-
-    // Hardcover
-    'hardcoverId', 'hardcoverBookId', 'hardcoverRating', 'hardcoverReviewCount',
-
-    // Comicvine
-    'comicvineId',
-
-    // Lubimyczytac
-    'lubimyczytacId', 'lubimyczytacRating',
-
-    // Ranobedb
-    'ranobedbId', 'ranobedbRating',
-
-    // Audible
-    'audibleId', 'audibleRating', 'audibleReviewCount',
-
-    // Apple Books
-    'applebooksId', 'applebooksRating', 'applebooksReviewCount',
-
-    // Generic provider-specific
-    'moods', 'tags'
-  ];
 
   private initializeFieldOptions(): FieldOptions {
     return this.fields.reduce((acc, field) => {
@@ -237,7 +181,7 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     }
   }
 
-  setBulkProvider(priority: 'p1' | 'p2' | 'p3' | 'p4', provider: string | null): void {
+  setBulkProvider(priority: 'p1' | 'p2' | 'p3' | 'p4', provider: MetadataProviderId | 'Clear All' | null): void {
     if (!provider) return;
 
     const value = provider === 'Clear All' ? null : provider;
@@ -303,37 +247,19 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
       'pageCount': 'Page Count',
       'rating': 'Rating',
       'reviewCount': 'Review Count',
-      'openlibraryId': 'OpenLibrary ID',
-      'asin': 'Amazon ASIN',
-      'goodreadsId': 'Goodreads ID',
-      'comicvineId': 'Comicvine ID',
-      'hardcoverId': 'Hardcover ID',
-      'hardcoverBookId': 'Hardcover Book ID',
-      'googleId': 'Google Books ID',
-      'amazonRating': 'Amazon Rating',
-      'amazonReviewCount': 'Amazon Review Count',
-      'goodreadsRating': 'Goodreads Rating',
-      'goodreadsReviewCount': 'Goodreads Review Count',
-      'hardcoverRating': 'Hardcover Rating',
-      'hardcoverReviewCount': 'Hardcover Review Count',
-      'lubimyczytacId': 'Lubimyczytac ID',
-      'lubimyczytacRating': 'Lubimyczytac Rating',
-      'ranobedbId': 'Ranobedb ID',
-      'ranobedbRating': 'Ranobedb Rating',
-      'audibleId': 'Audible ID',
-      'audibleRating': 'Audible Rating',
-      'audibleReviewCount': 'Audible Review Count',
-      'applebooksId': 'Apple Books ID',
-      'applebooksRating': 'Apple Books Rating',
-      'applebooksReviewCount': 'Apple Books Review Count',
       'moods': 'Moods (Hardcover)',
       'tags': 'Tags (Hardcover)'
     };
 
-    return fieldLabels[field] || field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).trim();
+    if (fieldLabels[field]) return fieldLabels[field];
+
+    const providerField = METADATA_PROVIDER_FIELDS.find(providerField => providerField.name === field);
+    return providerField
+      ? this.t.translate(providerField.labelKey)
+      : field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).trim();
   }
 
   isProviderSpecificField(field: keyof FieldOptions): boolean {
-    return this.providerSpecificFieldsList.includes(field as string);
+    return this.providerSpecificFields.includes(field);
   }
 }

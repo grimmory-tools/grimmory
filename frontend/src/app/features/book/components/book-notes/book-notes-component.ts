@@ -9,7 +9,7 @@ import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
-import {TranslocoService} from '@jsverse/transloco';
+import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {BookNote, BookNoteService, CreateBookNoteRequest} from '../../../../shared/service/book-note.service';
 
 @Component({
@@ -23,22 +23,22 @@ import {BookNote, BookNoteService, CreateBookNoteRequest} from '../../../../shar
     Textarea,
     ConfirmDialog,
     ProgressSpinner,
-    Tooltip
+    Tooltip,
+    TranslocoPipe
   ],
   templateUrl: './book-notes-component.html',
   styleUrl: './book-notes-component.scss'
 })
 export class BookNotesComponent implements OnInit, OnChanges {
+  private readonly bookNoteService = inject(BookNoteService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly messageService = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly t = inject(TranslocoService);
   @Input() bookId!: number;
 
-  private bookNoteService = inject(BookNoteService);
-  private confirmationService = inject(ConfirmationService);
-  private messageService = inject(MessageService);
-  private destroyRef = inject(DestroyRef);
-  private readonly t = inject(TranslocoService);
-
   notes: BookNote[] = [];
-  loading = signal(false);
+  readonly loading = signal(false);
   showCreateDialog = false;
   showEditDialog = false;
   selectedNote: BookNote | null = null;
@@ -62,7 +62,7 @@ export class BookNotesComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['bookId'] && changes['bookId'].currentValue) {
+    if (changes['bookId']?.currentValue) {
       this.loadNotes();
     }
   }
@@ -242,7 +242,7 @@ export class BookNotesComponent implements OnInit, OnChanges {
   }
 
   formatDate(dateString: string): string {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString).toLocaleDateString(this.t.getActiveLang(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

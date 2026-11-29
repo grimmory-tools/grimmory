@@ -4,10 +4,33 @@
     <h2 class="settings-title">
       <i class="pi pi-list-check"></i>
       {{ t('title') }}
-      <app-external-doc-link docType="taskManagement"></app-external-doc-link>
+      <app-external-doc-link docType="taskManagement" />
     </h2>
     <p class="settings-description" [innerHTML]="t('description')"></p>
   </div>
+
+  @if (getMetadataRefreshToDisplay(); as metadataProgress) {
+    <div class="settings-card metadata-batch-progress" aria-live="polite">
+      <div class="metadata-progress-heading">
+        <h3>{{ t(isMetadataRefreshInProgress(metadataProgress) ? 'progress.metadataBatchTitle' : 'progress.metadataBatchSummaryTitle') }}</h3>
+        <span>{{ t('progress.metadataBatchCount', {completed: metadataProgress.completed, total: metadataProgress.total}) }}</span>
+        <span class="metadata-progress-status">{{ t('progress.' + getMetadataRefreshStatusKey(metadataProgress)) }}</span>
+        @if (isMetadataRefreshInProgress(metadataProgress) && getMetadataBatchEta(metadataProgress); as metadataEta) {
+          <span>{{ t('progress.metadataBatchEta', {time: metadataEta}) }}</span>
+        }
+        @if (isMetadataRefreshInProgress(metadataProgress)) {
+          <p-button icon="pi pi-stop-circle" severity="danger" size="small"
+                    [label]="t('progress.cancelMetadataBatches')"
+                    (onClick)="cancelAllMetadataBatches()" />
+        }
+      </div>
+      <p class="metadata-progress-message">{{ getMetadataRefreshMessage(metadataProgress) }}</p>
+      <div class="progress-bar-container">
+        <p-progressbar [value]="getMetadataBatchProgressPercent(metadataProgress)" />
+        <span class="progress-percent">{{ getMetadataBatchProgressPercent(metadataProgress) }}%</span>
+      </div>
+    </div>
+  }
 
   <div class="settings-card">
     <div class="section-header">
@@ -21,14 +44,14 @@
     </div>
 
     <div class="section-body">
-      @if (loading() && taskInfos.length === 0) {
+      @if (loading() && taskInfos().length === 0) {
         <div class="loading-state">
           <i class="pi pi-spin pi-spinner"></i>
           <span>{{ t('loading') }}</span>
         </div>
       }
 
-      @if (!loading() && taskInfos.length === 0) {
+      @if (!loading() && taskInfos().length === 0) {
         <div class="empty-state">
           <i class="pi pi-check-circle"></i>
           <p class="empty-title">{{ t('emptyTitle') }}</p>
@@ -36,28 +59,28 @@
       }
 
       <div class="tasks-list">
-        @for (taskInfo of taskInfos; track taskInfo.taskType) {
+        @for (taskInfo of taskInfos(); track taskInfo.taskType) {
           <div class="task-item" [class.is-running]="isTaskRunning(taskInfo.taskType)" [class.is-stale]="isTaskStale(getTaskHistory(taskInfo.taskType))">
             <div class="task-header">
               <div class="task-info">
                 <div class="task-icon">
-                  <i class="pi" [ngClass]="getTaskIcon(taskInfo.taskType)"></i>
+                  <i class="pi" [class]="getTaskIcon(taskInfo.taskType)"></i>
                 </div>
                 <div class="task-details">
                   <div class="task-name-row">
                     <span class="task-name">{{ getTaskLabel(taskInfo.taskType) }}</span>
-                    @if (isTaskRunning(taskInfo.taskType)) {
-                      <span class="status-badge running">
-                        <i class="pi pi-spin pi-spinner"></i>
-                        {{ t('status.running') }}
-                      </span>
-                    } @else if (isTaskStale(getTaskHistory(taskInfo.taskType))) {
+                    @if (isTaskStale(getTaskHistory(taskInfo.taskType))) {
                       <span class="status-badge stale">
                         <i class="pi pi-exclamation-triangle"></i>
                         {{ t('status.stale') }}
                       </span>
+                    } @else if (isTaskRunning(taskInfo.taskType)) {
+                      <span class="status-badge running">
+                        <i class="pi pi-spin pi-spinner"></i>
+                        {{ t('status.running') }}
+                      </span>
                     } @else if (getTaskHistory(taskInfo.taskType)?.id) {
-                      <span class="status-badge" [ngClass]="getLastRunInfoClass(taskInfo.taskType)">
+                      <span class="status-badge" [class]="getLastRunInfoClass(taskInfo.taskType)">
                         <span class="status-dot"></span>
                         {{ getLastRunMessage(taskInfo.taskType) }}
                       </span>
@@ -74,7 +97,7 @@
                       <i class="pi pi-clock"></i>
                       @if (!isEditingCron(taskInfo.taskType)) {
                         @if (getCronConfig(taskInfo.taskType)?.cronExpression) {
-                          <code class="cron-value">{{ getCronConfig(taskInfo.taskType)!.cronExpression }}</code>
+                          <span class="cron-value">{{ getCronDescription(taskInfo.taskType) }}</span>
                         } @else {
                           <span class="cron-empty">{{ t('cron.noSchedule') }}</span>
                         }
@@ -84,43 +107,90 @@
                           [text]="true"
                           [rounded]="true"
                           severity="info"
-                          [disabled]="cronUpdating"
+                          [disabled]="cronUpdating()"
                           [pTooltip]="t('cron.edit')"
-                          (onClick)="startEditingCron(taskInfo.taskType)">
-                        </p-button>
+                          (onClick)="startEditingCron(taskInfo.taskType)" />
                       } @else {
                         <div class="cron-edit">
-                          <input
-                            type="text"
-                            class="cron-input"
-                            [class.has-error]="!!cronValidationError"
-                            [(ngModel)]="editingCronExpression"
-                            (ngModelChange)="onCronExpressionChange()"
-                            [placeholder]="t('cron.placeholder')"
-                            (keyup.enter)="saveCronExpression(taskInfo.taskType)"
-                            (keyup.escape)="cancelEditingCron()">
+                          <select class="cron-select" [(ngModel)]="cronEditorMode" (ngModelChange)="onCronEditorModeChange()">
+                            <option value="simple">{{ t('cron.simpleMode') }}</option>
+                            <option value="advanced">{{ t('cron.advancedMode') }}</option>
+                          </select>
+                          @if (cronEditorMode === 'simple') {
+                            <select class="cron-select" [(ngModel)]="cronFrequency" (ngModelChange)="onSimpleCronChange()">
+                              <option value="minutes">{{ t('cron.minutesFrequency') }}</option>
+                              <option value="hourly">{{ t('cron.hourlyFrequency') }}</option>
+                              <option value="daily">{{ t('cron.dailyFrequency') }}</option>
+                              <option value="weekly">{{ t('cron.weeklyFrequency') }}</option>
+                              <option value="monthly">{{ t('cron.monthlyFrequency') }}</option>
+                            </select>
+                            @if (cronFrequency === 'minutes') {
+                              <select class="cron-select" [(ngModel)]="cronIntervalMinutes" (ngModelChange)="onSimpleCronChange()">
+                                <option [ngValue]="5">5 {{ t('cron.minutesUnit') }}</option>
+                                <option [ngValue]="10">10 {{ t('cron.minutesUnit') }}</option>
+                                <option [ngValue]="15">15 {{ t('cron.minutesUnit') }}</option>
+                                <option [ngValue]="30">30 {{ t('cron.minutesUnit') }}</option>
+                              </select>
+                            } @else if (cronFrequency === 'hourly') {
+                              <label class="cron-field-label">{{ t('cron.atMinute') }}
+                                <select class="cron-select" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
+                                  <option value="00:00">00</option>
+                                  <option value="00:15">15</option>
+                                  <option value="00:30">30</option>
+                                  <option value="00:45">45</option>
+                                </select>
+                              </label>
+                            } @else {
+                              <label class="cron-field-label">{{ t('cron.atTime') }}
+                                <input type="time" class="cron-input" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
+                              </label>
+                              @if (cronFrequency === 'weekly') {
+                                <select class="cron-select" [(ngModel)]="cronWeekday" (ngModelChange)="onSimpleCronChange()">
+                                  <option [ngValue]="1">{{ t('cron.weekdays.monday') }}</option>
+                                  <option [ngValue]="2">{{ t('cron.weekdays.tuesday') }}</option>
+                                  <option [ngValue]="3">{{ t('cron.weekdays.wednesday') }}</option>
+                                  <option [ngValue]="4">{{ t('cron.weekdays.thursday') }}</option>
+                                  <option [ngValue]="5">{{ t('cron.weekdays.friday') }}</option>
+                                  <option [ngValue]="6">{{ t('cron.weekdays.saturday') }}</option>
+                                  <option [ngValue]="0">{{ t('cron.weekdays.sunday') }}</option>
+                                </select>
+                              } @else if (cronFrequency === 'monthly') {
+                                <label class="cron-field-label">{{ t('cron.dayOfMonth') }}
+                                  <input type="number" min="1" max="31" class="cron-input cron-day-input" [(ngModel)]="cronMonthDay" (ngModelChange)="onSimpleCronChange()">
+                                </label>
+                              }
+                            }
+                            <span class="cron-preview">{{ describeCronExpression(editingCronExpression) }}</span>
+                          } @else {
+                            <input
+                              type="text"
+                              class="cron-input cron-advanced-input"
+                              [class.has-error]="!!cronValidationError"
+                              [(ngModel)]="editingCronExpression"
+                              (ngModelChange)="onCronExpressionChange()"
+                              [placeholder]="t('cron.placeholder')"
+                              (keyup.enter)="saveCronExpression(taskInfo.taskType)"
+                              (keyup.escape)="cancelEditingCron()">
+                          }
                           <p-button
-                            [icon]="cronUpdating ? 'pi pi-spinner pi-spin' : 'pi pi-check'"
+                            [icon]="cronUpdating() ? 'pi pi-spinner pi-spin' : 'pi pi-check'"
                             size="small"
                             [rounded]="true"
                             severity="success"
-                            [disabled]="!!cronValidationError || cronUpdating"
-                            (onClick)="saveCronExpression(taskInfo.taskType)">
-                          </p-button>
+                            [disabled]="(cronEditorMode === 'advanced' && !!cronValidationError) || cronUpdating()"
+                            (onClick)="saveCronExpression(taskInfo.taskType)" />
                           <p-button
                             icon="pi pi-times"
                             size="small"
                             [rounded]="true"
                             severity="secondary"
-                            (onClick)="cancelEditingCron()">
-                          </p-button>
+                            (onClick)="cancelEditingCron()" />
                         </div>
                       }
                       <p-toggleswitch
                         [ngModel]="getCronConfig(taskInfo.taskType)?.enabled ?? false"
-                        [disabled]="isEditingCron(taskInfo.taskType) || cronUpdating"
-                        (ngModelChange)="toggleCronEnabled(taskInfo.taskType)">
-                      </p-toggleswitch>
+                        [disabled]="isEditingCron(taskInfo.taskType) || cronUpdating()"
+                        (ngModelChange)="toggleCronEnabled(taskInfo.taskType)" />
                     </div>
                     @if (isEditingCron(taskInfo.taskType) && cronValidationError) {
                       <div class="cron-error">
@@ -139,8 +209,7 @@
                       severity="info"
                       [outlined]="true"
                       [disabled]="isTaskExecuting(taskInfo.taskType)"
-                      (onClick)="executeTask(taskInfo.taskType)">
-                    </p-button>
+                      (onClick)="executeTask(taskInfo.taskType)" />
                   }
                   @if (canCancelTask(getTaskHistory(taskInfo.taskType)) && !isTaskStale(getTaskHistory(taskInfo.taskType))) {
                     <p-button
@@ -149,8 +218,7 @@
                       severity="danger"
                       [outlined]="true"
                       [disabled]="isTaskExecuting(taskInfo.taskType)"
-                      (onClick)="cancelTask(taskInfo.taskType)">
-                    </p-button>
+                      (onClick)="cancelTask(taskInfo.taskType)" />
                   }
                 </div>
               </div>
@@ -159,7 +227,7 @@
             <div class="task-body">
               @if (!isTaskRunning(taskInfo.taskType) && hasMetadata(taskInfo.taskType)) {
                 <div class="task-metadata">
-                  <i class="pi" [ngClass]="getMetadataIcon(taskInfo.taskType)"></i>
+                  <i class="pi" [class]="getMetadataIcon(taskInfo.taskType)"></i>
                   <span>{{ getTaskMetadata(taskInfo.taskType) }}</span>
                 </div>
               }
@@ -183,6 +251,32 @@
                   </p-select>
                   <span class="option-hint">{{ getMetadataReplaceDescription(selectedMetadataReplaceMode) }}</span>
                 </div>
+                <div class="provider-refresh-section">
+                  <div>
+                    <h4>{{ t('providerRefresh.title') }}</h4>
+                    <p>{{ t('providerRefresh.description') }}</p>
+                  </div>
+                  <div class="provider-refresh-controls">
+                    <label class="option-label" for="metadata-refresh-library">{{ t('providerRefresh.libraryLabel') }}</label>
+                    <p-select
+                      inputId="metadata-refresh-library"
+                      [options]="libraries()"
+                      [ngModel]="getSelectedRefreshLibraryId()"
+                      (ngModelChange)="setSelectedRefreshLibraryId($event)"
+                      size="small"
+                      optionLabel="name"
+                      optionValue="id"
+                      [placeholder]="t('providerRefresh.libraryPlaceholder')"
+                      class="mode-select" />
+                    <p-button
+                      [label]="t('providerRefresh.configureButton')"
+                      icon="pi pi-sliders-h"
+                      severity="info"
+                      [outlined]="true"
+                      [disabled]="getSelectedRefreshLibraryId() === null || !!getActiveMetadataRefresh()"
+                      (onClick)="openProviderMetadataRefresh()" />
+                  </div>
+                </div>
               }
 
               @if (isTaskRunning(taskInfo.taskType)) {
@@ -199,19 +293,19 @@
                       <span class="progress-value">{{ getTaskStatusMessage(taskInfo.taskType) }}</span>
                     </div>
                   }
-                  @if (getTaskProgressPercentage(taskInfo.taskType) !== null) {
+                    @if (shouldShowTaskProgressBar(taskInfo.taskType)) {
                     <div class="progress-row">
                       <span class="progress-label">{{ t('progress.progressLabel') }}</span>
                       <div class="progress-bar-container">
-                        <p-progressbar [value]="getTaskProgressPercentage(taskInfo.taskType)!"></p-progressbar>
+                        <p-progressbar [value]="getTaskProgressPercentage(taskInfo.taskType)!" />
                         <span class="progress-percent">{{ getTaskProgressPercentage(taskInfo.taskType) }}%</span>
                       </div>
                     </div>
                   }
-                  @if (getTaskUpdatedAt(taskInfo.taskType)) {
+                  @if (getTaskStartedAt(taskInfo.taskType)) {
                     <div class="progress-row">
                       <span class="progress-label">{{ t('progress.startedLabel') }}</span>
-                      <span class="progress-value">{{ formatDate(getTaskUpdatedAt(taskInfo.taskType)!) }}</span>
+                      <span class="progress-value">{{ formatDate(getTaskStartedAt(taskInfo.taskType)!) }}</span>
                     </div>
                   }
                 </div>

@@ -23,6 +23,8 @@ public class MetadataClearFlags {
     private boolean hardcoverBookId;
     private boolean googleId;
     private boolean pageCount;
+    private boolean rating;
+    private boolean reviewCount;
     private boolean language;
     private boolean amazonRating;
     private boolean amazonReviewCount;
@@ -40,6 +42,10 @@ public class MetadataClearFlags {
     private boolean applebooksId;
     private boolean applebooksRating;
     private boolean applebooksReviewCount;
+    private boolean doubanId;
+    private boolean doubanRating;
+    private boolean doubanReviewCount;
+    private boolean babelioUrl;
     private boolean authors;
     private boolean categories;
     private boolean moods;

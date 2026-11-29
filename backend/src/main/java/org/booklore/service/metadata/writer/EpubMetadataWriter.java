@@ -1,11 +1,9 @@
 package org.booklore.service.metadata.writer;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.booklore.model.MetadataClearFlags;
 import org.booklore.model.dto.settings.MetadataPersistenceSettings;
-import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.service.ArchiveService;
@@ -14,8 +12,9 @@ import org.booklore.util.MimeDetector;
 import org.booklore.util.SecureXmlUtils;
 import org.booklore.util.epub.EpubContentReader;
 import org.booklore.util.epub.EpubContentWriter;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -34,45 +33,156 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathFactory;
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class EpubMetadataWriter implements MetadataWriter {
 
     private static final String OPF_NS = "http://www.idpf.org/2007/opf";
-    private static final Pattern CALIBRE_PREFIX_PATTERN = Pattern.compile("calibre:\\s*https?://[^\\s]+");
-    private final AppSettingService appSettingService;
+    private static final Set<String> MANAGED_BOOKLORE_METADATA = Set.of(
+            "booklore:subtitle", "booklore:page_count", "booklore:series_total",
+            "booklore:amazon_rating", "booklore:amazon_review_count",
+            "booklore:goodreads_rating", "booklore:goodreads_review_count",
+            "booklore:hardcover_rating", "booklore:hardcover_review_count",
+            "booklore:lubimyczytac_rating", "booklore:ranobedb_rating",
+            "booklore:applebooks_rating", "booklore:applebooks_review_count",
+            "booklore:moods", "booklore:tags", "booklore:age_rating", "booklore:content_rating");
+    private final Supplier<MetadataPersistenceSettings> metadataSettings;
     private final ArchiveService archiveService;
+    private final NasSynologyPermissions synologyPermissions;
+
+    @Autowired
+    public EpubMetadataWriter(AppSettingService appSettingService, ArchiveService archiveService,
+                              ObjectProvider<NasSynologyPermissions> synologyPermissions) {
+        this(() -> appSettingService.getAppSettings().getMetadataPersistenceSettings(), archiveService,
+                synologyPermissions.getIfAvailable());
+    }
+
+    public EpubMetadataWriter(AppSettingService appSettingService, ArchiveService archiveService) {
+        this(() -> appSettingService.getAppSettings().getMetadataPersistenceSettings(), archiveService);
+    }
+
+    public EpubMetadataWriter(Supplier<MetadataPersistenceSettings> metadataSettings, ArchiveService archiveService) {
+        this(metadataSettings, archiveService, null);
+    }
+
+    EpubMetadataWriter(Supplier<MetadataPersistenceSettings> metadataSettings, ArchiveService archiveService,
+                       NasSynologyPermissions synologyPermissions) {
+        this.metadataSettings = Objects.requireNonNull(metadataSettings);
+        this.archiveService = Objects.requireNonNull(archiveService);
+        this.synologyPermissions = synologyPermissions;
+    }
 
     @Override
-    public void saveMetadataToFile(File epubFile, BookMetadataEntity metadata, String thumbnailUrl, MetadataClearFlags clear) {
+    public void saveMetadataToFile(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear) {
         if (!shouldSaveMetadataToFile(epubFile)) {
             return;
         }
 
-        File backupFile = new File(epubFile.getParentFile(), epubFile.getName() + ".bak");
         try {
-            Files.copy(epubFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException ex) {
-            log.warn("Failed to create backup of EPUB {}: {}", epubFile.getName(), ex.getMessage());
-            return;
+            writeMetadataToFile(epubFile, metadata, clear);
+        } catch (IOException e) {
+            log.warn("Failed to write metadata to EPUB file {}: {}", epubFile.getName(), e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void saveMetadataToFileStrict(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear)
+            throws IOException {
+        if (!shouldSaveMetadataToFile(epubFile)) {
+            throw new IOException("EPUB metadata persistence is disabled or the file exceeds its configured size limit");
+        }
+        EpubArchiveIntegrity.validate(epubFile.toPath());
+        writeMetadataToFile(epubFile, metadata, clear, false, true);
+    }
+
+    // The caller must journal the paths and original hash before invoking this and recheck before installation.
+    public String prepareMetadataCandidate(Path source, Path candidate, Path backup, String originalSha256,
+                                           BookMetadataEntity metadata, MetadataClearFlags clear) throws IOException {
+        if (source == null || candidate == null || backup == null
+                || !source.isAbsolute() || !candidate.isAbsolute() || !backup.isAbsolute()) {
+            throw new IllegalArgumentException("EPUB preparation paths must be absolute");
+        }
+        source = source.normalize();
+        candidate = candidate.normalize();
+        backup = backup.normalize();
+        if (source.getParent() == null || !source.getParent().equals(candidate.getParent())
+                || !source.getParent().equals(backup.getParent()) || source.equals(candidate)
+                || source.equals(backup) || candidate.equals(backup)) {
+            throw new IllegalArgumentException("EPUB preparation paths must be distinct siblings");
+        }
+        if (originalSha256 == null || !originalSha256.matches("[0-9a-f]{64}")) {
+            throw new IllegalArgumentException("Invalid original EPUB hash");
+        }
+        if (!shouldSaveMetadataToFile(source.toFile())) {
+            throw new IOException("EPUB metadata persistence is disabled or the file exceeds its configured size limit");
+        }
+        EpubFileAttributes.Snapshot attributes = EpubFileAttributes.capture(source, synologyPermissions);
+        verifyOriginalHash(source, originalSha256);
+        EpubArchiveIntegrity.validate(source);
+        writeMetadataToFile(source.toFile(), metadata, clear, false, true,
+                new PreparedPaths(candidate, backup, originalSha256, attributes));
+        String candidateSha256 = EpubArchiveIntegrity.sha256(candidate);
+        EpubArchiveIntegrity.validateMetadataRewrite(backup, candidate);
+        verifyOriginalHash(source, originalSha256);
+        verifyOriginalHash(backup, originalSha256);
+        if (!candidateSha256.equals(EpubArchiveIntegrity.sha256(candidate))) {
+            throw new IOException("EPUB candidate changed during validation");
+        }
+        return candidateSha256;
+    }
+
+    private static void verifyOriginalHash(Path file, String expected) throws IOException {
+        if (!expected.equals(EpubArchiveIntegrity.sha256(file))) {
+            throw new IOException("EPUB does not match the recorded original hash");
+        }
+    }
+
+    private record PreparedPaths(Path candidate, Path backup, String originalSha256,
+                                 EpubFileAttributes.Snapshot attributes) {}
+
+    void writeMetadataToFile(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear) throws IOException {
+        writeMetadataToFile(epubFile, metadata, clear, false, false);
+    }
+
+    void writeTitleAndAuthorsToFile(File epubFile, BookMetadataEntity metadata) throws IOException {
+        writeMetadataToFile(epubFile, metadata, null, true, false);
+    }
+
+    private void writeMetadataToFile(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear,
+                                     boolean preserveBookloreMetadata, boolean strictValidation) throws IOException {
+        writeMetadataToFile(epubFile, metadata, clear, preserveBookloreMetadata, strictValidation, null);
+    }
+
+    private void writeMetadataToFile(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear,
+                                     boolean preserveBookloreMetadata, boolean strictValidation,
+                                     PreparedPaths prepared) throws IOException {
+        File backupFile = prepared == null
+                ? new File(epubFile.getParentFile(), epubFile.getName() + ".bak") : prepared.backup().toFile();
+        Files.copy(epubFile.toPath(), backupFile.toPath());
+        if (prepared != null) {
+            EpubFileAttributes.applyAndVerify(prepared.attributes(), epubFile.toPath(), backupFile.toPath(),
+                    synologyPermissions);
         }
         Path tempDir = null;
+        Path tempEpub = null;
+        boolean keepBackup = false;
+        boolean replacementStarted = false;
         try {
+            if (prepared != null) {
+                verifyOriginalHash(backupFile.toPath(), prepared.originalSha256());
+                verifyOriginalHash(epubFile.toPath(), prepared.originalSha256());
+            }
             tempDir = Files.createTempDirectory("epub_edit_" + UUID.randomUUID());
             archiveService.extractToDirectory(epubFile.toPath(), tempDir);
 
@@ -88,7 +198,7 @@ public class EpubMetadataWriter implements MetadataWriter {
             MetadataCopyHelper helper = new MetadataCopyHelper(metadata);
 
             helper.copyTitle(clear != null && clear.isTitle(), val -> {
-                replaceAndTrackChange(opfDoc, metadataElement, "title", DC_NS, val, hasChanges);
+                replaceTitleAndTrackChange(opfDoc, metadataElement, val, hasChanges);
                 if (StringUtils.isNotBlank(metadata.getSubtitle())) {
                     addSubtitleToTitle(metadataElement, opfDoc, metadata.getSubtitle());
                 }
@@ -123,13 +233,26 @@ public class EpubMetadataWriter implements MetadataWriter {
                 hasChanges[0] = true;
             });
 
+            String[] seriesName = {null};
+            String[] seriesNumber = {null};
+            boolean[] seriesFieldsChanged = {false, false};
             helper.copySeriesName(clear != null && clear.isSeriesName(), val -> {
-                replaceBelongsToCollection(metadataElement, opfDoc, metadata.getSeriesName(), metadata.getSeriesNumber(), hasChanges);
+                seriesName[0] = val;
+                seriesFieldsChanged[0] = true;
             });
-
             helper.copySeriesNumber(clear != null && clear.isSeriesNumber(), val -> {
-                replaceBelongsToCollection(metadataElement, opfDoc, metadata.getSeriesName(), metadata.getSeriesNumber(), hasChanges);
+                if (val != null && val > 0) {
+                    seriesNumber[0] = val % 1.0f == 0 ? String.format("%.0f", val) : String.valueOf(val);
+                }
+                seriesFieldsChanged[1] = true;
             });
+            if (seriesFieldsChanged[0] || seriesFieldsChanged[1]) {
+                ExistingSeries existingSeries = readExistingSeries(metadataElement);
+                replaceBelongsToCollection(metadataElement, opfDoc,
+                        seriesFieldsChanged[0] ? seriesName[0] : existingSeries.name(),
+                        seriesFieldsChanged[1] ? seriesNumber[0] : existingSeries.number(),
+                        existingSeries.id(), hasChanges);
+            }
 
             helper.copyIsbn13(clear != null && clear.isIsbn13(), val -> {
                 removeIdentifierByUrn(metadataElement, "isbn");
@@ -215,21 +338,14 @@ public class EpubMetadataWriter implements MetadataWriter {
                 hasChanges[0] = true;
             });
 
-            if (StringUtils.isNotBlank(thumbnailUrl)) {
-                byte[] coverData = loadImage(thumbnailUrl);
-                if (coverData != null) {
-                    applyCoverImageToEpub(tempDir, opfDoc, coverData);
-                    hasChanges[0] = true;
-                }
-            }
-
-            if (!hasChanges[0] && hasBookloreMetadataChanges(metadataElement, metadata)) {
+            if (!preserveBookloreMetadata && !hasChanges[0] && hasBookloreMetadataChanges(metadataElement, metadata)) {
                 hasChanges[0] = true;
             }
 
             if (hasChanges[0]) {
-                addBookloreMetadata(metadataElement, opfDoc, metadata);
-                cleanupCalibreArtifacts(metadataElement, opfDoc);
+                if (!preserveBookloreMetadata) {
+                    addBookloreMetadata(metadataElement, opfDoc, metadata);
+                }
                 organizeMetadataElements(metadataElement);
                 removeInvalidMetaRefines(metadataElement, opfDoc);
                 removeEmptyTextNodes(opfDoc);
@@ -239,37 +355,81 @@ public class EpubMetadataWriter implements MetadataWriter {
                 transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
                 transformer.transform(new DOMSource(opfDoc), new StreamResult(opfPath.toFile()));
 
-                File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
-                EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
-
-                if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-                if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
-
-                log.info("Metadata updated in EPUB: {}", epubFile.getName());
+                Path output = prepared == null
+                        ? epubFile.toPath().resolveSibling(epubFile.getName() + ".tmp") : prepared.candidate();
+                tempEpub = Files.createFile(output);
+                EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub);
+            } else if (prepared != null) {
+                tempEpub = Files.copy(backupFile.toPath(), prepared.candidate());
             } else {
                 log.info("No changes detected. Skipping EPUB write for: {}", epubFile.getName());
             }
+            if (tempEpub != null) {
+                if (prepared != null) {
+                    EpubFileAttributes.applyAndVerify(prepared.attributes(), epubFile.toPath(), tempEpub,
+                            synologyPermissions);
+                }
+                if (strictValidation) {
+                    EpubArchiveIntegrity.validateMetadataRewrite(backupFile.toPath(), tempEpub);
+                    if (Files.mismatch(backupFile.toPath(), epubFile.toPath()) != -1) {
+                        throw new IOException("EPUB changed during metadata update");
+                    }
+                }
+                if (prepared == null) {
+                    replacementStarted = true;
+                    Files.move(tempEpub, epubFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                    tempEpub = null;
+                    log.info("Metadata updated in EPUB: {}", epubFile.getName());
+                }
+            }
         } catch (Exception e) {
-            log.warn("Failed to write metadata to EPUB file {}: {}", epubFile.getName(), e.getMessage(), e);
-            if (backupFile.exists()) {
+            if (replacementStarted && backupFile.exists()) {
                 try {
-                    Files.copy(backupFile.toPath(), epubFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    log.info("Restored EPUB from backup: {}", epubFile.getName());
+                    if (!Files.isRegularFile(epubFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                            || Files.mismatch(backupFile.toPath(), epubFile.toPath()) != -1) {
+                        restoreBackup(backupFile.toPath(), epubFile.toPath());
+                        log.info("Restored EPUB from backup: {}", epubFile.getName());
+                    }
                 } catch (IOException io) {
+                    keepBackup = true;
+                    e.addSuppressed(io);
                     log.error("Failed to restore EPUB from backup for {}: {}", epubFile.getName(), io.getMessage(), io);
                 }
             }
+            throw new IOException("Failed to write EPUB metadata", e);
         } finally {
             if (tempDir != null) {
                 deleteDirectoryRecursively(tempDir);
             }
-            if (backupFile.exists()) {
+            if (prepared == null && tempEpub != null) {
+                try {
+                    Files.deleteIfExists(tempEpub);
+                } catch (IOException ex) {
+                    log.warn("Failed to delete temporary EPUB for {}: {}", epubFile.getName(), ex.getMessage());
+                }
+            }
+            if (prepared == null && !keepBackup && backupFile.exists()) {
                 try {
                     Files.delete(backupFile.toPath());
                 } catch (IOException ex) {
                     log.warn("Failed to delete backup for {}: {}", epubFile.getName(), ex.getMessage());
                 }
             }
+        }
+    }
+
+    private static void restoreBackup(Path backup, Path target) throws IOException {
+        Path temporary = Files.createTempFile(target.toAbsolutePath().getParent(), ".grimmory-restore-", ".tmp");
+        try {
+            Files.copy(backup, temporary, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException cleanupError) {
+                e.addSuppressed(cleanupError);
+            }
+            throw e;
         }
     }
 
@@ -283,6 +443,41 @@ public class EpubMetadataWriter implements MetadataWriter {
 
     private void replaceAndTrackChange(Document doc, Element parent, String tag, String ns, String val, boolean[] flag) {
         if (replaceElementText(doc, parent, tag, ns, val, false)) flag[0] = true;
+    }
+
+    private void replaceTitleAndTrackChange(Document doc, Element metadata, String value, boolean[] changed) {
+        String dc = "http://purl.org/dc/elements/1.1/";
+        if (value == null) {
+            replaceAndTrackChange(doc, metadata, "title", dc, null, changed);
+            return;
+        }
+
+        List<Element> titles = getChildren(metadata, dc, "title");
+        if (titles.isEmpty()) {
+            replaceAndTrackChange(doc, metadata, "title", dc, value, changed);
+            return;
+        }
+
+        Element selected = titles.getFirst();
+        for (Element meta : getChildren(metadata, OPF_NS, "meta")) {
+            if (!"title-type".equals(meta.getAttribute("property"))
+                    || !"main".equalsIgnoreCase(meta.getTextContent().trim())) {
+                continue;
+            }
+            String refines = meta.getAttribute("refines");
+            Optional<Element> mainTitle = titles.stream()
+                    .filter(title -> !title.getAttribute("id").isEmpty()
+                            && refines.equals("#" + title.getAttribute("id")))
+                    .findFirst();
+            if (mainTitle.isPresent()) {
+                selected = mainTitle.get();
+                break;
+            }
+        }
+        if (!Objects.equals(selected.getTextContent(), value)) {
+            selected.setTextContent(value);
+            changed[0] = true;
+        }
     }
 
     private Optional<Element> getChild(Element parent, String namespaceUri, String tagName) {
@@ -386,59 +581,23 @@ public class EpubMetadataWriter implements MetadataWriter {
         return changed;
     }
 
-
-    public void replaceCoverImageFromBytes(BookEntity bookEntity, byte[] file) {
-        if (!shouldSaveMetadataToFile(bookEntity.getFullFilePath().toFile())) {
-            return;
-        }
-        if (file == null || file.length == 0) {
-            log.warn("Cover update failed: empty or null byte array.");
-            return;
-        }
-
-        replaceCoverImageInternal(bookEntity, file, "byte array");
-    }
-
-    public void replaceCoverImageFromUpload(BookEntity bookEntity, MultipartFile multipartFile) {
-        if (!shouldSaveMetadataToFile(bookEntity.getFullFilePath().toFile())) {
-            return;
-        }
-        if (multipartFile == null || multipartFile.isEmpty()) {
-            log.warn("Cover upload failed: empty or null file.");
-            return;
-        }
-
-        try {
-            byte[] coverData = multipartFile.getBytes();
-            replaceCoverImageInternal(bookEntity, coverData, "upload");
-        } catch (IOException e) {
-            log.warn("Failed to read uploaded cover image: {}", e.getMessage(), e);
-        }
-    }
-
     @Override
-    public void replaceCoverImageFromUrl(BookEntity bookEntity, String url) {
-        if (!shouldSaveMetadataToFile(bookEntity.getFullFilePath().toFile())) {
-            return;
-        }
-        if (url == null || url.isBlank()) {
-            log.warn("Cover update via URL failed: empty or null URL.");
+    public void replaceCoverImageFromBytes(File epubFile, byte[] contents) {
+        if (!shouldSaveMetadataToFile(epubFile)) {
             return;
         }
 
-        byte[] coverData = loadImage(url);
-        if (coverData == null) {
-            log.warn("Failed to load image from URL: {}", url);
-            return;
+        try {
+            writeCoverToFile(epubFile, contents);
+        } catch (IOException e) {
+            log.warn("Failed to update EPUB cover image: {}", e.getMessage(), e);
         }
-
-        replaceCoverImageInternal(bookEntity, coverData, "URL");
     }
 
-    private void replaceCoverImageInternal(BookEntity bookEntity, byte[] coverData, String source) {
+    void writeCoverToFile(File epubFile, byte[] contents) throws IOException {
         Path tempDir = null;
+        Path tempEpub = null;
         try {
-            File epubFile = new File(bookEntity.getFullFilePath().toUri());
             tempDir = Files.createTempDirectory("epub_cover_" + UUID.randomUUID());
 
             archiveService.extractToDirectory(epubFile.toPath(), tempDir);
@@ -448,7 +607,7 @@ public class EpubMetadataWriter implements MetadataWriter {
             DocumentBuilder builder = SecureXmlUtils.createSecureDocumentBuilder(true);
             Document opfDoc = builder.parse(opfPath.toFile());
 
-            applyCoverImageToEpub(tempDir, opfDoc, coverData);
+            applyCoverImageToEpub(tempDir, opfDoc, contents);
 
             removeEmptyTextNodes(opfDoc);
             organizePackageElements(opfDoc);
@@ -457,19 +616,26 @@ public class EpubMetadataWriter implements MetadataWriter {
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             transformer.transform(new DOMSource(opfDoc), new StreamResult(opfPath.toFile()));
 
-            File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
-            EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
+            tempEpub = Files.createFile(epubFile.toPath().resolveSibling(epubFile.getName() + ".tmp"));
+            EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub);
 
-            if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-            if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
+            Files.move(tempEpub, epubFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            tempEpub = null;
 
-            log.info("Cover image updated in EPUB from {}: {}", source, epubFile.getName());
+            log.info("Cover image updated in EPUB: {}", epubFile.getName());
 
         } catch (Exception e) {
-            log.warn("Failed to update EPUB cover image from {}: {}", source, e.getMessage(), e);
+            throw new IOException("Failed to update EPUB cover image", e);
         } finally {
             if (tempDir != null) {
                 deleteDirectoryRecursively(tempDir);
+            }
+            if (tempEpub != null) {
+                try {
+                    Files.deleteIfExists(tempEpub);
+                } catch (IOException ex) {
+                    log.warn("Failed to delete temporary EPUB for {}: {}", epubFile.getName(), ex.getMessage());
+                }
             }
         }
     }
@@ -649,15 +815,6 @@ public class EpubMetadataWriter implements MetadataWriter {
 
     private Path findOpfPath(Path tempDir) throws IOException, ParserConfigurationException, SAXException {
         return EpubContentReader.findOPFInExtractedEpub(tempDir);
-    }
-
-    private byte[] loadImage(String pathOrUrl) {
-        try (InputStream stream = pathOrUrl.startsWith("http") ? URI.create(pathOrUrl).toURL().openStream() : new FileInputStream(pathOrUrl)) {
-            return stream.readAllBytes();
-        } catch (IOException e) {
-            log.warn("Failed to load image from {}: {}", pathOrUrl, e.getMessage());
-            return null;
-        }
     }
 
     private void removeMetaByName(Element metadataElement, String name) {
@@ -870,7 +1027,7 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     public boolean shouldSaveMetadataToFile(File epubFile) {
-        MetadataPersistenceSettings.SaveToOriginalFile settings = appSettingService.getAppSettings().getMetadataPersistenceSettings().getSaveToOriginalFile();
+        MetadataPersistenceSettings.SaveToOriginalFile settings = metadataSettings.get().getSaveToOriginalFile();
 
         MetadataPersistenceSettings.FormatSettings epubSettings = settings.getEpub();
         if (epubSettings == null || !epubSettings.isEnabled()) {
@@ -913,7 +1070,8 @@ public class EpubMetadataWriter implements MetadataWriter {
             Element meta = (Element) metas.item(i);
             String property = meta.getAttribute("property");
             String name = meta.getAttribute("name");
-            String key = property.startsWith("booklore:") ? property : (name.startsWith("booklore:") ? name : null);
+            String key = MANAGED_BOOKLORE_METADATA.contains(property) ? property
+                    : (MANAGED_BOOKLORE_METADATA.contains(name) ? name : null);
             if (key != null) {
                 String value = meta.getAttribute("content").isEmpty() ? meta.getTextContent() : meta.getAttribute("content");
                 if (!isEffectivelyZeroOrBlank(value)) {
@@ -995,40 +1153,96 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
-    private void removeAllBookloreMetadata(Element metadataElement) {
+    private void removeManagedBookloreMetadata(Element metadataElement) {
         NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
         for (int i = metas.getLength() - 1; i >= 0; i--) {
             Element meta = (Element) metas.item(i);
             String property = meta.getAttribute("property");
             String name = meta.getAttribute("name");
-            if (property.startsWith("booklore:") || name.startsWith("booklore:")) {
+            if (MANAGED_BOOKLORE_METADATA.contains(property) || MANAGED_BOOKLORE_METADATA.contains(name)) {
                 metadataElement.removeChild(meta);
             }
         }
     }
 
-    private void replaceBelongsToCollection(Element metadataElement, Document doc, String seriesName, Float seriesNumber, boolean[] hasChanges) {
-        boolean epub3 = isEpub3(doc);
+    private record ExistingSeries(String name, String number, String id) {}
 
-        // Remove existing EPUB3 collection metas
+    private Set<String> seriesCollectionIds(Element metadataElement) {
+        Set<String> references = new HashSet<>();
         NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
+        for (int i = 0; i < metas.getLength(); i++) {
             Element meta = (Element) metas.item(i);
-            String property = meta.getAttribute("property");
-            String name = meta.getAttribute("name");
-            if ("belongs-to-collection".equals(property) || "collection-type".equals(property) || "group-position".equals(property)) {
-                String id = meta.getAttribute("id");
-                metadataElement.removeChild(meta);
-                if (StringUtils.isNotBlank(id)) {
-                    removeMetaByRefines(metadataElement, "#" + id);
-                }
-            }
-            // Also remove EPUB2-style series metas
-            if ("calibre:series".equals(name) || "calibre:series_index".equals(name)) {
-                metadataElement.removeChild(meta);
+            String refines = meta.getAttribute("refines");
+            if ("collection-type".equals(meta.getAttribute("property"))
+                    && "series".equals(meta.getTextContent().trim())
+                    && refines.startsWith("#") && refines.length() > 1) {
+                references.add(refines.substring(1));
             }
         }
-        
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < metas.getLength(); i++) {
+            Element meta = (Element) metas.item(i);
+            if ("belongs-to-collection".equals(meta.getAttribute("property"))
+                    && references.contains(meta.getAttribute("id"))) {
+                ids.add(meta.getAttribute("id"));
+            }
+        }
+        return ids;
+    }
+
+    private ExistingSeries readExistingSeries(Element metadataElement) {
+        Set<String> seriesIds = seriesCollectionIds(metadataElement);
+        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
+        String id = null;
+        String name = null;
+        String number = null;
+        for (int i = 0; i < metas.getLength(); i++) {
+            Element meta = (Element) metas.item(i);
+            if ("belongs-to-collection".equals(meta.getAttribute("property"))
+                    && seriesIds.contains(meta.getAttribute("id"))) {
+                id = meta.getAttribute("id");
+                name = meta.getTextContent();
+                break;
+            }
+        }
+        for (int i = 0; i < metas.getLength(); i++) {
+            Element meta = (Element) metas.item(i);
+            if (id != null && ("#" + id).equals(meta.getAttribute("refines"))
+                    && "group-position".equals(meta.getAttribute("property"))) {
+                number = meta.getTextContent();
+            } else if (id == null && "calibre:series".equals(meta.getAttribute("name"))) {
+                name = meta.getAttribute("content");
+            } else if (id == null && "calibre:series_index".equals(meta.getAttribute("name"))) {
+                number = meta.getAttribute("content");
+            }
+        }
+        return new ExistingSeries(name, number, id);
+    }
+
+    private void replaceBelongsToCollection(Element metadataElement, Document doc, String seriesName,
+                                            String seriesNumber, String previousSeriesId, boolean[] hasChanges) {
+        boolean epub3 = isEpub3(doc);
+        if (epub3 && previousSeriesId != null && StringUtils.isNotBlank(seriesName)) {
+            updateExistingSeries(metadataElement, doc, previousSeriesId, seriesName, seriesNumber);
+            hasChanges[0] = true;
+            return;
+        }
+        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
+        List<Element> remove = new ArrayList<>();
+        for (int i = 0; i < metas.getLength(); i++) {
+            Element meta = (Element) metas.item(i);
+            String name = meta.getAttribute("name");
+            if (("belongs-to-collection".equals(meta.getAttribute("property"))
+                    && previousSeriesId != null && previousSeriesId.equals(meta.getAttribute("id")))
+                    || "calibre:series".equals(name) || "calibre:series_index".equals(name)) {
+                remove.add(meta);
+            }
+        }
+        if (!remove.isEmpty()) {
+            removeMetasAndRefinements(metadataElement, remove);
+            hasChanges[0] = true;
+        }
+
         if (StringUtils.isNotBlank(seriesName)) {
             if (epub3) {
                 // EPUB3: use belongs-to-collection with refines
@@ -1048,16 +1262,12 @@ public class EpubMetadataWriter implements MetadataWriter {
                 typeMeta.setTextContent("series");
                 metadataElement.appendChild(typeMeta);
 
-                if (seriesNumber != null && seriesNumber > 0) {
+                if (StringUtils.isNotBlank(seriesNumber)) {
                     Element positionMeta = doc.createElementNS(OPF_NS, "meta");
                     positionMeta.setPrefix("opf");
                     positionMeta.setAttribute("property", "group-position");
                     positionMeta.setAttribute("refines", "#" + collectionId);
-                    if (seriesNumber % 1.0f == 0) {
-                        positionMeta.setTextContent(String.format("%.0f", seriesNumber));
-                    } else {
-                        positionMeta.setTextContent(String.valueOf(seriesNumber));
-                    }
+                    positionMeta.setTextContent(seriesNumber);
                     metadataElement.appendChild(positionMeta);
                 }
             } else {
@@ -1067,20 +1277,70 @@ public class EpubMetadataWriter implements MetadataWriter {
                 seriesMeta.setAttribute("content", seriesName);
                 metadataElement.appendChild(seriesMeta);
 
-                if (seriesNumber != null && seriesNumber > 0) {
+                if (StringUtils.isNotBlank(seriesNumber)) {
                     Element indexMeta = doc.createElementNS(doc.getDocumentElement().getNamespaceURI(), "meta");
                     indexMeta.setAttribute("name", "calibre:series_index");
-                    if (seriesNumber % 1.0f == 0) {
-                        indexMeta.setAttribute("content", String.format("%.0f", seriesNumber));
-                    } else {
-                        indexMeta.setAttribute("content", String.valueOf(seriesNumber));
-                    }
+                    indexMeta.setAttribute("content", seriesNumber);
                     metadataElement.appendChild(indexMeta);
                 }
             }
             
             hasChanges[0] = true;
         }
+    }
+
+    private void updateExistingSeries(Element metadataElement, Document doc, String id, String name, String number) {
+        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
+        List<Element> remove = new ArrayList<>();
+        boolean foundPosition = false;
+        for (int i = 0; i < metas.getLength(); i++) {
+            Element meta = (Element) metas.item(i);
+            if ("belongs-to-collection".equals(meta.getAttribute("property")) && id.equals(meta.getAttribute("id"))) {
+                meta.setTextContent(name);
+            } else if (("#" + id).equals(meta.getAttribute("refines"))
+                    && "group-position".equals(meta.getAttribute("property"))) {
+                if (StringUtils.isNotBlank(number)) {
+                    meta.setTextContent(number);
+                    foundPosition = true;
+                } else {
+                    remove.add(meta);
+                }
+            } else if ("calibre:series".equals(meta.getAttribute("name"))
+                    || "calibre:series_index".equals(meta.getAttribute("name"))) {
+                remove.add(meta);
+            }
+        }
+        removeMetasAndRefinements(metadataElement, remove);
+        if (!foundPosition && StringUtils.isNotBlank(number)) {
+            Element position = doc.createElementNS(OPF_NS, "meta");
+            position.setPrefix("opf");
+            position.setAttribute("property", "group-position");
+            position.setAttribute("refines", "#" + id);
+            position.setTextContent(number);
+            metadataElement.appendChild(position);
+        }
+    }
+
+    private void removeMetasAndRefinements(Element metadataElement, List<Element> remove) {
+        Set<String> removedIds = remove.stream().map(meta -> meta.getAttribute("id"))
+                .filter(StringUtils::isNotBlank).collect(Collectors.toSet());
+        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
+        boolean found;
+        do {
+            found = false;
+            for (int i = 0; i < metas.getLength(); i++) {
+                Element meta = (Element) metas.item(i);
+                String refines = meta.getAttribute("refines");
+                if (refines.startsWith("#") && removedIds.contains(refines.substring(1)) && !remove.contains(meta)) {
+                    remove.add(meta);
+                    if (StringUtils.isNotBlank(meta.getAttribute("id"))) {
+                        removedIds.add(meta.getAttribute("id"));
+                    }
+                    found = true;
+                }
+            }
+        } while (found);
+        remove.forEach(metadataElement::removeChild);
     }
 
     private void addSubtitleToTitle(Element metadataElement, Document doc, String subtitle) {
@@ -1145,7 +1405,7 @@ public class EpubMetadataWriter implements MetadataWriter {
             }
         }
         
-        removeAllBookloreMetadata(metadataElement);
+        removeManagedBookloreMetadata(metadataElement);
         
         if (StringUtils.isNotBlank(metadata.getSubtitle())) {
             metadataElement.appendChild(createBookloreMetaElement(doc, "subtitle", metadata.getSubtitle(), epub3));
@@ -1240,60 +1500,6 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
-    private void cleanupCalibreArtifacts(Element metadataElement, Document doc) {
-        Element packageElement = doc.getDocumentElement();
-        if (packageElement.hasAttribute("prefix")) {
-            String prefix = packageElement.getAttribute("prefix");
-            if (prefix.contains("calibre:")) {
-                prefix = CALIBRE_PREFIX_PATTERN.matcher(prefix).replaceAll("").trim();
-                if (prefix.isEmpty()) {
-                    packageElement.removeAttribute("prefix");
-                } else {
-                    packageElement.setAttribute("prefix", prefix);
-                }
-            }
-        }
-        
-        if (metadataElement.hasAttribute("xmlns:calibre")) {
-            metadataElement.removeAttribute("xmlns:calibre");
-        }
-        
-        final String DC_NS = "http://purl.org/dc/elements/1.1/";
-        NodeList identifiers = metadataElement.getElementsByTagNameNS(DC_NS, "identifier");
-        for (int i = identifiers.getLength() - 1; i >= 0; i--) {
-            Element idElement = (Element) identifiers.item(i);
-            String content = idElement.getTextContent().trim().toLowerCase();
-            if (content.startsWith("calibre:") || content.startsWith("urn:calibre:")) {
-                metadataElement.removeChild(idElement);
-            }
-        }
-        
-        NodeList contributors = metadataElement.getElementsByTagNameNS(DC_NS, "contributor");
-        for (int i = contributors.getLength() - 1; i >= 0; i--) {
-            Element contributor = (Element) contributors.item(i);
-            String text = contributor.getTextContent().toLowerCase();
-            if (text.contains("calibre")) {
-                String id = contributor.getAttribute("id");
-                metadataElement.removeChild(contributor);
-                if (StringUtils.isNotBlank(id)) {
-                    removeMetaByRefines(metadataElement, "#" + id);
-                }
-            }
-        }
-        
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            String property = meta.getAttribute("property");
-            String name = meta.getAttribute("name");
-            
-            boolean isCalibreSeries = !isEpub3(doc) && ("calibre:series".equals(name) || "calibre:series_index".equals(name));
-            if (!isCalibreSeries && (property.startsWith("calibre:") || name.startsWith("calibre:"))) {
-                metadataElement.removeChild(meta);
-            }
-        }
-    }
-
     private void organizePackageElements(Document document) {
         // Per the epubcheck dtd:
         // <package> must have as children elements, in this order:
@@ -1333,11 +1539,17 @@ public class EpubMetadataWriter implements MetadataWriter {
         List<Element> bookloreMetas = new ArrayList<>();
         List<Element> modifiedMetas = new ArrayList<>();
         List<Element> otherMetas = new ArrayList<>();
+        List<Node> otherNodes = new ArrayList<>();
         
         NodeList allChildren = metadataElement.getChildNodes();
         for (int i = 0; i < allChildren.getLength(); i++) {
             Node node = allChildren.item(i);
-            if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+            if (node.getNodeType() != Node.ELEMENT_NODE) {
+                if (node.getNodeType() != Node.TEXT_NODE || !node.getTextContent().isBlank()) {
+                    otherNodes.add(node);
+                }
+                continue;
+            }
             Element elem = (Element) node;
             String localName = elem.getLocalName();
             String ns = elem.getNamespaceURI();
@@ -1353,6 +1565,7 @@ public class EpubMetadataWriter implements MetadataWriter {
                     case "publisher" -> publishers.add(elem);
                     case "description" -> descriptions.add(elem);
                     case "subject" -> subjects.add(elem);
+                    default -> otherNodes.add(elem);
                 }
             } else if ("meta".equals(localName)) {
                 String property = elem.getAttribute("property");
@@ -1367,6 +1580,8 @@ public class EpubMetadataWriter implements MetadataWriter {
                 } else {
                     otherMetas.add(elem);
                 }
+            } else {
+                otherNodes.add(elem);
             }
         }
         
@@ -1387,5 +1602,6 @@ public class EpubMetadataWriter implements MetadataWriter {
         modifiedMetas.forEach(metadataElement::appendChild);
         otherMetas.forEach(metadataElement::appendChild);
         bookloreMetas.forEach(metadataElement::appendChild);
+        otherNodes.forEach(metadataElement::appendChild);
     }
 }
