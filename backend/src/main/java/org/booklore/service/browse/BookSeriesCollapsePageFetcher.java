@@ -91,13 +91,13 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         Expression<String> series = cb.nullif(metadata.<String>get("seriesName"), "");
 
         query.where(matching.toPredicate(root, query, cb));
-        query.distinct(false);
         List<Order> orders = new ArrayList<>();
         for (SortTerm term : sortTerms) {
             switch (term.key()) {
                 case "title" -> orders.add(groupOrder(cb, order(cb, cb.coalesce(series, metadata.<String>get("title")), term.descending())));
-                case "random" -> orders.add(order(cb, cb.function("RAND", Double.class,
-                        cb.sum(cb.literal(randomSeed == null ? 0 : randomSeed), cb.min(root.<Long>get("id")))), term.descending()));
+                case "random" -> orders.add(order(cb,
+                        BookSortRegistry.randomOrderExpression(cb, cb.min(root.<Long>get("id")), randomSeed),
+                        term.descending()));
                 default -> sorts.toOrders(List.of(term), root, query, cb, userId, randomSeed)
                         .forEach(order -> orders.add(groupOrder(cb, order)));
             }
@@ -146,7 +146,6 @@ public class BookSeriesCollapsePageFetcher implements PageFetcher<BookEntity, Bo
         Expression<String> series = cb.nullif(root.join("metadata", JoinType.LEFT).<String>get("seriesName"), "");
 
         query.where(matching.toPredicate(root, query, cb));
-        query.distinct(false);
         query.multiselect(cb.sum(cb.countDistinct(standaloneId(root, cb, series)), cb.countDistinct(series)),
                 cb.countDistinct(root.get("id")));
         Tuple row = entityManager.createQuery(query).getSingleResult();

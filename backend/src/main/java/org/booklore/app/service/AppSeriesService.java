@@ -367,14 +367,13 @@ public class AppSeriesService {
 
     private String buildSeriesOrderBy(String sortBy, String sortDir) {
         String dir = "asc".equalsIgnoreCase(sortDir) ? "ASC" : "DESC";
-        String nullsClause = "ASC".equals(dir) ? " NULLS LAST" : " NULLS FIRST";
 
         return switch (sortBy != null ? sortBy.toLowerCase() : "") {
             case "name" -> "m.seriesName " + dir;
             case "bookcount" -> "COUNT(b.id) " + dir;
             case "readprogress" -> "SUM(CASE WHEN p.readStatus = org.booklore.model.enums.ReadStatus.READ THEN 1 ELSE 0 END) " + dir;
-            case "lastreadtime" -> "MAX(p.lastReadTime) " + dir + nullsClause;
-            default -> "MAX(b.addedOn) " + dir + nullsClause;
+            case "lastreadtime" -> "CASE WHEN MAX(p.lastReadTime) IS NULL THEN 1 ELSE 0 END ASC, MAX(p.lastReadTime) " + dir;
+            default -> "CASE WHEN MAX(b.addedOn) IS NULL THEN 1 ELSE 0 END ASC, MAX(b.addedOn) " + dir;
         };
     }
 
