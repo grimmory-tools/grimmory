@@ -9,7 +9,7 @@ import {Tab, TabList, TabPanel, TabPanels, Tabs} from "@openng/optimus-ui/tabs";
 import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {ProgressBar} from "@openng/optimus-ui/progressbar";
 import {BookNavigationService, type ReadableBook} from "../../service/book-navigation.service";
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {TagComponent} from "../../../../shared/components/tag/tag.component";
 import {AfterViewChecked, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild} from '@angular/core';
@@ -81,6 +81,7 @@ interface SeriesStats {
     TabPanel,
     Tooltip,
     TranslocoDirective,
+    TranslocoPipe,
     TagComponent,
     CoverComponent,
     BookCardComponent,
