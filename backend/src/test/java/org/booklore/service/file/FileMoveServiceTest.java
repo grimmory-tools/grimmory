@@ -21,6 +21,7 @@ import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.metadata.sidecar.SidecarMetadataMapper;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.service.watcher.BookFileEventSuppression;
 import org.booklore.util.FileService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -70,6 +71,7 @@ class FileMoveServiceTest {
     @Mock private TransactionTemplate transactionTemplate;
     @Mock private SidecarMetadataWriter sidecarMetadataWriter;
     @Mock private BookFileMutationGuard bookFileMutationGuard;
+    @Mock private BookFileEventSuppression bookFileEventSuppression;
 
     private FileMoveService service;
     private LibraryEntity library;
@@ -81,9 +83,10 @@ class FileMoveServiceTest {
                                 MonitoringRegistrationService monitoringRegistrationService, LibraryMapper libraryMapper,
                                 BookMapper bookMapper, NotificationService notificationService, EntityManager entityManager,
                                 TransactionTemplate transactionTemplate,
-                                SidecarMetadataWriter sidecarMetadataWriter, BookFileMutationGuard bookFileMutationGuard) {
+                                SidecarMetadataWriter sidecarMetadataWriter, BookFileMutationGuard bookFileMutationGuard,
+                                BookFileEventSuppression bookFileEventSuppression) {
             super(appProperties, bookRepository, bookFileRepository, libraryRepository, fileMoveHelper,
-                    monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard);
+                    monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard, bookFileEventSuppression);
         }
 
         @Override
@@ -104,7 +107,7 @@ class FileMoveServiceTest {
         }).when(transactionTemplate).executeWithoutResult(any());
 
         service = spy(new TestableFileMoveService(appProperties, bookRepository, bookFileRepository, libraryRepository,
-                fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard));
+                fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard, bookFileEventSuppression));
 
         library = new LibraryEntity();
         library.setId(1L);
@@ -595,7 +598,8 @@ class FileMoveServiceTest {
 
             FileMoveService actualService = new TestableFileMoveService(appProperties, bookRepository, bookFileRepository,
                     libraryRepository, realHelper, monitoringRegistrationService, libraryMapper, bookMapper,
-                    notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard);
+                    notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard,
+                    bookFileEventSuppression);
             assertThat(actualService.moveSingleFile(book).isMoved()).isFalse();
             assertThat(Files.readString(sourceDir.resolve("Book.epub"))).isEqualTo("epub");
             assertThat(Files.readString(sourceDir.resolve("Book.pdf"))).isEqualTo("pdf");
@@ -642,7 +646,8 @@ class FileMoveServiceTest {
                         mock(FileService.class), mock(AppSettingService.class));
                 FileMoveService actualService = new TestableFileMoveService(appProperties, bookRepository, bookFileRepository,
                         libraryRepository, realHelper, monitoringRegistrationService, libraryMapper, bookMapper,
-                        notificationService, entityManager, transactions, realSidecar, bookFileMutationGuard);
+                        notificationService, entityManager, transactions, realSidecar, bookFileMutationGuard,
+                        bookFileEventSuppression);
 
                 transactions.executeWithoutResult(status -> {
                     assertThat(actualService.moveSingleFile(book).isMoved()).isTrue();
@@ -688,7 +693,8 @@ class FileMoveServiceTest {
             inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
             FileMoveService actualService = new TestableFileMoveService(appProperties, bookRepository, bookFileRepository,
                     libraryRepository, fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper,
-                    notificationService, entityManager, new TransactionTemplate(manager), sidecarMetadataWriter, bookFileMutationGuard);
+                    notificationService, entityManager, new TransactionTemplate(manager), sidecarMetadataWriter,
+                    bookFileMutationGuard, bookFileEventSuppression);
 
             outer.executeWithoutResult(status -> {
                 assertThat(actualService.moveSingleFile(outerBook).isMoved()).isTrue();

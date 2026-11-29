@@ -7,16 +7,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.mockito.Answers;
+import org.springframework.http.MediaType;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -30,8 +31,8 @@ class OidcTokenClientTest {
     @Mock
     private OidcDiscoveryService discoveryService;
 
-    @Mock
-    private RestTemplate oidcRestTemplate;
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    private RestClient oidcRestClient;
 
     @InjectMocks
     private OidcTokenClient oidcTokenClient;
@@ -76,7 +77,8 @@ class OidcTokenClientTest {
         responseMap.put("expires_in", 3600);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenReturn(responseMap);
 
         var result = oidcTokenClient.exchangeAuthorizationCode("auth-code", "verifier", "https://app/callback", providerDetails, "test-secret");
@@ -99,7 +101,8 @@ class OidcTokenClientTest {
         responseMap.put("token_type", "Bearer");
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenReturn(responseMap);
 
         var result = oidcTokenClient.exchangeAuthorizationCode("auth-code", "verifier", "https://app/callback", providerDetails, null);
@@ -116,7 +119,8 @@ class OidcTokenClientTest {
         var providerDetails = createProviderDetails();
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenReturn(null);
 
         assertThatThrownBy(() -> oidcTokenClient.exchangeAuthorizationCode("code", "verifier", "https://app/callback", providerDetails, "secret"))
@@ -134,7 +138,8 @@ class OidcTokenClientTest {
         responseMap.put("error_description", "Authorization code expired");
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenReturn(responseMap);
 
         assertThatThrownBy(() -> oidcTokenClient.exchangeAuthorizationCode("code", "verifier", "https://app/callback", providerDetails, "secret"))
@@ -148,7 +153,8 @@ class OidcTokenClientTest {
         var providerDetails = createProviderDetails();
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenThrow(new RestClientException("Connection refused"));
 
         assertThatThrownBy(() -> oidcTokenClient.exchangeAuthorizationCode("code", "verifier", "https://app/callback", providerDetails, "secret"))
@@ -174,8 +180,8 @@ class OidcTokenClientTest {
         Map<String, Object> userInfo = Map.of("sub", "user-123", "email", "user@example.com");
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.exchange(eq(USERINFO_ENDPOINT), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
-                .thenReturn(ResponseEntity.ok(userInfo));
+        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
+                .thenReturn(userInfo);
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
@@ -198,7 +204,7 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.exchange(eq(USERINFO_ENDPOINT), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
                 .thenThrow(new RestClientException("Timeout"));
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
@@ -211,7 +217,7 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.exchange(eq(USERINFO_ENDPOINT), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
                 .thenThrow(new IllegalArgumentException("Invalid mime type \"application/json; charset=utf-8, application/json\""));
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
@@ -224,8 +230,8 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.exchange(eq(USERINFO_ENDPOINT), eq(HttpMethod.GET), any(HttpEntity.class), eq(Map.class)))
-                .thenReturn(ResponseEntity.ok(null));
+        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
+                .thenReturn(null);
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
@@ -244,7 +250,8 @@ class OidcTokenClientTest {
         responseMap.put("expires_in", Long.valueOf(7200L));
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestTemplate.postForObject(eq(TOKEN_ENDPOINT), any(HttpEntity.class), eq(Map.class)))
+        when(oidcRestClient.post().uri(eq(TOKEN_ENDPOINT)).contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(any(MultiValueMap.class)).retrieve().body(eq(Map.class)))
                 .thenReturn(responseMap);
 
         var result = oidcTokenClient.exchangeAuthorizationCode("code", "verifier", "https://app/callback", providerDetails, "secret");

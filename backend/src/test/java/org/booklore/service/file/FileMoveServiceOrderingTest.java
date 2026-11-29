@@ -17,6 +17,7 @@ import org.booklore.repository.LibraryRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.service.watcher.BookFileEventSuppression;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,7 @@ class FileMoveServiceOrderingTest {
     @Mock private TransactionTemplate transactionTemplate;
     @Mock private SidecarMetadataWriter sidecarMetadataWriter;
     @Mock private BookFileMutationGuard bookFileMutationGuard;
+    @Mock private BookFileEventSuppression bookFileEventSuppression;
 
     private FileMoveService service;
     private LibraryEntity library;
@@ -72,9 +74,10 @@ class FileMoveServiceOrderingTest {
                                 MonitoringRegistrationService monitoringRegistrationService, LibraryMapper libraryMapper,
                                 BookMapper bookMapper, NotificationService notificationService, EntityManager entityManager,
                                 TransactionTemplate transactionTemplate, SidecarMetadataWriter sidecarMetadataWriter,
-                                BookFileMutationGuard bookFileMutationGuard) {
+                                BookFileMutationGuard bookFileMutationGuard,
+                                BookFileEventSuppression bookFileEventSuppression) {
             super(appProperties, bookRepository, bookFileRepository, libraryRepository, fileMoveHelper,
-                    monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard);
+                    monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard, bookFileEventSuppression);
         }
 
         @Override
@@ -94,7 +97,7 @@ class FileMoveServiceOrderingTest {
         }).when(transactionTemplate).executeWithoutResult(any());
 
         service = spy(new TestableFileMoveService(appProperties, bookRepository, bookFileRepository, libraryRepository,
-                fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard));
+                fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper, notificationService, entityManager, transactionTemplate, sidecarMetadataWriter, bookFileMutationGuard, bookFileEventSuppression));
 
         library = new LibraryEntity();
         library.setId(1L);

@@ -59,6 +59,7 @@ import org.booklore.service.metadata.sidecar.SidecarMetadataReader;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.metadata.sidecar.SidecarService;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.service.watcher.BookFileEventSuppression;
 import org.booklore.service.progress.ReadingProgressService;
 import org.booklore.util.FileService;
 import org.junit.jupiter.api.BeforeEach;
@@ -145,7 +146,8 @@ class NasEpubSyntheticAttachmentCoordinationTest {
         fileMoves = new FileMoveService(mock(AppProperties.class), books, mock(BookAdditionalFileRepository.class),
                 mock(LibraryRepository.class), mock(FileMoveHelper.class), mock(MonitoringRegistrationService.class),
                 mock(LibraryMapper.class), mock(BookMapper.class), mock(NotificationService.class),
-                mock(EntityManager.class), transactions, mock(SidecarMetadataWriter.class), guard);
+                mock(EntityManager.class), transactions, mock(SidecarMetadataWriter.class), guard,
+                mock(BookFileEventSuppression.class));
         var clearFlagsMapper = mock(MetadataClearFlagsMapper.class);
         when(clearFlagsMapper.toClearFlags(any())).thenReturn(new MetadataClearFlags());
         metadata = new BookMetadataService(books, mock(BookMapper.class), mock(BookMetadataMapper.class),
