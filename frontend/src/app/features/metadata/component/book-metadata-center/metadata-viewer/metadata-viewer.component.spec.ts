@@ -360,7 +360,7 @@ describe('MetadataViewerComponent', () => {
     const sendBookItem = otherItems[4];
     runMenuCommand(sendBookItem.items?.[0].command);
     expect(emailBookQuick).toHaveBeenCalledWith(21);
-    runMenuCommand(sendBookItem.items?.[1].command);
+    runMenuCommand(sendBookItem.items?.[2].command);
     expect(openCustomSendDialog).toHaveBeenCalledWith(richBook);
 
     const deleteFormatItems = otherItems[5].items ?? [];
