@@ -3029,7 +3029,8 @@
       "lubimyczytac": "Lubimyczytać",
       "ranobedb": "RanobeDB",
       "audible": "Audible",
-      "appleBooks": "Apple Books"
+      "appleBooks": "Apple Books",
+      "bnf": "BnF (French National Library)"
     }
   },
   "notebook": {
@@ -3632,6 +3633,10 @@
     "seriesPage": {
       "seriesDetailsTab": "Series Details",
       "bookListTab": "Book List",
+      "formatFilter": "Format:",
+      "formatAll": "All",
+      "formatEbook": "eBooks",
+      "formatAudiobook": "Audiobooks",
       "publisher": "Publisher:",
       "years": "Years:",
       "numberOfBooks": "Number of books:",

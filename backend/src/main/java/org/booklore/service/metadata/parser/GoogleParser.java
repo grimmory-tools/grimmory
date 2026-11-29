@@ -168,7 +168,7 @@ public class GoogleParser implements BookParser {
 
             log.debug("Google Books API URL: {}", uri);
 
-            var requestBuilder = HttpRequest.newBuilder()
+            var requestBuilder = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .GET();
 

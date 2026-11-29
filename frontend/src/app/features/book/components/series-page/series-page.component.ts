@@ -21,6 +21,7 @@ import {AuthorService} from '../../../author-browser/service/author.service';
 import {BookQueryService} from '../../data/book-query.service';
 import {type BookPageParams} from '../../data/book-query-params';
 import {type BookSummary} from '../../data/book-response.models';
+import {seriesBookFacets, type SeriesBookFormat} from './series-book-facets';
 import {createBrowseResults} from '../../../../shared/browse/results';
 import {createVirtualGrid} from '../../../../shared/util/virtual-grid.util';
 import {CoverScalePreferenceService} from '../../../../shared/service/cover-scale-preference.service';
@@ -108,12 +109,19 @@ export class SeriesPageComponent implements AfterViewChecked {
   private readonly seriesParam = toSignal(this.route.paramMap.pipe(
     map((params) => params.get("seriesName") || ""),
   ), {initialValue: ""});
+  private readonly libraryIdParam = toSignal(this.route.queryParamMap.pipe(
+    map(params => {
+      const value = Number(params.get('libraryId'));
+      return Number.isSafeInteger(value) && value > 0 ? value : null;
+    }),
+  ), {initialValue: null});
+  readonly bookFormat = signal<SeriesBookFormat>('all');
 
   private readonly seriesBooksQuery = injectInfiniteQuery(() => ({
     ...this.bookQuery.infinitePage({
       size: SERIES_BOOKS_PAGE_SIZE,
       sort: [{key: 'seriesNumber', direction: 'asc'}],
-      facets: {series: {include: [this.seriesParam()], exclude: []}},
+      facets: seriesBookFacets(this.seriesParam(), this.libraryIdParam(), this.bookFormat()),
     } satisfies BookPageParams),
     enabled: this.seriesParam() !== '',
   }));
@@ -122,6 +130,9 @@ export class SeriesPageComponent implements AfterViewChecked {
   readonly filteredBooks = computed(() => this.seriesBooks.items() as unknown as Book[]);
   protected retrySeriesBooks(): void {
     void this.seriesBooksQuery.refetch();
+  }
+  protected setBookFormat(format: SeriesBookFormat): void {
+    this.bookFormat.set(format);
   }
   protected readonly seriesBooks = createBrowseResults<BookSummary>({
     query: this.seriesBooksQuery,

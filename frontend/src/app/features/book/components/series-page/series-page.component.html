@@ -15,6 +15,18 @@
   @let books = filteredBooks();
   <app-book-menu [books]="seriesBooks.items()" />
   <div class="series-wrapper">
+    <div class="series-format-filter" role="group" [attr.aria-label]="t('formatFilter')">
+      <span>{{ t('formatFilter') }}</span>
+      <button type="button" [attr.aria-pressed]="bookFormat() === 'all'" (click)="setBookFormat('all')">
+        {{ t('formatAll') }}
+      </button>
+      <button type="button" [attr.aria-pressed]="bookFormat() === 'ebook'" (click)="setBookFormat('ebook')">
+        {{ t('formatEbook') }}
+      </button>
+      <button type="button" [attr.aria-pressed]="bookFormat() === 'audiobook'" (click)="setBookFormat('audiobook')">
+        {{ t('formatAudiobook') }}
+      </button>
+    </div>
     <p-tabs [value]="tab" lazy="true" scrollable>
       <p-tablist>
         <p-tab value="view">

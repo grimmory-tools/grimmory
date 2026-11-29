@@ -7,6 +7,10 @@ import {TranslocoService, TranslateParams} from '@jsverse/transloco';
 import {MessageService} from '@openng/optimus-ui/api';
 
 import {getTranslocoModule} from '../../../core/testing/transloco-testing';
+import {BookDialogHelperService} from '../../book/service/book-dialog-helper.service';
+import {LibraryService} from '../../book/service/library.service';
+import {MetadataTaskService} from '../../book/service/metadata-task';
+import {MetadataProgressService} from '../../../shared/service/metadata-progress.service';
 import {
   MetadataReplaceMode,
   TaskHistory,
@@ -144,6 +148,10 @@ describe('TaskManagementComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         {provide: TaskService, useValue: taskService},
+        {provide: BookDialogHelperService, useValue: null},
+        {provide: LibraryService, useValue: null},
+        {provide: MetadataTaskService, useValue: {}},
+        {provide: MetadataProgressService, useValue: null},
         {provide: MessageService, useValue: messageService},
       ],
     });
@@ -164,7 +172,7 @@ describe('TaskManagementComponent', () => {
 
     expect(taskService.getAvailableTasks).toHaveBeenCalledTimes(1);
     expect(taskService.getLatestTasksForEachType).toHaveBeenCalledTimes(1);
-    expect(component.taskInfos.map(task => task.taskType)).toEqual([
+    expect(component.taskInfos().map(task => task.taskType)).toEqual([
       TaskType.REFRESH_LIBRARY_METADATA,
       TaskType.CLEAR_PDF_CACHE,
     ]);
@@ -375,7 +383,7 @@ describe('TaskManagementComponent', () => {
   });
 
   it('validates cron expressions and saves trimmed updates', () => {
-    component.taskInfos = [clearPdfTask];
+    component.taskInfos.set([clearPdfTask]);
 
     component.startEditingCron(TaskType.CLEAR_PDF_CACHE);
     expect(component.isEditingCron(TaskType.CLEAR_PDF_CACHE)).toBe(true);
@@ -404,7 +412,11 @@ describe('TaskManagementComponent', () => {
   });
 
   it('updates cron state and exposes helper text and metadata helpers', () => {
-    component.taskInfos = [clearPdfTask];
+    component.taskInfos.set([clearPdfTask]);
+    taskService.updateCronConfig.mockReturnValue(of({
+      ...clearPdfTask.cronConfig!,
+      enabled: false,
+    }));
     loadTaskHistory({
       ...pendingHistory,
       status: TaskStatus.COMPLETED,
@@ -423,7 +435,7 @@ describe('TaskManagementComponent', () => {
     });
 
     expect(component.getCronConfig(TaskType.CLEAR_PDF_CACHE)).toEqual({
-      enabled: true,
+      enabled: false,
       cronExpression: '0 0 * * * *',
     });
     expect(component.getMetadataReplaceDescription(MetadataReplaceMode.REPLACE_ALL)).toBe('settingsTasks.metadataReplace.replaceAllDesc');

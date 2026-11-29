@@ -135,6 +135,7 @@ export class BookCardComponent {
     );
   });
   protected readonly seriesNumber = computed(() => this.book().metadata?.seriesNumber ?? null);
+  protected readonly seriesName = computed(() => this.book().metadata?.seriesName?.trim() ?? '');
 
   protected readonly shownFile = computed(() => this.file() ?? this.book().primaryFile);
   protected readonly isAudiobook = computed(() => this.shownFile()?.bookType === 'AUDIOBOOK');
@@ -172,6 +173,10 @@ export class BookCardComponent {
       this.activeLang();
       return this.transloco.translate('book.card.book.physical');
     }
+    if (file.bookType === 'AUDIOBOOK') {
+      this.activeLang();
+      return this.transloco.translate('libraryCreator.creator.audiobookFormat');
+    }
     return file.extension?.toUpperCase() ?? null;
   });
 
@@ -199,10 +204,13 @@ export class BookCardComponent {
     const book = this.book();
     return this.isSeries() ? ['/series', book.metadata?.seriesName] : ['/book', book.id];
   });
+  protected readonly detailQueryParams = computed(() =>
+    this.isSeries() ? {libraryId: String(this.book().libraryId)} : null,
+  );
   protected readonly bookOverlays = computed(() => this.overlays() && !this.isSeries());
   protected readonly detailHref = computed(() =>
     this.locationStrategy.prepareExternalUrl(
-      this.router.serializeUrl(this.router.createUrlTree(this.detailLink())),
+      this.router.serializeUrl(this.router.createUrlTree(this.detailLink(), {queryParams: this.detailQueryParams()})),
     ),
   );
 
@@ -211,7 +219,7 @@ export class BookCardComponent {
   );
   protected readonly menuPinned = computed(() => this.menuOpen() && !this.selectionActive());
   protected readonly badgeVisible = computed(
-    () => this.showBadge() && (this.isSeries() || this.seriesNumber() !== null),
+    () => this.showBadge() && (this.isSeries() || (this.seriesName() !== '' && this.seriesNumber() !== null)),
   );
 
   protected readonly rootClass = computed(() =>
@@ -259,7 +267,8 @@ export class BookCardComponent {
     if (this.detailMode() === 'request') {
       this.detailRequested.emit();
     } else {
-      void this.router.navigate(this.detailLink());
+      const queryParams = this.detailQueryParams();
+      void this.router.navigate(this.detailLink(), queryParams ? {queryParams} : undefined);
     }
   }
 

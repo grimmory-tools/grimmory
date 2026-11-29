@@ -44,14 +44,14 @@
     </div>
 
     <div class="section-body">
-      @if (loading() && taskInfos.length === 0) {
+      @if (loading() && taskInfos().length === 0) {
         <div class="loading-state">
           <i class="pi pi-spin pi-spinner"></i>
           <span>{{ t('loading') }}</span>
         </div>
       }
 
-      @if (!loading() && taskInfos.length === 0) {
+      @if (!loading() && taskInfos().length === 0) {
         <div class="empty-state">
           <i class="pi pi-check-circle"></i>
           <p class="empty-title">{{ t('emptyTitle') }}</p>
@@ -59,7 +59,7 @@
       }
 
       <div class="tasks-list">
-        @for (taskInfo of taskInfos; track taskInfo.taskType) {
+        @for (taskInfo of taskInfos(); track taskInfo.taskType) {
           <div class="task-item" [class.is-running]="isTaskRunning(taskInfo.taskType)" [class.is-stale]="isTaskStale(getTaskHistory(taskInfo.taskType))">
             <div class="task-header">
               <div class="task-info">
@@ -107,7 +107,7 @@
                           [text]="true"
                           [rounded]="true"
                           severity="info"
-                          [disabled]="cronUpdating"
+                          [disabled]="cronUpdating()"
                           [pTooltip]="t('cron.edit')"
                           (onClick)="startEditingCron(taskInfo.taskType)" />
                       } @else {
@@ -173,11 +173,11 @@
                               (keyup.escape)="cancelEditingCron()">
                           }
                           <p-button
-                            [icon]="cronUpdating ? 'pi pi-spinner pi-spin' : 'pi pi-check'"
+                            [icon]="cronUpdating() ? 'pi pi-spinner pi-spin' : 'pi pi-check'"
                             size="small"
                             [rounded]="true"
                             severity="success"
-                            [disabled]="(cronEditorMode === 'advanced' && !!cronValidationError) || cronUpdating"
+                            [disabled]="(cronEditorMode === 'advanced' && !!cronValidationError) || cronUpdating()"
                             (onClick)="saveCronExpression(taskInfo.taskType)" />
                           <p-button
                             icon="pi pi-times"
@@ -189,7 +189,7 @@
                       }
                       <p-toggleswitch
                         [ngModel]="getCronConfig(taskInfo.taskType)?.enabled ?? false"
-                        [disabled]="isEditingCron(taskInfo.taskType) || cronUpdating"
+                        [disabled]="isEditingCron(taskInfo.taskType) || cronUpdating()"
                         (ngModelChange)="toggleCronEnabled(taskInfo.taskType)" />
                     </div>
                     @if (isEditingCron(taskInfo.taskType) && cronValidationError) {

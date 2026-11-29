@@ -64,13 +64,20 @@ const providers = [
     labelKey: 'metadata.providers.appleBooks',
     hasOptions: true,
   },
+  {
+    id: 'BNF',
+    settingsKey: 'bnf',
+    labelKey: 'metadata.providers.bnf',
+  },
 ] as const;
 
 export type MetadataProviderId = typeof providers[number]['id'];
+export type MetadataProviderSettingsKey<Id extends MetadataProviderId = MetadataProviderId> =
+  Id extends 'BNF' ? 'bnf' : Uncapitalize<Id>;
 
 export interface MetadataProviderDescriptor {
   readonly id: MetadataProviderId;
-  readonly settingsKey: Uncapitalize<MetadataProviderId>;
+  readonly settingsKey: MetadataProviderSettingsKey;
   readonly labelKey: string;
   readonly hasOptions?: boolean;
   readonly supportsReviews?: boolean;

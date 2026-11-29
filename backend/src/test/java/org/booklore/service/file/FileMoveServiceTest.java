@@ -48,8 +48,6 @@ import static org.mockito.Mockito.*;
 import java.util.function.Consumer;
 import org.assertj.core.api.Assertions;
 import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -126,6 +124,7 @@ class FileMoveServiceTest {
         book.setLibraryPath(libraryPath);
         files.forEach(f -> f.setBook(book));
         book.setBookFiles(Set.copyOf(files));
+        when(bookRepository.findByIdWithBookFiles(book.getId())).thenReturn(Optional.of(book));
         return book;
     }
 
@@ -201,7 +200,8 @@ class FileMoveServiceTest {
             assertThat(result.getNewFileSubPath()).isEqualTo("new/subpath");
             verify(fileMoveHelper).moveFileWithBackup(any());
             verify(fileMoveHelper).commitMove(any(), any());
-            verify(bookFileRepository).updateFileNameAndSubPath(eq(1L), anyString(), eq("new/subpath"));
+            assertThat(epub.getFileName()).isEqualTo("NewName.epub");
+            assertThat(epub.getFileSubPath()).isEqualTo("new/subpath");
         }
 
         @Test
@@ -235,7 +235,10 @@ class FileMoveServiceTest {
             assertThat(result.isMoved()).isTrue();
             verify(fileMoveHelper, times(2)).moveFileWithBackup(any());
             verify(fileMoveHelper, times(2)).commitMove(any(), any());
-            verify(bookFileRepository, times(2)).updateFileNameAndSubPath(anyLong(), anyString(), anyString());
+            assertThat(epub.getFileName()).isEqualTo("NewName.epub");
+            assertThat(pdf.getFileName()).isEqualTo("NewName.pdf");
+            assertThat(epub.getFileSubPath()).isEqualTo("new/subpath");
+            assertThat(pdf.getFileSubPath()).isEqualTo("new/subpath");
         }
 
         @Test
@@ -274,7 +277,11 @@ class FileMoveServiceTest {
             assertThat(result.isMoved()).isTrue();
             verify(fileMoveHelper, times(4)).moveFileWithBackup(any());
             verify(fileMoveHelper, times(4)).commitMove(any(), any());
-            verify(bookFileRepository, times(4)).updateFileNameAndSubPath(anyLong(), anyString(), anyString());
+            assertThat(epub.getFileName()).isEqualTo("NewName.epub");
+            assertThat(epub.getFileSubPath()).isEqualTo("new/subpath");
+            assertThat(cover.getFileSubPath()).isEqualTo("new/subpath");
+            assertThat(metadata.getFileSubPath()).isEqualTo("new/subpath");
+            assertThat(thumbnail.getFileSubPath()).isEqualTo("new/subpath");
         }
 
         @Test
@@ -631,12 +638,7 @@ class FileMoveServiceTest {
 
                 DriverManagerDataSource dataSource = new DriverManagerDataSource(
                         "jdbc:h2:mem:move_" + UUID.randomUUID().toString().replace("-", "") + ";DB_CLOSE_DELAY=-1", "sa", "");
-                JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-                jdbc.execute("CREATE TABLE file_location (id INT PRIMARY KEY, location VARCHAR(40))");
-                jdbc.update("INSERT INTO file_location VALUES (1, 'old')");
                 TransactionTemplate transactions = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-                doAnswer(inv -> jdbc.update("UPDATE file_location SET location = 'new' WHERE id = 1"))
-                        .when(bookFileRepository).updateFileNameAndSubPath(anyLong(), anyString(), anyString());
 
                 FileMoveHelper realHelper = spy(new FileMoveHelper(monitoringRegistrationService, mock(AppSettingService.class)));
                 doReturn("{title}").when(realHelper).getFileNamingPattern(any());
@@ -659,8 +661,6 @@ class FileMoveServiceTest {
                     }
                 });
 
-                assertThat(jdbc.queryForObject("SELECT location FROM file_location WHERE id = 1", String.class))
-                        .isEqualTo(rollback ? "old" : "new");
                 assertThat(Files.exists(source)).isEqualTo(rollback);
                 assertThat(Files.exists(target)).isEqualTo(!rollback);
                 assertThat(Files.exists(oldSidecar)).isEqualTo(rollback);
@@ -670,10 +670,12 @@ class FileMoveServiceTest {
         }
 
         @Test
-        void innerCommittedMoveIsNotRolledBackWithOuterTransaction() throws IOException {
+        void nestedMovesRollBackWithTheirEnclosingTransaction() throws IOException {
             BookEntity outerBook = createBook(List.of(createBookFile(1L, "outer.epub", "old", true, false)));
             BookEntity innerBook = createBook(List.of(createBookFile(2L, "inner.epub", "old", true, false)));
             innerBook.setId(101L);
+            when(bookRepository.findByIdWithBookFiles(100L)).thenReturn(Optional.of(outerBook));
+            when(bookRepository.findByIdWithBookFiles(101L)).thenReturn(Optional.of(innerBook));
             Path outerTarget = Paths.get("/library/new/outer.epub");
             Path innerTarget = Paths.get("/library/new/inner.epub");
             when(fileMoveHelper.getFileNamingPattern(any())).thenReturn("{title}");
@@ -689,8 +691,6 @@ class FileMoveServiceTest {
                     "jdbc:h2:mem:move_" + UUID.randomUUID().toString().replace("-", "") + ";DB_CLOSE_DELAY=-1", "sa", "");
             DataSourceTransactionManager manager = new DataSourceTransactionManager(dataSource);
             TransactionTemplate outer = new TransactionTemplate(manager);
-            TransactionTemplate inner = new TransactionTemplate(manager);
-            inner.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
             FileMoveService actualService = new TestableFileMoveService(appProperties, bookRepository, bookFileRepository,
                     libraryRepository, fileMoveHelper, monitoringRegistrationService, libraryMapper, bookMapper,
                     notificationService, entityManager, new TransactionTemplate(manager), sidecarMetadataWriter,
@@ -698,14 +698,13 @@ class FileMoveServiceTest {
 
             outer.executeWithoutResult(status -> {
                 assertThat(actualService.moveSingleFile(outerBook).isMoved()).isTrue();
-                inner.executeWithoutResult(innerStatus ->
-                        assertThat(actualService.moveSingleFile(innerBook).isMoved()).isTrue());
+                assertThat(actualService.moveSingleFile(innerBook).isMoved()).isTrue();
                 status.setRollbackOnly();
             });
 
-            verify(fileMoveHelper).moveFile(outerTarget, outerBook.getFullFilePath());
-            verify(fileMoveHelper, never()).moveFile(eq(innerTarget), any());
-            verify(sidecarMetadataWriter).moveSidecarFiles(innerBook.getFullFilePath(), innerTarget);
+            verify(fileMoveHelper).commitMove(any(), eq(outerTarget));
+            verify(fileMoveHelper).commitMove(any(), eq(innerTarget));
+            verify(sidecarMetadataWriter, never()).moveSidecarFiles(any(), any());
             verify(sidecarMetadataWriter, never()).moveSidecarFiles(outerBook.getFullFilePath(), outerTarget);
         }
 
@@ -914,8 +913,8 @@ class FileMoveServiceTest {
         }
 
         @Test
-        @DisplayName("does not fetch when book files already loaded")
-        void doesNotFetchWhenLoaded() throws IOException {
+        @DisplayName("loads the current book files before moving")
+        void loadsCurrentBookFilesBeforeMoving() throws IOException {
             BookFileEntity epub = createBookFile(1L, "Book.epub", "path", true, false);
             BookEntity book = createBook(List.of(epub));
             Path target = Paths.get("/library/new/path/NewName.epub");
@@ -925,7 +924,7 @@ class FileMoveServiceTest {
 
             service.moveSingleFile(book);
 
-            verify(bookRepository, never()).findByIdWithBookFiles(anyLong());
+            verify(bookRepository).findByIdWithBookFiles(100L);
         }
     }
 

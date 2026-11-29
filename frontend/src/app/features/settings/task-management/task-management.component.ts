@@ -60,7 +60,7 @@ export class TaskManagementComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   // State
-  taskInfos: TaskInfo[] = [];
+  readonly taskInfos = signal<TaskInfo[]>([]);
   private readonly taskHistoriesByType = signal(new Map<string, TaskHistory>());
   readonly loading = signal(false);
   private readonly executingTaskTypes = signal(new Set<string>());
@@ -90,7 +90,7 @@ export class TaskManagementComponent implements OnInit {
   selectedMetadataReplaceMode: MetadataReplaceMode = MetadataReplaceMode.REPLACE_MISSING;
 
   // Cron Editing State
-  cronUpdating = false;
+  readonly cronUpdating = signal(false);
   editingCronTaskType: string | null = null;
   editingCronExpression: string = '';
   cronValidationError: string | null = null;
@@ -134,7 +134,7 @@ export class TaskManagementComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({available, latest}) => {
-          this.taskInfos = this.sortTasksByDisplayOrder(available);
+          this.taskInfos.set(this.sortTasksByDisplayOrder(available));
           this.taskHistoriesByType.set(new Map<string, TaskHistory>(latest.taskHistories.map(history => [history.type, history])));
         },
         error: (error) => {
@@ -441,12 +441,12 @@ export class TaskManagementComponent implements OnInit {
   // ============================================================================
 
   isCronSupported(taskType: string): boolean {
-    const taskInfo = this.taskInfos.find(t => t.taskType === taskType);
+    const taskInfo = this.taskInfos().find(t => t.taskType === taskType);
     return taskInfo?.cronSupported || false;
   }
 
   getCronConfig(taskType: string): { enabled?: boolean; cronExpression?: string } | null | undefined {
-    const taskInfo = this.taskInfos.find(t => t.taskType === taskType);
+    const taskInfo = this.taskInfos().find(t => t.taskType === taskType);
     if (!taskInfo?.cronConfig) return null;
 
     const cronConfig = taskInfo.cronConfig;
@@ -625,15 +625,14 @@ export class TaskManagementComponent implements OnInit {
   }
 
   private updateCronConfig(taskType: string, request: TaskCronConfigRequest): void {
-    this.cronUpdating = true;
+    this.cronUpdating.set(true);
     this.taskService.updateCronConfig(taskType, request)
-      .pipe(finalize(() => this.cronUpdating = false))
+      .pipe(finalize(() => this.cronUpdating.set(false)))
       .subscribe({
         next: (updatedConfig) => {
-          const taskInfoIndex = this.taskInfos.findIndex(t => t.taskType === taskType);
-          if (taskInfoIndex !== -1) {
-            this.taskInfos[taskInfoIndex].cronConfig = updatedConfig;
-          }
+          this.taskInfos.update(tasks => tasks.map(taskInfo => taskInfo.taskType === taskType
+            ? {...taskInfo, cronConfig: updatedConfig}
+            : taskInfo));
           this.showMessage('success', this.t.translate('common.success'), this.t.translate('settingsTasks.cron.updateSuccess'));
         },
         error: (error) => {
@@ -717,7 +716,7 @@ export class TaskManagementComponent implements OnInit {
   // ============================================================================
 
   getTaskDisplayName(type: string): string {
-    const taskInfo = this.taskInfos.find(t => t.taskType === type);
+    const taskInfo = this.taskInfos().find(t => t.taskType === type);
     if (Object.values(TaskType).some(taskType => taskType === type)) {
       const key = `settingsTasks.taskTypes.${type}.name`;
       const translated = this.t.translate(key);
@@ -727,7 +726,7 @@ export class TaskManagementComponent implements OnInit {
   }
 
   getTaskDescription(type: string): string {
-    const taskInfo = this.taskInfos.find(t => t.taskType === type);
+    const taskInfo = this.taskInfos().find(t => t.taskType === type);
     if (Object.values(TaskType).some(taskType => taskType === type)) {
       const key = `settingsTasks.taskTypes.${type}.description`;
       const translated = this.t.translate(key);
@@ -759,12 +758,12 @@ export class TaskManagementComponent implements OnInit {
   }
 
   getTaskMetadata(taskType: string): string | null {
-    const taskInfo = this.taskInfos.find(t => t.taskType === taskType);
+    const taskInfo = this.taskInfos().find(t => t.taskType === taskType);
     return taskInfo?.metadata || null;
   }
 
   hasMetadata(taskType: string): boolean {
-    const taskInfo = this.taskInfos.find(t => t.taskType === taskType);
+    const taskInfo = this.taskInfos().find(t => t.taskType === taskType);
     return !!taskInfo?.metadata && taskInfo.metadata.trim().length > 0;
   }
 

@@ -76,7 +76,7 @@ public class AppleBooksParser implements BookParser {
     private final HttpClient httpClient;
 
     private <T> T fetch(URI uri, Class<T> tClass) {
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();

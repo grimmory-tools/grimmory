@@ -28,12 +28,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
@@ -94,6 +94,9 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
     private final HttpClient httpClient;
     private final AppSettingService appSettingService;
     private final ObjectMapper objectMapper;
+    private final AtomicLong nextRequestAtNanos = new AtomicLong();
+
+    private static final long MIN_REQUEST_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(1);
 
     private record TitleInfo(String title, String subtitle) {}
 
@@ -173,6 +176,9 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
                         BookMetadata metadata = fetchAndParseBook(legacyId);
                         if (metadata != null) {
                             sink.next(metadata);
+                            if (sink.isCancelled()) {
+                                return;
+                            }
                         }
                     } catch (Exception e) {
                         log.warn("GoodReads: ISBN lookup failed: {}, falling back to title search", e.getMessage());
@@ -183,19 +189,20 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
                         .limit(COUNT_DETAILED_METADATA_TO_GET)
                         .toList();
 
-                for (String goodreadsId : searchResultIds) {
+                for (int i = 0; i < searchResultIds.size(); i++) {
                     if (sink.isCancelled()) {
                         return;
                     }
+                    String goodreadsId = searchResultIds.get(i);
                     log.info("GoodReads: Fetching metadata for: Goodreads ID {}", goodreadsId);
                     try {
                         BookMetadata metadata = fetchAndParseBook(goodreadsId);
                         if (metadata != null) {
                             sink.next(metadata);
                         }
-                        Thread.sleep(ThreadLocalRandom.current().nextLong(500, 1501));
-                    } catch (InterruptedException e) {
-                        throw e;
+                        if (sink.isCancelled()) {
+                            return;
+                        }
                     } catch (Exception e) {
                         log.error("Error fetching metadata for book: {}", goodreadsId, e);
                     }
@@ -217,7 +224,8 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
     }
 
     private String resolveIsbn(String isbn) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder()
+        waitForRequestSlot();
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(URI.create(BASE_ISBN_URL + isbn))
                 .GET()
                 .build();
@@ -242,13 +250,14 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
                     .put("query", GRAPHQL_QUERY);
             String requestBody = payload.toString();
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(URI.create(GRAPHQL_ENDPOINT))
                     .header("x-api-key", API_KEY)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                     .build();
 
+            waitForRequestSlot();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() > 399) {
                 String errorBody = response.body();
@@ -271,6 +280,10 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
             }
 
             return bookNode;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("GraphQL request interrupted for ID: {}", goodreadsId);
+            return null;
         } catch (NumberFormatException e) {
             log.error("Invalid Goodreads ID format: {}", goodreadsId);
             return null;
@@ -556,7 +569,6 @@ return;
                     AUTOCOMPLETE_RESPONSE_TYPE
             );
 
-            Thread.sleep(Duration.ofSeconds(1));
             return records.stream()
                     .filter(Objects::nonNull)
                     .map(r -> r.bookId)
@@ -595,12 +607,13 @@ return;
     }
 
     private <T> T fetchJson(String url, TypeReference<T> typeReference) throws InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .GET()
                 .build();
 
         try {
+            waitForRequestSlot();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() < 200 || response.statusCode() > 399) {
@@ -614,6 +627,27 @@ return;
         } catch (IOException e) {
             log.error("GoodReads request failed", e);
             throw new RuntimeException(e);
+        }
+    }
+
+    private void waitForRequestSlot() throws InterruptedException {
+        long now = System.nanoTime();
+        long scheduledAt;
+        while (true) {
+            long current = nextRequestAtNanos.get();
+            scheduledAt = Math.max(now, current);
+            if (nextRequestAtNanos.compareAndSet(current, scheduledAt + MIN_REQUEST_INTERVAL_NANOS)) {
+                break;
+            }
+        }
+        long waitNanos = scheduledAt - now;
+        if (waitNanos > 0) {
+            try {
+                TimeUnit.NANOSECONDS.sleep(waitNanos);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw e;
+            }
         }
     }
 }

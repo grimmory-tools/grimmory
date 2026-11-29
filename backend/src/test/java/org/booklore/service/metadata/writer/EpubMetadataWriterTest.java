@@ -3,7 +3,6 @@ package org.booklore.service.metadata.writer;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.booklore.model.MetadataClearFlags;
-import org.booklore.model.dto.settings.AppSettings;
 import org.booklore.model.dto.settings.MetadataPersistenceSettings;
 import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookEntity;
@@ -11,14 +10,12 @@ import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.service.ArchiveService;
-import org.booklore.service.appsettings.AppSettingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,17 +49,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import java.net.URLDecoder;
 
 @ExtendWith(MockitoExtension.class)
 class EpubMetadataWriterTest {
-    @Mock
-    private AppSettingService appSettingService;
-
     @Spy
     private ArchiveService archiveService = new ArchiveService();
 
@@ -74,7 +66,6 @@ class EpubMetadataWriterTest {
 
     @BeforeEach
     void setUp() {
-        appSettingService = mock(AppSettingService.class);
         MetadataPersistenceSettings.FormatSettings epubFormatSettings = MetadataPersistenceSettings.FormatSettings.builder()
                 .enabled(true)
                 .maxFileSizeInMb(100)
@@ -85,16 +76,20 @@ class EpubMetadataWriterTest {
         MetadataPersistenceSettings metadataPersistenceSettings = new MetadataPersistenceSettings();
         metadataPersistenceSettings.setSaveToOriginalFile(saveToOriginalFile);
 
-        AppSettings appSettings = mock(AppSettings.class);
-        when(appSettings.getMetadataPersistenceSettings()).thenReturn(metadataPersistenceSettings);
-        when(appSettingService.getAppSettings()).thenReturn(appSettings);
-
-        writer = new EpubMetadataWriter(appSettingService, archiveService);
+        writer = new EpubMetadataWriter(() -> metadataPersistenceSettings, archiveService, testSynologyPermissions());
         metadata = new BookMetadataEntity();
         metadata.setTitle("Test Book");
         AuthorEntity author = new AuthorEntity();
         author.setName("Test Author");
         metadata.setAuthors(List.of(author));
+    }
+
+    private NasSynologyPermissions testSynologyPermissions() {
+        return new NasSynologyPermissions((action, paths) -> switch (action) {
+            case "-get" -> "ACL version: 1\nArchive: has_ACL,is_support_ACL\nOwner: [grimmory(user)]";
+            case "-getace" -> "[0] group:users:allow:rwxpdDaARWc--:---- (level:1)";
+            default -> "";
+        });
     }
 
     @Nested

@@ -53,6 +53,7 @@ export interface MetadataProviderSettings {
   lubimyczytac: Lubimyczytac;
   audible: Audible;
   appleBooks: AppleBooks;
+  bnf: Bnf;
 }
 
 export interface OpenLibrary {
@@ -106,6 +107,10 @@ export interface Audible {
 export interface AppleBooks {
   enabled: boolean;
   country: string;
+}
+
+export interface Bnf {
+  enabled: boolean;
 }
 
 export interface FormatWriteSettings {

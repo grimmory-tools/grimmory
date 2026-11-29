@@ -47,7 +47,7 @@ public class AudnexusAuthorParser implements AuthorParser {
 
             log.info("Audnexus author search URL: {}", uri);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .GET()
                     .build();
@@ -94,7 +94,7 @@ public class AudnexusAuthorParser implements AuthorParser {
 
             log.info("Audnexus author detail URL: {}", uri);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .GET()
                     .build();

@@ -8,7 +8,7 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {MessageService} from '@openng/optimus-ui/api';
 import {AppSettingKey, type MetadataProviderSettings} from '../../../../shared/model/app-settings.model';
 import {MetadataCatalogService} from '../../../../shared/metadata/metadata-catalog.service';
-import type {MetadataProviderId} from '../../../../shared/metadata/metadata-providers';
+import type {MetadataProviderId, MetadataProviderSettingsKey} from '../../../../shared/metadata/metadata-providers';
 import {MetadataSourceQueryService} from '../../../metadata/sources/metadata-source-query.service';
 import {Select} from '@openng/optimus-ui/select';
 import {ExternalDocLinkComponent} from '../../../../shared/components/external-doc-link/external-doc-link.component';
@@ -153,7 +153,7 @@ export class MetadataProviderSettingsComponent {
 
   saveSettings(): void {
     const options: {
-      [Id in MetadataProviderId]?: Omit<MetadataProviderSettings[Uncapitalize<Id>], 'enabled'>;
+      [Id in MetadataProviderId]?: Omit<MetadataProviderSettings[MetadataProviderSettingsKey<Id>], 'enabled'>;
     } = {
       Amazon: {cookie: this.amazonCookie, domain: this.selectedAmazonDomain},
       Google: {language: this.selectedGoogleLanguage, apiKey: this.googleApiKey.trim()},

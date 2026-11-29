@@ -17,6 +17,12 @@ public class MetadataProviderSettings {
     private Lubimyczytac lubimyczytac;
     private Audible audible;
     private AppleBooks appleBooks;
+    private Bnf bnf;
+
+    @Data
+    public static class Bnf {
+        private boolean enabled;
+    }
 
     @Data
     public static class OpenLibrary {

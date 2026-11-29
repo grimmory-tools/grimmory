@@ -1,6 +1,5 @@
 package org.booklore.service.metadata;
 
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.APIException;
@@ -33,6 +32,7 @@ import org.booklore.service.metadata.bulk.BulkMetadataFileUpdateService;
 import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.task.TaskCancellationManager;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -42,7 +42,11 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -50,7 +54,6 @@ import java.util.stream.Collectors;
 import static org.booklore.model.enums.MetadataProvider.*;
 
 @Slf4j
-@AllArgsConstructor
 @Service
 public class MetadataRefreshService {
 
@@ -68,6 +71,39 @@ public class MetadataRefreshService {
     private final TaskCancellationManager cancellationManager;
     private final BookFileMutationGuard bookFileMutationGuard;
     private final BulkMetadataFileUpdateService bulkMetadataFileUpdateService;
+    private final Executor metadataProviderExecutor;
+
+    public MetadataRefreshService(LibraryRepository libraryRepository,
+                                  MetadataFetchJobRepository metadataFetchJobRepository,
+                                  BookMapper bookMapper,
+                                  BookMetadataUpdater bookMetadataUpdater,
+                                  NotificationService notificationService,
+                                  AppSettingService appSettingService,
+                                  Map<MetadataProvider, BookParser> parserMap,
+                                  ObjectMapper objectMapper,
+                                  BookRepository bookRepository,
+                                  PlatformTransactionManager transactionManager,
+                                  AuthenticationService authenticationService,
+                                  TaskCancellationManager cancellationManager,
+                                  BookFileMutationGuard bookFileMutationGuard,
+                                  BulkMetadataFileUpdateService bulkMetadataFileUpdateService,
+                                  @Qualifier("metadataProviderExecutor") Executor metadataProviderExecutor) {
+        this.libraryRepository = libraryRepository;
+        this.metadataFetchJobRepository = metadataFetchJobRepository;
+        this.bookMapper = bookMapper;
+        this.bookMetadataUpdater = bookMetadataUpdater;
+        this.notificationService = notificationService;
+        this.appSettingService = appSettingService;
+        this.parserMap = parserMap;
+        this.objectMapper = objectMapper;
+        this.bookRepository = bookRepository;
+        this.transactionManager = transactionManager;
+        this.authenticationService = authenticationService;
+        this.cancellationManager = cancellationManager;
+        this.bookFileMutationGuard = bookFileMutationGuard;
+        this.bulkMetadataFileUpdateService = bulkMetadataFileUpdateService;
+        this.metadataProviderExecutor = metadataProviderExecutor;
+    }
 
     private record RefreshProgress(String message, boolean review, Long bookId, BookMetadata fetched,
                                    MetadataReplaceMode replaceMode, boolean mergeCategories,
@@ -263,26 +299,49 @@ public class MetadataRefreshService {
     }
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, Book book) {
-        return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toMap(
-                        BookMetadata::getProvider,
-                        metadata -> metadata,
-                        (existing, replacement) -> existing
-                ));
+        return fetchMetadataFromProviders(providers, book);
     }
 
     public Map<MetadataProvider, BookMetadata> fetchMetadataForBook(List<MetadataProvider> providers, BookEntity bookEntity) {
         Book book = bookMapper.toBook(bookEntity);
-        return providers.stream()
-                .map(provider -> fetchTopMetadataFromAProvider(provider, book))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toMap(
-                        BookMetadata::getProvider,
-                        metadata -> metadata,
-                        (existing, replacement) -> existing
-                ));
+        return fetchMetadataFromProviders(providers, book);
+    }
+
+    private Map<MetadataProvider, BookMetadata> fetchMetadataFromProviders(List<MetadataProvider> providers,
+                                                                            Book book) {
+        List<CompletableFuture<BookMetadata>> fetches = providers.stream()
+                .map(provider -> CompletableFuture.supplyAsync(
+                        () -> fetchTopMetadataFromAProvider(provider, book), metadataProviderExecutor))
+                .toList();
+
+        try {
+            CompletableFuture.allOf(fetches.toArray(CompletableFuture[]::new)).get();
+        } catch (InterruptedException e) {
+            fetches.forEach(fetch -> fetch.cancel(true));
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Metadata refresh interrupted", e);
+        } catch (ExecutionException | CompletionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            if (cause instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("Metadata provider request failed", cause);
+        }
+        if (Thread.currentThread().isInterrupted()) {
+            throw new IllegalStateException("Metadata refresh interrupted", new InterruptedException());
+        }
+
+        Map<MetadataProvider, BookMetadata> metadataByProvider = new EnumMap<>(MetadataProvider.class);
+        for (CompletableFuture<BookMetadata> fetch : fetches) {
+            BookMetadata metadata = fetch.join();
+            if (metadata != null) {
+                metadataByProvider.putIfAbsent(metadata.getProvider(), metadata);
+            }
+        }
+        return metadataByProvider;
     }
 
     /**
@@ -297,14 +356,6 @@ public class MetadataRefreshService {
         Map<MetadataProvider, BookMetadata> metadataMap = fetchMetadataForBook(providers, book);
         if (!providers.isEmpty()) {
             book.setMetadataLookupFailed(metadataMap.isEmpty());
-        }
-        if (providers.contains(GoodReads)) {
-            try {
-                Thread.sleep(ThreadLocalRandom.current().nextLong(500, 1500));
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Metadata refresh interrupted", e);
-            }
         }
         return options == null ? null
                 : buildFetchMetadata(bookMapper.toBook(book).getMetadata(), book.getId(), options, metadataMap);
@@ -480,7 +531,13 @@ public class MetadataRefreshService {
             return null;
         }
 
-        return parser.fetchTopMetadata(book, buildFetchMetadataRequestFromBook(book));
+        long startedAt = System.nanoTime();
+        try {
+            return parser.fetchTopMetadata(book, buildFetchMetadataRequestFromBook(book));
+        } finally {
+            log.debug("Metadata provider {} completed for book {} in {} ms", provider, book.getId(),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt));
+        }
     }
 
     private BookParser getParser(MetadataProvider provider) {

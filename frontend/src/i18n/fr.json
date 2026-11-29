@@ -2861,7 +2861,8 @@
       "lubimyczytac": "Lubimyczytać",
       "ranobedb": "RanobeDB",
       "audible": "Audible",
-      "appleBooks": "Apple livres"
+      "appleBooks": "Apple livres",
+      "bnf": "BnF (Bibliothèque nationale de France)"
     },
     "providerFields": {
       "id": "ID",
@@ -3607,6 +3608,10 @@
     "seriesPage": {
       "seriesDetailsTab": "Détails de la série",
       "bookListTab": "Liste de livres",
+      "formatFilter": "Format :",
+      "formatAll": "Tous",
+      "formatEbook": "eBooks",
+      "formatAudiobook": "Livres audio",
       "publisher": "Éditeur :",
       "years": "Années :",
       "numberOfBooks": "Nombre de livres :",

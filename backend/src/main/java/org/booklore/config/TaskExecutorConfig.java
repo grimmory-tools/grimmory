@@ -28,6 +28,19 @@ public class TaskExecutorConfig {
         return executor;
     }
 
+    @Bean(name = "metadataProviderExecutor")
+    public AsyncTaskExecutor metadataProviderExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("metadata-provider-");
+        executor.setCorePoolSize(4);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(128);
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.initialize();
+        return executor;
+    }
+
     @Bean
     public AsyncTaskExecutor libraryScanExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

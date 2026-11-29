@@ -383,7 +383,7 @@ class NasEpubAgentTest {
                 mock(tools.jackson.databind.ObjectMapper.class), mock(BookRepository.class),
                 mock(org.springframework.transaction.PlatformTransactionManager.class),
                 mock(AuthenticationService.class), mock(TaskCancellationManager.class),
-                mock(BookFileMutationGuard.class), mock(BulkMetadataFileUpdateService.class));
+                mock(BookFileMutationGuard.class), mock(BulkMetadataFileUpdateService.class), Runnable::run);
         var options = MetadataRefreshOptions.builder().fieldOptions(MetadataRefreshOptions.FieldOptions.builder()
                 .title(MetadataRefreshOptions.FieldProvider.builder().p1(MetadataProvider.Google).build())
                 .build()).build();

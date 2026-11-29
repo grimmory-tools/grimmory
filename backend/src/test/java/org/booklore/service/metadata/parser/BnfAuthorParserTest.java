@@ -8,15 +8,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.List;
+import java.net.URLDecoder;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -25,79 +26,47 @@ import static org.mockito.Mockito.*;
 class BnfAuthorParserTest {
 
     @Mock private HttpClient httpClient;
-    private final ObjectMapper objectMapper = JsonMapper.builder().build();
     private BnfAuthorParser parser;
 
     @BeforeEach
     void setUp() {
-        parser = new BnfAuthorParser(httpClient, objectMapper);
+        parser = new BnfAuthorParser(httpClient);
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchAuthorsMapsBnfAuthorityDataAndIsni() throws Exception {
-        String json = """
-                {
-                  "results": {
-                    "bindings": [
-                      {
-                        "uri": {"value": "http://data.bnf.fr/ark:/12148/cb123#about"},
-                        "name": {"value": "Ada Lovelace"},
-                        "description": {"value": "Mathematician"},
-                        "sameAs": {"value": "https://isni.org/isni/000000012146438X"}
-                      }
-                    ]
-                  }
-                }
-                """;
-        HttpResponse<String> response = mock(HttpResponse.class);
-        when(response.statusCode()).thenReturn(200);
-        when(response.body()).thenReturn(json);
-        doReturn(response).when(httpClient).send(any(HttpRequest.class), any());
+    void searchAuthorsUsesIndexedSruAndMapsAuthorityData() throws Exception {
+        mockResponse(200, authorityResponse());
 
         List<AuthorSearchResult> results = parser.searchAuthors("Ada Lovelace", "fr");
 
         assertThat(results).singleElement().satisfies(result -> {
             assertThat(result.getSource()).isEqualTo(AuthorMetadataSource.BNF);
-            assertThat(result.getProviderId()).isEqualTo("http://data.bnf.fr/ark:/12148/cb123#about");
+            assertThat(result.getProviderId()).isEqualTo("http://data.bnf.fr/ark:/12148/cb123997091#about");
             assertThat(result.getName()).isEqualTo("Ada Lovelace");
-            assertThat(result.getDescription()).isEqualTo("Mathematician");
-            assertThat(result.getIsni()).isEqualTo("000000012146438X");
+            assertThat(result.getDescription()).isEqualTo("Mathématicienne");
+            assertThat(result.getIsni()).isEqualTo("0000000076897871");
         });
-        ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpClient).send(requestCaptor.capture(), any());
-        assertThat(requestCaptor.getValue().uri().getHost()).isEqualTo("data.bnf.fr");
-        assertThat(requestCaptor.getValue().uri().getPath()).isEqualTo("/sparql");
+
+        HttpRequest request = captureRequest();
+        assertThat(request.uri().getHost()).isEqualTo("catalogue.bnf.fr");
+        assertThat(request.uri().getPath()).isEqualTo("/api/SRU");
+        assertThat(request.timeout()).contains(Duration.ofSeconds(8));
+        String query = URLDecoder.decode(request.uri().getRawQuery(), UTF_8);
+        assertThat(query).contains("aut.accesspoint all ", "aut.type any \"pep org\"", "maximumRecords=20");
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void getAuthorByIdQueriesTheSelectedBnfAuthorityRecord() throws Exception {
-        String json = """
-                {
-                  "results": {
-                    "bindings": [
-                      {
-                        "uri": {"value": "http://data.bnf.fr/ark:/12148/cb123#about"},
-                        "name": {"value": "Ada Lovelace"}
-                      }
-                    ]
-                  }
-                }
-                """;
-        HttpResponse<String> response = mock(HttpResponse.class);
-        when(response.statusCode()).thenReturn(200);
-        when(response.body()).thenReturn(json);
-        doReturn(response).when(httpClient).send(any(HttpRequest.class), any());
+    void getAuthorByIdLooksUpTheBnfArkUsingSru() throws Exception {
+        mockResponse(200, authorityResponse());
 
-        AuthorSearchResult result = parser.getAuthorById("http://data.bnf.fr/ark:/12148/cb123#about", "fr");
+        AuthorSearchResult result = parser.getAuthorById("http://data.bnf.fr/ark:/12148/cb123997091#about", "fr");
 
         assertThat(result).isNotNull();
         assertThat(result.getName()).isEqualTo("Ada Lovelace");
-        ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(httpClient).send(requestCaptor.capture(), any());
-        assertThat(requestCaptor.getValue().uri().getHost()).isEqualTo("data.bnf.fr");
-        assertThat(requestCaptor.getValue().uri().getPath()).isEqualTo("/sparql");
+        String query = URLDecoder.decode(captureRequest().uri().getRawQuery(), UTF_8);
+        assertThat(query).contains("aut.persistentid any \"ark:/12148/cb123997091\"");
     }
 
     @Test
@@ -113,5 +82,55 @@ class BnfAuthorParserTest {
         doThrow(new IOException("Connection failed")).when(httpClient).send(any(HttpRequest.class), any());
 
         assertThat(parser.searchAuthors("Unknown Author", "fr")).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void searchAuthorsReturnsEmptyListForNonSuccessResponse() throws Exception {
+        mockResponse(503, "Unavailable");
+
+        assertThat(parser.searchAuthors("Ada Lovelace", "fr")).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void mockResponse(int status, String body) throws Exception {
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(status);
+        if (status == 200) {
+            when(response.body()).thenReturn(body);
+        }
+        doReturn(response).when(httpClient).send(any(HttpRequest.class), any());
+    }
+
+    @SuppressWarnings("unchecked")
+    private HttpRequest captureRequest() throws Exception {
+        ArgumentCaptor<HttpRequest> requestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(httpClient).send(requestCaptor.capture(), any());
+        return requestCaptor.getValue();
+    }
+
+    private String authorityResponse() {
+        return """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <srw:searchRetrieveResponse xmlns:srw="http://www.loc.gov/zing/srw/"
+                        xmlns:mxc="info:lc/xmlns/marcxchange-v2">
+                  <srw:version>1.2</srw:version>
+                  <srw:numberOfRecords>1</srw:numberOfRecords>
+                  <srw:records>
+                    <srw:record>
+                      <srw:recordData>
+                        <mxc:record format="UNIMARC" id="ark:/12148/cb123997091" type="Authority">
+                          <mxc:datafield tag="010"><mxc:subfield code="a">0000000076897871</mxc:subfield></mxc:datafield>
+                          <mxc:datafield tag="200">
+                            <mxc:subfield code="a">Lovelace</mxc:subfield>
+                            <mxc:subfield code="b">Ada</mxc:subfield>
+                          </mxc:datafield>
+                          <mxc:datafield tag="300"><mxc:subfield code="a">Mathématicienne</mxc:subfield></mxc:datafield>
+                        </mxc:record>
+                      </srw:recordData>
+                    </srw:record>
+                  </srw:records>
+                </srw:searchRetrieveResponse>
+                """;
     }
 }

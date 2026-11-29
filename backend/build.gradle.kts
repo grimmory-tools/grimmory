@@ -202,6 +202,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-annotations")
     // NAS helpers still use Jackson 2's ObjectMapper API.
     implementation("com.fasterxml.jackson.core:jackson-databind:2.21.8")
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.8")
 
     // --- Caching ---
     implementation("org.springframework.boot:spring-boot-starter-cache")

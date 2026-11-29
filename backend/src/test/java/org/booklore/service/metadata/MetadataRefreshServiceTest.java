@@ -33,6 +33,7 @@ import org.booklore.task.TaskCancellationManager;
 import org.booklore.task.TaskStatus;
 import org.booklore.task.tasks.RefreshMetadataTask;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -48,6 +49,11 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,9 +79,18 @@ class MetadataRefreshServiceTest {
     @Mock private TaskCancellationManager cancellationManager;
     @Mock private BookFileMutationGuard bookFileMutationGuard;
     @Mock private BulkMetadataFileUpdateService bulkMetadataFileUpdateService;
+    @Mock private Executor metadataProviderExecutor;
 
     @InjectMocks
     private MetadataRefreshService service;
+
+    @BeforeEach
+    void runProviderTasksSynchronouslyByDefault() {
+        lenient().doAnswer(invocation -> {
+            ((Runnable) invocation.getArgument(0)).run();
+            return null;
+        }).when(metadataProviderExecutor).execute(any(Runnable.class));
+    }
 
     @Test
     void refreshMetadata_rejectedReservationFailsJobBeforeReadingBook() {
@@ -166,7 +181,7 @@ class MetadataRefreshServiceTest {
         MetadataRefreshService actualService = new MetadataRefreshService(libraryRepository, metadataFetchJobRepository,
                 bookMapper, bookMetadataUpdater, notificationService, appSettingService, parserMap, objectMapper,
                 bookRepository, transactionManager, authenticationService, actualCancellationManager, bookFileMutationGuard,
-                bulkMetadataFileUpdateService);
+                bulkMetadataFileUpdateService, Runnable::run);
         TaskHistoryService history = mock(TaskHistoryService.class);
         TaskService taskService = new TaskService(authenticationService, history, mock(TaskCronService.class),
                 List.of(new RefreshMetadataTask(actualService)), actualCancellationManager, Runnable::run,
@@ -338,7 +353,7 @@ class MetadataRefreshServiceTest {
         var actualService = new MetadataRefreshService(libraryRepository, metadataFetchJobRepository,
                 bookMapper, bookMetadataUpdater, notificationService, appSettingService, parserMap, objectMapper,
                 bookRepository, new DataSourceTransactionManager(source), authenticationService, cancellationManager,
-                bookFileMutationGuard, bulkMetadataFileUpdateService);
+                bookFileMutationGuard, bulkMetadataFileUpdateService, Runnable::run);
         MetadataRefreshRequest request = refreshRequest(1L, 2L);
         request.setDatabaseOnly(true);
         prepareUnlockedBook(1L);
@@ -530,6 +545,43 @@ class MetadataRefreshServiceTest {
     }
 
     @Test
+    void fetchMetadataForBookRunsProviderRequestsConcurrently() throws Exception {
+        ExecutorService concurrentExecutor = Executors.newFixedThreadPool(2);
+        doAnswer(invocation -> {
+            concurrentExecutor.execute(invocation.getArgument(0));
+            return null;
+        }).when(metadataProviderExecutor).execute(any(Runnable.class));
+
+        CountDownLatch bothProvidersStarted = new CountDownLatch(2);
+        BookParser amazonParser = mock(BookParser.class);
+        BookParser googleParser = mock(BookParser.class);
+        when(parserMap.get(MetadataProvider.Amazon)).thenReturn(amazonParser);
+        when(parserMap.get(MetadataProvider.Google)).thenReturn(googleParser);
+        when(amazonParser.isEnabled()).thenReturn(true);
+        when(googleParser.isEnabled()).thenReturn(true);
+        when(amazonParser.fetchTopMetadata(any(), any())).thenAnswer(invocation -> {
+            bothProvidersStarted.countDown();
+            assertThat(bothProvidersStarted.await(2, TimeUnit.SECONDS)).isTrue();
+            return BookMetadata.builder().provider(MetadataProvider.Amazon).title("Amazon").build();
+        });
+        when(googleParser.fetchTopMetadata(any(), any())).thenAnswer(invocation -> {
+            bothProvidersStarted.countDown();
+            assertThat(bothProvidersStarted.await(2, TimeUnit.SECONDS)).isTrue();
+            return BookMetadata.builder().provider(MetadataProvider.Google).title("Google").build();
+        });
+
+        try {
+            Book book = Book.builder().id(1L).metadata(BookMetadata.builder().title("Test").build()).build();
+            Map<MetadataProvider, BookMetadata> result = service.fetchMetadataForBook(
+                    List.of(MetadataProvider.Amazon, MetadataProvider.Google), book);
+
+            assertThat(result).containsKeys(MetadataProvider.Amazon, MetadataProvider.Google);
+        } finally {
+            concurrentExecutor.shutdownNow();
+        }
+    }
+
+    @Test
     void prepareFetchedMetadataCombinesProvidersWithoutApplyingChanges() {
         BookEntity entity = BookEntity.builder().id(1L).build();
         Book existing = Book.builder().id(1L)
@@ -629,7 +681,7 @@ class MetadataRefreshServiceTest {
         library.setId(5L);
 
         when(libraryRepository.findById(5L)).thenReturn(Optional.of(library));
-        when(bookRepository.findBookIdsByLibraryId(5L)).thenReturn(Set.of(10L, 11L));
+        when(bookRepository.findBookIdsByLibraryIdForMetadataRefresh(5L, false)).thenReturn(Set.of(10L, 11L));
 
         MetadataRefreshRequest request = MetadataRefreshRequest.builder()
                 .refreshType(MetadataRefreshRequest.RefreshType.LIBRARY)
@@ -646,7 +698,7 @@ class MetadataRefreshServiceTest {
         LibraryEntity library = new LibraryEntity();
         library.setId(5L);
         when(libraryRepository.findById(5L)).thenReturn(Optional.of(library));
-        when(bookRepository.findBookIdsBelowMetadataThreshold(5L, 90f)).thenReturn(Set.of(10L));
+        when(bookRepository.findBookIdsBelowMetadataThresholdForRefresh(5L, 90f, false)).thenReturn(Set.of(10L));
         MetadataRefreshRequest request = MetadataRefreshRequest.builder()
                 .refreshType(MetadataRefreshRequest.RefreshType.LIBRARY)
                 .libraryId(5L).scoreThreshold(90f).build();

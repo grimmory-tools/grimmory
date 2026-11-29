@@ -124,6 +124,7 @@ class FileMoveServiceOrderingTest {
         file.setBookType(BookFileType.EPUB);
 
         book.setBookFiles(Set.of(file));
+        when(bookRepository.findByIdWithBookFiles(book.getId())).thenReturn(Optional.of(book));
         return book;
     }
 
@@ -153,10 +154,11 @@ class FileMoveServiceOrderingTest {
 
         assertThat(result.isMoved()).isTrue();
 
-        InOrder inOrder = inOrder(fileMoveHelper, bookFileRepository);
+        InOrder inOrder = inOrder(fileMoveHelper, transactionTemplate);
         inOrder.verify(fileMoveHelper).moveFileWithBackup(any());
         inOrder.verify(fileMoveHelper).commitMove(any(), any());
-        inOrder.verify(bookFileRepository).updateFileNameAndSubPath(anyLong(), anyString(), anyString());
+        inOrder.verify(transactionTemplate).executeWithoutResult(any());
+        assertThat(book.getBookFiles().iterator().next().getFileName()).isEqualTo("NewName.epub");
     }
 
     @Test
@@ -234,8 +236,8 @@ class FileMoveServiceOrderingTest {
 
         service.moveSingleFile(book);
 
-        InOrder inOrder = inOrder(bookFileRepository, sidecarMetadataWriter, fileMoveHelper);
-        inOrder.verify(bookFileRepository).updateFileNameAndSubPath(anyLong(), anyString(), anyString());
+        InOrder inOrder = inOrder(transactionTemplate, sidecarMetadataWriter, fileMoveHelper);
+        inOrder.verify(transactionTemplate).executeWithoutResult(any());
         inOrder.verify(sidecarMetadataWriter).moveSidecarFiles(any(), any());
         inOrder.verify(fileMoveHelper).deleteEmptyParentDirsUpToLibraryFolders(any(), anySet());
     }
@@ -264,6 +266,7 @@ class FileMoveServiceOrderingTest {
         file2.setBookType(BookFileType.PDF);
 
         book.setBookFiles(Set.of(file1, file2));
+        when(bookRepository.findByIdWithBookFiles(book.getId())).thenReturn(Optional.of(book));
 
         Path target = Paths.get("/library/new/path/NewName.epub");
         mockStandardBehavior(book, target);

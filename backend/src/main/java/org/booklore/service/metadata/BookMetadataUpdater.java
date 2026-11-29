@@ -94,6 +94,10 @@ public class BookMetadataUpdater {
             return;
         }
 
+        if (!StringUtils.hasText(newMetadata.getSeriesName())) {
+            newMetadata.setSeriesNumber(null);
+        }
+
         MetadataClearFlags clearFlags = wrapper.getClearFlags();
         BookMetadataEntity metadata = bookEntity.getMetadata();
 
@@ -136,6 +140,9 @@ public class BookMetadataUpdater {
         }
 
         updateBasicFields(newMetadata, metadata, clearFlags, replaceMode, userEdit);
+        if (!StringUtils.hasText(metadata.getSeriesName())) {
+            metadata.setSeriesNumber(null);
+        }
         updateAuthorsIfNeeded(newMetadata, metadata, clearFlags, mergeCategories, replaceMode, userEdit);
         updateCategoriesIfNeeded(newMetadata, metadata, clearFlags, mergeCategories, replaceMode, userEdit);
         updateMoodsIfNeeded(newMetadata, metadata, clearFlags, mergeMoods, replaceMode, userEdit);

@@ -102,6 +102,33 @@ public class OpenLibraryParser implements BookParser {
             String value
     ) {}
 
+    public static class OpenLibraryReferenceDeserializer extends StdDeserializer<OpenLibraryReference> {
+        public OpenLibraryReferenceDeserializer() {
+            super(OpenLibraryReference.class);
+        }
+
+        @Override
+        public OpenLibraryReference deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
+            JsonNode node = p.readValueAsTree();
+
+            if (node == null || node.isNull()) {
+                return null;
+            }
+
+            if (node.isString()) {
+                return new OpenLibraryReference(node.stringValue());
+            }
+
+            JsonNode keyNode = node.get("key");
+            if (keyNode != null && keyNode.isString()) {
+                return new OpenLibraryReference(keyNode.stringValue());
+            }
+
+            return null;
+        }
+    }
+
+    @JsonDeserialize(using = OpenLibraryReferenceDeserializer.class)
     record OpenLibraryReference(
             String key
     ) {}
@@ -232,7 +259,7 @@ public class OpenLibraryParser implements BookParser {
     }
 
     private <T> T sendRequest(HttpRequest request, Class<T> tClass) throws InterruptedException {
-        request = HttpRequest.newBuilder(request, (n, v) -> !n.equalsIgnoreCase("User-Agent"))
+        request = ParserHttpRequest.newBuilder(request, (n, v) -> !n.equalsIgnoreCase("User-Agent"))
                 .header("User-Agent", USER_AGENT)
                 .build();
 
@@ -321,7 +348,7 @@ public class OpenLibraryParser implements BookParser {
                 )
         );
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();
@@ -344,7 +371,7 @@ public class OpenLibraryParser implements BookParser {
 
         URI uri = getURI(AUTHORS_PATH, Map.of("author_id", id), Map.of());
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();
@@ -357,7 +384,7 @@ public class OpenLibraryParser implements BookParser {
 
         URI uri = getURI(EDITIONS_PATH, Map.of("edition_id", id), Map.of());
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();
@@ -370,7 +397,7 @@ public class OpenLibraryParser implements BookParser {
 
         URI uri = getURI(SERIES_PATH, Map.of("series_id", id), Map.of());
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();
@@ -383,7 +410,7 @@ public class OpenLibraryParser implements BookParser {
 
         URI uri = getURI(WORKS_PATH, Map.of("work_id", id), Map.of());
 
-        HttpRequest request = HttpRequest.newBuilder()
+        HttpRequest request = ParserHttpRequest.newBuilder()
                 .uri(uri)
                 .GET()
                 .build();
@@ -515,9 +542,20 @@ public class OpenLibraryParser implements BookParser {
 
     public Flux<BookMetadata> fetchMetadataStream(Book book, FetchMetadataRequest fetchMetadataRequest, int limit) {
         return Flux.create(sink -> {
+            OpenLibrarySearchResult searchResponse;
             try {
-                OpenLibrarySearchResult searchResponse = search(fetchMetadataRequest, limit);
+                searchResponse = search(fetchMetadataRequest, limit);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                sink.error(e);
+                return;
+            } catch (RuntimeException e) {
+                log.warn("OpenLibrary search failed for book {}; skipping this provider", book.getId(), e);
+                sink.complete();
+                return;
+            }
 
+            try {
                 log.debug("Found {} total results, using {}", searchResponse.numFound, searchResponse.docs.size());
 
                 Map<String, OpenLibraryAuthor> seenAuthors = new HashMap<>();

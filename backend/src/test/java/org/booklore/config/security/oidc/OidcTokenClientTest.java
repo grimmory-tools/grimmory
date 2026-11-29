@@ -180,8 +180,7 @@ class OidcTokenClientTest {
         Map<String, Object> userInfo = Map.of("sub", "user-123", "email", "user@example.com");
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
-                .thenReturn(userInfo);
+        stubUserInfoResponse(userInfo);
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
@@ -204,8 +203,7 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
-                .thenThrow(new RestClientException("Timeout"));
+        stubUserInfoFailure(new RestClientException("Timeout"));
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
@@ -217,8 +215,7 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
-                .thenThrow(new IllegalArgumentException("Invalid mime type \"application/json; charset=utf-8, application/json\""));
+        stubUserInfoFailure(new IllegalArgumentException("Invalid mime type \"application/json; charset=utf-8, application/json\""));
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
@@ -230,12 +227,24 @@ class OidcTokenClientTest {
         var discovery = createDiscoveryDocument(TOKEN_ENDPOINT, USERINFO_ENDPOINT);
 
         when(discoveryService.discover(ISSUER_URI)).thenReturn(discovery);
-        when(oidcRestClient.get().uri(eq(USERINFO_ENDPOINT)).headers(any(Consumer.class)).retrieve().body(eq(Map.class)))
-                .thenReturn(null);
+        stubUserInfoResponse(null);
 
         var result = oidcTokenClient.fetchUserInfo("access-token", ISSUER_URI);
 
         assertThat(result).isEmpty();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubUserInfoResponse(Map<String, Object> response) {
+        var request = oidcRestClient.get().uri(eq(USERINFO_ENDPOINT));
+        when(request.headers(any(Consumer.class))).thenReturn(request);
+        when(request.retrieve().body(eq(Map.class))).thenReturn(response);
+    }
+
+    private void stubUserInfoFailure(RuntimeException exception) {
+        var request = oidcRestClient.get().uri(eq(USERINFO_ENDPOINT));
+        when(request.headers(any(Consumer.class))).thenReturn(request);
+        when(request.retrieve().body(eq(Map.class))).thenThrow(exception);
     }
 
     @Test

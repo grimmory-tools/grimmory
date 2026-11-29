@@ -18,6 +18,7 @@ import org.booklore.repository.*;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.file.FileMoveService;
 import org.booklore.service.file.BookFileMutationGuard;
+import org.booklore.service.watcher.BookFileEventSuppression;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.metadata.writer.MetadataWriterFactory;
 import org.booklore.service.metadata.writer.MetadataWriter;
@@ -68,6 +69,7 @@ class BookMetadataUpdaterTest {
     @Mock private FileMoveService fileMoveService;
     @Mock private SidecarMetadataWriter sidecarMetadataWriter;
     @Mock private BookFileMutationGuard bookFileMutationGuard;
+    @Mock private BookFileEventSuppression bookFileEventSuppression;
 
     @InjectMocks
     private BookMetadataUpdater updater;
@@ -316,6 +318,22 @@ class BookMetadataUpdaterTest {
             updater.setBookMetadata(context);
 
             assertThat(metadataEntity.getTitle()).isEqualTo("New Title");
+        }
+    }
+
+    @Test
+    void setBookMetadata_clearsSeriesNumberWhenSeriesNameIsMissing() {
+        stubPersistenceSettings();
+        metadataEntity.setSeriesNumber(2f);
+        BookMetadata newMeta = BookMetadata.builder().title("New Title").seriesNumber(2f).build();
+        MetadataUpdateContext context = buildContext(newMeta, MetadataReplaceMode.REPLACE_ALL);
+
+        try (MockedStatic<MetadataChangeDetector> mcd = mockStatic(MetadataChangeDetector.class)) {
+            mockSettingsAndChangeDetector(mcd, true, true);
+
+            updater.setBookMetadata(context);
+
+            assertThat(metadataEntity.getSeriesNumber()).isNull();
         }
     }
 

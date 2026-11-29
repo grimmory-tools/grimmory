@@ -90,6 +90,24 @@ describe('BookCardComponent', () => {
     expect(authorLabel?.title).toBe('Anthony Trollope, Author Two, Author Three');
   });
 
+  it('hides a series number badge when the book has no series name', () => {
+    fixture.componentRef.setInput('book', makeBook({
+      metadata: {bookId: 1, title: 'The Warden', seriesNumber: 2, allMetadataLocked: false},
+    }));
+    fixture.detectChanges();
+
+    expect(host.querySelector('[data-testid="badge"]')).toBeNull();
+  });
+
+  it('shows a series number badge when the book belongs to a named series', () => {
+    fixture.componentRef.setInput('book', makeBook({
+      metadata: {bookId: 1, title: 'The Warden', seriesName: 'Chronicles', seriesNumber: 2, allMetadataLocked: false},
+    }));
+    fixture.detectChanges();
+
+    expect(host.querySelector('[data-testid="badge"]')?.textContent?.trim()).toBe('#2');
+  });
+
   it('uses client-side navigation for an ordinary link click', () => {
     fixture.componentRef.setInput('book', makeBook());
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -98,7 +116,22 @@ describe('BookCardComponent', () => {
     (fixture.componentInstance as unknown as {openDetails(event: MouseEvent): void}).openDetails(event);
 
     expect(event.defaultPrevented).toBe(true);
-    expect(navigate).toHaveBeenCalledWith(['/book', 1]);
+    expect(navigate).toHaveBeenCalledWith(['/book', 1], undefined);
+  });
+
+  it('preserves the source library when opening an aggregated series card', () => {
+    fixture.componentRef.setInput('book', makeBook({
+      seriesBookIds: [1, 2],
+      metadata: {bookId: 1, title: 'Investigation', seriesName: 'Section de Recherche de Paris', allMetadataLocked: false},
+    }));
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const event = new MouseEvent('click', {button: 0, cancelable: true});
+
+    (fixture.componentInstance as unknown as {openDetails(event: MouseEvent): void}).openDetails(event);
+
+    expect(navigate).toHaveBeenCalledWith(['/series', 'Section de Recherche de Paris'], {
+      queryParams: {libraryId: '1'},
+    });
   });
 
   it('opens the menu on a long press and swallows the click that follows', () => {

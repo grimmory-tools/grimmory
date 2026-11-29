@@ -6,6 +6,7 @@ import org.booklore.repository.BookdropFileRepository;
 import org.booklore.repository.LibraryRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.file.FileMovingHelper;
+import org.booklore.service.file.BookFileMutationGuard;
 import org.booklore.service.kobo.KoboAutoShelfService;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,8 @@ class BookDropServiceFinalizeTest {
     private ObjectMapper objectMapper;
     @Mock
     private FileMovingHelper fileMovingHelper;
+    @Mock
+    private BookFileMutationGuard bookFileMutationGuard;
     @Mock
     private AppProperties appProperties;
     @Mock

@@ -14,6 +14,30 @@
   position: relative;
 }
 
+.series-format-filter {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+
+  button {
+    border: 1px solid var(--surface-border);
+    border-radius: 999px;
+    background: var(--surface-card);
+    color: var(--text-color);
+    cursor: pointer;
+    padding: 0.35rem 0.75rem;
+
+    &[aria-pressed='true'] {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      font-weight: 600;
+    }
+  }
+}
+
 .series-wrapper > p-tabs {
   display: flex;
   flex-direction: column;

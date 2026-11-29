@@ -549,7 +549,7 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
 
         try {
             log.debug("ComicVine API call #{} to {}", callNumber, endpoint);
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = ParserHttpRequest.newBuilder()
                     .uri(uri)
                     .header("User-Agent", "Grimmory/1.0 (Book and Comic Metadata Fetcher; +https://github.com/grimmory-tools/grimmory)")
                     .GET()

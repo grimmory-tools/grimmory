@@ -141,6 +141,42 @@ public class OpenLibraryParserTest {
     }
 
     @Test
+    void testOpenLibraryReference_acceptsLegacyStringAndObjectForms() throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        OpenLibraryParser.OpenLibraryWorkAuthor legacy = objectMapper.readValue(
+                """
+                        {"type":"/type/author_role","author":{"key":"/authors/OL142238A"}}
+                        """,
+                OpenLibraryParser.OpenLibraryWorkAuthor.class
+        );
+        OpenLibraryParser.OpenLibraryWorkAuthor current = objectMapper.readValue(
+                """
+                        {"type":{"key":"/type/author_role"},"author":{"key":"/authors/OL142238A"}}
+                        """,
+                OpenLibraryParser.OpenLibraryWorkAuthor.class
+        );
+
+        assertThat(legacy.type().key()).isEqualTo("/type/author_role");
+        assertThat(legacy.author().key()).isEqualTo("/authors/OL142238A");
+        assertThat(current.type().key()).isEqualTo("/type/author_role");
+        assertThat(current.author().key()).isEqualTo("/authors/OL142238A");
+    }
+
+    @Test
+    void testFetchMetadata_skipsOpenLibraryWhenSearchReturnsServerError() throws Exception {
+        Book book = Book.builder().id(42L).title("A Clockwork Orange").build();
+        FetchMetadataRequest request = FetchMetadataRequest.builder()
+                .title("A Clockwork Orange")
+                .build();
+        mockHttpClientResponse("https://openlibrary.org/search.json", 500, null);
+
+        List<BookMetadata> results = parser.fetchMetadata(book, request);
+
+        assertThat(results).isEmpty();
+    }
+
+    @Test
     void testFetchMetadata_parsesBookWithComplexDescriptionAndSeries() throws Exception {
         // Given
         Book book = Book.builder()
