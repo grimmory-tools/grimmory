@@ -451,7 +451,8 @@
         const loadScroll = registry.getPlugin('scroll')?.provides();
         if (initialPage && loadScroll?.onLayoutReady) {
           let done = false;
-          const unsub = loadScroll.onLayoutReady(() => {
+          let unsub = null;
+          unsub = loadScroll.onLayoutReady(() => {
             if (done) return;
             done = true;
             unsub?.();
