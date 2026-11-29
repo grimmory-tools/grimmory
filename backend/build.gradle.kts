@@ -121,7 +121,7 @@ configurations {
     }
 }
 
-val openApiExportRuntimeOnly by configurations.creating
+val openApiExportRuntimeOnly = configurations.create("openApiExportRuntimeOnly")
 
 dependencies {
     // --- Spring Boot ---
@@ -226,10 +226,7 @@ jacoco {
 }
 
 hibernate {
-    enhancement {
-        enableAssociationManagement = false
-        enableLazyInitialization = true
-    }
+    enhancement {}
 }
 
 tasks.withType<Test>().configureEach {

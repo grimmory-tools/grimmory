@@ -4,14 +4,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.booklore.exception.ApiError;
 import org.booklore.model.dto.settings.OidcProviderDetails;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.Map;
 import org.springframework.web.client.RestClientException;
@@ -21,15 +18,15 @@ import org.springframework.web.client.RestClientException;
 public class OidcTokenClient {
 
     private final OidcDiscoveryService discoveryService;
-    private final RestTemplate oidcRestTemplate;
+    private final RestClient oidcRestClient;
 
     public OidcTokenClient(
             OidcDiscoveryService discoveryService,
             @Qualifier("oidc")
-            RestTemplate oidcRestTemplate
+            RestClient oidcRestClient
     ) {
         this.discoveryService = discoveryService;
-        this.oidcRestTemplate = oidcRestTemplate;
+        this.oidcRestClient = oidcRestClient;
     }
 
     public record TokenResponse(
@@ -59,12 +56,13 @@ public class OidcTokenClient {
         body.add("code_verifier", codeVerifier);
 
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-
             @SuppressWarnings("unchecked")
-            Map<String, Object> response = oidcRestTemplate
-                    .postForObject(tokenEndpoint, new HttpEntity<>(body, headers), Map.class);
+            Map<String, Object> response = oidcRestClient.post()
+                    .uri(tokenEndpoint)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
 
             if (response == null) {
                 throw ApiError.OIDC_TOKEN_EXCHANGE_FAILED.createException("Empty response from token endpoint");
@@ -101,13 +99,13 @@ public class OidcTokenClient {
         }
 
         try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.setBearerAuth(accessToken);
+            Map<String, Object> response = oidcRestClient.get()
+                    .uri(userinfoEndpoint)
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(Map.class);
 
-            var response = oidcRestTemplate
-                    .exchange(userinfoEndpoint, HttpMethod.GET, new HttpEntity<>(headers), Map.class);
-
-            return response.getBody() != null ? response.getBody() : Map.of();
+            return response != null ? response : Map.of();
         } catch (RestClientException | IllegalArgumentException e) {
             log.warn("Failed to fetch userinfo: {}", e.getMessage());
             return Map.of();
