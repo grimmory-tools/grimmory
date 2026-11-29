@@ -1,5 +1,5 @@
 import {Injectable, NgZone, inject} from '@angular/core';
-import {ReplaySubject, Subject, skip, take} from 'rxjs';
+import {ReplaySubject, Subject} from 'rxjs';
 import type {
   EmbedPdfContainer,
   PluginRegistry,
@@ -270,25 +270,9 @@ export class EmbedPdfBookService {
     const page = this.currentPage;
     this.scrollLayout = layout;
     this.applyScrollLayout(layout);
-
-    // EmbedPDF layout changes are asynchronous and can reset the current page internally.
-    // We wait for the layout engine to settle before restoring the page position.
-    let handled = false;
-    const restorePage = () => {
-      if (handled) return;
-      handled = true;
+    if (page > 1) {
       this.scrollToPage(page, 'instant');
-    };
-
-    // Use a short timeout as fallback
-    const timeoutId = setTimeout(restorePage, 100);
-
-    // If the engine supports onLayoutReady, it will fire layoutReady$.
-    // We skip the current replayed value and wait for the next emission.
-    this.layoutReady$.pipe(skip(1), take(1)).subscribe(() => {
-      clearTimeout(timeoutId);
-      restorePage();
-    });
+    }
   }
 
   scrollToPage(pageNumber: number, behavior: 'instant' | 'smooth' = 'smooth'): void {
@@ -367,7 +351,11 @@ export class EmbedPdfBookService {
   }
 
   setSpreadMode(mode: string): void {
+    const page = this.currentPage;
     this.spread?.setSpreadMode?.(mode as SpreadMode);
+    if (page > 1 && this.scrollLayout === 'vertical') {
+      this.scrollToPage(page, 'instant');
+    }
   }
 
   // --- Rotation ---
