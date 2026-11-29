@@ -1769,6 +1769,7 @@
       "settings": "Settings",
       "libraryStats": "Library Stats",
       "readingStats": "Reading Stats",
+      "stats": "Stats",
       "metadataManager": "Metadata Manager",
       "bookdrop": "Bookdrop",
       "createLibrary": "Create Library",
@@ -3932,6 +3933,11 @@
     }
   },
   "stats": {
+    "title": "Stats",
+    "tabs": {
+      "library": "Library",
+      "reading": "Reading"
+    },
     "card": {
       "loading": "Loading chart",
       "noData": "No data available",

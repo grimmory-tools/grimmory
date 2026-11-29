@@ -24,6 +24,7 @@ interface PageDefinition {
   labelKey: string;
   icon: string;
   routerLink: string[];
+  queryParams?: Record<string, string>;
   type?: NavItemType;
   isVisible?: (permissions: ShellNavPermissions) => boolean;
 }
@@ -107,14 +108,16 @@ const SECONDARY_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     id: 'libraryStats',
     labelKey: 'layout.menu.libraryStats',
     icon: 'chart-line',
-    routerLink: ['/library-stats'],
+    routerLink: ['/stats'],
+    queryParams: { tab: 'library' },
     isVisible: canAccessLibraryStats,
   },
   {
     id: 'readingStats',
     labelKey: 'layout.menu.readingStats',
     icon: 'chart-column',
-    routerLink: ['/reading-stats'],
+    routerLink: ['/stats'],
+    queryParams: { tab: 'reading' },
     isVisible: canAccessUserStats,
   },
   {
@@ -179,7 +182,24 @@ function toPageNavItem(definition: PageDefinition, translate: TranslateFn): NavI
     label: translate(definition.labelKey),
     icon: definition.icon,
     routerLink: definition.routerLink,
+    queryParams: definition.queryParams,
     type: definition.type,
+  };
+}
+
+export function buildStatsNavItem(
+  translate: TranslateFn,
+  permissions: ShellNavPermissions,
+): NavItem | null {
+  if (!canAccessLibraryStats(permissions) && !canAccessUserStats(permissions)) {
+    return null;
+  }
+
+  return {
+    id: 'stats',
+    label: translate('layout.menu.stats'),
+    icon: 'chart-line',
+    routerLink: ['/stats'],
   };
 }
 
