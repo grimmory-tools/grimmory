@@ -6,6 +6,11 @@
       {{ t('loadingSeriesDetails') }}
     </p>
   </div>
+} @else if (hasBooksError()) {
+  <div class="loading-state">
+    <p>{{ 'common.error' | transloco }}</p>
+    <button type="button" (click)="retrySeriesBooks()">{{ 'common.retry' | transloco }}</button>
+  </div>
 } @else {
   @let books = filteredBooks();
   <app-book-menu [books]="seriesBooks.items()" />

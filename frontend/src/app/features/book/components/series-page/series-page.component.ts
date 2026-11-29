@@ -104,25 +104,9 @@ export class SeriesPageComponent implements AfterViewChecked {
   tab: string = "view";
   readonly isExpanded = signal(false);
   readonly isOverflowing = signal(false);
-  private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
-  protected readonly isBooksLoading = computed(() => this.booksQuery.isPending());
-
   private readonly seriesParam = toSignal(this.route.paramMap.pipe(
     map((params) => params.get("seriesName") || ""),
   ), {initialValue: ""});
-
-  readonly filteredBooks = computed(() => {
-    const seriesName = this.seriesParam().trim().toLowerCase();
-    const inSeries = (this.booksQuery.data() ?? []).filter(
-      (book) => book.metadata?.seriesName?.trim().toLowerCase() === seriesName
-    );
-
-    return [...inSeries].sort((a, b) => {
-      const aNum = a.metadata?.seriesNumber ?? Number.MAX_SAFE_INTEGER;
-      const bNum = b.metadata?.seriesNumber ?? Number.MAX_SAFE_INTEGER;
-      return aNum - bNum;
-    });
-  });
 
   private readonly seriesBooksQuery = injectInfiniteQuery(() => ({
     ...this.bookQuery.infinitePage({
@@ -132,6 +116,12 @@ export class SeriesPageComponent implements AfterViewChecked {
     } satisfies BookPageParams),
     enabled: this.seriesParam() !== '',
   }));
+  protected readonly isBooksLoading = computed(() => this.seriesBooksQuery.isPending());
+  protected readonly hasBooksError = computed(() => this.seriesBooksQuery.isError());
+  readonly filteredBooks = computed(() => this.seriesBooks.items() as unknown as Book[]);
+  protected retrySeriesBooks(): void {
+    void this.seriesBooksQuery.refetch();
+  }
   protected readonly seriesBooks = createBrowseResults<BookSummary>({
     query: this.seriesBooksQuery,
     listKey: this.seriesParam,
