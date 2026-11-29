@@ -7,7 +7,9 @@ import {Select} from '@openng/optimus-ui/select';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {Popover} from '@openng/optimus-ui/popover';
 import {Button} from '@openng/optimus-ui/button';
+import {Checkbox} from '@openng/optimus-ui/checkbox';
 import {Divider} from '@openng/optimus-ui/divider';
+import {RadioButton} from '@openng/optimus-ui/radiobutton';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {injectQuery} from '@tanstack/angular-query';
@@ -81,6 +83,8 @@ const BOOK_DEPENDENT_SORTS = new Set([
     Dialog,
     Popover,
     Button,
+    Checkbox,
+    RadioButton,
     Divider,
     Tooltip,
     TranslocoDirective,
@@ -160,6 +164,7 @@ export class AuthorBrowserComponent implements OnInit {
   readonly mergeTargetAuthorId = signal<number | null>(null);
   readonly mergingAuthors = signal(false);
   readonly duplicateGroups = signal<AuthorSummary[][]>([]);
+  readonly duplicateGroupSelections = signal(new Map<string, {targetId: number | null; includedIds: Set<number>}>());
   readonly duplicateDialogVisible = signal(false);
   readonly findingDuplicates = signal(false);
   readonly duplicateLimit = signal(50);
@@ -175,6 +180,7 @@ export class AuthorBrowserComponent implements OnInit {
   private autoMatchQueue: AuthorSummary[] = [];
   private autoMatchStats = {matched: 0, ambiguous: 0, noResults: 0, failed: 0};
   private returnToDuplicates = false;
+  private activeDuplicateGroupKey: string | null = null;
 
   get canPlanMerge(): boolean {
     return this.returnToDuplicates;
@@ -500,14 +506,64 @@ export class AuthorBrowserComponent implements OnInit {
 
   reviewDuplicateGroup(authors: AuthorSummary[]): void {
     if (this.batchProgress()) return;
+    const groupKey = this.duplicateGroupKey(authors);
+    const planned = this.plannedMerges().find(merge => merge.groupKey === groupKey);
+    const selection = this.getDuplicateGroupSelection(authors);
+    const candidates = authors.filter(author => selection.includedIds.has(author.id));
+    if (candidates.length < 2) return;
+
     this.duplicateDialogVisible.set(false);
     this.returnToDuplicates = true;
-    this.openMergeCandidates(authors);
-    const planned = this.plannedMerges().find(merge => merge.groupKey === this.duplicateGroupKey(authors));
+    this.activeDuplicateGroupKey = groupKey;
+    this.openMergeCandidates(candidates);
+    this.includedMergeIds.set(new Set(candidates.map(author => author.id)));
+    this.mergeTargetAuthorId.set(selection.targetId);
+  }
+
+  getDuplicateGroupSelection(authors: AuthorSummary[]): {targetId: number | null; includedIds: Set<number>} {
+    const groupKey = this.duplicateGroupKey(authors);
+    const planned = this.plannedMerges().find(merge => merge.groupKey === groupKey);
     if (planned) {
-      this.includedMergeIds.set(new Set([planned.target.id, ...planned.sources.map(author => author.id)]));
-      this.mergeTargetAuthorId.set(planned.target.id);
+      return {targetId: planned.target.id, includedIds: new Set([planned.target.id, ...planned.sources.map(author => author.id)])};
     }
+    return this.duplicateGroupSelections().get(groupKey) ?? {
+      targetId: null,
+      includedIds: new Set(authors.map(author => author.id)),
+    };
+  }
+
+  toggleDuplicateAuthor(group: AuthorSummary[], authorId: number, included: boolean): void {
+    const groupKey = this.duplicateGroupKey(group);
+    const current = this.getDuplicateGroupSelection(group);
+    if (!included && current.targetId === authorId) return;
+    const includedIds = new Set(current.includedIds);
+    if (included) includedIds.add(authorId);
+    else includedIds.delete(authorId);
+    this.setDuplicateGroupSelection(groupKey, {targetId: current.targetId, includedIds});
+  }
+
+  selectDuplicateTarget(group: AuthorSummary[], targetId: number): void {
+    const current = this.getDuplicateGroupSelection(group);
+    const includedIds = new Set(current.includedIds);
+    includedIds.add(targetId);
+    this.setDuplicateGroupSelection(this.duplicateGroupKey(group), {targetId, includedIds});
+  }
+
+  canReviewDuplicateGroup(group: AuthorSummary[]): boolean {
+    const selection = this.getDuplicateGroupSelection(group);
+    return selection.targetId !== null && selection.includedIds.has(selection.targetId) && selection.includedIds.size > 1;
+  }
+
+  duplicateAuthorThumbnailUrl(authorId: number): string {
+    return this.authorService.getAuthorThumbnailUrl(authorId, this.thumbnailCacheBusters.get(authorId));
+  }
+
+  private setDuplicateGroupSelection(groupKey: string, selection: {targetId: number | null; includedIds: Set<number>}): void {
+    this.duplicateGroupSelections.update(current => {
+      const next = new Map(current);
+      next.set(groupKey, selection);
+      return next;
+    });
   }
 
   isGroupPlanned(authors: AuthorSummary[]): boolean {
@@ -547,7 +603,7 @@ export class AuthorBrowserComponent implements OnInit {
     const target = selected.find(author => author.id === this.mergeTargetAuthorId());
     const sources = selected.filter(author => author.id !== target?.id);
     if (!target || sources.length === 0) return;
-    const groupKey = this.duplicateGroupKey(this.mergeCandidates());
+    const groupKey = this.activeDuplicateGroupKey ?? this.duplicateGroupKey(this.mergeCandidates());
     this.plannedMerges.update(plans => [...plans.filter(plan => plan.groupKey !== groupKey), {groupKey, target, sources}]);
     this.closeMergeAuthorsDialog();
   }
@@ -671,7 +727,7 @@ export class AuthorBrowserComponent implements OnInit {
     this.bookMetadataManageService.mergeAuthors(target.id, sources.map(author => author.id)).subscribe({
       next: () => {
         const mergedIds = new Set(sources.map(author => author.id));
-        const groupKey = this.duplicateGroupKey(this.mergeCandidates());
+        const groupKey = this.activeDuplicateGroupKey ?? this.duplicateGroupKey(this.mergeCandidates());
         this.plannedMerges.update(plans => plans.filter(plan => plan.groupKey !== groupKey));
         this.allAuthorsState.update(current => (current ?? []).filter(author => !mergedIds.has(author.id)));
         this.selectionService.deselectAll();
@@ -681,6 +737,7 @@ export class AuthorBrowserComponent implements OnInit {
         this.mergeAuthorsDialogVisible.set(false);
         this.mergeCandidates.set([]);
         this.mergeTargetAuthorId.set(null);
+        this.activeDuplicateGroupKey = null;
         if (returnToDuplicates) {
           this.refreshDuplicateResults(mergedIds);
         } else {
@@ -715,6 +772,7 @@ export class AuthorBrowserComponent implements OnInit {
     this.mergeAuthorsDialogVisible.set(false);
     this.mergeCandidates.set([]);
     this.mergeTargetAuthorId.set(null);
+    this.activeDuplicateGroupKey = null;
     if (returnToDuplicates) {
       this.duplicateDialogVisible.set(true);
     }

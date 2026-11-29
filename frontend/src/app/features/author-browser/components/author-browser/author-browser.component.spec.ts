@@ -189,6 +189,25 @@ describe('AuthorBrowserComponent duplicate review', () => {
     expect(component.duplicateDialogVisible()).toBe(false);
   });
 
+  it('carries the inline author selection and target into the merge review', () => {
+    const group = authors.slice(0, 3);
+    component.toggleDuplicateAuthor(group, 3, false);
+    component.selectDuplicateTarget(group, 2);
+
+    expect(component.canReviewDuplicateGroup(group)).toBe(true);
+    component.reviewDuplicateGroup(group);
+
+    expect(component.mergeCandidates().map(author => author.id)).toEqual([1, 2]);
+    expect(component.mergeTargetAuthorId()).toBe(2);
+  });
+
+  it('requires at least two included authors for a duplicate merge', () => {
+    const group = authors.slice(0, 2);
+    component.toggleDuplicateAuthor(group, 2, false);
+
+    expect(component.canReviewDuplicateGroup(group)).toBe(false);
+  });
+
   it('refreshes duplicate groups from the server after a successful merge', async () => {
     let finishRefresh!: (value: AuthorSummary[]) => void;
     refreshAuthors.mockReturnValue(new Promise<AuthorSummary[]>(resolve => finishRefresh = resolve));

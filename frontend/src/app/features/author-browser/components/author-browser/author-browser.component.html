@@ -384,15 +384,46 @@
       <div class="duplicate-groups">
         @for (group of duplicateGroups().slice(0, duplicateLimit()); track group[0].id) {
           <div class="duplicate-group" [class.duplicate-group-planned]="isGroupPlanned(group)">
-            <ul>
+            @let selection = getDuplicateGroupSelection(group);
+            <div class="duplicate-author-rows">
               @for (author of group; track author.id) {
-                <li>{{ author.name }} — #{{ author.id }} ({{ author.bookCount }} {{ t('card.books') }})</li>
+                <div class="duplicate-author-row"
+                     [class.selected-target]="selection.targetId === author.id"
+                     [class.excluded-from-merge]="!selection.includedIds.has(author.id)">
+                  <p-checkbox
+                    [binary]="true"
+                    [ngModel]="selection.includedIds.has(author.id)"
+                    (onChange)="toggleDuplicateAuthor(group, author.id, !!$event.checked)"
+                    [disabled]="!!batchProgress() || isGroupPlanned(group) || selection.targetId === author.id"
+                    [ariaLabel]="t('duplicates.includeAuthor', {name: author.name})" />
+                  @if (author.hasPhoto) {
+                    <img class="duplicate-author-photo" [src]="duplicateAuthorThumbnailUrl(author.id)" alt="" loading="lazy" decoding="async" />
+                  } @else {
+                    <div class="duplicate-author-photo-placeholder" aria-hidden="true"><i class="pi pi-user"></i></div>
+                  }
+                  <div class="duplicate-author-info">
+                    <strong>{{ author.name }}</strong>
+                    <span>#{{ author.id }} · {{ author.bookCount }} {{ t('card.books') }}</span>
+                  </div>
+                  <div class="duplicate-author-target">
+                    <p-radioButton
+                      [name]="'duplicate-author-target-' + group[0].id"
+                      [value]="author.id"
+                      [ngModel]="selection.targetId"
+                      (ngModelChange)="selectDuplicateTarget(group, $event)"
+                      [disabled]="!!batchProgress() || isGroupPlanned(group) || !selection.includedIds.has(author.id)"
+                      [ariaLabel]="t('mergeAuthors.keepAuthor', {name: author.name})" />
+                    @if (selection.targetId === author.id) {
+                      <span class="target-label">{{ t('mergeAuthors.targetLabel') }}</span>
+                    }
+                  </div>
+                </div>
               }
-            </ul>
+            </div>
             <p-button
-              [label]="isGroupPlanned(group) ? t('duplicates.editPlan') : t('duplicates.review')"
+              [label]="isGroupPlanned(group) ? t('duplicates.editPlan') : t('duplicates.reviewSelection')"
               [outlined]="true"
-              [disabled]="!!batchProgress()"
+              [disabled]="!!batchProgress() || !canReviewDuplicateGroup(group)"
               (onClick)="reviewDuplicateGroup(group)" />
           </div>
         }
