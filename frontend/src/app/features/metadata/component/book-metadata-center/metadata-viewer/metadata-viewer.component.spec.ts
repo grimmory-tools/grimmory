@@ -76,6 +76,7 @@ describe('MetadataViewerComponent', () => {
   const openShelfAssignerDialog = vi.fn(() => Promise.resolve(null));
 
   const emailBookQuick = vi.fn(() => of(void 0));
+  const emailBookToKindle = vi.fn(() => of(void 0));
   const refreshMetadataTask = vi.fn(() => of(void 0));
   const getAuthorByName = vi.fn(() => of({id: 41}));
 
@@ -185,6 +186,7 @@ describe('MetadataViewerComponent', () => {
     openShelfAssignerDialog.mockClear();
 
     emailBookQuick.mockClear();
+    emailBookToKindle.mockClear();
     refreshMetadataTask.mockClear();
     getAuthorByName.mockClear();
 
@@ -218,7 +220,7 @@ describe('MetadataViewerComponent', () => {
             openShelfAssignerDialog,
           },
         },
-        {provide: EmailService, useValue: {emailBookQuick}},
+        {provide: EmailService, useValue: {emailBookQuick, emailBookToKindle}},
         {provide: MessageService, useValue: {add: messageAdd}},
         {
           provide: BookService,

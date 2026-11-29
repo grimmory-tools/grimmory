@@ -140,6 +140,7 @@ describe('MetadataFetchOptionsComponent', () => {
       refreshOptions: options,
       bookIds: [1, 2],
       libraryId: 7,
+      retryBooksWithoutOnlineMetadata: false,
     });
     expect(close).toHaveBeenCalledOnce();
   });
@@ -190,6 +191,7 @@ describe('MetadataFetchOptionsComponent', () => {
       refreshOptions: defaultMetadataRefreshOptions,
       bookIds: [],
       libraryId: 7,
+      retryBooksWithoutOnlineMetadata: false,
     });
     refreshMetadataTask.mockClear();
     close.mockClear();
