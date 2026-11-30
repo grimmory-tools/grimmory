@@ -1,7 +1,7 @@
 import {ChangeDetectorRef, Component, inject, OnDestroy} from '@angular/core';
 import {NotificationEventService} from '../../websocket/notification-event.service';
 import {LogNotification} from '../../websocket/model/log-notification.model';
-import {TranslocoService} from '@jsverse/transloco';
+import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
 
@@ -16,7 +16,8 @@ import {TagComponent} from '../tag/tag.component';
     class: 'config-panel'
   },
   imports: [
-    TagComponent
+    TagComponent,
+    TranslocoPipe
   ]
 })
 export class LiveNotificationBoxComponent implements OnDestroy {
@@ -25,7 +26,7 @@ export class LiveNotificationBoxComponent implements OnDestroy {
   private readonly notificationService = inject(NotificationEventService);
   private readonly destroy$ = new Subject<void>();
   latestNotification: LogNotification = {message: this.t.translate('shared.liveNotification.defaultMessage')};
-  private hasReceivedNotification = false;
+  protected hasReceivedNotification = false;
 
   constructor() {
     this.notificationService.latestNotification$.pipe(takeUntil(this.destroy$)).subscribe(notification => {
@@ -57,5 +58,12 @@ export class LiveNotificationBoxComponent implements OnDestroy {
       default:
         return 'gray';
     }
+  }
+
+  clearAllNotifications(): void {
+    this.notificationService.clearAllNotifications();
+    this.latestNotification = {message: this.t.translate('shared.liveNotification.defaultMessage')};
+    this.hasReceivedNotification = false;
+    this.cdr.markForCheck();
   }
 }

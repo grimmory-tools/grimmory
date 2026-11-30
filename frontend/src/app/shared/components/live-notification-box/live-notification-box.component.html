@@ -6,6 +6,11 @@
       </app-tag>
     }
     <span class="notification-timestamp">{{ latestNotification.timestamp }}</span>
+    @if (hasReceivedNotification) {
+      <button type="button" class="clear-notifications-button" (click)="clearAllNotifications()">
+        {{ 'shared.liveNotification.clearAll' | transloco }}
+      </button>
+    }
   </div>
   <p class="notification-message">{{ latestNotification.message }}</p>
 </div>

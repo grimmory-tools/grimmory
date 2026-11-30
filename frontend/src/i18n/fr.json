@@ -1741,7 +1741,8 @@
       "selectDirectoriesBtn": "Sélectionner les répertoires"
     },
     "liveNotification": {
-      "defaultMessage": "Aucune notification récente..."
+      "defaultMessage": "Aucune notification récente...",
+      "clearAll": "Ignorer tout"
     },
     "metadataProgress": {
       "taskStalled": "Tâche bloquée ou serveur indisponible",

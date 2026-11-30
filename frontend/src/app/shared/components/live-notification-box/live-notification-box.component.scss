@@ -28,6 +28,22 @@
   align-self: center;
 }
 
+.clear-notifications-button {
+  margin-left: auto;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: 0.25rem;
+  color: var(--color-text-secondary);
+  background: transparent;
+  font-size: var(--app-text-xs);
+  cursor: pointer;
+}
+
+.clear-notifications-button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
 .notification-message {
   font-weight: 400;
   color: var(--color-text);

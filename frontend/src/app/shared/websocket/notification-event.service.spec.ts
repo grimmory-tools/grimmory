@@ -56,4 +56,15 @@ describe('NotificationEventService', () => {
 
     expect(highlights.at(-1)).toBe(false);
   });
+
+  it('clears notifications and cancels their pending timeouts', () => {
+    const highlights: boolean[] = [];
+    service.notificationHighlight$.subscribe(value => highlights.push(value));
+
+    service.handleNewNotification({message: 'Index updated', severity: Severity.INFO});
+    service.clearAllNotifications();
+    vi.advanceTimersByTime(20000);
+
+    expect(highlights).toEqual([false, true, false]);
+  });
 });

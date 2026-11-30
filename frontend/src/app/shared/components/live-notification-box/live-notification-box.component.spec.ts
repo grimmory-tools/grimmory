@@ -1,6 +1,6 @@
 import {Subject} from 'rxjs';
 import {TestBed} from '@angular/core/testing';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {TranslocoService} from '@jsverse/transloco';
 
@@ -12,17 +12,22 @@ describe('LiveNotificationBoxComponent', () => {
   let notifications$: Subject<LogNotification>;
   let langChanges$: Subject<string>;
   let component: LiveNotificationBoxComponent;
+  let notificationService: {
+    latestNotification$: ReturnType<Subject<LogNotification>['asObservable']>;
+    clearAllNotifications: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     notifications$ = new Subject<LogNotification>();
     langChanges$ = new Subject<string>();
+    notificationService = {latestNotification$: notifications$.asObservable(), clearAllNotifications: vi.fn()};
 
     TestBed.configureTestingModule({
       imports: [LiveNotificationBoxComponent],
       providers: [
         {
           provide: NotificationEventService,
-          useValue: {latestNotification$: notifications$.asObservable()},
+          useValue: notificationService,
         },
         {
           provide: TranslocoService,
@@ -79,6 +84,15 @@ describe('LiveNotificationBoxComponent', () => {
     expect(component.getSeverityColor(Severity.WARN)).toBe('amber');
     expect(component.getSeverityColor(Severity.INFO)).toBe('green');
     expect(component.getSeverityColor(undefined)).toBe('gray');
+  });
+
+  it('clears visible notifications and resets the default message', () => {
+    notifications$.next({message: 'Build finished', severity: Severity.INFO});
+
+    component.clearAllNotifications();
+
+    expect(notificationService.clearAllNotifications).toHaveBeenCalledOnce();
+    expect(component.latestNotification).toEqual({message: 'translated:shared.liveNotification.defaultMessage'});
   });
 
   it('stops reacting to streams after destruction', () => {

@@ -1917,7 +1917,8 @@
       "selectDirectoriesBtn": "Select Directories"
     },
     "liveNotification": {
-      "defaultMessage": "No recent notifications..."
+      "defaultMessage": "No recent notifications...",
+      "clearAll": "Dismiss all"
     },
     "metadataProgress": {
       "taskStalled": "Task stalled or backend unavailable",

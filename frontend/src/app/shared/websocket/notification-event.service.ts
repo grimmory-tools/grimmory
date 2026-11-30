@@ -38,4 +38,17 @@ export class NotificationEventService {
       }
     }, 20000);
   }
+
+  clearAllNotifications(): void {
+    if (this.highlightTimeout) {
+      clearTimeout(this.highlightTimeout);
+      this.highlightTimeout = undefined;
+    }
+    if (this.clearTimeout) {
+      clearTimeout(this.clearTimeout);
+      this.clearTimeout = undefined;
+    }
+    this.latestNotificationSubject.next(null);
+    this.notificationHighlightSubject.next(false);
+  }
 }
