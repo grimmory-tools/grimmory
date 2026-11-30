@@ -116,6 +116,23 @@ class BookMetadataUpdaterTest {
     }
 
     @Test
+    void ignoresImplausiblePublicationDateWithoutRejectingOtherMetadata() {
+        metadataEntity.setPublishedDate(LocalDate.of(2020, 4, 2));
+        lenient().when(appSettingService.getAppSettings()).thenReturn(AppSettings.builder()
+                .metadataPersistenceSettings(MetadataPersistenceSettings.builder().build()).build());
+        var context = buildContext(BookMetadata.builder()
+                .provider(org.booklore.model.enums.MetadataProvider.GoodReads)
+                .title("Updated title")
+                .publishedDate(LocalDate.of(21012, 4, 2))
+                .build(), MetadataReplaceMode.REPLACE_ALL);
+
+        updater.setBookMetadata(context);
+
+        assertThat(metadataEntity.getTitle()).isEqualTo("Updated title");
+        assertThat(metadataEntity.getPublishedDate()).isEqualTo(LocalDate.of(2020, 4, 2));
+    }
+
+    @Test
     void databaseOnlyUpdatesMetadataWithoutTouchingFilesOrCovers() throws Exception {
         Path epub = tempDir.resolve("book.epub");
         Path sidecar = tempDir.resolve("book.json");

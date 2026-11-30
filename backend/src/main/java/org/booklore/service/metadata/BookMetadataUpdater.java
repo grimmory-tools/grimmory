@@ -39,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -100,6 +101,14 @@ public class BookMetadataUpdater {
 
         MetadataClearFlags clearFlags = wrapper.getClearFlags();
         BookMetadataEntity metadata = bookEntity.getMetadata();
+
+        LocalDate publishedDate = newMetadata.getPublishedDate();
+        if (publishedDate != null
+                && (publishedDate.getYear() < 1000 || publishedDate.getYear() > LocalDate.now().getYear() + 1)) {
+            log.warn("Ignoring implausible publication date {} from {} for book ID {}",
+                    publishedDate, newMetadata.getProvider(), bookId);
+            newMetadata.setPublishedDate(metadata.getPublishedDate());
+        }
 
         if (!userEdit && metadata.areAllFieldsLocked()) {
             log.debug("All fields are locked for book ID {}. Skipping update.", bookId);

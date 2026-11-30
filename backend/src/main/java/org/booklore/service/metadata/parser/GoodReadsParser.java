@@ -537,9 +537,14 @@ return;
                 }
                 millis = Long.parseLong(text);
             }
-            return Instant.ofEpochMilli(millis)
+            LocalDate publishedDate = Instant.ofEpochMilli(millis)
                     .atZone(ZoneId.systemDefault())
                     .toLocalDate();
+            if (publishedDate.getYear() < 1000 || publishedDate.getYear() > LocalDate.now().getYear() + 1) {
+                log.warn("Ignoring implausible Goodreads publication time: {}", publicationTimeNode);
+                return null;
+            }
+            return publishedDate;
         } catch (Exception e) {
             log.error("Invalid publication time: {}, Error: {}", publicationTimeNode, e.getMessage());
             return null;

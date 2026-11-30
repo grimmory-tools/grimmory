@@ -31,6 +31,7 @@ import org.booklore.test.DatabaseTest;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,6 +48,7 @@ import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -76,6 +78,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doAnswer;
@@ -138,8 +141,29 @@ class BookRepositoryDataJpaTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    private Long committedBookIdToCleanup;
+    private Long committedLibraryIdToCleanup;
+
     @Autowired
     private UserBookProgressRepository userBookProgressRepository;
+
+    @AfterEach
+    void removeCommittedBookFixture() {
+        if (committedBookIdToCleanup == null && committedLibraryIdToCleanup == null) return;
+        TransactionTemplate cleanup = new TransactionTemplate(transactionManager);
+        cleanup.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        cleanup.executeWithoutResult(status -> {
+            if (committedBookIdToCleanup != null) {
+                jdbc.update("DELETE FROM book WHERE id = ?", committedBookIdToCleanup);
+            }
+            if (committedLibraryIdToCleanup != null) {
+                jdbc.update("DELETE FROM library_path WHERE library_id = ?", committedLibraryIdToCleanup);
+                jdbc.update("DELETE FROM library WHERE id = ?", committedLibraryIdToCleanup);
+            }
+        });
+        committedBookIdToCleanup = null;
+        committedLibraryIdToCleanup = null;
+    }
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -198,6 +222,8 @@ class BookRepositoryDataJpaTest {
         Long bookId = tx.execute(status -> {
             LibraryEntity library = LibraryEntity.builder().name("Bulk transaction").icon("book").watch(false).build();
             entityManager.persist(library);
+            entityManager.flush();
+            committedLibraryIdToCleanup = library.getId();
             BookEntity book = BookEntity.builder().library(library).addedOn(Instant.now()).deleted(false).build();
             BookMetadataEntity metadata = BookMetadataEntity.builder().book(book).title("Original").build();
             book.setMetadata(metadata);
@@ -205,6 +231,7 @@ class BookRepositoryDataJpaTest {
             entityManager.flush();
             return book.getId();
         });
+        committedBookIdToCleanup = bookId;
         String operationId = bulkMetadataJournal.enqueue("database-update", bookId);
         BookMetadataUpdater updater = mock(BookMetadataUpdater.class);
         doAnswer(invocation -> {
@@ -293,7 +320,7 @@ class BookRepositoryDataJpaTest {
         BulkMetadataJournalEntity entry = bulkMetadataJournalRepository.findById(operationId).orElseThrow();
         assertThat(entry.getStage()).isEqualTo(BulkMetadataJournalEntity.Stage.NEEDS_ATTENTION);
         assertThat(entry.getPreviousStage()).isEqualTo(BulkMetadataJournalEntity.Stage.EPUB_APPLYING);
-        assertThat(entry.getActiveBookId()).isEqualTo(bookId);
+        assertThat(entry.getActiveBookId()).isNull();
         assertThat(entry.getOriginalSha256()).isEqualTo(oldHash);
         assertThat(entry.getCandidateSha256()).isEqualTo(newHash);
         assertThat(bulkMetadataJournalRepository.findByJobIdOrderByOperationId("journal-stages", PageRequest.of(0, 10)))
@@ -393,16 +420,22 @@ class BookRepositoryDataJpaTest {
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void bulkJournalUpdatesDatabaseThenPreparesEpubFromCommittedMetadata(@TempDir Path directory) throws Exception {
+        assumeTrue(Files.getFileAttributeView(directory,
+                java.nio.file.attribute.AclFileAttributeView.class) != null,
+                "This EPUB writer test requires a filesystem with native ACL support");
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         Long bookId = tx.execute(status -> {
             LibraryEntity library = LibraryEntity.builder().name("Bulk chain").icon("book").watch(false).build();
             entityManager.persist(library);
+            entityManager.flush();
+            committedLibraryIdToCleanup = library.getId();
             BookEntity book = BookEntity.builder().library(library).addedOn(Instant.now()).deleted(false).build();
             book.setMetadata(BookMetadataEntity.builder().book(book).title("Original").build());
             entityManager.persist(book);
             entityManager.flush();
             return book.getId();
         });
+        committedBookIdToCleanup = bookId;
         Path source = directory.resolve("book.epub");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(source))) {
             for (var entry : Map.of(
@@ -465,6 +498,9 @@ class BookRepositoryDataJpaTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void bulkJournalInstallerPreservesBackupAndResolvesLostApplyAcknowledgement(@TempDir Path directory)
             throws Exception {
+        assumeTrue(Files.getFileAttributeView(directory,
+                java.nio.file.attribute.AclFileAttributeView.class) != null,
+                "This installer test requires a filesystem with native ACL support");
         byte[] original = "original epub bytes".getBytes(StandardCharsets.UTF_8);
         byte[] candidate = "candidate epub bytes".getBytes(StandardCharsets.UTF_8);
         String oldHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original));

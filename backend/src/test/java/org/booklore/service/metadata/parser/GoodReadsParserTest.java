@@ -170,6 +170,25 @@ public class GoodReadsParserTest {
     }
 
     @Test
+    void ignoresPublicationTimesOutsideTheDatabaseSupportedRange() throws Exception {
+        mockSettings(true);
+        String implausibleDateFixture = exampleGraphqlResponseFixture.replace("1.426896E12", "1.0E15");
+        mockHttpClientResponse("https://www.goodreads.com/book/auto_complete", 200, exampleSearchJsonFixture);
+        mockHttpClientResponse("https://kxbwmqov6jgg3daaamb744ycu4.appsync-api.us-east-1.amazonaws.com/graphql",
+                200, implausibleDateFixture);
+
+        Book book = Book.builder().title("A Clockwork Orange").build();
+        FetchMetadataRequest request = FetchMetadataRequest.builder()
+                .title("A Clockwork Orange")
+                .author("Anthony Burgess")
+                .build();
+
+        BookMetadata result = parser.fetchMetadata(book, request).getFirst();
+
+        assertThat(result.getPublishedDate()).isNull();
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void fetchTopMetadataStopsAfterAnIsbnMatchInsteadOfSearchingAgain() throws Exception {
         mockSettings(true);
