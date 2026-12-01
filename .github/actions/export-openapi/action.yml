@@ -19,7 +19,7 @@ runs:
         ref: ${{ inputs.checkout_ref }}
 
     - name: Install just
-      uses: taiki-e/install-action@b80e2bb2635f28eb98b9fce1e2f0887e1535c6b2 # v2.90.0
+      uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
       with:
         tool: just
 
