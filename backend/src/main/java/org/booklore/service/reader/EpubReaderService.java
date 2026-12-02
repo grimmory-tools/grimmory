@@ -152,7 +152,10 @@ public class EpubReaderService {
             CachedEpubMetadata metadata = getCachedMetadata(epubPath);
             String normalizedPath = normalizePath(filePath, metadata.bookInfo.getRootPath());
             EpubManifestItem item = metadata.manifestByHref.get(normalizedPath);
-            return item != null ? item.getMediaType() : guessContentType(filePath);
+            if (item != null && item.getMediaType() != null) {
+                return item.getMediaType();
+            }
+            return guessContentType(filePath);
         } catch (IOException e) {
             return guessContentType(filePath);
         }
@@ -253,7 +256,7 @@ public class EpubReaderService {
             manifest.add(EpubManifestItem.builder()
                     .id(resource.getId())
                     .href(fullHref)
-                    .mediaType(resource.getMediaType().name())
+                    .mediaType(resolveMediaType(resource))
                     .properties(properties)
                     .size(resource.getSize())
                     .build());
@@ -268,7 +271,7 @@ public class EpubReaderService {
             spine.add(EpubSpineItem.builder()
                     .idref(resource.getId())
                     .href(rootPath + resource.getHref())
-                    .mediaType(resource.getMediaType().name())
+                    .mediaType(resolveMediaType(resource))
                     .linear(ref.isLinear())
                     .build());
         }
@@ -379,6 +382,11 @@ public class EpubReaderService {
 
     private void streamEntryFromZip(Path epubPath, String entryName, OutputStream outputStream) throws IOException {
         archiveService.transferEntryTo(epubPath, entryName, outputStream);
+    }
+
+    private String resolveMediaType(Resource resource) {
+        MediaType mediaType = resource.getMediaType();
+        return mediaType != null ? mediaType.name() : guessContentType(resource.getHref());
     }
 
     private String guessContentType(String path) {

@@ -30,8 +30,15 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -118,6 +125,86 @@ class EpubReaderServiceTest {
             assertFalse(bookInfo.getManifest().isEmpty());
             assertEquals(2, bookInfo.getSpine().size());
         }
+    }
+
+    @Test
+    void testGetBookInfo_ManifestItemWithMissingMediaType() throws Exception {
+        when(bookRepository.findByIdForStreaming(1L)).thenReturn(Optional.of(bookEntity));
+
+        try (MockedStatic<FileUtils> fileUtilsStatic = mockStatic(FileUtils.class)) {
+            fileUtilsStatic.when(() -> FileUtils.getBookFullPath(bookEntity)).thenReturn(epubPath);
+
+            writeTestEpub();
+            // epub4j infers the type from the extension, so only an item with an unknown
+            // extension and no media-type yields null (e.g. <item href="pgepub.css" .../> variants)
+            addUnknownResource(epubPath);
+            rewriteMediaType(epubPath, "pagemap", null);
+
+            EpubBookInfo bookInfo = assertDoesNotThrow(() -> epubReaderService.getBookInfo(1L));
+
+            EpubManifestItem item = bookInfo.getManifest().stream()
+                    .filter(m -> m.getHref().endsWith("pagemap.xyz"))
+                    .findFirst().orElseThrow();
+            assertEquals("application/octet-stream", item.getMediaType());
+            assertTrue(bookInfo.getManifest().stream().allMatch(m -> m.getMediaType() != null));
+            assertTrue(bookInfo.getSpine().stream().allMatch(s -> s.getMediaType() != null));
+            EpubSpineItem spineItem = bookInfo.getSpine().stream()
+                    .filter(s -> "pagemap".equals(s.getIdref()))
+                    .findFirst().orElseThrow();
+            assertEquals("application/octet-stream", spineItem.getMediaType());
+            assertEquals("application/octet-stream", epubReaderService.getContentType(1L, item.getHref()));
+        }
+    }
+
+    /** Adds a pagemap.xyz file, a manifest item for it (typed, so the writer keeps it) and a spine itemref. */
+    private void addUnknownResource(Path epub) throws Exception {
+        Path rewritten = epub.resolveSibling("added.epub");
+        try (ZipFile in = new ZipFile(epub.toFile());
+             ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(rewritten))) {
+            String opfDir = "";
+            for (ZipEntry entry : Collections.list(in.entries())) {
+                byte[] data = in.getInputStream(entry).readAllBytes();
+                if (entry.getName().endsWith(".opf")) {
+                    opfDir = entry.getName().substring(0, entry.getName().lastIndexOf('/') + 1);
+                    String opf = new String(data, StandardCharsets.UTF_8).replace("</manifest>",
+                            "<item id=\"pagemap\" href=\"pagemap.xyz\" media-type=\"text/plain\"/></manifest>")
+                            .replace("</spine>", "<itemref idref=\"pagemap\"/></spine>");
+                    data = opf.getBytes(StandardCharsets.UTF_8);
+                }
+                out.putNextEntry(new ZipEntry(entry.getName()));
+                out.write(data);
+                out.closeEntry();
+            }
+            out.putNextEntry(new ZipEntry(opfDir + "pagemap.xyz"));
+            out.write("<pageMap/>".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        Files.move(rewritten, epub, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Rewrites the OPF so the given manifest item has the given media-type, or none when null. */
+    private void rewriteMediaType(Path epub, String itemId, String mediaType) throws Exception {
+        Path rewritten = epub.resolveSibling("rewritten.epub");
+        try (ZipFile in = new ZipFile(epub.toFile());
+             ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(rewritten))) {
+            for (ZipEntry entry : Collections.list(in.entries())) {
+                byte[] data = in.getInputStream(entry).readAllBytes();
+                if (entry.getName().endsWith(".opf")) {
+                    String opf = new String(data, StandardCharsets.UTF_8);
+                    Matcher item = Pattern.compile("<item\\b[^>]*\\bid=\"" + itemId + "\"[^>]*>").matcher(opf);
+                    assertTrue(item.find(), "manifest item not found: " + itemId);
+                    String replacement = item.group()
+                            .replaceAll("\\s+media-type=\"[^\"]*\"", "")
+                            .replaceFirst("<item", mediaType == null
+                                    ? "<item" : "<item media-type=\"" + mediaType + "\"");
+                    data = opf.replace(item.group(), replacement).getBytes(StandardCharsets.UTF_8);
+                }
+                out.putNextEntry(new ZipEntry(entry.getName()));
+                out.write(data);
+                out.closeEntry();
+            }
+        }
+        Files.move(rewritten, epub, StandardCopyOption.REPLACE_EXISTING);
     }
 
     @Test
