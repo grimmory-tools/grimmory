@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/authors")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Authors", description = "Endpoints for browsing authors in the app experience")
 public class AppAuthorController {
 
