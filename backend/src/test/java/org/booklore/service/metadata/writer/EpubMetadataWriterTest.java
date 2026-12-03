@@ -662,6 +662,32 @@ class EpubMetadataWriterTest {
         }
 
         @Test
+        @DisplayName("Should always list primary title first in EPUB3")
+        void epub3_shouldHavePrimaryTitleFirst() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example">Magic</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example">useless</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+            metadata.setSubtitle("My Subtitle");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            int titleIndex = content.indexOf("id=\"main-");
+            int otherIndex = content.indexOf(">Magic<");
+
+            assertThat(titleIndex).isLessThan(otherIndex);
+        }
+
+        @Test
         @DisplayName("Should add title dc:title when no title-type refinement in EPUB3")
         void epub3_shouldAddTitleWhenNoRefinement() throws Exception {
             String opfContent = """

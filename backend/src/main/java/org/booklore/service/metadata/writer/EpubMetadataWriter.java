@@ -1374,7 +1374,7 @@ public class EpubMetadataWriter implements MetadataWriter {
         List<Element> bookloreMetas = new ArrayList<>();
         List<Element> modifiedMetas = new ArrayList<>();
         List<Element> otherMetas = new ArrayList<>();
-        
+
         NodeList allChildren = metadataElement.getChildNodes();
         for (int i = 0; i < allChildren.getLength(); i++) {
             Node node = allChildren.item(i);
@@ -1414,7 +1414,16 @@ public class EpubMetadataWriter implements MetadataWriter {
         while (metadataElement.hasChildNodes()) {
             metadataElement.removeChild(metadataElement.getFirstChild());
         }
-        
+
+        // Sort titles so the `main` title is always first
+        var mainTitleID = otherMetas.stream()
+                        .filter(e -> "title-type".equals(e.getAttribute("property")))
+                        .filter(e -> "main".equals(e.getTextContent()))
+                        .findFirst()
+                        .map(e -> e.getAttribute("refines").substring(1));
+
+        mainTitleID.ifPresent(s -> titles.sort(Comparator.comparing((e) -> !s.equals(e.getAttribute("id")))));
+
         identifiers.forEach(metadataElement::appendChild);
         titles.forEach(metadataElement::appendChild);
         creators.forEach(metadataElement::appendChild);
