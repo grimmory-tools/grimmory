@@ -91,7 +91,7 @@ jobs:
           description="- Current Version: \`${CURRENT_VERSION}\`"
           if [ "$CHANNEL" != "stable" ]; then
             if [ -n "$PREDICTED_VERSION" ] && [ "$PREDICTED_VERSION" != "no-release" ]; then
-              predicted_release="v${PREDICTED_VERSION}"
+              predicted_release="${PREDICTED_VERSION}"
             else
               predicted_release="no predicted release"
             fi
