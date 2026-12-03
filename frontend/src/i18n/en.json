@@ -4669,12 +4669,6 @@
     }
   },
   "authorBrowser": {
-    "toast": {
-      "quickMatchSuccessSummary": "Quick Match Complete",
-      "quickMatchSuccessDetail": "Author has been matched successfully.",
-      "quickMatchFailedSummary": "Quick Match Failed",
-      "quickMatchFailedDetail": "Failed to quick-match the author."
-    },
     "editor": {
       "nameLabel": "Name",
       "asinLabel": "ASIN",
@@ -4691,11 +4685,8 @@
       "toast": {
         "successSummary": "Author Updated",
         "successDetail": "Author details have been updated successfully.",
-        "errorSummary": "Update Failed",
-        "errorDetail": "Failed to update author details.",
         "photoUploadedSummary": "Photo Uploaded",
-        "photoUploadedDetail": "Author photo has been uploaded successfully.",
-        "photoUploadErrorDetail": "Failed to upload author photo."
+        "photoUploadedDetail": "Author photo has been uploaded successfully."
       }
     },
     "detail": {
@@ -4741,9 +4732,7 @@
         "searchFailedSummary": "Search Failed",
         "searchFailedDetail": "Failed to search for author metadata.",
         "matchSuccessSummary": "Author Matched",
-        "matchSuccessDetail": "Author metadata has been updated successfully.",
-        "matchFailedSummary": "Match Failed",
-        "matchFailedDetail": "Failed to match author with external metadata."
+        "matchSuccessDetail": "Author metadata has been updated successfully."
       }
     }
   },
