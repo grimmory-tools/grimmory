@@ -161,6 +161,34 @@ class EpubReaderServiceTest {
     }
 
     @Test
+    void testGetBookInfo_InvalidMediaType() throws Exception {
+        var exampleBook = getTestEpub();
+
+        var invalidResource = new Resource("example", new byte[]{}, "/example.bin", null);
+        exampleBook.addSection("Example", invalidResource);
+
+        mockBook(exampleBook);
+
+        EpubBookInfo bookInfo = epubReaderService.getBookInfo(1L);
+
+        var manifestItem = bookInfo.getManifest().stream()
+                .filter(m -> "example".equals(m.getId()))
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(manifestItem);
+        assertEquals("application/octet-stream", manifestItem.getMediaType());
+
+        var spineItem = bookInfo.getSpine().stream()
+                .filter(i -> "example".equals(i.getIdref()))
+                .findFirst()
+                .orElse(null);
+
+        assertNotNull(spineItem);
+        assertEquals("application/octet-stream", spineItem.getMediaType());
+    }
+
+    @Test
     void testGetBookInfo_CacheHit() throws Exception {
         mockBook();
 

@@ -35,6 +35,8 @@ public class EpubReaderService {
 
     private static final int MAX_CACHE_ENTRIES = 50;
 
+    private static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
+
     private static final Map<String, String> CONTENT_TYPE_MAP = Map.ofEntries(
             Map.entry(".xhtml", "application/xhtml+xml"),
             Map.entry(".html", "application/xhtml+xml"),
@@ -237,6 +239,18 @@ public class EpubReaderService {
         }
     }
 
+    private String mapMediaType(MediaType mediaType) {
+        // If epub4j cannot find a known media type to assign to the resource
+        // it will always return a null for the `MediaType` attached to the resource.
+        // This (obviously) causes issues and we need to avoid it.  Instead, we
+        // should use the fallback media type.
+        if (mediaType == null) {
+            return DEFAULT_CONTENT_TYPE;
+        }
+
+        return mediaType.name();
+    }
+
     private List<EpubManifestItem> mapManifest(Book book, String rootPath) {
         List<EpubManifestItem> manifest = new ArrayList<>();
         for (Resource resource : book.getResources().getAll()) {
@@ -253,7 +267,7 @@ public class EpubReaderService {
             manifest.add(EpubManifestItem.builder()
                     .id(resource.getId())
                     .href(fullHref)
-                    .mediaType(resource.getMediaType().name())
+                    .mediaType(mapMediaType(resource.getMediaType()))
                     .properties(properties)
                     .size(resource.getSize())
                     .build());
@@ -268,7 +282,7 @@ public class EpubReaderService {
             spine.add(EpubSpineItem.builder()
                     .idref(resource.getId())
                     .href(rootPath + resource.getHref())
-                    .mediaType(resource.getMediaType().name())
+                    .mediaType(mapMediaType(resource.getMediaType()))
                     .linear(ref.isLinear())
                     .build());
         }
@@ -382,12 +396,12 @@ public class EpubReaderService {
     }
 
     private String guessContentType(String path) {
-        if (path == null) return "application/octet-stream";
+        if (path == null) return DEFAULT_CONTENT_TYPE;
 
         int lastDot = path.lastIndexOf('.');
-        if (lastDot < 0) return "application/octet-stream";
+        if (lastDot < 0) return DEFAULT_CONTENT_TYPE;
 
         String extension = path.substring(lastDot).toLowerCase();
-        return CONTENT_TYPE_MAP.getOrDefault(extension, "application/octet-stream");
+        return CONTENT_TYPE_MAP.getOrDefault(extension, DEFAULT_CONTENT_TYPE);
     }
 }
