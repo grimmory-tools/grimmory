@@ -134,6 +134,7 @@ public class MetadataController {
     @Operation(summary = "Get detailed metadata from provider", description = "Fetch full metadata details for a specific item from a provider. Requires metadata edit permission or admin.")
     @ApiResponse(responseCode = "200", description = "Detailed metadata returned successfully")
     @GetMapping("/metadata/detail/{provider}/{providerItemId}")
+    @Deprecated(since="3.6.0", forRemoval = true)
     @PreAuthorize("@securityUtil.canEditMetadata() or @securityUtil.isAdmin()")
     public ResponseEntity<BookMetadata> getDetailedProviderMetadata(
             @Parameter(description = "Metadata provider") @PathVariable MetadataProvider provider,

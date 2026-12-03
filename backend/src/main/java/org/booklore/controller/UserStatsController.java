@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Deprecated
+@Deprecated(since="3.6.0", forRemoval = true)
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/v1/user-stats")

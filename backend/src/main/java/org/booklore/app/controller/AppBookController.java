@@ -14,6 +14,7 @@ import java.util.List;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/books")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Books", description = "Endpoints for browsing and updating books in the app experience")
 public class AppBookController {
 

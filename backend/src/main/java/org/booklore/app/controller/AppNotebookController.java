@@ -17,6 +17,7 @@ import java.util.Set;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/notebook")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Notebook", description = "Endpoints for notebook browsing and editing in the app experience")
 public class AppNotebookController {
 
