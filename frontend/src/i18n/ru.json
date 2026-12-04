@@ -33,7 +33,11 @@
     "on": "",
     "off": "",
     "moreActionsFor": "",
-    "dialogLoadError": ""
+    "dialogLoadError": "",
+    "commandFailed": "",
+    "serverUnreachable": "",
+    "metadata": "Метаданные",
+    "openInNewTab": ""
   },
   "auth": {
     "oidc": {
@@ -490,22 +494,6 @@
         "shelf": "",
         "magicShelf": "Умная полка",
         "default": "Лента"
-      },
-      "sortFields": {
-        "title": "Название",
-        "addedOn": "Дата добавления",
-        "author": "Автор",
-        "authorSurnameVorname": "Автор (фамилия)",
-        "seriesName": "Название серии",
-        "seriesNumber": "Номер в серии",
-        "personalRating": "Личная оценка",
-        "publisher": "Издательство",
-        "publishedDate": "Дата публикации",
-        "lastReadTime": "Последнее чтение",
-        "readStatus": "Статус чтения",
-        "dateFinished": "Дата завершения",
-        "readingProgress": "Прогресс чтения",
-        "pageCount": "Страницы"
       },
       "sortDirections": {
         "asc": "По возрастанию",
@@ -2166,8 +2154,8 @@
       "previousBookTooltip": "Перейти к предыдущей книге",
       "nextBookTooltip": "Перейти к следующей книге",
       "autoFetchTooltip": "Автоматически получить метаданные из источников по умолчанию",
-      "unlockAllTooltip": "Разблокировать все поля метаданных для редактирования",
-      "lockAllTooltip": "Заблокировать все поля метаданных для предотвращения изменений",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} из {{ total }}",
       "booleanUnknown": "Неизвестно",
       "booleanYes": "Да",
@@ -2247,8 +2235,6 @@
         "metadataUpdated": "Метаданные книги обновлены",
         "errorSummary": "Ошибка",
         "metadataUpdateFailed": "Не удалось обновить метаданные книги",
-        "actionBlockedSummary": "Действие заблокировано",
-        "fieldLockedDetail": "Поле {{ field }} заблокировано и не может быть обновлено.",
         "metadataLocked": "Метаданные заблокированы",
         "allFieldsLocked": "Все поля успешно заблокированы.",
         "metadataUnlocked": "Метаданные разблокированы",
@@ -2391,15 +2377,6 @@
       "ratingTooltip": "",
       "ratingTooltipNoReviews": "",
       "loadingBookDetails": "Загрузка деталей книги...",
-      "readStatusUnread": "Не прочитано",
-      "readStatusPaused": "Приостановлено",
-      "readStatusReading": "Читаю",
-      "readStatusReReading": "Перечитываю",
-      "readStatusRead": "Прочитано",
-      "readStatusPartiallyRead": "Частично прочитано",
-      "readStatusAbandoned": "Заброшено",
-      "readStatusWontRead": "Не буду читать",
-      "readStatusUnset": "Не задано",
       "menuStreamingReader": "Потоковая читалка",
       "menuStandardReader": "Стандартная читалка",
       "menuShelf": "Полка",
@@ -2581,6 +2558,13 @@
       "deleteCannotUndo": "Это действие нельзя отменить",
       "totalBooksAffected": "Всего затронуто книг:",
       "deleting": "Удаление...",
+      "previousPage": "",
+      "allValues": "",
+      "allValuesExcept": "",
+      "allMatching": "",
+      "allMatchingExcept": "",
+      "mergeSplitAllDescription": "",
+      "deleteAllWarning": "",
       "tabs": {
         "author": "Автор",
         "authors": "",
@@ -2692,13 +2676,6 @@
       "ranobedb": "",
       "audible": "",
       "appleBooks": ""
-    },
-    "providerFields": {
-      "id": "",
-      "rating": "",
-      "reviewCount": "",
-      "asin": "",
-      "hardcoverBookId": ""
     }
   },
   "notebook": {
@@ -2733,98 +2710,31 @@
         "regenCoverMessage": "Вы уверены, что хотите пересоздать обложки для {{ count }} книг(и)?",
         "regenCoverHeader": "Подтверждение пересоздания обложек",
         "customCoverMessage": "Вы уверены, что хотите сгенерировать пользовательские обложки для {{ count }} книг(и)?",
-        "customCoverHeader": "Подтверждение генерации пользовательских обложек"
-      },
-      "toast": {
-        "regenCoverStartedSummary": "Пересоздание обложек начато",
-        "regenCoverStartedDetail": "Пересоздание обложек для {{ count }} книг(и). Обновите страницу по завершении.",
-        "customCoverStartedSummary": "Генерация пользовательских обложек начата",
-        "customCoverStartedDetail": "Генерация пользовательских обложек для {{ count }} книг(и).",
-        "failedSummary": "Ошибка",
-        "regenCoverFailedDetail": "Не удалось запустить пересоздание обложек.",
-        "customCoverFailedDetail": "Не удалось запустить генерацию пользовательских обложек."
-      },
-      "loading": {
-        "deleting": "Удаление {{ count }} книг(и)..."
+        "customCoverHeader": "Подтверждение генерации пользовательских обложек",
+        "resetGrimmoryMessage": "Вы уверены, что хотите сбросить прогресс чтения Grimmory для {{ count }} книг(и)?",
+        "resetKOReaderMessage": "Вы уверены, что хотите сбросить прогресс чтения KOReader для {{ count }} книг(и)?",
+        "resetHeader": "Подтверждение сброса"
       },
       "labels": {
         "allBooks": "Все книги",
+        "collapseSeries": "",
         "unshelvedBooks": "Книги без полки"
       }
     },
     "card": {
       "book": {
         "physical": "",
+        "seriesBookCount": "",
+        "seriesBooksCount": "",
         "unknownTitle": "Неизвестное название"
       },
       "aria": {
         "bookMenu": "",
         "coverAlt": "Обложка {{ title }}"
       },
-      "menu": {
-        "assignShelf": "Назначить полку",
-        "viewDetails": "Просмотреть детали",
-        "download": "Скачать",
-        "delete": "Удалить",
-        "emailBook": "Отправить книгу по email",
-        "quickSend": "Быстрая отправка",
-        "customSend": "Настраиваемая отправка",
-        "metadata": "Метаданные",
-        "searchMetadata": "Поиск метаданных",
-        "autoFetch": "Автоматическое получение",
-        "customFetch": "Настраиваемое получение",
-        "regenerateCover": "Пересоздать обложку (файл)",
-        "generateCustomCover": "Сгенерировать пользовательскую обложку",
-        "moreActions": "Дополнительные действия",
-        "organizeFile": "Организовать файл",
-        "readStatus": "Статус чтения",
-        "resetGrimmoryProgress": "Сбросить прогресс Grimmory",
-        "resetKOReaderProgress": "Сбросить прогресс KOReader",
-        "book": "Книга",
-        "loading": "Загрузка..."
-      },
-      "confirm": {
-        "deleteBookMessage": "Вы уверены, что хотите удалить «{{ title }}»?\n\nЭто навсегда удалит файл книги из вашей файловой системы.\n\nЭто действие нельзя отменить.",
-        "deleteBookHeader": "Подтверждение удаления",
-        "deleteFileMessage": "Вы уверены, что хотите удалить дополнительный файл «{{ fileName }}»?",
-        "deleteFileHeader": "Подтверждение удаления файла",
-        "largeFileMessage": "",
-        "largeFileHeader": "",
-        "sendAnyway": ""
-      },
       "toast": {
-        "quickSendSuccessDetail": "Отправка книги запланирована.",
-        "quickSendErrorDetail": "Произошла ошибка при отправке книги.",
-        "deleteFileSuccessDetail": "Дополнительный файл «{{ fileName }}» успешно удалён",
-        "deleteFileErrorDetail": "Не удалось удалить дополнительный файл: {{ error }}",
-        "readStatusUpdatedSummary": "Статус чтения обновлён",
-        "readStatusUpdatedDetail": "Отмечено как «{{ label }}»",
-        "readStatusFailedSummary": "Ошибка обновления",
-        "readStatusFailedDetail": "Не удалось обновить статус чтения.",
-        "progressResetSummary": "Прогресс сброшен",
-        "progressResetGrimmoryDetail": "Прогресс чтения Grimmory был сброшен.",
-        "progressResetKOReaderDetail": "Прогресс чтения KOReader был сброшен.",
-        "progressResetFailedSummary": "Ошибка",
-        "progressResetGrimmoryFailedDetail": "Не удалось сбросить прогресс Grimmory.",
-        "progressResetKOReaderFailedDetail": "Не удалось сбросить прогресс KOReader.",
         "coverRegenSuccessSummary": "Успешно",
-        "coverRegenSuccessDetail": "Пересоздание обложки начато",
-        "coverRegenFailedDetail": "Не удалось пересоздать обложку",
-        "customCoverSuccessSummary": "Успешно",
-        "customCoverSuccessDetail": "Обложка успешно сгенерирована",
-        "customCoverFailedDetail": "Не удалось сгенерировать обложку"
-      },
-      "alt": {
-        "cover": "Обложка {{ title }}",
-        "titleTooltip": "Название: {{ title }}",
-        "seriesCollapsed": "Серия свёрнута: {{ count }} книг",
-        "viewSeriesInfo": "Просмотреть информацию о серии",
-        "viewDetails": "Просмотреть детали книги",
-        "readBook": "Читать книгу",
-        "playAudiobook": "Воспроизвести аудиокнигу",
-        "bookMenu": "Меню действий с книгой",
-        "continueReading": "Продолжить чтение",
-        "readStatusMenu": ""
+        "customCoverSuccessSummary": "Успешно"
       }
     },
     "row": {
@@ -2833,14 +2743,12 @@
     },
     "menu": {
       "label": "",
-      "openInNewTab": "",
       "addToShelf": "",
       "markAs": "",
       "send": "",
       "quickSend": "Быстрая отправка",
       "customSend": "Настраиваемая отправка",
       "download": "Скачать",
-      "metadata": "Метаданные",
       "editMetadata": "Редактирование метаданных",
       "fetchMetadata": "",
       "fetchMetadataWithOptions": "",
@@ -2886,6 +2794,10 @@
       "grid": "Сетка",
       "table": "Таблица"
     },
+    "cardDetail": {
+      "label": "",
+      "none": ""
+    },
     "notes": {
       "confirm": {
         "deleteMessage": "Вы уверены, что хотите удалить заметку «{{ title }}»?",
@@ -2925,82 +2837,7 @@
         "uploadFailedSummary": "Ошибка загрузки",
         "uploadFailedDetail": "Произошла ошибка при загрузке файла.",
         "fieldLockFailedSummary": "Ошибка обновления блокировки полей",
-        "fieldLockFailedDetail": "Не удалось обновить блокировки полей метаданных. Пожалуйста, попробуйте снова.",
-        "filesAttachedSummary": "Файлы прикреплены",
-        "filesAttachedDetail": "{{ count }} файл(ов) книг успешно прикреплено.",
-        "attachmentFailedSummary": "Ошибка прикрепления",
-        "attachmentFailedDetail": "Произошла ошибка при прикреплении файлов."
-      }
-    },
-    "menuService": {
-      "menu": {
-        "autoFetchMetadata": "Автоматическое получение метаданных",
-        "customFetchMetadata": "Настраиваемое получение метаданных",
-        "bulkMetadataEditor": "Массовый редактор метаданных",
-        "multiBookMetadataEditor": "Редактор метаданных нескольких книг",
-        "regenerateCovers": "Пересоздать обложки",
-        "generateCustomCovers": "Сгенерировать пользовательские обложки",
-        "updateReadStatus": "Обновить статус чтения",
-        "setAgeRating": "Установить возрастной рейтинг",
-        "clearAgeRating": "Очистить возрастной рейтинг",
-        "setContentRating": "Установить рейтинг контента",
-        "clearContentRating": "Очистить рейтинг контента",
-        "removeFromAllShelves": "Убрать со всех полок",
-        "resetGrimmoryProgress": "Сбросить прогресс Grimmory",
-        "resetKOReaderProgress": "Сбросить прогресс KOReader"
-      },
-      "confirm": {
-        "readStatusMessage": "Вы уверены, что хотите отметить {{ count }} книг(у/и) как «{{ label }}»?",
-        "readStatusHeader": "Подтверждение обновления статуса чтения",
-        "ageRatingMessage": "Вы уверены, что хотите установить возрастной рейтинг «{{ label }}» для {{ count }} книг(и)?",
-        "ageRatingHeader": "Подтверждение обновления возрастного рейтинга",
-        "clearAgeRatingMessage": "Вы уверены, что хотите очистить возрастной рейтинг для {{ count }} книг(и)?",
-        "clearAgeRatingHeader": "Подтверждение очистки возрастного рейтинга",
-        "contentRatingMessage": "Вы уверены, что хотите установить рейтинг контента «{{ label }}» для {{ count }} книг(и)?",
-        "contentRatingHeader": "Подтверждение обновления рейтинга контента",
-        "clearContentRatingMessage": "Вы уверены, что хотите очистить рейтинг контента для {{ count }} книг(и)?",
-        "clearContentRatingHeader": "Подтверждение очистки рейтинга контента",
-        "unshelveMessage": "Вы уверены, что хотите убрать {{ count }} книг(у/и) со ВСЕХ их полок?",
-        "unshelveHeader": "Подтверждение снятия с полки",
-        "resetGrimmoryMessage": "Вы уверены, что хотите сбросить прогресс чтения Grimmory для {{ count }} книг(и)?",
-        "resetKOReaderMessage": "Вы уверены, что хотите сбросить прогресс чтения KOReader для {{ count }} книг(и)?",
-        "resetHeader": "Подтверждение сброса"
-      },
-      "toast": {
-        "readStatusUpdatedSummary": "Статус чтения обновлён",
-        "readStatusUpdatedDetail": "Отмечено как «{{ label }}»",
-        "updateFailedSummary": "Ошибка обновления",
-        "readStatusFailedDetail": "Не удалось обновить статус чтения.",
-        "ageRatingUpdatedSummary": "Возрастной рейтинг обновлён",
-        "ageRatingUpdatedDetail": "Установлен «{{ label }}»",
-        "ageRatingFailedDetail": "Не удалось обновить возрастной рейтинг.",
-        "ageRatingClearedSummary": "Возрастной рейтинг очищен",
-        "ageRatingClearedDetail": "Возрастной рейтинг был очищен.",
-        "clearAgeRatingFailedDetail": "Не удалось очистить возрастной рейтинг.",
-        "contentRatingUpdatedSummary": "Рейтинг контента обновлён",
-        "contentRatingUpdatedDetail": "Установлен «{{ label }}»",
-        "contentRatingFailedDetail": "Не удалось обновить рейтинг контента.",
-        "contentRatingClearedSummary": "Рейтинг контента очищен",
-        "contentRatingClearedDetail": "Рейтинг контента был очищен.",
-        "clearContentRatingFailedDetail": "Не удалось очистить рейтинг контента.",
-        "noBooksOnShelvesDetail": "Выбранные книги не находятся ни на одной полке.",
-        "unshelveSuccessDetail": "Книги убраны со всех полок",
-        "unshelveFailedDetail": "Не удалось обновить полки книг",
-        "progressResetSummary": "Прогресс сброшен",
-        "grimmoryProgressResetDetail": "Прогресс чтения Grimmory был сброшен.",
-        "koreaderProgressResetDetail": "Прогресс чтения KOReader был сброшен.",
-        "failedSummary": "Ошибка",
-        "progressResetFailedDetail": "Не удалось сбросить прогресс."
-      },
-      "loading": {
-        "updatingReadStatus": "Обновление статуса чтения для {{ count }} книг(и)...",
-        "settingAgeRating": "Установка возрастного рейтинга для {{ count }} книг(и)...",
-        "clearingAgeRating": "Очистка возрастного рейтинга для {{ count }} книг(и)...",
-        "settingContentRating": "Установка рейтинга контента для {{ count }} книг(и)...",
-        "clearingContentRating": "Очистка рейтинга контента для {{ count }} книг(и)...",
-        "removingFromShelves": "Удаление {{ count }} книг(и) с полок...",
-        "resettingGrimmoryProgress": "Сброс прогресса Grimmory для {{ count }} книг(и)...",
-        "resettingKOReaderProgress": "Сброс прогресса KOReader для {{ count }} книг(и)..."
+        "fieldLockFailedDetail": "Не удалось обновить блокировки полей метаданных. Пожалуйста, попробуйте снова."
       }
     },
     "shelfMenuService": {
@@ -3086,9 +2923,9 @@
         "deleteFailedSummary": "Ошибка удаления",
         "deleteFailedDetail": "Не удалось удалить отзыв.",
         "lockedSummary": "Отзывы заблокированы",
-        "lockedDetail": "Отзывы теперь защищены от изменений и обновлений.",
+        "lockedDetail": "",
         "unlockedSummary": "Отзывы разблокированы",
-        "unlockedDetail": "Отзывы теперь можно изменять и обновлять.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Ошибка переключения блокировки",
         "lockFailedDetail": "Не удалось изменить статус блокировки отзывов."
       },
@@ -3263,7 +3100,13 @@
         "1000plus": "1000+ страниц"
       },
       "ageRating": {
-        "allAges": "Для всех возрастов"
+        "allAges": "Для всех возрастов",
+        "6plus": "",
+        "10plus": "",
+        "13plus": "",
+        "16plus": "",
+        "18plus": "",
+        "21plus": ""
       },
       "contentRating": {
         "everyone": "Для всех",
@@ -3356,9 +3199,6 @@
         "failedDetail": "Произошла ошибка при обновлении статусов блокировки полей."
       }
     },
-    "sorting": {
-      "saveAsDefault": "Сохранить по умолчанию: {{scope}}"
-    },
     "fileAttacher": {
       "title": "Прикрепить файл к другой книге",
       "titleBulk": "Прикрепить файлы к другой книге",
@@ -3369,9 +3209,9 @@
       "unknownTitle": "Неизвестное название",
       "selectTargetBook": "Выберите целевую книгу",
       "searchPlaceholder": "Поиск книги в той же библиотеке...",
-      "moveFilesLabel": "Переместить файлы в каталог целевой книги",
-      "warningMove": "Исходный файл будет перемещён в каталог целевой книги и переименован.",
-      "warningMoveBulk": "Исходные файлы будут перемещены в каталог целевой книги и переименованы.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Исходный файл останется в своём первоначальном расположении на диске.",
       "warningNoMoveBulk": "Исходные файлы останутся в своих первоначальных расположениях на диске.",
       "warningDelete": "Запись исходной книги будет удалена (файлы сохранены в целевой книге).",
@@ -3384,7 +3224,6 @@
     },
     "searcher": {
       "placeholder": "Название, автор, серия, жанр или ISBN...",
-      "clearSearch": "Очистить поиск",
       "bookCoverAlt": "Обложка книги",
       "byPrefix": "автор",
       "noResults": "Результаты не найдены",
@@ -3431,7 +3270,6 @@
       "showMore": "Показать больше",
       "noBooksFound": "Книги для этой серии не найдены.",
       "booksInSeries": "",
-      "selected": "выбрано",
       "loadingSeriesDetails": "Загрузка деталей серии...",
       "completionOwned": "",
       "missingBooks": "",
@@ -3451,27 +3289,6 @@
         "formats": "",
         "totalAudioDuration": "",
         "owned": ""
-      },
-      "status": {
-        "unread": "НЕ ПРОЧИТАНО",
-        "reading": "ЧИТАЮ",
-        "reReading": "ПЕРЕЧИТЫВАЮ",
-        "read": "ПРОЧИТАНО",
-        "partiallyRead": "ЧАСТИЧНО ПРОЧИТАНО",
-        "paused": "ПРИОСТАНОВЛЕНО",
-        "abandoned": "ЗАБРОШЕНО",
-        "wontRead": "НЕ БУДУ ЧИТАТЬ",
-        "unset": "НЕ УКАЗАНО"
-      },
-      "tooltip": {
-        "metadataActions": "Действия с метаданными",
-        "assignToShelf": "Добавить на полку",
-        "lockUnlockMetadata": "Заблокировать/Разблокировать метаданные",
-        "organizeFiles": "Организовать файлы",
-        "moreActions": "Дополнительные действия",
-        "selectAll": "Выбрать все книги",
-        "deselectAll": "Снять выделение со всех книг",
-        "deleteSelected": "Удалить выбранные книги"
       }
     },
     "duplicateMerger": {
@@ -3496,11 +3313,12 @@
       "merge": "Объединить",
       "deleteSelected": "Удалить ({{ count }})",
       "dismiss": "Пропустить",
-      "target": "Целевая",
+      "target": "",
       "sameFormatWarning": "Одинаковый формат",
-      "helpText": "Каждая группа содержит книги, которые предположительно являются дубликатами. Выберите целевую книгу (ту, которую хотите оставить), затем нажмите «Объединить» для объединения файлов. Чтобы удалить определённые дубликаты, отметьте те, которые хотите удалить, и нажмите «Удалить».",
+      "helpText": "",
       "groupLabel": "Группа {{ index }}",
       "fileCount": "{{ count }} файлов",
+      "currentPath": "",
       "reason": {
         "ISBN": "Совпадение ISBN",
         "EXTERNAL_ID": "Совпадение внешнего ID",
@@ -3515,8 +3333,6 @@
       "toast": {
         "scanFailedSummary": "Ошибка сканирования",
         "scanFailedDetail": "Не удалось выполнить сканирование на дубликаты.",
-        "mergeSuccessSummary": "Объединение завершено",
-        "mergeSuccessDetail": "Успешно объединено {{ count }} групп(а/ы).",
         "mergeFailedSummary": "Ошибка объединения",
         "mergeFailedDetail": "Не удалось объединить эту группу.",
         "mergePartialDetail": "{{ success }} объединено, {{ failed }} с ошибкой."
@@ -3525,6 +3341,7 @@
     "fields": {
       "random": "Случайно",
       "title": "Название",
+      "subtitle": "",
       "author": "Автор",
       "authorSurname": "Автор (фамилия)",
       "genre": "Жанр",
@@ -3567,7 +3384,63 @@
       "comicCreator": "Создатель комикса",
       "lubimyczytacRating": "",
       "audibleReviewCount": "Количество отзывов Audible",
-      "audibleRating": ""
+      "audibleRating": "",
+      "applebooksRating": "",
+      "applebooksReviewCount": "",
+      "openlibraryId": "",
+      "asin": "",
+      "goodreadsId": "",
+      "googleId": "",
+      "hardcoverId": "",
+      "hardcoverBookId": "",
+      "comicvineId": "",
+      "doubanId": "",
+      "doubanRating": "",
+      "doubanReviewCount": "",
+      "lubimyczytacId": "",
+      "ranobedbId": "",
+      "audibleId": "",
+      "applebooksId": "",
+      "seriesTotal": "",
+      "isbn10": "",
+      "isbn13": "",
+      "description": "",
+      "abridged": "",
+      "cover": "",
+      "audiobookCover": "",
+      "reviews": "",
+      "comicIssueNumber": "",
+      "comicVolume": "",
+      "comicVolumeNumber": "",
+      "comicStoryArc": "",
+      "comicStoryArcNumber": "",
+      "comicAlternateSeries": "",
+      "comicAlternateIssue": "",
+      "comicImprint": "",
+      "comicFormat": "",
+      "comicReadingDirection": "",
+      "comicWebLink": "",
+      "comicBlackAndWhite": "",
+      "comicManga": "",
+      "comicPenciller": "",
+      "comicInker": "",
+      "comicColorist": "",
+      "comicLetterer": "",
+      "comicCoverArtist": "",
+      "comicEditor": "",
+      "comicNotes": ""
+    },
+    "fieldGroups": {
+      "core": "",
+      "series": "",
+      "publishing": "",
+      "categorization": "",
+      "audiobook": "",
+      "comicDetails": "",
+      "comicCreators": "",
+      "comicUniverse": "",
+      "providers": "",
+      "reviews": ""
     }
   },
   "readerAudiobook": {
@@ -4058,6 +3931,52 @@
       "saveFailed": ""
     }
   },
+  "stats": {
+    "card": {
+      "loading": "",
+      "noData": "Нет доступных данных",
+      "loadError": ""
+    },
+    "sizeKey": "",
+    "heatmapLess": "",
+    "heatmapMore": "",
+    "config": {
+      "title": "Настройка графиков",
+      "resetOrder": "Сбросить порядок",
+      "addChart": "",
+      "moveChartEarlier": "",
+      "moveChartLater": "",
+      "removeChart": "",
+      "chartMoved": "",
+      "done": ""
+    },
+    "filter": {
+      "allYears": "Все годы",
+      "selectYear": "Выберите год",
+      "allMonths": "Все месяцы",
+      "selectMonth": "Выберите месяц",
+      "allDays": "",
+      "selectDay": "",
+      "week": "Неделя {{ number }}",
+      "previousWeek": "Предыдущая неделя",
+      "nextWeek": "Следующая неделя",
+      "kindSelectorLabel": "",
+      "measureSelectorLabel": "",
+      "dataTypes": {
+        "authors": "Авторы",
+        "genres": "",
+        "series": "Серии",
+        "publishers": "Издательства",
+        "tags": "Теги",
+        "moods": "Настроения"
+      },
+      "measures": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
+    }
+  },
   "statsLibrary": {
     "main": {
       "title": "Статистика библиотеки",
@@ -4068,31 +3987,62 @@
       "bookFormats": "Форматы книг",
       "languages": "Языки",
       "metadataScore": "Оценка метаданных",
-      "publicationTimeline": "Хронология публикаций"
+      "pageCount": "",
+      "publicationTimeline": "Хронология публикаций",
+      "topItems": ""
     },
     "bookFormats": {
-      "title": "Форматы книг"
+      "title": "Форматы книг",
+      "unknown": ""
     },
     "languages": {
-      "title": "Языки"
+      "title": "Языки",
+      "other": "",
+      "unknown": ""
     },
     "metadataScore": {
-      "title": "Оценка метаданных"
+      "title": "Оценка метаданных",
+      "excellent": "Отлично (90–100%)",
+      "good": "Хорошо (70–89%)",
+      "fair": "Средне (50–69%)",
+      "poor": "Плохо (25–49%)",
+      "veryPoor": "Очень плохо (0–24%)",
+      "averageLabel": ""
     },
     "pageCount": {
+      "title": "",
       "tooltipTitle": "{{ label }} страниц",
       "axisPageCount": "Количество страниц",
       "axisBooks": "Книги"
     },
     "publicationTimeline": {
       "title": "Хронология публикаций",
+      "chartLabel": "",
       "axisNumberOfBooks": "Количество книг",
       "insightOldest": "Самая старая",
       "insightNewest": "Самая новая",
-      "booksCount": "{{ count }} книг"
+      "insightMostBooks": "",
+      "booksCount": "{{ count }} книг",
+      "bookCount": "",
+      "insightNoYear": "",
+      "insightNoYearDetail": "",
+      "decadeLabel": "",
+      "decadePre1900": "",
+      "axisDecade": ""
     },
     "topItems": {
-      "axisNumberOfBooks": "Количество книг"
+      "axisNumberOfBooks": "Количество книг",
+      "axisAverageRating": "",
+      "averageRating": "",
+      "readStatus": {
+        "other": ""
+      },
+      "title": "",
+      "chartLabels": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
     },
     "libraryFilter": {
       "allLibraries": "Все библиотеки"
@@ -4104,38 +4054,70 @@
       "titleBarTitle": "Статистика чтения"
     },
     "chartNames": {
+      "sessionActivity": "",
       "favoriteDays": "Любимые дни чтения",
       "sessionTimeline": "Хронология сеансов чтения",
+      "booksFinished": "",
+      "personalRating": "",
+      "readStatus": "",
+      "readingByGenre": "",
       "readingClock": "Часы чтения",
-      "bookFlow": ""
+      "daysToFinish": "",
+      "readingDropOff": "",
+      "ratingsByLength": "",
+      "ratingComparison": "",
+      "seriesProgress": "",
+      "readingDna": "",
+      "readingHabits": "",
+      "bookFlow": "",
+      "ratingsByDecade": "",
+      "booksAddedVsFinished": ""
     },
     "sessionActivity": {
       "title": "Активность сеансов чтения",
       "currentStreak": "Текущая серия",
       "longestStreak": "Самая длинная серия",
-      "readingSessions": "Сеансы чтения"
+      "totalDays": "",
+      "readingSessions": "Сеансы чтения",
+      "dayCount": "",
+      "daysCount": ""
     },
     "sessionTimeline": {
       "title": "Хронология сеансов чтения",
-      "readingSession": "Сеанс чтения"
+      "readingSession": "Сеанс чтения",
+      "tooltipTime": "Время",
+      "tooltipDuration": "Длительность",
+      "tooltipFormat": "Формат",
+      "truncated": ""
     },
     "readingByGenre": {
       "title": "Чтение по жанрам",
       "axisGenres": "Жанры",
-      "readingTime": "Время чтения"
+      "readingTime": "Время чтения",
+      "pageInfo": ""
     },
     "favoriteDays": {
       "title": "Любимые дни чтения",
-      "axisDayOfWeek": "День недели"
+      "chartLabel": "",
+      "allTime": "",
+      "axisDayOfWeek": "День недели",
+      "averagePerDay": "",
+      "daysCounted": ""
     },
     "personalRating": {
+      "title": "",
+      "chartLabel": "",
       "axisPersonalRating": "Личная оценка",
       "axisNumberOfBooks": "Количество книг",
       "tooltipTitle": "Личная оценка: {{ label }}"
     },
-    "readStatus": {},
+    "readStatus": {
+      "title": ""
+    },
     "readingDna": {
+      "title": "",
       "tooltipPersonality": "Личность: {{ label }}",
+      "tooltipScore": "",
       "traits": {
         "adventurous": "Авантюрность",
         "perfectionist": "Перфекционизм",
@@ -4190,7 +4172,9 @@
       }
     },
     "readingHabits": {
+      "title": "",
       "tooltipHabit": "Привычка: {{ label }}",
+      "tooltipScore": "",
       "habits": {
         "consistency": "Постоянство",
         "multitasking": "Многозадачность",
@@ -4236,25 +4220,71 @@
           "low": "Вы выбираете книги спонтанно без системы",
           "mid": "Вы проявляете некоторые методичные закономерности в выборе чтения",
           "high": "Вы систематически прорабатываете серии, авторов и жанры"
+        },
+        "momentum": {
+          "low": "",
+          "mid": "",
+          "high": ""
         }
       }
     },
-    "booksFinished": {},
+    "booksFinished": {
+      "title": "",
+      "chartLabel": "",
+      "booksFinished": "",
+      "pagesFinished": "",
+      "thisYear": "",
+      "thisYearDetail": "",
+      "bestMonth": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "booksAddedVsFinished": {
+      "title": "",
+      "chartLabel": "",
+      "markerYearAgo": "",
       "axisMonth": "Месяц",
       "axisCumulativeBooks": "Накопительное количество книг",
       "legendBooksAdded": "Добавлено книг",
       "legendBooksFinished": "Прочитано книг",
-      "insightCurrentBacklog": "Текущие накопления"
+      "insightCurrentBacklog": "Текущие накопления",
+      "legendBacklog": "",
+      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonthsDetail": "",
+      "insightMostAdded": ""
     },
-    "ratingComparison": {},
+    "ratingComparison": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
+      "axisOtherReaders": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "rateHigher": "",
+      "rateLower": "",
+      "averageLabel": "",
+      "averageHigher": "",
+      "averageLower": "",
+      "averageSame": "",
+      "averageSameDetail": "",
+      "higher": "",
+      "same": "",
+      "sameDetail": "",
+      "lower": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "seriesProgress": {
+      "title": "",
       "seriesBreakdown": "Разбивка по сериям",
       "ofTotal": "{{ filtered }} из {{ total }}",
       "searchSeries": "Поиск серий...",
+      "allStatus": "",
       "inProgress": "В процессе",
       "completed": "Завершено",
       "notStarted": "Не начато",
+      "statusFilterLabel": "",
+      "sortLabel": "",
       "sortByProgress": "По прогрессу",
       "sortByRating": "По рейтингу",
       "sortByBooks": "По книгам",
@@ -4268,29 +4298,111 @@
       "unread": "Не прочитано",
       "next": "Далее:",
       "noMatchingSearch": "Нет серий, соответствующих «{{ term }}»",
-      "pageInfo": "Страница {{ current }} из {{ total }}"
+      "pageInfo": "Страница {{ current }} из {{ total }}",
+      "chartLabel": "",
+      "averageProgress": "",
+      "acrossSeries": "",
+      "axisNumberOfBooks": "",
+      "axisSeries": "",
+      "readOfBooks": "",
+      "personalRating": "",
+      "personalRatingValue": ""
+    },
+    "daysToFinish": {
+      "title": "",
+      "chartLabel": "",
+      "axisTimeToFinish": "",
+      "axisNumberOfBooks": "",
+      "underAWeek": "",
+      "oneToTwoWeeks": "",
+      "twoToFourWeeks": "",
+      "oneToTwoMonths": "",
+      "twoToThreeMonths": "",
+      "threeMonthsOrMore": "",
+      "books": "",
+      "untitled": "",
+      "andMore": "",
+      "booksFinished": "",
+      "withSessions": "",
+      "median": "",
+      "quickest": "",
+      "longest": ""
     },
     "readingDropOff": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
       "completionRate": "Процент завершения",
+      "stoppedBooks": "",
+      "stoppedBook": "",
+      "booksRemaining": "",
+      "axisProgress": "",
+      "axisBooksRemaining": "",
       "tooltipProgress": "{{ label }} прогресса"
     },
     "readingClock": {
       "title": "Часы чтения",
-      "peakHour": "Пиковый час"
+      "chartLabel": "",
+      "everyDay": "",
+      "allTime": "",
+      "peakHour": "Пиковый час",
+      "readingTime": ""
     },
     "ratingsByLength": {
+      "title": "",
+      "chartLabel": "",
+      "bestLength": "",
       "axisPageCount": "Количество страниц",
-      "axisPersonalRating": "Личная оценка"
+      "axisPersonalRating": "Личная оценка",
+      "averageRating": "",
+      "pageCount": "",
+      "books": "",
+      "averageHere": "",
+      "highestAverage": "",
+      "bestLengthDetail": "",
+      "bookCount": "",
+      "booksCount": ""
     },
     "bookFlow": {
       "title": "",
+      "description": "",
+      "chartLabel": "",
       "totalBooks": "",
+      "read": "",
+      "readOfLibrary": "",
+      "readOfLibraryBook": "",
       "colAdded": "",
       "colStatus": "",
-      "colRating": ""
+      "colRating": "",
+      "statusRead": "",
+      "statusReading": "",
+      "statusUnread": "",
+      "statusPaused": "",
+      "statusAbandoned": "",
+      "ratingHigh": "",
+      "ratingMid": "",
+      "ratingLow": "",
+      "ratingUnrated": "",
+      "busiestYear": "",
+      "busiestYearBooks": "",
+      "busiestYearBook": "",
+      "earlierYears": "",
+      "unknownYear": ""
     },
     "ratingsByDecade": {
-      "bestDecade": ""
+      "title": "",
+      "chartLabel": "",
+      "bestDecade": "",
+      "axisDecade": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "averageHere": "",
+      "averageRating": "",
+      "highestAverage": "",
+      "bestDecadeDetail": "",
+      "decadeLabel": "",
+      "bookCount": "",
+      "booksCount": ""
     }
   },
   "magicShelf": {
@@ -4436,24 +4548,6 @@
       "yes": "Да",
       "no": "Нет"
     },
-    "contentRatings": {
-      "everyone": "Для всех",
-      "teen": "Подростковый",
-      "mature": "Зрелый",
-      "adult": "Взрослый",
-      "explicit": "Откровенный"
-    },
-    "readStatuses": {
-      "unread": "Не прочитано",
-      "reading": "Читаю",
-      "reReading": "Перечитываю",
-      "read": "Прочитано",
-      "partiallyRead": "Частично прочитано",
-      "paused": "Приостановлено",
-      "wontRead": "Не буду читать",
-      "abandoned": "Заброшено",
-      "unset": "Не указано"
-    },
     "seriesStatuses": {
       "reading": "Сейчас читаю",
       "completed": "Завершено",
@@ -4575,74 +4669,6 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "",
-    "browseAllAuthors": "",
-    "searchPlaceholder": "",
-    "noAuthorsFound": "",
-    "sort": {
-      "name": "",
-      "bookCount": "",
-      "matched": "",
-      "recentlyAdded": "",
-      "recentlyRead": "",
-      "readingProgress": "",
-      "avgRating": "",
-      "photo": "",
-      "seriesCount": ""
-    },
-    "filters": {
-      "all": "",
-      "matchStatus": "",
-      "matched": "",
-      "unmatched": "",
-      "photoStatus": "",
-      "hasPhoto": "",
-      "noPhoto": "",
-      "readStatus": "",
-      "allRead": "",
-      "someRead": "",
-      "inProgress": "",
-      "unread": "",
-      "bookCount": "",
-      "library": "",
-      "genre": "",
-      "reset": ""
-    },
-    "footer": {
-      "selected": "",
-      "autoMatch": "",
-      "deleteSelected": "",
-      "selectAll": "",
-      "deselectAll": ""
-    },
-    "toast": {
-      "deleteSuccessSummary": "",
-      "deleteSuccessDetail": "",
-      "deleteFailedSummary": "",
-      "deleteFailedDetail": "",
-      "autoMatchSuccessSummary": "",
-      "autoMatchSuccessDetail": "",
-      "autoMatchFailedSummary": "",
-      "autoMatchFailedDetail": "",
-      "quickMatchSuccessSummary": "",
-      "quickMatchSuccessDetail": "",
-      "quickMatchFailedSummary": "",
-      "quickMatchFailedDetail": "",
-      "deleteSelectedSuccessSummary": "",
-      "deleteSelectedSuccessDetail": ""
-    },
-    "card": {
-      "matched": "",
-      "quickMatch": "",
-      "book": "",
-      "books": "",
-      "menu": {
-        "viewAuthor": "",
-        "editAuthor": "",
-        "quickMatch": "",
-        "deleteAuthor": ""
-      }
-    },
     "editor": {
       "nameLabel": "",
       "asinLabel": "",
@@ -4659,11 +4685,8 @@
       "toast": {
         "successSummary": "",
         "successDetail": "",
-        "errorSummary": "",
-        "errorDetail": "",
         "photoUploadedSummary": "",
-        "photoUploadedDetail": "",
-        "photoUploadErrorDetail": ""
+        "photoUploadedDetail": ""
       }
     },
     "detail": {
@@ -4709,9 +4732,7 @@
         "searchFailedSummary": "",
         "searchFailedDetail": "",
         "matchSuccessSummary": "",
-        "matchSuccessDetail": "",
-        "matchFailedSummary": "",
-        "matchFailedDetail": ""
+        "matchSuccessDetail": ""
       }
     }
   },
@@ -4728,7 +4749,8 @@
       "apply": "",
       "moveUp": "",
       "moveDown": "",
-      "flipDirection": ""
+      "flipDirection": "",
+      "saveAsDefault": "Сохранить по умолчанию: {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4737,12 +4759,15 @@
     "rail": {
       "searchValues": "",
       "searchFields": "",
+      "searchAuthors": "",
+      "clearSearch": "Очистить поиск",
       "searchScope": {
         "allBooks": "",
         "library": "",
         "shelf": "",
         "magicShelf": "",
         "unshelved": "",
+        "authors": "",
         "dashboardRow": ""
       },
       "noMatches": "",
@@ -4798,29 +4823,47 @@
       "lockUnlockMetadata": "Заблокировать/Разблокировать метаданные"
     },
     "filterPage": {
-      "show": ""
+      "show": "",
+      "showAuthors": ""
+    },
+    "author": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
     }
   },
-  "stats": {
-    "config": {
-      "title": "Настройка графиков",
-      "resetOrder": "Сбросить порядок"
+  "author": {
+    "card": {
+      "book": "",
+      "books": "",
+      "select": "",
+      "photoAlt": "",
+      "menu": ""
     },
-    "filter": {
-      "allYears": "Все годы",
-      "selectYear": "Выберите год",
-      "allMonths": "Все месяцы",
-      "selectMonth": "Выберите месяц",
-      "week": "Неделя {{ number }}",
-      "previousWeek": "Предыдущая неделя",
-      "nextWeek": "Следующая неделя",
-      "dataTypes": {
-        "authors": "Авторы",
-        "series": "Серии",
-        "publishers": "Издательства",
-        "tags": "Теги",
-        "moods": "Настроения"
-      }
+    "bulk": {
+      "autoMatch": "",
+      "autoMatchResult": "",
+      "deleteHeader": "",
+      "deleteMessage": ""
+    },
+    "menu": {
+      "label": "",
+      "quickMatch": "",
+      "deleteMessage": ""
+    },
+    "fields": {
+      "name": "",
+      "surname": "",
+      "bookCount": "",
+      "seriesCount": "",
+      "hasPhoto": "",
+      "hasAsin": "",
+      "hasDescription": ""
+    },
+    "quickMatch": {
+      "successSummary": "",
+      "successDetail": ""
     }
   }
 }

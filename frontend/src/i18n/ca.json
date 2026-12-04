@@ -33,7 +33,11 @@
     "on": "Activat",
     "off": "Desactivat",
     "moreActionsFor": "Més accions per a {{label}}",
-    "dialogLoadError": "S'ha produït un error en carregar el diàleg. Torna-ho a provar."
+    "dialogLoadError": "S'ha produït un error en carregar el diàleg. Torna-ho a provar.",
+    "commandFailed": "",
+    "serverUnreachable": "",
+    "metadata": "Metadades",
+    "openInNewTab": "Obre els detalls en una pestanya nova"
   },
   "auth": {
     "oidc": {
@@ -490,22 +494,6 @@
         "shelf": "",
         "magicShelf": "Prestatge màgic",
         "default": "Carrusel"
-      },
-      "sortFields": {
-        "title": "Títol",
-        "addedOn": "Data d'addició",
-        "author": "Autor",
-        "authorSurnameVorname": "Autor (cognom)",
-        "seriesName": "Nom de la sèrie",
-        "seriesNumber": "Número de la sèrie",
-        "personalRating": "Valoració personal",
-        "publisher": "Editorial",
-        "publishedDate": "Data de publicació",
-        "lastReadTime": "Última lectura",
-        "readStatus": "Estat de lectura",
-        "dateFinished": "Data de finalització",
-        "readingProgress": "Progrés de lectura",
-        "pageCount": "Pàgines"
       },
       "sortDirections": {
         "asc": "Ascendent",
@@ -2166,8 +2154,8 @@
       "previousBookTooltip": "Ves al llibre anterior",
       "nextBookTooltip": "Ves al llibre següent",
       "autoFetchTooltip": "Obtén automàticament les metadades amb les fonts per defecte",
-      "unlockAllTooltip": "Desbloca tots els camps de metadades per editar-los",
-      "lockAllTooltip": "Bloca tots els camps de metadades per evitar canvis",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} de {{ total }}",
       "booleanUnknown": "Desconegut",
       "booleanYes": "Sí",
@@ -2247,8 +2235,6 @@
         "metadataUpdated": "S'han actualitzat les metadades del llibre",
         "errorSummary": "Error",
         "metadataUpdateFailed": "No s'han pogut actualitzar les metadades del llibre",
-        "actionBlockedSummary": "Acció bloquejada",
-        "fieldLockedDetail": "{{ field }} està blocat i no es pot actualitzar.",
         "metadataLocked": "Metadades blocades",
         "allFieldsLocked": "S'han blocat correctament tots els camps.",
         "metadataUnlocked": "Metadades desblocades",
@@ -2391,15 +2377,6 @@
       "ratingTooltip": "★ {{rating}} | {{reviews}} ressenyes",
       "ratingTooltipNoReviews": "★ {{rating}}",
       "loadingBookDetails": "S'estan carregant els detalls del llibre...",
-      "readStatusUnread": "No llegit",
-      "readStatusPaused": "En pausa",
-      "readStatusReading": "Llegint",
-      "readStatusReReading": "Rellegint",
-      "readStatusRead": "Llegit",
-      "readStatusPartiallyRead": "Llegit parcialment",
-      "readStatusAbandoned": "Abandonat",
-      "readStatusWontRead": "No el llegiré",
-      "readStatusUnset": "Sense definir",
       "menuStreamingReader": "Lector en temps real",
       "menuStandardReader": "Lector estàndard",
       "menuShelf": "Prestatge",
@@ -2581,6 +2558,13 @@
       "deleteCannotUndo": "Aquesta acció no es pot desfer",
       "totalBooksAffected": "Total de llibres afectats:",
       "deleting": "S'està eliminant...",
+      "previousPage": "",
+      "allValues": "",
+      "allValuesExcept": "",
+      "allMatching": "",
+      "allMatchingExcept": "",
+      "mergeSplitAllDescription": "",
+      "deleteAllWarning": "",
       "tabs": {
         "author": "Autor",
         "authors": "Autors",
@@ -2692,13 +2676,6 @@
       "ranobedb": "RanobeDB",
       "audible": "Audible",
       "appleBooks": "Apple Books"
-    },
-    "providerFields": {
-      "id": "ID de {{ provider }}",
-      "rating": "Valoració de {{ provider }}",
-      "reviewCount": "Nombre de ressenyes de {{ provider }}",
-      "asin": "ASIN d'Amazon",
-      "hardcoverBookId": "ID del llibre a Hardcover"
     }
   },
   "notebook": {
@@ -2733,98 +2710,31 @@
         "regenCoverMessage": "Segur que vols regenerar les cobertes de {{ count }} llibre(s)?",
         "regenCoverHeader": "Confirma la regeneració de les cobertes",
         "customCoverMessage": "Segur que vols generar cobertes personalitzades per a {{ count }} llibre(s)?",
-        "customCoverHeader": "Confirma la generació de cobertes personalitzades"
-      },
-      "toast": {
-        "regenCoverStartedSummary": "Regeneració de cobertes iniciada",
-        "regenCoverStartedDetail": "S'estan regenerant les cobertes de {{ count }} llibre(s). Actualitza la pàgina quan acabi.",
-        "customCoverStartedSummary": "Generació de cobertes personalitzades iniciada",
-        "customCoverStartedDetail": "S'estan generant cobertes personalitzades per a {{ count }} llibre(s).",
-        "failedSummary": "Error",
-        "regenCoverFailedDetail": "No s'ha pogut iniciar la regeneració de les cobertes.",
-        "customCoverFailedDetail": "No s'ha pogut iniciar la generació de cobertes personalitzades."
-      },
-      "loading": {
-        "deleting": "S'estan eliminant {{ count }} llibre(s)..."
+        "customCoverHeader": "Confirma la generació de cobertes personalitzades",
+        "resetGrimmoryMessage": "Segur que vols restablir el progrés de lectura de Grimmory de {{ count }} llibre(s)?",
+        "resetKOReaderMessage": "Segur que vols restablir el progrés de lectura de KOReader de {{ count }} llibre(s)?",
+        "resetHeader": "Confirma el restabliment"
       },
       "labels": {
         "allBooks": "Tots els llibres",
+        "collapseSeries": "",
         "unshelvedBooks": "Llibres sense prestatge"
       }
     },
     "card": {
       "book": {
         "physical": "FÍS",
+        "seriesBookCount": "",
+        "seriesBooksCount": "",
         "unknownTitle": "Títol desconegut"
       },
       "aria": {
         "bookMenu": "Opcions de {{ title }}",
         "coverAlt": "Coberta de {{ title }}"
       },
-      "menu": {
-        "assignShelf": "Assigna un prestatge",
-        "viewDetails": "Mostra els detalls",
-        "download": "Baixa",
-        "delete": "Elimina",
-        "emailBook": "Envia el llibre per correu electrònic",
-        "quickSend": "Enviament ràpid",
-        "customSend": "Enviament personalitzat",
-        "metadata": "Metadades",
-        "searchMetadata": "Cerca metadades",
-        "autoFetch": "Obtenció automàtica",
-        "customFetch": "Obtenció personalitzada",
-        "regenerateCover": "Regenera la coberta (fitxer)",
-        "generateCustomCover": "Genera una coberta personalitzada",
-        "moreActions": "Més accions",
-        "organizeFile": "Organitza el fitxer",
-        "readStatus": "Estat de lectura",
-        "resetGrimmoryProgress": "Restableix el progrés de Grimmory",
-        "resetKOReaderProgress": "Restableix el progrés de KOReader",
-        "book": "Llibre",
-        "loading": "S'està carregant..."
-      },
-      "confirm": {
-        "deleteBookMessage": "Segur que vols eliminar \"{{ title }}\"?\n\nAixò suprimirà definitivament el fitxer del llibre del teu sistema de fitxers.\n\nAquesta acció no es pot desfer.",
-        "deleteBookHeader": "Confirma l'eliminació",
-        "deleteFileMessage": "Segur que vols eliminar el fitxer addicional \"{{ fileName }}\"?",
-        "deleteFileHeader": "Confirma l'eliminació del fitxer",
-        "largeFileMessage": "Aquest fitxer supera els 25 MB. És possible que alguns proveïdors de correu rebutgin els fitxers adjunts grans.\n\nVols enviar-lo igualment?",
-        "largeFileHeader": "Avís de fitxer gran",
-        "sendAnyway": "Envia igualment"
-      },
       "toast": {
-        "quickSendSuccessDetail": "S'ha programat l'enviament del llibre.",
-        "quickSendErrorDetail": "S'ha produït un error en enviar el llibre.",
-        "deleteFileSuccessDetail": "S'ha eliminat correctament el fitxer addicional \"{{ fileName }}\"",
-        "deleteFileErrorDetail": "No s'ha pogut eliminar el fitxer addicional: {{ error }}",
-        "readStatusUpdatedSummary": "Estat de lectura actualitzat",
-        "readStatusUpdatedDetail": "Marcat com a \"{{ label }}\"",
-        "readStatusFailedSummary": "Actualització fallida",
-        "readStatusFailedDetail": "No s'ha pogut actualitzar l'estat de lectura.",
-        "progressResetSummary": "Progrés restablert",
-        "progressResetGrimmoryDetail": "S'ha restablert el progrés de lectura de Grimmory.",
-        "progressResetKOReaderDetail": "S'ha restablert el progrés de lectura de KOReader.",
-        "progressResetFailedSummary": "Error",
-        "progressResetGrimmoryFailedDetail": "No s'ha pogut restablir el progrés de Grimmory.",
-        "progressResetKOReaderFailedDetail": "No s'ha pogut restablir el progrés de KOReader.",
         "coverRegenSuccessSummary": "Fet",
-        "coverRegenSuccessDetail": "S'ha iniciat la regeneració de la coberta",
-        "coverRegenFailedDetail": "No s'ha pogut regenerar la coberta",
-        "customCoverSuccessSummary": "Fet",
-        "customCoverSuccessDetail": "La coberta s'ha generat correctament",
-        "customCoverFailedDetail": "No s'ha pogut generar la coberta"
-      },
-      "alt": {
-        "cover": "Coberta de {{ title }}",
-        "titleTooltip": "Títol: {{ title }}",
-        "seriesCollapsed": "Sèrie reduïda: {{ count }} llibres",
-        "viewSeriesInfo": "Mostra la informació de la sèrie",
-        "viewDetails": "Mostra els detalls del llibre",
-        "readBook": "Llegeix el llibre",
-        "playAudiobook": "Reprodueix l'audiollibre",
-        "bookMenu": "Menú d'accions del llibre",
-        "continueReading": "Continua llegint",
-        "readStatusMenu": "Canvia l'estat de lectura"
+        "customCoverSuccessSummary": "Fet"
       }
     },
     "row": {
@@ -2833,14 +2743,12 @@
     },
     "menu": {
       "label": "Accions del llibre",
-      "openInNewTab": "Obre els detalls en una pestanya nova",
       "addToShelf": "Afegeix al prestatge",
       "markAs": "Marca com a",
       "send": "Envia",
       "quickSend": "Enviament ràpid",
       "customSend": "Enviament personalitzat",
       "download": "Baixa",
-      "metadata": "Metadades",
       "editMetadata": "Edita les metadades",
       "fetchMetadata": "Actualitza les metadades",
       "fetchMetadataWithOptions": "Actualitza amb opcions",
@@ -2886,6 +2794,10 @@
       "grid": "Graella",
       "table": "Taula"
     },
+    "cardDetail": {
+      "label": "",
+      "none": ""
+    },
     "notes": {
       "confirm": {
         "deleteMessage": "Segur que vols eliminar la nota \"{{ title }}\"?",
@@ -2925,82 +2837,7 @@
         "uploadFailedSummary": "Pujada fallida",
         "uploadFailedDetail": "S'ha produït un error en pujar el fitxer.",
         "fieldLockFailedSummary": "Error en actualitzar els bloquejos de camps",
-        "fieldLockFailedDetail": "No s'han pogut actualitzar els bloquejos dels camps de metadades. Torna-ho a provar.",
-        "filesAttachedSummary": "Fitxers adjuntats",
-        "filesAttachedDetail": "S'han adjuntat correctament {{ count }} fitxer(s) de llibre.",
-        "attachmentFailedSummary": "Error en adjuntar",
-        "attachmentFailedDetail": "S'ha produït un error en adjuntar els fitxers."
-      }
-    },
-    "menuService": {
-      "menu": {
-        "autoFetchMetadata": "Obtén metadades automàticament",
-        "customFetchMetadata": "Obtenció personalitzada de metadades",
-        "bulkMetadataEditor": "Editor de metadades en bloc",
-        "multiBookMetadataEditor": "Editor de metadades de diversos llibres",
-        "regenerateCovers": "Regenera les cobertes",
-        "generateCustomCovers": "Genera cobertes personalitzades",
-        "updateReadStatus": "Actualitza l'estat de lectura",
-        "setAgeRating": "Defineix la classificació per edats",
-        "clearAgeRating": "Esborra la classificació per edats",
-        "setContentRating": "Defineix la classificació de contingut",
-        "clearContentRating": "Esborra la classificació de contingut",
-        "removeFromAllShelves": "Treu de tots els prestatges",
-        "resetGrimmoryProgress": "Restableix el progrés de Grimmory",
-        "resetKOReaderProgress": "Restableix el progrés de KOReader"
-      },
-      "confirm": {
-        "readStatusMessage": "Segur que vols marcar {{ count }} llibre(s) com a \"{{ label }}\"?",
-        "readStatusHeader": "Confirma l'actualització de l'estat de lectura",
-        "ageRatingMessage": "Segur que vols definir la classificació per edats \"{{ label }}\" per a {{ count }} llibre(s)?",
-        "ageRatingHeader": "Confirma l'actualització de la classificació per edats",
-        "clearAgeRatingMessage": "Segur que vols esborrar la classificació per edats de {{ count }} llibre(s)?",
-        "clearAgeRatingHeader": "Confirma l'esborrament de la classificació per edats",
-        "contentRatingMessage": "Segur que vols definir la classificació de contingut \"{{ label }}\" per a {{ count }} llibre(s)?",
-        "contentRatingHeader": "Confirma l'actualització de la classificació de contingut",
-        "clearContentRatingMessage": "Segur que vols esborrar la classificació de contingut de {{ count }} llibre(s)?",
-        "clearContentRatingHeader": "Confirma l'esborrament de la classificació de contingut",
-        "unshelveMessage": "Segur que vols treure {{ count }} llibre(s) de TOTS els seus prestatges?",
-        "unshelveHeader": "Confirma la retirada dels prestatges",
-        "resetGrimmoryMessage": "Segur que vols restablir el progrés de lectura de Grimmory de {{ count }} llibre(s)?",
-        "resetKOReaderMessage": "Segur que vols restablir el progrés de lectura de KOReader de {{ count }} llibre(s)?",
-        "resetHeader": "Confirma el restabliment"
-      },
-      "toast": {
-        "readStatusUpdatedSummary": "Estat de lectura actualitzat",
-        "readStatusUpdatedDetail": "Marcat com a \"{{ label }}\"",
-        "updateFailedSummary": "Actualització fallida",
-        "readStatusFailedDetail": "No s'ha pogut actualitzar l'estat de lectura.",
-        "ageRatingUpdatedSummary": "Classificació per edats actualitzada",
-        "ageRatingUpdatedDetail": "Definida com a \"{{ label }}\"",
-        "ageRatingFailedDetail": "No s'ha pogut actualitzar la classificació per edats.",
-        "ageRatingClearedSummary": "Classificació per edats esborrada",
-        "ageRatingClearedDetail": "S'ha esborrat la classificació per edats.",
-        "clearAgeRatingFailedDetail": "No s'ha pogut esborrar la classificació per edats.",
-        "contentRatingUpdatedSummary": "Classificació de contingut actualitzada",
-        "contentRatingUpdatedDetail": "Definida com a \"{{ label }}\"",
-        "contentRatingFailedDetail": "No s'ha pogut actualitzar la classificació de contingut.",
-        "contentRatingClearedSummary": "Classificació de contingut esborrada",
-        "contentRatingClearedDetail": "S'ha esborrat la classificació de contingut.",
-        "clearContentRatingFailedDetail": "No s'ha pogut esborrar la classificació de contingut.",
-        "noBooksOnShelvesDetail": "Els llibres seleccionats no són a cap prestatge.",
-        "unshelveSuccessDetail": "S'han tret els llibres de tots els prestatges",
-        "unshelveFailedDetail": "No s'han pogut actualitzar els prestatges dels llibres",
-        "progressResetSummary": "Progrés restablert",
-        "grimmoryProgressResetDetail": "S'ha restablert el progrés de lectura de Grimmory.",
-        "koreaderProgressResetDetail": "S'ha restablert el progrés de lectura de KOReader.",
-        "failedSummary": "Error",
-        "progressResetFailedDetail": "No s'ha pogut restablir el progrés."
-      },
-      "loading": {
-        "updatingReadStatus": "S'està actualitzant l'estat de lectura de {{ count }} llibre(s)...",
-        "settingAgeRating": "S'està definint la classificació per edats de {{ count }} llibre(s)...",
-        "clearingAgeRating": "S'està esborrant la classificació per edats de {{ count }} llibre(s)...",
-        "settingContentRating": "S'està definint la classificació de contingut de {{ count }} llibre(s)...",
-        "clearingContentRating": "S'està esborrant la classificació de contingut de {{ count }} llibre(s)...",
-        "removingFromShelves": "S'estan traient {{ count }} llibre(s) dels prestatges...",
-        "resettingGrimmoryProgress": "S'està restablint el progrés de Grimmory de {{ count }} llibre(s)...",
-        "resettingKOReaderProgress": "S'està restablint el progrés de KOReader de {{ count }} llibre(s)..."
+        "fieldLockFailedDetail": "No s'han pogut actualitzar els bloquejos dels camps de metadades. Torna-ho a provar."
       }
     },
     "shelfMenuService": {
@@ -3086,9 +2923,9 @@
         "deleteFailedSummary": "Error en eliminar",
         "deleteFailedDetail": "No s'ha pogut eliminar la ressenya.",
         "lockedSummary": "Ressenyes blocades",
-        "lockedDetail": "Ara les ressenyes estan protegides contra modificacions i actualitzacions.",
+        "lockedDetail": "",
         "unlockedSummary": "Ressenyes desblocades",
-        "unlockedDetail": "Ara les ressenyes es poden modificar i actualitzar.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Error en commutar el bloqueig",
         "lockFailedDetail": "No s'ha pogut canviar l'estat de bloqueig de les ressenyes."
       },
@@ -3263,7 +3100,13 @@
         "1000plus": "1000+ pàgines"
       },
       "ageRating": {
-        "allAges": "Totes les edats"
+        "allAges": "Totes les edats",
+        "6plus": "",
+        "10plus": "",
+        "13plus": "",
+        "16plus": "",
+        "18plus": "",
+        "21plus": ""
       },
       "contentRating": {
         "everyone": "Tots els públics",
@@ -3356,9 +3199,6 @@
         "failedDetail": "S'ha produït un error en actualitzar l'estat de blocatge dels camps."
       }
     },
-    "sorting": {
-      "saveAsDefault": "Desa com a predeterminat per a {{scope}}"
-    },
     "fileAttacher": {
       "title": "Adjunta el fitxer a un altre llibre",
       "titleBulk": "Adjunta els fitxers a un altre llibre",
@@ -3369,9 +3209,9 @@
       "unknownTitle": "Títol desconegut",
       "selectTargetBook": "Selecciona el llibre de destinació",
       "searchPlaceholder": "Cerca un llibre de la mateixa biblioteca...",
-      "moveFilesLabel": "Mou els fitxers a la carpeta del llibre de destinació",
-      "warningMove": "El fitxer d'origen es mourà a la carpeta del llibre de destinació i es reanomenarà perquè hi coincideixi.",
-      "warningMoveBulk": "Els fitxers d'origen es mouran a la carpeta del llibre de destinació i es reanomenaran perquè hi coincideixin.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "El fitxer d'origen es quedarà a la seva ubicació original al disc.",
       "warningNoMoveBulk": "Els fitxers d'origen es quedaran a les seves ubicacions originals al disc.",
       "warningDelete": "Se suprimirà el registre del llibre d'origen (els fitxers es conserven al llibre de destinació).",
@@ -3384,7 +3224,6 @@
     },
     "searcher": {
       "placeholder": "Títol, autor, sèrie, gènere o ISBN...",
-      "clearSearch": "Esborra la cerca",
       "bookCoverAlt": "Coberta del llibre",
       "byPrefix": "de",
       "noResults": "No s'ha trobat cap resultat",
@@ -3431,7 +3270,6 @@
       "showMore": "Mostra més",
       "noBooksFound": "No s'ha trobat cap llibre d'aquesta sèrie.",
       "booksInSeries": "Llibres de la sèrie",
-      "selected": "seleccionats",
       "loadingSeriesDetails": "S'estan carregant els detalls de la sèrie...",
       "completionOwned": "Tens {{ owned }} de {{ total }} llibres",
       "missingBooks": "Falten: #{{ numbers }}",
@@ -3451,27 +3289,6 @@
         "formats": "Formats",
         "totalAudioDuration": "Durada de l'àudio",
         "owned": "En propietat"
-      },
-      "status": {
-        "unread": "NO LLEGIT",
-        "reading": "LLEGINT",
-        "reReading": "RELLEGINT",
-        "read": "LLEGIT",
-        "partiallyRead": "LLEGIT PARCIALMENT",
-        "paused": "EN PAUSA",
-        "abandoned": "ABANDONAT",
-        "wontRead": "NO EL LLEGIRÉ",
-        "unset": "SENSE DEFINIR"
-      },
-      "tooltip": {
-        "metadataActions": "Accions de metadades",
-        "assignToShelf": "Assigna a un prestatge",
-        "lockUnlockMetadata": "Bloca/desbloca les metadades",
-        "organizeFiles": "Organitza els fitxers",
-        "moreActions": "Més accions",
-        "selectAll": "Selecciona tots els llibres",
-        "deselectAll": "Desselecciona tots els llibres",
-        "deleteSelected": "Elimina els llibres seleccionats"
       }
     },
     "duplicateMerger": {
@@ -3496,11 +3313,12 @@
       "merge": "Fusiona",
       "deleteSelected": "Elimina ({{ count }})",
       "dismiss": "Descarta",
-      "target": "Destinació",
+      "target": "",
       "sameFormatWarning": "Mateix format",
-      "helpText": "Cada grup conté llibres que semblen duplicats. Selecciona el llibre de destinació (el que vols conservar) i fes clic a Fusiona per combinar-ne els fitxers. Per eliminar duplicats concrets, marca els que vulguis treure i fes clic a Elimina.",
+      "helpText": "",
       "groupLabel": "Grup {{ index }}",
       "fileCount": "{{ count }} fitxers",
+      "currentPath": "",
       "reason": {
         "ISBN": "Coincidència d'ISBN",
         "EXTERNAL_ID": "Coincidència d'ID extern",
@@ -3515,8 +3333,6 @@
       "toast": {
         "scanFailedSummary": "Exploració fallida",
         "scanFailedDetail": "No s'han pogut cercar duplicats.",
-        "mergeSuccessSummary": "Fusió completada",
-        "mergeSuccessDetail": "S'han fusionat correctament {{ count }} grup(s).",
         "mergeFailedSummary": "Fusió fallida",
         "mergeFailedDetail": "No s'ha pogut fusionar aquest grup.",
         "mergePartialDetail": "{{ success }} fusionats, {{ failed }} fallits."
@@ -3525,6 +3341,7 @@
     "fields": {
       "random": "Aleatori",
       "title": "Títol",
+      "subtitle": "",
       "author": "Autor",
       "authorSurname": "Autor (cognom)",
       "genre": "Gènere",
@@ -3567,7 +3384,63 @@
       "comicCreator": "Creador del còmic",
       "lubimyczytacRating": "Valoració de Lubimyczytac",
       "audibleReviewCount": "Nombre de valoracions d'Audible",
-      "audibleRating": "Valoració d'Audible"
+      "audibleRating": "Valoració d'Audible",
+      "applebooksRating": "",
+      "applebooksReviewCount": "",
+      "openlibraryId": "",
+      "asin": "ASIN d'Amazon",
+      "goodreadsId": "",
+      "googleId": "",
+      "hardcoverId": "",
+      "hardcoverBookId": "ID del llibre a Hardcover",
+      "comicvineId": "",
+      "doubanId": "",
+      "doubanRating": "",
+      "doubanReviewCount": "",
+      "lubimyczytacId": "",
+      "ranobedbId": "",
+      "audibleId": "",
+      "applebooksId": "",
+      "seriesTotal": "",
+      "isbn10": "",
+      "isbn13": "",
+      "description": "",
+      "abridged": "",
+      "cover": "",
+      "audiobookCover": "",
+      "reviews": "",
+      "comicIssueNumber": "",
+      "comicVolume": "",
+      "comicVolumeNumber": "",
+      "comicStoryArc": "",
+      "comicStoryArcNumber": "",
+      "comicAlternateSeries": "",
+      "comicAlternateIssue": "",
+      "comicImprint": "",
+      "comicFormat": "",
+      "comicReadingDirection": "",
+      "comicWebLink": "",
+      "comicBlackAndWhite": "",
+      "comicManga": "",
+      "comicPenciller": "",
+      "comicInker": "",
+      "comicColorist": "",
+      "comicLetterer": "",
+      "comicCoverArtist": "",
+      "comicEditor": "",
+      "comicNotes": ""
+    },
+    "fieldGroups": {
+      "core": "",
+      "series": "",
+      "publishing": "",
+      "categorization": "",
+      "audiobook": "",
+      "comicDetails": "",
+      "comicCreators": "",
+      "comicUniverse": "",
+      "providers": "",
+      "reviews": ""
     }
   },
   "readerAudiobook": {
@@ -4058,34 +3931,57 @@
       "saveFailed": "No s'han pogut desar els canvis."
     }
   },
+  "stats": {
+    "card": {
+      "loading": "",
+      "noData": "No hi ha dades disponibles",
+      "loadError": ""
+    },
+    "sizeKey": "",
+    "heatmapLess": "",
+    "heatmapMore": "",
+    "config": {
+      "title": "Configuració dels gràfics",
+      "resetOrder": "Restableix l'ordre",
+      "addChart": "",
+      "moveChartEarlier": "",
+      "moveChartLater": "",
+      "removeChart": "",
+      "chartMoved": "",
+      "done": ""
+    },
+    "filter": {
+      "allYears": "Tots els anys",
+      "selectYear": "Selecciona l'any",
+      "allMonths": "Tots els mesos",
+      "selectMonth": "Selecciona el mes",
+      "allDays": "",
+      "selectDay": "",
+      "week": "Setmana {{ number }}",
+      "previousWeek": "Setmana anterior",
+      "nextWeek": "Setmana següent",
+      "kindSelectorLabel": "",
+      "measureSelectorLabel": "",
+      "dataTypes": {
+        "authors": "Autors",
+        "genres": "",
+        "series": "Sèries",
+        "publishers": "Editorials",
+        "tags": "Etiquetes",
+        "moods": "Estats d'ànim"
+      },
+      "measures": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
+    }
+  },
   "statsLibrary": {
     "main": {
       "title": "Estadístiques de la biblioteca",
       "selectLibrary": "Selecciona una biblioteca",
-      "totalBooks": "Total de llibres",
-      "books": "Llibres",
-      "totalAuthors": "Total d'autors",
-      "authors": "Autors",
-      "totalSeries": "Total de sèries",
-      "series": "Sèries",
-      "totalPublishers": "Total d'editorials",
-      "publishers": "Editorials",
-      "totalSize": "Mida total",
-      "librarySize": "Mida de la biblioteca",
-      "loading": "S'estan carregant les estadístiques...",
-      "noData": "No hi ha dades disponibles.",
-      "noDataHint": "Assegura't que la teva biblioteca conté llibres amb metadades.",
-      "dragToReorder": "Arrossega per reordenar"
-    },
-    "config": {
-      "title": "Configuració dels gràfics",
-      "close": "Tanca",
-      "enableAll": "Activa-ho tot",
-      "disableAll": "Desactiva-ho tot",
-      "resetOrder": "Restableix l'ordre",
-      "smallCharts": "Gràfics petits",
-      "largeCharts": "Gràfics grans",
-      "xlargeCharts": "Gràfics molt grans"
+      "books": "Llibres"
     },
     "chartNames": {
       "bookFormats": "Formats de llibre",
@@ -4093,385 +3989,135 @@
       "metadataScore": "Puntuació de les metadades",
       "pageCount": "Nombre de pàgines",
       "publicationTimeline": "Cronologia de publicació",
-      "readingJourney": "Trajectòria de lectura",
-      "topItems": "Elements principals (autors/categories/etc.)",
-      "authorUniverse": "Univers d'autors",
-      "publicationTrend": "Tendència de publicació"
+      "topItems": "Elements principals (autors/categories/etc.)"
     },
     "bookFormats": {
       "title": "Formats de llibre",
-      "description": "Distribució dels tipus de fitxer a la teva biblioteca",
-      "noData": "No hi ha llibres disponibles.",
-      "tooltipLabel": "{{ label }}: {{ value }} llibres ({{ percentage }}%)"
+      "unknown": ""
     },
-    "language": {
+    "languages": {
       "title": "Llengües",
-      "description": "Llengües representades a la teva col·lecció",
-      "noData": "No hi ha dades de llengua disponibles.",
-      "tooltipLabel": "{{ label }}: {{ value }} llibres ({{ percentage }}%)"
+      "other": "",
+      "unknown": ""
     },
     "metadataScore": {
       "title": "Puntuació de les metadades",
-      "description": "Qualitat de les metadades dels llibres de la teva biblioteca",
-      "noData": "No hi ha dades de puntuació de les metadades disponibles.",
-      "tooltipLabel": "{{ value }} llibres ({{ percentage }}%)",
       "excellent": "Excel·lent (90-100%)",
       "good": "Bona (70-89%)",
       "fair": "Acceptable (50-69%)",
       "poor": "Deficient (25-49%)",
-      "veryPoor": "Molt deficient (0-24%)"
+      "veryPoor": "Molt deficient (0-24%)",
+      "averageLabel": ""
     },
     "pageCount": {
       "title": "Distribució del nombre de pàgines",
-      "description": "Distribució de l'extensió dels llibres de la teva biblioteca",
-      "noData": "No hi ha dades del nombre de pàgines disponibles.",
       "tooltipTitle": "{{ label }} pàgines",
-      "tooltipLabel": "{{ value }} llibre",
-      "tooltipLabelPlural": "{{ value }} llibres",
       "axisPageCount": "Nombre de pàgines",
       "axisBooks": "Llibres"
     },
     "publicationTimeline": {
       "title": "Cronologia de publicació",
-      "description": "Quan es van publicar originalment els teus llibres?",
-      "booksWithDates": "{{ count }} llibres amb data",
-      "noData": "No hi ha dades de dates de publicació disponibles.",
-      "tooltipBook": "{{ value }} llibre",
-      "tooltipBooks": "{{ value }} llibres",
+      "chartLabel": "",
       "axisNumberOfBooks": "Nombre de llibres",
       "insightOldest": "El més antic",
-      "insightAverageYear": "Any mitjà",
-      "insightMedian": "Mediana: {{ year }}",
       "insightNewest": "El més recent",
-      "insightTimeSpan": "Període",
-      "insightYearsOfLiterature": "anys de literatura",
-      "insightPeakDecade": "Dècada destacada",
-      "insightPeakDecadeBooks": "{{ count }} llibres",
-      "insightGoldenEra": "Època daurada",
-      "insightGoldenEraRange": "{{ count }} llibres",
-      "insightMostCommonYear": "Any més freqüent",
-      "insightMostCommonYearBooks": "{{ count }} llibres",
-      "insightRarityScore": "Índex de raresa",
-      "insightRarePicks": "títols rars"
-    },
-    "publicationTrend": {
-      "title": "Tendència de publicació",
-      "description": "Llibres per any de publicació que mostren les tendències de la col·lecció",
-      "noData": "No hi ha dades de dates de publicació disponibles.",
-      "tooltipTitle": "Any {{ year }}",
-      "tooltipBook": "{{ value }} llibre publicat",
-      "tooltipBooks": "{{ value }} llibres publicats",
-      "axisPublicationYear": "Any de publicació",
-      "axisBooks": "Llibres",
-      "insightPeakYear": "Any destacat",
-      "insightPeakYearBooks": "{{ count }} llibres",
-      "insightLast10Years": "Últims 10 anys",
-      "insightLast10YearsBooks": "{{ count }} llibres",
-      "insightAvgPerYear": "Mitjana per any",
-      "insightBooksPerYear": "llibres/any",
-      "insightBest5YearSpan": "Millor període de 5 anys",
-      "insightMostBooksPublished": "més llibres publicats",
-      "insightTimeSpan": "Període",
-      "insightYearsCovered": "anys coberts",
-      "insightCentury21": "Segle XXI",
-      "insightCentury21Books": "{{ count }} llibres",
-      "insightClassics": "Clàssics",
-      "insightClassicsPre1970": "{{ count }} anteriors a 1970",
-      "insightUniqueYears": "Anys únics"
-    },
-    "readingJourney": {
-      "title": "Trajectòria de lectura",
-      "description": "Llibres afegits i llibres acabats al llarg del temps: la diferència són els teus pendents",
-      "noData": "No hi ha dades de trajectòria de lectura disponibles.",
-      "noDataHint": "Els llibres necessiten dates addedOn o dateFinished per aparèixer aquí.",
-      "axisMonth": "Mes",
-      "axisCumulativeBooks": "Llibres acumulats",
-      "legendBooksAdded": "Llibres afegits",
-      "legendBooksFinished": "Llibres acabats",
-      "tooltipBacklog": "Pendents: {{ count }} llibres",
-      "insightCurrentBacklog": "Pendents actuals",
-      "insightBacklogPercent": "{{ percent }}% no llegits",
-      "insightAvgTimeToFinish": "Temps mitjà per acabar",
-      "insightDaysAfterAdding": "dies després d'afegir-los",
-      "insightBestReadingMonth": "Millor mes de lectura",
-      "insightPeakAcquisition": "Màxim d'adquisicions",
-      "insightFinishRate": "Taxa de finalització",
-      "insightBooksPerMonthAvg": "llibres/mes de mitjana",
-      "insightLongestStreak": "Ratxa més llarga",
-      "insightConsecutiveMonths": "mesos consecutius",
-      "insightLast3Months": "Últims 3 mesos",
-      "insightRecentlyFinished": "acabats recentment",
-      "insightCompletion": "Finalització",
-      "insightBooksFinished": "llibres acabats",
-      "recentActivityBooks": "{{ count }} llibres",
-      "recentActivityNone": "Cap activitat"
+      "insightMostBooks": "",
+      "booksCount": "",
+      "bookCount": "",
+      "insightNoYear": "",
+      "insightNoYearDetail": "",
+      "decadeLabel": "",
+      "decadePre1900": "",
+      "axisDecade": ""
     },
     "topItems": {
-      "titlePrefix": "Top 15",
-      "descriptionPrefix": "Més representats:",
-      "descriptionSuffix": "a la teva biblioteca",
-      "shown": "mostrats",
-      "noDataPrefix": "No hi ha dades de",
-      "noDataSuffix": "disponibles.",
-      "noDataHintPrefix": "Assegura't que els teus llibres tenen metadades de",
-      "noDataHintSuffix": ".",
       "axisNumberOfBooks": "Nombre de llibres",
-      "dataTypes": {
-        "authors": "Autors",
-        "categories": "Categories",
-        "series": "Sèries",
-        "publishers": "Editorials",
-        "tags": "Etiquetes",
-        "moods": "Estats d'ànim"
-      },
+      "axisAverageRating": "",
+      "averageRating": "",
       "readStatus": {
-        "read": "Llegit",
-        "reading": "Llegint",
-        "reReading": "Rellegint",
-        "unread": "No llegit",
-        "partiallyRead": "Llegit parcialment",
-        "paused": "En pausa",
-        "wontRead": "No el llegiré",
-        "abandoned": "Abandonat",
-        "notSet": "Sense definir"
+        "other": ""
       },
-      "insightTop": "{{ type }} principals",
-      "insightTopValue": "{{ name }} ({{ count }} llibres)",
-      "insightMostCompleted": "Més completat",
-      "insightMostCompletedValue": "{{ name }} ({{ percent }}% llegit)",
-      "insightTop5Coverage": "Cobertura dels 5 principals",
-      "insightTop5CoverageValue": "{{ percent }}% de la biblioteca",
-      "insightAvgPer": "Mitjana per {{ type }}",
-      "insightAvgPerValue": "{{ avg }} llibres",
-      "tooltipBooks": "{{ status }}: {{ value }} llibres",
-      "tooltipBook": "{{ status }}: {{ value }} llibre"
-    },
-    "authorUniverse": {
-      "title": "Univers d'autors",
-      "description": "Explora els teus autors per llibres, valoracions i progrés de lectura",
-      "authorsBadge": "{{ count }} autors",
-      "legendNote": "Mida de la bombolla = pàgines totals • Posició = llibres vs. valoració • Color = % completat",
-      "noData": "No hi ha dades d'autors disponibles. Els autors necessiten com a mínim 2 llibres per aparèixer.",
-      "axisBooks": "Llibres a la biblioteca",
-      "axisRating": "Valoració mitjana",
-      "legend75to100": "75-100% llegit",
-      "legend50to74": "50-74% llegit",
-      "legend25to49": "25-49% llegit",
-      "legend1to24": "1-24% llegit",
-      "legendUnread": "No llegit",
-      "tooltipBooks": "Llibres: {{ count }}",
-      "tooltipTotalPages": "Pàgines totals: {{ count }}",
-      "tooltipAvgRating": "Valoració mitjana: {{ rating }}",
-      "tooltipNoRatings": "Sense valoracions",
-      "tooltipRead": "Llegits: {{ read }}/{{ total }} ({{ percent }}%)",
-      "tooltipGenres": "Gèneres: {{ genres }}",
-      "insightMostCollected": "Més col·leccionat: {{ name }} amb {{ count }} llibres",
-      "insightHighestRated": "Més ben valorat: {{ name }} ({{ rating }})",
-      "insightMostPages": "Més pàgines: {{ name }} ({{ count }} pàgines)",
-      "insightMostRead": "Més llegit: {{ name }} ({{ percent }}% completat)",
-      "insightHiddenGem": "Joia amagada: {{ name }} ({{ rating }} en {{ count }} llibres)",
-      "insightBiggestBacklog": "Més pendents: {{ name }} ({{ count }} llibres no llegits)",
-      "insightTop3Concentration": "Concentració dels 3 principals: {{ percent }}% de la teva col·lecció",
-      "insightLongestReads": "Lectures més llargues: {{ name }} (mitjana de {{ pages }} pàgines/llibre)",
-      "insightMostVersatile": "Més versàtil: {{ name }} ({{ count }} gèneres)",
-      "insightUntouchedAuthor": "Autor per descobrir: {{ name }} ({{ count }} llibres no llegits)",
-      "insightOverallProgress": "Progrés global: {{ percent }}% de pàgines llegides de tots els autors"
+      "title": "",
+      "chartLabels": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
     },
     "libraryFilter": {
-      "allLibraries": "Totes les biblioteques",
-      "libraryFallback": "Biblioteca {{ id }}"
+      "allLibraries": "Totes les biblioteques"
     }
   },
   "statsUser": {
     "main": {
       "title": "Estadístiques de lectura de {{ name }}",
-      "titleBarTitle": "Estadístiques de lectura",
-      "customizeLayout": "Personalitza la disposició",
-      "chartConfig": "Configuració dels gràfics",
-      "resetLayout": "Restableix la disposició",
-      "hideAll": "Amaga-ho tot",
-      "showAll": "Mostra-ho tot",
-      "close": "Tanca"
+      "titleBarTitle": "Estadístiques de lectura"
     },
     "chartNames": {
-      "heatmap": "Mapa de calor de sessions de lectura",
+      "sessionActivity": "",
       "favoriteDays": "Dies de lectura preferits",
-      "peakHours": "Hores punta de lectura",
-      "timeline": "Cronologia de sessions de lectura",
-      "readingHeatmap": "Mapa de calor d'activitat de lectura",
+      "sessionTimeline": "Cronologia de sessions de lectura",
+      "booksFinished": "",
       "personalRating": "Distribució de valoracions personals",
-      "readingProgress": "Distribució del progrés de lectura",
       "readStatus": "Distribució de l'estat de lectura",
-      "genreStats": "Estadístiques de gèneres",
-      "completionTimeline": "Cronologia de llibres acabats",
+      "readingByGenre": "",
       "readingClock": "Rellotge de lectura",
-      "pageTurner": "Puntuació d'enganxament",
-      "completionRace": "Cursa de llibres acabats",
-      "readingSurvival": "Corba de supervivència de lectura",
-      "bookLength": "Longitud ideal dels llibres",
-      "ratingTaste": "Comparació de gustos de valoració",
+      "daysToFinish": "",
+      "readingDropOff": "",
+      "ratingsByLength": "",
+      "ratingComparison": "",
       "seriesProgress": "Seguiment del progrés de les sèries",
       "readingDna": "Perfil d'ADN lector",
       "readingHabits": "Anàlisi dels hàbits de lectura",
       "bookFlow": "Flux de llibres",
-      "readingDebt": "Cascada del deute de lectura",
-      "publicationEra": "Època de publicació vs. valoració",
-      "sessionArchetypes": "Arquetips de sessió"
+      "ratingsByDecade": "",
+      "booksAddedVsFinished": ""
     },
-    "sessionHeatmap": {
+    "sessionActivity": {
       "title": "Activitat de sessions de lectura",
-      "tooltip": "Un mapa de calor diari de les teves sessions de lectura de l'any seleccionat. Les cel·les més fosques indiquen més sessions aquell dia. Les estadístiques de ratxa fan el seguiment de dies de lectura consecutius de tot l'historial. Les fites es desbloquegen quan arribes a llindars de ratxa o de dies totals.",
-      "description": "Resum diari de les teves sessions de lectura al llarg de l'any",
-      "previousYear": "Any anterior",
-      "nextYear": "Any següent",
       "currentStreak": "Ratxa actual",
       "longestStreak": "Ratxa més llarga",
-      "totalDays": "Dies totals",
-      "consistency": "Constància",
+      "totalDays": "",
       "readingSessions": "Sessions de lectura",
-      "readingSession": "{{ count }} sessió de lectura",
-      "readingSessions_plural": "{{ count }} sessions de lectura",
-      "milestone7DayStreak": "Ratxa de 7 dies",
-      "milestone30DayStreak": "Ratxa de 30 dies",
-      "milestone100ReadingDays": "100 dies de lectura",
-      "milestone365ReadingDays": "365 dies de lectura",
-      "milestoneYearOfReading": "Un any de lectura"
+      "dayCount": "",
+      "daysCount": ""
     },
     "sessionTimeline": {
       "title": "Cronologia de sessions de lectura",
-      "tooltip": "Mostra les teves sessions de lectura distribuïdes per cada dia de la setmana. Cada bloc representa una sessió, amb una mida segons la durada. Passa el cursor per sobre per veure el títol del llibre, les pàgines llegides i el temps dedicat. Fes servir el navegador de setmanes per recórrer el teu historial de lectura setmana a setmana.",
-      "description": "Resum setmanal de les teves sessions i patrons de lectura",
-      "previousWeek": "Setmana anterior",
-      "nextWeek": "Setmana següent",
-      "week": "Setmana {{ number }}",
-      "selectYear": "Selecciona l'any",
-      "selectWeek": "Selecciona la setmana",
       "readingSession": "Sessió de lectura",
       "tooltipTime": "Hora:",
       "tooltipDuration": "Durada:",
       "tooltipFormat": "Format:",
-      "unknown": "Desconegut"
+      "truncated": ""
     },
-    "genreStats": {
+    "readingByGenre": {
       "title": "Lectura per gènere",
-      "tooltip": "Classifica els teus gèneres principals pel temps total de lectura. Cada barra mostra quantes hores has dedicat a llegir llibres d'aquell gènere, perquè vegis on va realment la major part del teu temps de lectura.",
-      "description": "Gèneres principals per temps total de lectura",
       "axisGenres": "Gèneres",
-      "axisTimeRead": "Temps llegit",
       "readingTime": "Temps de lectura",
-      "day": "dia",
-      "days": "dies",
-      "hr": "h",
-      "hrs": "h",
-      "min": "min",
-      "sec": "s"
-    },
-    "completionTimeline": {
-      "title": "Progrés de lectura",
-      "description": "Estadístiques mensuals de llibres acabats",
-      "previousYear": "Any anterior",
-      "nextYear": "Any següent",
-      "axisMonth": "Mes",
-      "axisNumberOfBooks": "Nombre de llibres",
-      "completed": "Acabats",
-      "activeReading": "Lectura activa",
-      "paused": "En pausa",
-      "discontinued": "Abandonats",
-      "tooltipBook": "{{ label }}: {{ value }} llibre",
-      "tooltipBooks": "{{ label }}: {{ value }} llibres"
+      "pageInfo": ""
     },
     "favoriteDays": {
       "title": "Dies de lectura preferits",
-      "tooltip": "Les barres mostren quantes sessions de lectura i quant temps total de lectura has registrat cada dia de la setmana. Filtra per any i mes per detectar patrons estacionals. T'ajuda a trobar els teus dies de lectura més productius.",
-      "description": "Sessions i durada de lectura per dia de la setmana",
-      "selectYear": "Selecciona l'any",
-      "selectMonth": "Selecciona el mes",
-      "allYears": "Tots els anys",
-      "allMonths": "Tots els mesos",
-      "january": "Gener",
-      "february": "Febrer",
-      "march": "Març",
-      "april": "Abril",
-      "may": "Maig",
-      "june": "Juny",
-      "july": "Juliol",
-      "august": "Agost",
-      "september": "Setembre",
-      "october": "Octubre",
-      "november": "Novembre",
-      "december": "Desembre",
+      "chartLabel": "",
+      "allTime": "",
       "axisDayOfWeek": "Dia de la setmana",
-      "axisNumberOfSessions": "Nombre de sessions",
-      "axisDurationHours": "Durada (hores)",
-      "sessions": "Sessions",
-      "durationHours": "Durada (hores)",
-      "tooltipSessions": "{{ label }}: {{ value }} sessió",
-      "tooltipSessionsPlural": "{{ label }}: {{ value }} sessions"
-    },
-    "peakHours": {
-      "title": "Hores punta de lectura",
-      "tooltip": "Mostra el nombre de sessions de lectura i el temps total de lectura per a cada hora del dia (de mitjanit a les 23 h). Filtra per any i mes per veure com canvien els teus hàbits amb el temps. L'hora punta destaca quan llegeixes més.",
-      "description": "Activitat de lectura per hora del dia",
-      "selectYear": "Selecciona l'any",
-      "selectMonth": "Selecciona el mes",
-      "allYears": "Tots els anys",
-      "allMonths": "Tots els mesos",
-      "january": "Gener",
-      "february": "Febrer",
-      "march": "Març",
-      "april": "Abril",
-      "may": "Maig",
-      "june": "Juny",
-      "july": "Juliol",
-      "august": "Agost",
-      "september": "Setembre",
-      "october": "Octubre",
-      "november": "Novembre",
-      "december": "Desembre",
-      "axisHourOfDay": "Hora del dia",
-      "axisNumberOfSessions": "Nombre de sessions",
-      "axisAvgDuration": "Durada mitjana (min)",
-      "sessions": "Sessions",
-      "avgDurationMin": "Durada mitjana (min)",
-      "tooltipSessions": "{{ label }}: {{ value }} sessió",
-      "tooltipSessionsPlural": "{{ label }}: {{ value }} sessions",
-      "tooltipMin": "{{ label }}: {{ value }} min"
+      "averagePerDay": "",
+      "daysCounted": ""
     },
     "personalRating": {
       "title": "Distribució de valoracions personals",
-      "tooltip": "Mostra quants llibres has valorat amb cada puntuació de l'1 al 10. T'ajuda a veure si tendeixes a valorar amb generositat, amb severitat o si et concentres al voltant d'una puntuació concreta. Només s'hi inclouen els llibres amb una valoració personal.",
-      "description": "Llibres per la teva valoració (1–10)",
+      "chartLabel": "",
       "axisPersonalRating": "Valoració personal",
       "axisNumberOfBooks": "Nombre de llibres",
-      "booksByPersonalRating": "Llibres per valoració personal",
-      "tooltipTitle": "Valoració personal: {{ label }}",
-      "tooltipBook": "{{ value }} llibre",
-      "tooltipBooks": "{{ value }} llibres"
+      "tooltipTitle": "Valoració personal: {{ label }}"
     },
     "readStatus": {
-      "title": "Distribució de l'estat de lectura",
-      "tooltip": "Desglossa tota la teva biblioteca per estat de lectura: llegit, llegint, llegit parcialment, en pausa, abandonat, no el llegiré i no llegit. Et dona una visió ràpida de quina part de la teva col·lecció ja has llegit.",
-      "description": "Llibres pel seu estat de lectura",
-      "unread": "No llegit",
-      "currentlyReading": "Llegint ara",
-      "reReading": "Rellegint",
-      "read": "Llegit",
-      "partiallyRead": "Llegit parcialment",
-      "paused": "En pausa",
-      "wontRead": "No el llegiré",
-      "abandoned": "Abandonat",
-      "noStatus": "Sense definir",
-      "tooltipLabel": "{{ label }}: {{ value }} llibres ({{ percentage }}%)"
+      "title": "Distribució de l'estat de lectura"
     },
     "readingDna": {
       "title": "Perfil d'ADN lector",
-      "tooltip": "Un gràfic de radar que perfila la teva personalitat lectora en 8 dimensions. Les puntuacions es calculen a partir dels gèneres, les valoracions, el nombre de pàgines, les dates de publicació i el progrés de lectura de la teva biblioteca. Cada tret fa servir criteris que no se solapen per obtenir resultats precisos.",
-      "description": "La teva personalitat lectora única en 8 dimensions",
-      "personalityTraits": "Els trets de la teva personalitat lectora",
-      "readingDnaProfile": "Perfil d'ADN lector",
       "tooltipPersonality": "Personalitat: {{ label }}",
       "tooltipScore": "Puntuació: {{ score }}/100",
-      "tooltipDefaultDescription": "Tret de la teva personalitat lectora",
       "traits": {
         "adventurous": "Aventurer",
         "perfectionist": "Perfeccionista",
@@ -4527,13 +4173,8 @@
     },
     "readingHabits": {
       "title": "Anàlisi dels hàbits de lectura",
-      "tooltip": "Un gràfic de radar que analitza el teu comportament lector en 8 dimensions. La constància mesura la regularitat dels llibres acabats al llarg del temps. El completisme fa el seguiment de la taxa de llibres acabats respecte als abandonats. La metodologia comprova si llegeixes les sèries en ordre. Les puntuacions es basen en la teva activitat de lectura, les dates i les dades de progrés.",
-      "description": "Els teus patrons de comportament lector en 8 dimensions",
-      "habitPatterns": "Els patrons dels teus hàbits de lectura",
-      "readingHabitsProfile": "Perfil d'hàbits de lectura",
       "tooltipHabit": "Hàbit: {{ label }}",
       "tooltipScore": "Puntuació: {{ score }}/100",
-      "tooltipDefaultDescription": "Patró del teu hàbit de lectura",
       "habits": {
         "consistency": "Constància",
         "multitasking": "Multitasca",
@@ -4587,60 +4228,54 @@
         }
       }
     },
-    "readingHeatmap": {
-      "title": "Mapa de calor d'activitat de lectura",
-      "tooltip": "Una graella de 10 anys que mostra quants llibres s'han afegit a la teva biblioteca cada mes. Les cel·les més fosques indiquen més llibres. T'ajuda a visualitzar les tendències d'adquisició a llarg termini i els pics de lectura estacionals.",
-      "description": "Activitat de lectura mensual dels darrers 10 anys",
-      "booksRead": "Llibres llegits",
-      "tooltipBook": "{{ value }} llibre llegit",
-      "tooltipBooks": "{{ value }} llibres llegits"
+    "booksFinished": {
+      "title": "",
+      "chartLabel": "",
+      "booksFinished": "",
+      "pagesFinished": "",
+      "thisYear": "",
+      "thisYearDetail": "",
+      "bestMonth": "",
+      "bookCount": "",
+      "booksCount": ""
     },
-    "readingProgress": {
-      "title": "Distribució del progrés de lectura",
-      "tooltip": "Mostra quants llibres hi ha a cada franja de progrés: no començat (0%), acabat de començar (1-25%), a mig camí (26-50%), gairebé acabat (51-75%), a punt d'acabar (76-99%) i acabat (100%). El progrés es basa en el punt més avançat assolit en totes les sessions de lectura.",
-      "description": "Llibres per estat de compleció de la lectura",
-      "booksByProgress": "Llibres per progrés",
-      "notStarted": "No començat",
-      "justStarted": "Acabat de començar",
-      "gettingIntoIt": "Hi estàs entrant",
-      "halfwayThrough": "A mig camí",
-      "almostFinished": "Gairebé acabat",
-      "completed": "Acabat",
-      "tooltipLabel": "{{ value }} llibre{{ plural }} ({{ description }}) - {{ percentage }}%"
+    "booksAddedVsFinished": {
+      "title": "",
+      "chartLabel": "",
+      "markerYearAgo": "",
+      "axisMonth": "Mes",
+      "axisCumulativeBooks": "Llibres acumulats",
+      "legendBooksAdded": "Llibres afegits",
+      "legendBooksFinished": "Llibres acabats",
+      "insightCurrentBacklog": "Pendents actuals",
+      "legendBacklog": "Pendents",
+      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonthsDetail": "",
+      "insightMostAdded": ""
     },
-    "ratingTaste": {
-      "title": "Comparació de gustos de valoració",
-      "tooltip": "Cada punt és un llibre situat segons la seva valoració externa (eix X, p. ex. Goodreads/Amazon) respecte a la teva valoració personal (eix Y). Els llibres a la diagonal indiquen que coincideixes amb la majoria. Per sobre de la línia vol dir que l'has valorat més alt; per sota, que l'has valorat més baix. Els quadrants mostren els teus patrons de gust.",
-      "description": "Compara les teves valoracions personals amb les valoracions externes (Goodreads, Amazon, etc.)",
-      "booksAnalyzed": "llibres analitzats",
-      "axisExternalRating": "Valoració externa (escala d'1 a 5)",
-      "axisPersonalRating": "La teva valoració personal (normalitzada des d'1-10)",
-      "tooltipUnknownBook": "Llibre desconegut",
-      "tooltipYourRating": "La teva valoració: {{ rating }}/10 ({{ normalized }}/5)",
-      "tooltipExternalRating": "Valoració externa: {{ rating }}/5",
-      "tooltipDifference": "Diferència: {{ diff }} (en una escala de 5 punts)",
-      "tooltipCategory": "Categoria: {{ category }}",
-      "quadrantHiddenGems": "Joies amagades",
-      "quadrantPopularFavorites": "Preferits populars",
-      "quadrantAgreedMisses": "Decepcions compartides",
-      "quadrantOverrated": "Sobrevalorats",
-      "quadrantDescHiddenGems": "Llibres que valores més alt que el públic",
-      "quadrantDescPopularFavorites": "Llibres que t'encanten tant a tu com al públic",
-      "quadrantDescAgreedMisses": "Llibres que no t'han agradat ni a tu ni al públic",
-      "quadrantDescOverrated": "Llibres populars que t'han decebut",
-      "tasteProfile": "El teu perfil de gustos",
-      "avgDeviation": "Desviació mitjana:",
-      "uniqueTaste": "Gust únic",
-      "mainstream": "Convencional",
-      "balanced": "Equilibrat"
+    "ratingComparison": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
+      "axisOtherReaders": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "rateHigher": "",
+      "rateLower": "",
+      "averageLabel": "",
+      "averageHigher": "",
+      "averageLower": "",
+      "averageSame": "",
+      "averageSameDetail": "",
+      "higher": "",
+      "same": "",
+      "sameDetail": "",
+      "lower": "",
+      "bookCount": "",
+      "booksCount": ""
     },
     "seriesProgress": {
       "title": "Seguiment del progrés de les sèries",
-      "tooltip": "Mostra cada sèrie de llibres de la teva biblioteca com una barra apilada: volums llegits, en lectura i no llegits. Les sèries s'ordenen pel percentatge de compleció. Fes-ho servir per detectar en quines sèries t'has endarrerit o quines estàs a punt d'acabar.",
-      "description": "Fes el seguiment del teu progrés de lectura a les sèries de llibres",
-      "series": "Sèries",
-      "avgCompletion": "Compleció mitjana",
-      "topRated": "Més ben valorades",
       "seriesBreakdown": "Desglossament de sèries",
       "ofTotal": "{{ filtered }} de {{ total }}",
       "searchSeries": "Cerca sèries...",
@@ -4648,6 +4283,8 @@
       "inProgress": "En curs",
       "completed": "Acabades",
       "notStarted": "No començades",
+      "statusFilterLabel": "",
+      "sortLabel": "",
       "sortByProgress": "Ordena per progrés",
       "sortByRating": "Ordena per valoració",
       "sortByBooks": "Ordena per llibres",
@@ -4659,158 +4296,113 @@
       "abandoned": "Abandonat",
       "wontRead": "No el llegiré",
       "unread": "No llegit",
-      "booksRead": "{{ read }}/{{ owned }} llegits",
-      "inSeriesHint": "({{ total }} a la sèrie)",
       "next": "Següent:",
-      "axisCompletion": "% de compleció",
-      "tooltipRead": "Llegits: {{ read }}/{{ owned }} que tens",
-      "tooltipSeriesTotal": "Total de la sèrie: {{ total }} llibres",
-      "tooltipYourRating": "La teva valoració: {{ rating }}/10",
       "noMatchingSearch": "No hi ha cap sèrie que coincideixi amb \"{{ term }}\"",
       "pageInfo": "Pàgina {{ current }} de {{ total }}",
-      "noData": "No s'ha trobat cap sèrie a la teva biblioteca.",
-      "noDataHint": "Els llibres necessiten metadades de sèrie per aparèixer aquí."
+      "chartLabel": "",
+      "averageProgress": "",
+      "acrossSeries": "",
+      "axisNumberOfBooks": "",
+      "axisSeries": "",
+      "readOfBooks": "",
+      "personalRating": "",
+      "personalRatingValue": ""
     },
-    "pageTurner": {
-      "title": "Puntuació d'enganxament",
-      "tooltip": "Cada llibre rep una «puntuació d'enganxament» (0-100) segons com ha canviat el teu comportament lector al llarg del temps. Mesura si les teves sessions s'han allargat, si els intervals entre sessions s'han escurçat i si has tingut una ratxa intensa de lectura cap al final. Les puntuacions més altes indiquen que el llibre t'ha enganxat més a mesura que el llegies.",
-      "description": "Com d'enganxós ha estat cada llibre segons els teus patrons de lectura",
-      "mostGripping": "Més enganxós",
-      "avgGripScore": "Puntuació d'enganxament mitjana",
-      "guiltyPleasure": "Plaer culpable",
-      "sessionDurationTrend": "Tendència de la durada de les sessions",
-      "gapBetweenSessionsTrend": "Tendència de l'interval entre sessions",
-      "finishBurst": "Esprint final",
-      "increasing": "Creixent",
-      "decreasing": "Decreixent",
-      "steady": "Estable",
-      "shrinking": "Es redueix",
-      "growing": "Creix",
-      "axisGripScore": "Puntuació d'enganxament (0-100)",
-      "gripScore": "Puntuació d'enganxament",
-      "tooltipGripScore": "Puntuació d'enganxament: {{ score }}/100",
-      "tooltipSessions": "Sessions: {{ count }}",
-      "tooltipAvgSession": "Sessió mitjana: {{ minutes }} min",
-      "tooltipRating": "Valoració: {{ rating }}/10"
+    "daysToFinish": {
+      "title": "",
+      "chartLabel": "",
+      "axisTimeToFinish": "",
+      "axisNumberOfBooks": "",
+      "underAWeek": "",
+      "oneToTwoWeeks": "",
+      "twoToFourWeeks": "",
+      "oneToTwoMonths": "",
+      "twoToThreeMonths": "",
+      "threeMonthsOrMore": "",
+      "books": "",
+      "untitled": "",
+      "andMore": "",
+      "booksFinished": "",
+      "withSessions": "",
+      "median": "",
+      "quickest": "",
+      "longest": ""
     },
-    "completionRace": {
-      "title": "Cursa de llibres acabats",
-      "tooltip": "Cada línia representa el recorregut de lectura d'un llibre acabat. L'eix X mostra els dies des que vas començar aquell llibre i l'eix Y mostra el teu progrés del 0% al 100%. Les línies més inclinades indiquen lectures més ràpides. Només s'hi inclouen els llibres marcats com a «Llegit» amb sessions registrades.",
-      "description": "Compara com de ràpid has acabat diferents llibres",
-      "previousYear": "Any anterior",
-      "nextYear": "Any següent",
-      "books": "Llibres",
-      "sessions": "Sessions",
-      "avgDays": "Dies de mitjana",
-      "medianDays": "Mediana de dies",
-      "fastest": "El més ràpid",
-      "slowest": "El més lent",
-      "axisDaysSinceFirstSession": "Dies des de la primera sessió",
-      "axisProgress": "Progrés (%)",
-      "tooltipDayProgress": "Dia {{ day }}: {{ progress }}% de progrés",
-      "noData": "No s'ha trobat cap llibre acabat amb sessions de lectura per a {{ year }}.",
-      "noDataHint": "Acaba alguns llibres amb sessions de lectura registrades per veure les teves curses de lectura."
-    },
-    "readingSurvival": {
-      "title": "Corba de supervivència de lectura",
-      "tooltip": "Inspirada en l'anàlisi de supervivència: a partir de tots els llibres que has començat a llegir, aquesta corba mostra quina fracció ha arribat a cada fita de progrés. Una caiguda pronunciada en un llindar revela on tendeixes a abandonar els llibres. La «zona de perill» destaca el punt amb la caiguda més pronunciada.",
-      "description": "Dels llibres començats, quin percentatge ha arribat a cada llindar de progrés",
-      "started": "Començats",
+    "readingDropOff": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
       "completionRate": "Taxa de compleció",
-      "medianDropout": "Abandonament mitjà",
-      "dangerZone": "Zona de perill",
-      "survivalRate": "Taxa de supervivència",
-      "axisProgressThreshold": "Llindar de progrés",
-      "axisBooksSurviving": "% de llibres que sobreviuen",
-      "tooltipProgress": "Progrés: {{ label }}",
-      "tooltipSurvival": "El {{ value }}% dels llibres ha arribat a aquest punt",
-      "noData": "No s'ha trobat cap llibre amb progrés de lectura.",
-      "noDataHint": "Comença a llegir alguns llibres per veure la teva corba de supervivència."
+      "stoppedBooks": "",
+      "stoppedBook": "",
+      "booksRemaining": "",
+      "axisProgress": "",
+      "axisBooksRemaining": "",
+      "tooltipProgress": "Progrés: {{ label }}"
     },
     "readingClock": {
       "title": "Rellotge de lectura",
-      "tooltip": "Cada segment del rellotge representa una hora del dia (de les 0 h a les 23 h). La mida de cada segment mostra quants minuts en total has dedicat a llegir durant aquella hora en tot l'historial. Els colors càlids indiquen les teves hores amb més activitat. Se't classifica com a Nocturn (llegeixes sobretot de 20 h a 2 h), Matiner (de 5 h a 11 h) o Equilibrat.",
-      "description": "Quan llegeixes al llarg del dia",
+      "chartLabel": "",
+      "everyDay": "",
+      "allTime": "",
       "peakHour": "Hora punta",
-      "totalRead": "Total llegit",
-      "readerType": "Tipus de lector",
-      "nightOwl": "Nocturn",
-      "earlyBird": "Matiner",
-      "balanced": "Equilibrat",
-      "tooltipReading": "{{ time }} de lectura",
-      "noData": "No s'han trobat dades de sessions de lectura.",
-      "noDataHint": "Registra les teves sessions de lectura per veure el teu rellotge de lectura."
+      "readingTime": ""
     },
-    "bookLength": {
-      "title": "Longitud ideal dels llibres",
-      "tooltip": "Cada punt és un llibre que has valorat, situat segons el nombre de pàgines (eix X) i la teva valoració personal (eix Y). Els colors indiquen l'estat de lectura: verd = llegit, blau = llegint, vermell = abandonat. La línia de tendència mostra si tendeixes a valorar més alt els llibres més llargs o els més curts. La «longitud ideal» és la franja de pàgines en què la teva valoració mitjana és més alta.",
-      "description": "Com es relaciona la longitud dels llibres amb les teves valoracions personals",
-      "booksAnalyzed": "llibres analitzats",
-      "sweetSpot": "Longitud ideal",
-      "highestRated": "Més ben valorat",
+    "ratingsByLength": {
+      "title": "",
+      "chartLabel": "",
+      "bestLength": "",
       "axisPageCount": "Nombre de pàgines",
       "axisPersonalRating": "Valoració personal",
-      "tooltipUnknownBook": "Llibre desconegut",
-      "tooltipPages": "Pàgines: {{ count }}",
-      "tooltipRating": "Valoració: {{ rating }}/10",
-      "tooltipStatus": "Estat: {{ status }}",
-      "statusRead": "Llegit",
-      "statusReading": "Llegint",
-      "statusAbandoned": "Abandonat",
-      "statusOther": "Altres",
-      "trend": "Tendència"
+      "averageRating": "",
+      "pageCount": "",
+      "books": "",
+      "averageHere": "",
+      "highestAverage": "",
+      "bestLengthDetail": "",
+      "bookCount": "",
+      "booksCount": ""
     },
     "bookFlow": {
       "title": "Flux de llibres",
-      "tooltip": "Un diagrama al·luvial que mostra com flueixen els llibres des del moment en què es van afegir (esquerra), passant pel seu estat de lectura (centre), fins a la seva franja de valoració (dreta). Segueix els fluxos per veure patrons de com les teves adquisicions es converteixen en lectures i valoracions.",
       "description": "Com flueixen els llibres des de l'adquisició fins a l'estat i la valoració",
+      "chartLabel": "",
       "totalBooks": "Total de llibres",
-      "busiestQuarter": "Trimestre amb més activitat",
-      "topStatus": "Estat principal",
-      "avgRating": "Valoració mitjana",
-      "completionRate": "Compleció",
+      "read": "",
+      "readOfLibrary": "",
+      "readOfLibraryBook": "",
       "colAdded": "Afegit",
       "colStatus": "Estat",
       "colRating": "Valoració",
-      "noData": "No s'ha trobat cap llibre a la teva biblioteca.",
-      "noDataHint": "Afegeix alguns llibres per veure el diagrama de flux."
+      "statusRead": "",
+      "statusReading": "",
+      "statusUnread": "",
+      "statusPaused": "",
+      "statusAbandoned": "",
+      "ratingHigh": "",
+      "ratingMid": "",
+      "ratingLow": "",
+      "ratingUnrated": "",
+      "busiestYear": "",
+      "busiestYearBooks": "",
+      "busiestYearBook": "",
+      "earlierYears": "",
+      "unknownYear": ""
     },
-    "readingDebt": {
-      "title": "Cascada del deute de lectura",
-      "tooltip": "Cada mes mostra els llibres afegits (vermell) i els llibres acabats (verd) dels darrers 12 mesos. La línia groga fa el seguiment dels teus llibres pendents acumulats, que és la diferència acumulada entre afegits i acabats. Una línia ascendent vol dir que la teva pila de llibres per llegir creix.",
-      "description": "Llibres afegits vs. acabats cada mes, amb els pendents acumulats",
-      "booksAdded": "Llibres afegits",
-      "booksFinished": "Llibres acabats",
-      "backlog": "Pendents",
-      "currentBacklog": "Pendents actuals",
-      "trendLabel": "Tendència",
-      "growing": "Creix",
-      "shrinking": "Es redueix",
-      "noData": "No s'han trobat dades d'activitat de llibres.",
-      "noDataHint": "Afegeix i acaba llibres per veure la tendència del teu deute de lectura."
-    },
-    "publicationEra": {
-      "title": "Època de publicació vs. valoració",
-      "tooltip": "Cada línia representa una dècada de publicació i mostra quants llibres d'aquella època has valorat en cada franja de valoració. Compara les línies per veure quines dècades valores més alt. T'ajuda a descobrir si prefereixes obres clàssiques o contemporànies.",
-      "description": "Quines dècades de publicació valores més alt",
+    "ratingsByDecade": {
+      "title": "",
+      "chartLabel": "",
       "bestDecade": "Millor dècada",
-      "avgRating": "Valoració mitjana",
-      "booksRated": "Llibres valorats",
-      "noData": "No hi ha prou llibres valorats amb data de publicació.",
-      "noDataHint": "Valora llibres que tinguin la data de publicació a les metadades per veure comparacions d'èpoques."
-    },
-    "sessionArchetypes": {
-      "title": "Arquetips de sessió",
-      "tooltip": "Cada punt és una sessió de lectura situada segons l'hora del dia (X) i la durada en minuts (Y), acolorida segons el dia de la setmana. Les agrupacions naturals revelen els teus patrons de lectura, com ara lectures ràpides al matí o immersions profundes al vespre.",
-      "description": "Els patrons de les teves sessions de lectura per hora i durada",
-      "sessions": "Sessions",
-      "dominantType": "Tipus dominant",
-      "archetype_morning": "Lector matinal",
-      "archetype_afternoon": "Lector de tarda",
-      "archetype_evening": "Lector de vespre",
-      "archetype_night": "Nocturn",
-      "noData": "No s'ha trobat cap sessió de lectura per a aquest any.",
-      "noDataHint": "Registra sessions de lectura per descobrir els teus arquetips de sessió."
+      "axisDecade": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "averageHere": "",
+      "averageRating": "",
+      "highestAverage": "",
+      "bestDecadeDetail": "",
+      "decadeLabel": "",
+      "bookCount": "",
+      "booksCount": ""
     }
   },
   "magicShelf": {
@@ -4956,24 +4548,6 @@
       "yes": "Sí",
       "no": "No"
     },
-    "contentRatings": {
-      "everyone": "Tots els públics",
-      "teen": "Adolescents",
-      "mature": "Madur",
-      "adult": "Adults",
-      "explicit": "Explícit"
-    },
-    "readStatuses": {
-      "unread": "No llegit",
-      "reading": "Llegint",
-      "reReading": "Rellegint",
-      "read": "Llegit",
-      "partiallyRead": "Llegit parcialment",
-      "paused": "En pausa",
-      "wontRead": "No el llegiré",
-      "abandoned": "Abandonat",
-      "unset": "Sense definir"
-    },
     "seriesStatuses": {
       "reading": "Llegint ara",
       "completed": "Completada",
@@ -5095,74 +4669,6 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "Autors",
-    "browseAllAuthors": "Explora tots els autors",
-    "searchPlaceholder": "Cerca per nom d'autor...",
-    "noAuthorsFound": "Cap autor coincideix amb la cerca.",
-    "sort": {
-      "name": "Nom",
-      "bookCount": "Nombre de llibres",
-      "matched": "Amb coincidència",
-      "recentlyAdded": "Afegits recentment",
-      "recentlyRead": "Llegits recentment",
-      "readingProgress": "Progrés de lectura",
-      "avgRating": "Valoració mitjana",
-      "photo": "Foto",
-      "seriesCount": "Nombre de sèries"
-    },
-    "filters": {
-      "all": "Tots",
-      "matchStatus": "Estat de coincidència",
-      "matched": "Amb coincidència",
-      "unmatched": "Sense coincidència",
-      "photoStatus": "Estat de la foto",
-      "hasPhoto": "Amb foto",
-      "noPhoto": "Sense foto",
-      "readStatus": "Estat de lectura",
-      "allRead": "Tots llegits",
-      "someRead": "Alguns llegits",
-      "inProgress": "En curs",
-      "unread": "No llegit",
-      "bookCount": "Nombre de llibres",
-      "library": "Biblioteca",
-      "genre": "Gènere",
-      "reset": "Restableix els filtres"
-    },
-    "footer": {
-      "selected": "seleccionats",
-      "autoMatch": "Fes coincidir automàticament els seleccionats",
-      "deleteSelected": "Elimina els seleccionats",
-      "selectAll": "Selecciona-ho tot",
-      "deselectAll": "Desselecciona-ho tot"
-    },
-    "toast": {
-      "deleteSuccessSummary": "Autor eliminat",
-      "deleteSuccessDetail": "L'autor s'ha eliminat correctament.",
-      "deleteFailedSummary": "Error en eliminar",
-      "deleteFailedDetail": "No s'ha pogut eliminar l'autor.",
-      "autoMatchSuccessSummary": "Coincidència automàtica completada",
-      "autoMatchSuccessDetail": "Els autors seleccionats s'han fet coincidir correctament.",
-      "autoMatchFailedSummary": "Coincidència automàtica fallida",
-      "autoMatchFailedDetail": "No s'han pogut fer coincidir automàticament els autors seleccionats.",
-      "quickMatchSuccessSummary": "Coincidència ràpida completada",
-      "quickMatchSuccessDetail": "L'autor s'ha fet coincidir correctament.",
-      "quickMatchFailedSummary": "Coincidència ràpida fallida",
-      "quickMatchFailedDetail": "No s'ha pogut fer la coincidència ràpida de l'autor.",
-      "deleteSelectedSuccessSummary": "Autors eliminats",
-      "deleteSelectedSuccessDetail": "Els autors seleccionats s'han eliminat correctament."
-    },
-    "card": {
-      "matched": "Amb coincidència",
-      "quickMatch": "Coincidència ràpida",
-      "book": "llibre",
-      "books": "llibres",
-      "menu": {
-        "viewAuthor": "Mostra l'autor",
-        "editAuthor": "Edita l'autor",
-        "quickMatch": "Coincidència ràpida",
-        "deleteAuthor": "Elimina l'autor"
-      }
-    },
     "editor": {
       "nameLabel": "Nom",
       "asinLabel": "ASIN",
@@ -5179,11 +4685,8 @@
       "toast": {
         "successSummary": "Autor actualitzat",
         "successDetail": "Les dades de l'autor s'han actualitzat correctament.",
-        "errorSummary": "Actualització fallida",
-        "errorDetail": "No s'han pogut actualitzar les dades de l'autor.",
         "photoUploadedSummary": "Foto pujada",
-        "photoUploadedDetail": "La foto de l'autor s'ha pujat correctament.",
-        "photoUploadErrorDetail": "No s'ha pogut pujar la foto de l'autor."
+        "photoUploadedDetail": "La foto de l'autor s'ha pujat correctament."
       }
     },
     "detail": {
@@ -5229,9 +4732,7 @@
         "searchFailedSummary": "Cerca fallida",
         "searchFailedDetail": "No s'han pogut cercar les metadades de l'autor.",
         "matchSuccessSummary": "Autor coincident",
-        "matchSuccessDetail": "Les metadades de l'autor s'han actualitzat correctament.",
-        "matchFailedSummary": "Coincidència fallida",
-        "matchFailedDetail": "No s'ha pogut fer coincidir l'autor amb les metadades externes."
+        "matchSuccessDetail": "Les metadades de l'autor s'han actualitzat correctament."
       }
     }
   },
@@ -5248,7 +4749,8 @@
       "apply": "Aplica",
       "moveUp": "Mou amunt",
       "moveDown": "Mou avall",
-      "flipDirection": "Inverteix la direcció"
+      "flipDirection": "Inverteix la direcció",
+      "saveAsDefault": "Desa com a predeterminat per a {{scope}}"
     },
     "chips": {
       "removeSearch": "Treu el filtre de cerca {{query}}",
@@ -5257,12 +4759,15 @@
     "rail": {
       "searchValues": "Cerca…",
       "searchFields": "Títol, autor, gènere…",
+      "searchAuthors": "",
+      "clearSearch": "Esborra la cerca",
       "searchScope": {
         "allBooks": "Cerca a tots els llibres",
         "library": "Cerca a la biblioteca",
         "shelf": "Cerca al prestatge",
         "magicShelf": "Cerca al prestatge màgic",
         "unshelved": "Cerca als llibres sense prestatge",
+        "authors": "",
         "dashboardRow": ""
       },
       "noMatches": "No hi ha coincidències",
@@ -5311,14 +4816,54 @@
       "markAsMessage": "Vols marcar {{count}} llibres com a {{status}}?",
       "editAll": "Edita'ls tots",
       "editOneByOne": "Edita'ls un per un",
-      "selectionEmpty": "Aquesta selecció ja no coincideix amb cap llibre.",
+      "selectionEmpty": "",
       "selectionLoadError": "No s'ha pogut carregar la selecció. Torna-ho a provar.",
       "organizeFiles": "Organitza els fitxers",
       "updateReadStatus": "Actualitza l'estat de lectura",
       "lockUnlockMetadata": "Bloca/desbloca les metadades"
     },
     "filterPage": {
-      "show": "Mostra {{count}} llibres"
+      "show": "Mostra {{count}} llibres",
+      "showAuthors": ""
+    },
+    "author": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
+    }
+  },
+  "author": {
+    "card": {
+      "book": "",
+      "books": "",
+      "select": "",
+      "photoAlt": "",
+      "menu": ""
+    },
+    "bulk": {
+      "autoMatch": "",
+      "autoMatchResult": "",
+      "deleteHeader": "",
+      "deleteMessage": ""
+    },
+    "menu": {
+      "label": "",
+      "quickMatch": "Coincidència ràpida",
+      "deleteMessage": ""
+    },
+    "fields": {
+      "name": "Nom",
+      "surname": "",
+      "bookCount": "Nombre de llibres",
+      "seriesCount": "Nombre de sèries",
+      "hasPhoto": "Foto",
+      "hasAsin": "",
+      "hasDescription": ""
+    },
+    "quickMatch": {
+      "successSummary": "Coincidència ràpida completada",
+      "successDetail": "L'autor s'ha fet coincidir correctament."
     }
   }
 }
