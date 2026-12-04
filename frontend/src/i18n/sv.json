@@ -33,7 +33,11 @@
     "on": "",
     "off": "",
     "moreActionsFor": "",
-    "dialogLoadError": ""
+    "dialogLoadError": "",
+    "commandFailed": "",
+    "serverUnreachable": "",
+    "metadata": "",
+    "openInNewTab": ""
   },
   "auth": {
     "oidc": {
@@ -490,22 +494,6 @@
         "shelf": "",
         "magicShelf": "Magisk hylla",
         "default": ""
-      },
-      "sortFields": {
-        "title": "Titel",
-        "addedOn": "Tillagd datum",
-        "author": "Författare",
-        "authorSurnameVorname": "Författare (efternamn)",
-        "seriesName": "Serienamn",
-        "seriesNumber": "Serienummer",
-        "personalRating": "Personligt betyg",
-        "publisher": "Förlag",
-        "publishedDate": "Utgivningsdatum",
-        "lastReadTime": "Senast läst",
-        "readStatus": "Lässtatus",
-        "dateFinished": "Avslutad datum",
-        "readingProgress": "Läsframsteg",
-        "pageCount": "Sidor"
       },
       "sortDirections": {
         "asc": "Stigande",
@@ -2247,8 +2235,6 @@
         "metadataUpdated": "Bokmetadata uppdaterad",
         "errorSummary": "Fel",
         "metadataUpdateFailed": "Kunde inte uppdatera bokmetadata",
-        "actionBlockedSummary": "Åtgärd blockerad",
-        "fieldLockedDetail": "{{ field }} är låst och kan inte uppdateras.",
         "metadataLocked": "Metadata låst",
         "allFieldsLocked": "Alla fält har låsts.",
         "metadataUnlocked": "Metadata upplåst",
@@ -2391,15 +2377,6 @@
       "ratingTooltip": "",
       "ratingTooltipNoReviews": "",
       "loadingBookDetails": "Laddar bokdetaljer...",
-      "readStatusUnread": "Oläst",
-      "readStatusPaused": "Pausad",
-      "readStatusReading": "Läser",
-      "readStatusReReading": "Omläsning",
-      "readStatusRead": "Läst",
-      "readStatusPartiallyRead": "Delvis läst",
-      "readStatusAbandoned": "Övergiven",
-      "readStatusWontRead": "Kommer inte läsa",
-      "readStatusUnset": "Ej angiven",
       "menuStreamingReader": "Strömmande läsare",
       "menuStandardReader": "Standardläsare",
       "menuShelf": "Hylla",
@@ -2581,6 +2558,13 @@
       "deleteCannotUndo": "Denna åtgärd kan inte ångras",
       "totalBooksAffected": "Totalt antal berörda böcker:",
       "deleting": "Raderar...",
+      "previousPage": "",
+      "allValues": "",
+      "allValuesExcept": "",
+      "allMatching": "",
+      "allMatchingExcept": "",
+      "mergeSplitAllDescription": "",
+      "deleteAllWarning": "",
       "tabs": {
         "author": "Författare",
         "authors": "Författare",
@@ -2692,13 +2676,6 @@
       "ranobedb": "",
       "audible": "",
       "appleBooks": ""
-    },
-    "providerFields": {
-      "id": "",
-      "rating": "",
-      "reviewCount": "",
-      "asin": "",
-      "hardcoverBookId": ""
     }
   },
   "notebook": {
@@ -2733,98 +2710,31 @@
         "regenCoverMessage": "Är du säker på att du vill återskapa omslag för {{ count }} bok/böcker?",
         "regenCoverHeader": "Bekräfta omslagsåterskapning",
         "customCoverMessage": "Är du säker på att du vill generera anpassade omslag för {{ count }} bok/böcker?",
-        "customCoverHeader": "Bekräfta anpassad omslagsgenerering"
-      },
-      "toast": {
-        "regenCoverStartedSummary": "Omslagsåterskapning startad",
-        "regenCoverStartedDetail": "Återskapar omslag för {{ count }} bok/böcker. Uppdatera sidan när det är klart.",
-        "customCoverStartedSummary": "Anpassad omslagsgenerering startad",
-        "customCoverStartedDetail": "Genererar anpassade omslag för {{ count }} bok/böcker.",
-        "failedSummary": "Misslyckades",
-        "regenCoverFailedDetail": "Kunde inte starta omslagsåterskapning.",
-        "customCoverFailedDetail": "Kunde inte starta anpassad omslagsgenerering."
-      },
-      "loading": {
-        "deleting": "Raderar {{ count }} bok/böcker..."
+        "customCoverHeader": "Bekräfta anpassad omslagsgenerering",
+        "resetGrimmoryMessage": "",
+        "resetKOReaderMessage": "",
+        "resetHeader": ""
       },
       "labels": {
         "allBooks": "Alla böcker",
+        "collapseSeries": "",
         "unshelvedBooks": "Osorterade böcker"
       }
     },
     "card": {
       "book": {
         "physical": "",
+        "seriesBookCount": "",
+        "seriesBooksCount": "",
         "unknownTitle": "Okänd titel"
       },
       "aria": {
         "bookMenu": "",
         "coverAlt": "Omslag för {{ title }}"
       },
-      "menu": {
-        "assignShelf": "Tilldela hylla",
-        "viewDetails": "Visa detaljer",
-        "download": "Ladda ner",
-        "delete": "Radera",
-        "emailBook": "Skicka bok via e-post",
-        "quickSend": "Snabbskicka",
-        "customSend": "Anpassat skickande",
-        "metadata": "",
-        "searchMetadata": "Sök metadata",
-        "autoFetch": "Auto-hämta",
-        "customFetch": "Anpassad hämtning",
-        "regenerateCover": "Återskapa omslag (fil)",
-        "generateCustomCover": "Generera anpassat omslag",
-        "moreActions": "Fler åtgärder",
-        "organizeFile": "Organisera fil",
-        "readStatus": "Lässtatus",
-        "resetGrimmoryProgress": "Återställ Grimmory-framsteg",
-        "resetKOReaderProgress": "Återställ KOReader-framsteg",
-        "book": "Bok",
-        "loading": "Laddar..."
-      },
-      "confirm": {
-        "deleteBookMessage": "Är du säker på att du vill radera \"{{ title }}\"?\n\nDetta tar permanent bort bokfilen från ditt filsystem.\n\nDenna åtgärd kan inte ångras.",
-        "deleteBookHeader": "Bekräfta radering",
-        "deleteFileMessage": "Är du säker på att du vill radera den extra filen \"{{ fileName }}\"?",
-        "deleteFileHeader": "Bekräfta filradering",
-        "largeFileMessage": "Den här filen överstiger 25 MB. Vissa e-postleverantörer kan avvisa stora bilagor.\n\nVill du skicka den ändå?",
-        "largeFileHeader": "Varning för stor fil",
-        "sendAnyway": "Skicka ändå"
-      },
       "toast": {
-        "quickSendSuccessDetail": "Bokskickandet har schemalagts.",
-        "quickSendErrorDetail": "Ett fel uppstod vid skickande av boken.",
-        "deleteFileSuccessDetail": "Extra fil \"{{ fileName }}\" raderades",
-        "deleteFileErrorDetail": "Kunde inte radera extra fil: {{ error }}",
-        "readStatusUpdatedSummary": "Lässtatus uppdaterad",
-        "readStatusUpdatedDetail": "Markerad som \"{{ label }}\"",
-        "readStatusFailedSummary": "Uppdatering misslyckades",
-        "readStatusFailedDetail": "Kunde inte uppdatera lässtatus.",
-        "progressResetSummary": "Framsteg återställt",
-        "progressResetGrimmoryDetail": "Grimmory-läsframsteget har återställts.",
-        "progressResetKOReaderDetail": "KOReader-läsframsteget har återställts.",
-        "progressResetFailedSummary": "Misslyckades",
-        "progressResetGrimmoryFailedDetail": "Kunde inte återställa Grimmory-framsteg.",
-        "progressResetKOReaderFailedDetail": "Kunde inte återställa KOReader-framsteg.",
         "coverRegenSuccessSummary": "Klart",
-        "coverRegenSuccessDetail": "Omslagsåterskapning startad",
-        "coverRegenFailedDetail": "Kunde inte återskapa omslaget",
-        "customCoverSuccessSummary": "Klart",
-        "customCoverSuccessDetail": "Omslag genererades",
-        "customCoverFailedDetail": "Kunde inte generera omslag"
-      },
-      "alt": {
-        "cover": "Omslag för {{ title }}",
-        "titleTooltip": "Titel: {{ title }}",
-        "seriesCollapsed": "Serie kollapsad: {{ count }} böcker",
-        "viewSeriesInfo": "Visa serieinformation",
-        "viewDetails": "Visa bokdetaljer",
-        "readBook": "Läs bok",
-        "playAudiobook": "Spela ljudbok",
-        "bookMenu": "Bokåtgärdsmeny",
-        "continueReading": "Fortsätt läsa",
-        "readStatusMenu": "Ändra lässtatus"
+        "customCoverSuccessSummary": "Klart"
       }
     },
     "row": {
@@ -2833,14 +2743,12 @@
     },
     "menu": {
       "label": "",
-      "openInNewTab": "",
       "addToShelf": "",
       "markAs": "",
       "send": "",
       "quickSend": "Snabbskicka",
       "customSend": "Anpassat skickande",
       "download": "Ladda ner",
-      "metadata": "",
       "editMetadata": "Redigera metadata",
       "fetchMetadata": "",
       "fetchMetadataWithOptions": "",
@@ -2886,6 +2794,10 @@
       "grid": "Rutnät",
       "table": "Tabell"
     },
+    "cardDetail": {
+      "label": "",
+      "none": ""
+    },
     "notes": {
       "confirm": {
         "deleteMessage": "Är du säker på att du vill radera anteckningen \"{{ title }}\"?",
@@ -2925,82 +2837,7 @@
         "uploadFailedSummary": "Uppladdning misslyckades",
         "uploadFailedDetail": "Ett fel uppstod vid uppladdning av filen.",
         "fieldLockFailedSummary": "Fältlåsuppdatering misslyckades",
-        "fieldLockFailedDetail": "Kunde inte uppdatera metadatafältlås. Försök igen.",
-        "filesAttachedSummary": "Filer bifogade",
-        "filesAttachedDetail": "{{ count }} bokfil(er) har bifogats.",
-        "attachmentFailedSummary": "Bifogning misslyckades",
-        "attachmentFailedDetail": "Ett fel uppstod vid bifogning av filerna."
-      }
-    },
-    "menuService": {
-      "menu": {
-        "autoFetchMetadata": "Auto-hämta metadata",
-        "customFetchMetadata": "Anpassad metadatahämtning",
-        "bulkMetadataEditor": "Massmetadataredigerare",
-        "multiBookMetadataEditor": "Flerbok-metadataredigerare",
-        "regenerateCovers": "Återskapa omslag",
-        "generateCustomCovers": "Generera anpassade omslag",
-        "updateReadStatus": "Uppdatera lässtatus",
-        "setAgeRating": "Ange åldersbetyg",
-        "clearAgeRating": "Rensa åldersbetyg",
-        "setContentRating": "Ange innehållsbetyg",
-        "clearContentRating": "Rensa innehållsbetyg",
-        "removeFromAllShelves": "Ta bort från alla hyllor",
-        "resetGrimmoryProgress": "Återställ Grimmory-framsteg",
-        "resetKOReaderProgress": "Återställ KOReader-framsteg"
-      },
-      "confirm": {
-        "readStatusMessage": "Är du säker på att du vill markera {{ count }} bok/böcker som \"{{ label }}\"?",
-        "readStatusHeader": "Bekräfta lässtatusuppdatering",
-        "ageRatingMessage": "Är du säker på att du vill ange åldersbetyget till \"{{ label }}\" för {{ count }} bok/böcker?",
-        "ageRatingHeader": "Bekräfta åldersbetygsuppdatering",
-        "clearAgeRatingMessage": "Är du säker på att du vill rensa åldersbetyget för {{ count }} bok/böcker?",
-        "clearAgeRatingHeader": "Bekräfta rensning av åldersbetyg",
-        "contentRatingMessage": "Är du säker på att du vill ange innehållsbetyget till \"{{ label }}\" för {{ count }} bok/böcker?",
-        "contentRatingHeader": "Bekräfta innehållsbetygsuppdatering",
-        "clearContentRatingMessage": "Är du säker på att du vill rensa innehållsbetyget för {{ count }} bok/böcker?",
-        "clearContentRatingHeader": "Bekräfta rensning av innehållsbetyg",
-        "unshelveMessage": "Är du säker på att du vill ta bort {{ count }} bok/böcker från ALLA deras hyllor?",
-        "unshelveHeader": "Bekräfta borttagning från hyllor",
-        "resetGrimmoryMessage": "Är du säker på att du vill återställa Grimmory-läsframsteg för {{ count }} bok/böcker?",
-        "resetKOReaderMessage": "Är du säker på att du vill återställa KOReader-läsframsteg för {{ count }} bok/böcker?",
-        "resetHeader": "Bekräfta återställning"
-      },
-      "toast": {
-        "readStatusUpdatedSummary": "Lässtatus uppdaterad",
-        "readStatusUpdatedDetail": "Markerad som \"{{ label }}\"",
-        "updateFailedSummary": "Uppdatering misslyckades",
-        "readStatusFailedDetail": "Kunde inte uppdatera lässtatus.",
-        "ageRatingUpdatedSummary": "Åldersbetyg uppdaterat",
-        "ageRatingUpdatedDetail": "Angivet till \"{{ label }}\"",
-        "ageRatingFailedDetail": "Kunde inte uppdatera åldersbetyg.",
-        "ageRatingClearedSummary": "Åldersbetyg rensat",
-        "ageRatingClearedDetail": "Åldersbetyget har rensats.",
-        "clearAgeRatingFailedDetail": "Kunde inte rensa åldersbetyg.",
-        "contentRatingUpdatedSummary": "Innehållsbetyg uppdaterat",
-        "contentRatingUpdatedDetail": "Angivet till \"{{ label }}\"",
-        "contentRatingFailedDetail": "Kunde inte uppdatera innehållsbetyg.",
-        "contentRatingClearedSummary": "Innehållsbetyg rensat",
-        "contentRatingClearedDetail": "Innehållsbetyget har rensats.",
-        "clearContentRatingFailedDetail": "Kunde inte rensa innehållsbetyg.",
-        "noBooksOnShelvesDetail": "Valda böcker finns inte på några hyllor.",
-        "unshelveSuccessDetail": "Böcker borttagna från alla hyllor",
-        "unshelveFailedDetail": "Kunde inte uppdatera böckers hyllor",
-        "progressResetSummary": "Framsteg återställt",
-        "grimmoryProgressResetDetail": "Grimmory-läsframsteget har återställts.",
-        "koreaderProgressResetDetail": "KOReader-läsframsteget har återställts.",
-        "failedSummary": "Misslyckades",
-        "progressResetFailedDetail": "Kunde inte återställa framsteg."
-      },
-      "loading": {
-        "updatingReadStatus": "Uppdaterar lässtatus för {{ count }} bok/böcker...",
-        "settingAgeRating": "Anger åldersbetyg för {{ count }} bok/böcker...",
-        "clearingAgeRating": "Rensar åldersbetyg för {{ count }} bok/böcker...",
-        "settingContentRating": "Anger innehållsbetyg för {{ count }} bok/böcker...",
-        "clearingContentRating": "Rensar innehållsbetyg för {{ count }} bok/böcker...",
-        "removingFromShelves": "Tar bort {{ count }} bok/böcker från hyllor...",
-        "resettingGrimmoryProgress": "Återställer Grimmory-framsteg för {{ count }} bok/böcker...",
-        "resettingKOReaderProgress": "Återställer KOReader-framsteg för {{ count }} bok/böcker..."
+        "fieldLockFailedDetail": "Kunde inte uppdatera metadatafältlås. Försök igen."
       }
     },
     "shelfMenuService": {
@@ -3263,7 +3100,13 @@
         "1000plus": "1000+ sidor"
       },
       "ageRating": {
-        "allAges": "Alla åldrar"
+        "allAges": "Alla åldrar",
+        "6plus": "",
+        "10plus": "",
+        "13plus": "",
+        "16plus": "",
+        "18plus": "",
+        "21plus": ""
       },
       "contentRating": {
         "everyone": "Alla",
@@ -3356,9 +3199,6 @@
         "failedDetail": "Ett fel uppstod vid uppdatering av fältlåsstatusar."
       }
     },
-    "sorting": {
-      "saveAsDefault": "Spara som standard för {{scope}}"
-    },
     "fileAttacher": {
       "title": "Bifoga fil till annan bok",
       "titleBulk": "Bifoga filer till annan bok",
@@ -3384,7 +3224,6 @@
     },
     "searcher": {
       "placeholder": "Titel, författare, serie, genre eller ISBN...",
-      "clearSearch": "Rensa sökning",
       "bookCoverAlt": "Bokomslag",
       "byPrefix": "av",
       "noResults": "Inga resultat hittades",
@@ -3431,7 +3270,6 @@
       "showMore": "Visa mer",
       "noBooksFound": "Inga böcker hittades för denna serie.",
       "booksInSeries": "Böcker i serie",
-      "selected": "valda",
       "loadingSeriesDetails": "Laddar seriedetaljer...",
       "completionOwned": "Du äger {{ owned }} av {{ total }} böcker",
       "missingBooks": "Saknas: #{{ numbers }}",
@@ -3451,27 +3289,6 @@
         "formats": "Format",
         "totalAudioDuration": "Ljudbokslängd",
         "owned": "Ägda"
-      },
-      "status": {
-        "unread": "OLÄST",
-        "reading": "LÄSER",
-        "reReading": "OMLÄSNING",
-        "read": "LÄST",
-        "partiallyRead": "DELVIS LÄST",
-        "paused": "PAUSAD",
-        "abandoned": "ÖVERGIVEN",
-        "wontRead": "KOMMER INTE LÄSA",
-        "unset": "EJ ANGIVEN"
-      },
-      "tooltip": {
-        "metadataActions": "Metadataåtgärder",
-        "assignToShelf": "Tilldela till hylla",
-        "lockUnlockMetadata": "Lås/lås upp metadata",
-        "organizeFiles": "Organisera filer",
-        "moreActions": "Fler åtgärder",
-        "selectAll": "Välj alla böcker",
-        "deselectAll": "Avmarkera alla böcker",
-        "deleteSelected": "Radera valda böcker"
       }
     },
     "duplicateMerger": {
@@ -3501,6 +3318,7 @@
       "helpText": "Varje grupp innehåller böcker som verkar vara dubbletter. Välj målboken (den du vill behålla) och klicka sedan på Slå samman för att kombinera filerna. För att ta bort specifika dubbletter, markera de du vill ta bort och klicka på Ta bort.",
       "groupLabel": "Grupp {{ index }}",
       "fileCount": "{{ count }} filer",
+      "currentPath": "",
       "reason": {
         "ISBN": "ISBN-matchning",
         "EXTERNAL_ID": "Externt ID-matchning",
@@ -3515,8 +3333,6 @@
       "toast": {
         "scanFailedSummary": "Skanning misslyckades",
         "scanFailedDetail": "Kunde inte skanna efter dubbletter.",
-        "mergeSuccessSummary": "Sammanfogning klar",
-        "mergeSuccessDetail": "Sammanfogade {{ count }} grupp(er).",
         "mergeFailedSummary": "Sammanfogning misslyckades",
         "mergeFailedDetail": "Kunde inte sammanfoga denna grupp.",
         "mergePartialDetail": "{{ success }} sammanfogade, {{ failed }} misslyckades."
@@ -3525,6 +3341,7 @@
     "fields": {
       "random": "Slumpmässig",
       "title": "Titel",
+      "subtitle": "",
       "author": "Författare",
       "authorSurname": "Författare (efternamn)",
       "genre": "",
@@ -3567,7 +3384,63 @@
       "comicCreator": "Serietidningsskapare",
       "lubimyczytacRating": "",
       "audibleReviewCount": "Audible-recensioner",
-      "audibleRating": ""
+      "audibleRating": "",
+      "applebooksRating": "",
+      "applebooksReviewCount": "",
+      "openlibraryId": "",
+      "asin": "",
+      "goodreadsId": "",
+      "googleId": "",
+      "hardcoverId": "",
+      "hardcoverBookId": "",
+      "comicvineId": "",
+      "doubanId": "",
+      "doubanRating": "",
+      "doubanReviewCount": "",
+      "lubimyczytacId": "",
+      "ranobedbId": "",
+      "audibleId": "",
+      "applebooksId": "",
+      "seriesTotal": "",
+      "isbn10": "",
+      "isbn13": "",
+      "description": "",
+      "abridged": "",
+      "cover": "",
+      "audiobookCover": "",
+      "reviews": "",
+      "comicIssueNumber": "",
+      "comicVolume": "",
+      "comicVolumeNumber": "",
+      "comicStoryArc": "",
+      "comicStoryArcNumber": "",
+      "comicAlternateSeries": "",
+      "comicAlternateIssue": "",
+      "comicImprint": "",
+      "comicFormat": "",
+      "comicReadingDirection": "",
+      "comicWebLink": "",
+      "comicBlackAndWhite": "",
+      "comicManga": "",
+      "comicPenciller": "",
+      "comicInker": "",
+      "comicColorist": "",
+      "comicLetterer": "",
+      "comicCoverArtist": "",
+      "comicEditor": "",
+      "comicNotes": ""
+    },
+    "fieldGroups": {
+      "core": "",
+      "series": "",
+      "publishing": "",
+      "categorization": "",
+      "audiobook": "",
+      "comicDetails": "",
+      "comicCreators": "",
+      "comicUniverse": "",
+      "providers": "",
+      "reviews": ""
     }
   },
   "readerAudiobook": {
@@ -4058,6 +3931,52 @@
       "saveFailed": ""
     }
   },
+  "stats": {
+    "card": {
+      "loading": "",
+      "noData": "",
+      "loadError": ""
+    },
+    "sizeKey": "",
+    "heatmapLess": "",
+    "heatmapMore": "",
+    "config": {
+      "title": "Diagramkonfiguration",
+      "resetOrder": "Aterstall ordning",
+      "addChart": "",
+      "moveChartEarlier": "",
+      "moveChartLater": "",
+      "removeChart": "",
+      "chartMoved": "",
+      "done": ""
+    },
+    "filter": {
+      "allYears": "Alla år",
+      "selectYear": "Välj år",
+      "allMonths": "Alla månader",
+      "selectMonth": "Välj månad",
+      "allDays": "",
+      "selectDay": "",
+      "week": "Vecka {{ number }}",
+      "previousWeek": "Foregaende vecka",
+      "nextWeek": "Nasta vecka",
+      "kindSelectorLabel": "",
+      "measureSelectorLabel": "",
+      "dataTypes": {
+        "authors": "Forfattare",
+        "genres": "",
+        "series": "Serier",
+        "publishers": "Forlag",
+        "tags": "Taggar",
+        "moods": "Stämningar"
+      },
+      "measures": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
+    }
+  },
   "statsLibrary": {
     "main": {
       "title": "Biblioteksstatistik",
@@ -4068,31 +3987,62 @@
       "bookFormats": "Bokformat",
       "languages": "Sprak",
       "metadataScore": "Metadatapoang",
-      "publicationTimeline": "Utgivningstidslinje"
+      "pageCount": "",
+      "publicationTimeline": "Utgivningstidslinje",
+      "topItems": ""
     },
     "bookFormats": {
-      "title": "Bokformat"
+      "title": "Bokformat",
+      "unknown": ""
     },
     "languages": {
-      "title": "Sprak"
+      "title": "Sprak",
+      "other": "",
+      "unknown": ""
     },
     "metadataScore": {
-      "title": "Metadatapoang"
+      "title": "Metadatapoang",
+      "excellent": "",
+      "good": "",
+      "fair": "",
+      "poor": "",
+      "veryPoor": "",
+      "averageLabel": ""
     },
     "pageCount": {
+      "title": "",
       "tooltipTitle": "{{ label }} sidor",
       "axisPageCount": "Sidantal",
       "axisBooks": "Bocker"
     },
     "publicationTimeline": {
       "title": "Utgivningstidslinje",
+      "chartLabel": "",
       "axisNumberOfBooks": "Antal bocker",
       "insightOldest": "Aldst",
       "insightNewest": "Nyast",
-      "booksCount": "{{ count }} bocker"
+      "insightMostBooks": "",
+      "booksCount": "{{ count }} bocker",
+      "bookCount": "",
+      "insightNoYear": "",
+      "insightNoYearDetail": "",
+      "decadeLabel": "",
+      "decadePre1900": "",
+      "axisDecade": ""
     },
     "topItems": {
-      "axisNumberOfBooks": "Antal bocker"
+      "axisNumberOfBooks": "Antal bocker",
+      "axisAverageRating": "",
+      "averageRating": "",
+      "readStatus": {
+        "other": ""
+      },
+      "title": "",
+      "chartLabels": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
     },
     "libraryFilter": {
       "allLibraries": "Alla bibliotek"
@@ -4104,38 +4054,70 @@
       "titleBarTitle": "Lässtatistik"
     },
     "chartNames": {
+      "sessionActivity": "",
       "favoriteDays": "Favoritläsdagar",
       "sessionTimeline": "Lassessionstidslinje",
+      "booksFinished": "",
+      "personalRating": "",
+      "readStatus": "",
+      "readingByGenre": "",
       "readingClock": "Lasklocka",
-      "bookFlow": "Bokflöde"
+      "daysToFinish": "",
+      "readingDropOff": "",
+      "ratingsByLength": "",
+      "ratingComparison": "",
+      "seriesProgress": "",
+      "readingDna": "",
+      "readingHabits": "",
+      "bookFlow": "Bokflöde",
+      "ratingsByDecade": "",
+      "booksAddedVsFinished": ""
     },
     "sessionActivity": {
       "title": "Lassessionsaktivitet",
       "currentStreak": "Nuvarande svit",
       "longestStreak": "Langsta svit",
-      "readingSessions": "Lassessioner"
+      "totalDays": "",
+      "readingSessions": "Lassessioner",
+      "dayCount": "",
+      "daysCount": ""
     },
     "sessionTimeline": {
       "title": "Lassessionstidslinje",
-      "readingSession": "Lassession"
+      "readingSession": "Lassession",
+      "tooltipTime": "",
+      "tooltipDuration": "",
+      "tooltipFormat": "",
+      "truncated": ""
     },
     "readingByGenre": {
       "title": "Lasning per genre",
       "axisGenres": "Genrer",
-      "readingTime": "Lastid"
+      "readingTime": "Lastid",
+      "pageInfo": ""
     },
     "favoriteDays": {
       "title": "Favoritläsdagar",
-      "axisDayOfWeek": "Veckodag"
+      "chartLabel": "",
+      "allTime": "",
+      "axisDayOfWeek": "Veckodag",
+      "averagePerDay": "",
+      "daysCounted": ""
     },
     "personalRating": {
+      "title": "",
+      "chartLabel": "",
       "axisPersonalRating": "Personligt betyg",
       "axisNumberOfBooks": "Antal bocker",
       "tooltipTitle": "Personligt betyg: {{ label }}"
     },
-    "readStatus": {},
+    "readStatus": {
+      "title": ""
+    },
     "readingDna": {
+      "title": "",
       "tooltipPersonality": "{{ label }}-personlighet",
+      "tooltipScore": "",
       "traits": {
         "adventurous": "Aventyrlig",
         "perfectionist": "Perfektionist",
@@ -4190,7 +4172,9 @@
       }
     },
     "readingHabits": {
+      "title": "",
       "tooltipHabit": "{{ label }}-vana",
+      "tooltipScore": "",
       "habits": {
         "consistency": "Konsekvens",
         "multitasking": "Mångsysslare",
@@ -4236,25 +4220,71 @@
           "low": "Du valjer bocker spontant utan ett system",
           "mid": "Du visar nagra metodiska monster i dina bokval",
           "high": "Du arbetar systematiskt igenom serier, forfattare och genrer"
+        },
+        "momentum": {
+          "low": "",
+          "mid": "",
+          "high": ""
         }
       }
     },
-    "booksFinished": {},
+    "booksFinished": {
+      "title": "",
+      "chartLabel": "",
+      "booksFinished": "",
+      "pagesFinished": "",
+      "thisYear": "",
+      "thisYearDetail": "",
+      "bestMonth": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "booksAddedVsFinished": {
+      "title": "",
+      "chartLabel": "",
+      "markerYearAgo": "",
       "axisMonth": "Manad",
       "axisCumulativeBooks": "Kumulativa bocker",
       "legendBooksAdded": "Bocker tillagda",
       "legendBooksFinished": "Bocker avslutade",
-      "insightCurrentBacklog": "Nuvarande backlog"
+      "insightCurrentBacklog": "Nuvarande backlog",
+      "legendBacklog": "",
+      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonthsDetail": "",
+      "insightMostAdded": ""
     },
-    "ratingComparison": {},
+    "ratingComparison": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
+      "axisOtherReaders": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "rateHigher": "",
+      "rateLower": "",
+      "averageLabel": "",
+      "averageHigher": "",
+      "averageLower": "",
+      "averageSame": "",
+      "averageSameDetail": "",
+      "higher": "",
+      "same": "",
+      "sameDetail": "",
+      "lower": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "seriesProgress": {
+      "title": "",
       "seriesBreakdown": "Serieuppdelning",
       "ofTotal": "{{ filtered }} av {{ total }}",
       "searchSeries": "Sok serier...",
+      "allStatus": "",
       "inProgress": "Pagar",
       "completed": "Avslutade",
       "notStarted": "Ej paborjad",
+      "statusFilterLabel": "",
+      "sortLabel": "",
       "sortByProgress": "Sortera efter framsteg",
       "sortByRating": "Sortera efter betyg",
       "sortByBooks": "Sortera efter bocker",
@@ -4268,29 +4298,111 @@
       "unread": "Olast",
       "next": "Nasta:",
       "noMatchingSearch": "Inga serier matchar \"{{ term }}\"",
-      "pageInfo": "Sida {{ current }} av {{ total }}"
+      "pageInfo": "Sida {{ current }} av {{ total }}",
+      "chartLabel": "",
+      "averageProgress": "",
+      "acrossSeries": "",
+      "axisNumberOfBooks": "",
+      "axisSeries": "",
+      "readOfBooks": "",
+      "personalRating": "",
+      "personalRatingValue": ""
+    },
+    "daysToFinish": {
+      "title": "",
+      "chartLabel": "",
+      "axisTimeToFinish": "",
+      "axisNumberOfBooks": "",
+      "underAWeek": "",
+      "oneToTwoWeeks": "",
+      "twoToFourWeeks": "",
+      "oneToTwoMonths": "",
+      "twoToThreeMonths": "",
+      "threeMonthsOrMore": "",
+      "books": "",
+      "untitled": "",
+      "andMore": "",
+      "booksFinished": "",
+      "withSessions": "",
+      "median": "",
+      "quickest": "",
+      "longest": ""
     },
     "readingDropOff": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
       "completionRate": "Fardighetsgrad",
+      "stoppedBooks": "",
+      "stoppedBook": "",
+      "booksRemaining": "",
+      "axisProgress": "",
+      "axisBooksRemaining": "",
       "tooltipProgress": "{{ label }} framsteg"
     },
     "readingClock": {
       "title": "Lasklocka",
-      "peakHour": "Topptimme"
+      "chartLabel": "",
+      "everyDay": "",
+      "allTime": "",
+      "peakHour": "Topptimme",
+      "readingTime": ""
     },
     "ratingsByLength": {
+      "title": "",
+      "chartLabel": "",
+      "bestLength": "",
       "axisPageCount": "Sidantal",
-      "axisPersonalRating": "Personligt betyg"
+      "axisPersonalRating": "Personligt betyg",
+      "averageRating": "",
+      "pageCount": "",
+      "books": "",
+      "averageHere": "",
+      "highestAverage": "",
+      "bestLengthDetail": "",
+      "bookCount": "",
+      "booksCount": ""
     },
     "bookFlow": {
       "title": "Bokflöde",
+      "description": "",
+      "chartLabel": "",
       "totalBooks": "Totalt antal böcker",
+      "read": "",
+      "readOfLibrary": "",
+      "readOfLibraryBook": "",
       "colAdded": "Tillagd",
       "colStatus": "",
-      "colRating": "Betyg"
+      "colRating": "Betyg",
+      "statusRead": "",
+      "statusReading": "",
+      "statusUnread": "",
+      "statusPaused": "",
+      "statusAbandoned": "",
+      "ratingHigh": "",
+      "ratingMid": "",
+      "ratingLow": "",
+      "ratingUnrated": "",
+      "busiestYear": "",
+      "busiestYearBooks": "",
+      "busiestYearBook": "",
+      "earlierYears": "",
+      "unknownYear": ""
     },
     "ratingsByDecade": {
-      "bestDecade": "Bästa decennium"
+      "title": "",
+      "chartLabel": "",
+      "bestDecade": "Bästa decennium",
+      "axisDecade": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "averageHere": "",
+      "averageRating": "",
+      "highestAverage": "",
+      "bestDecadeDetail": "",
+      "decadeLabel": "",
+      "bookCount": "",
+      "booksCount": ""
     }
   },
   "magicShelf": {
@@ -4436,24 +4548,6 @@
       "yes": "Ja",
       "no": "Nej"
     },
-    "contentRatings": {
-      "everyone": "Alla",
-      "teen": "Tonaring",
-      "mature": "Vuxet innehall",
-      "adult": "Vuxen",
-      "explicit": ""
-    },
-    "readStatuses": {
-      "unread": "Olast",
-      "reading": "Laser",
-      "reReading": "Omlasning",
-      "read": "Last",
-      "partiallyRead": "Delvis last",
-      "paused": "Pausad",
-      "wontRead": "Kommer inte lasa",
-      "abandoned": "Overgiven",
-      "unset": "Ej angiven"
-    },
     "seriesStatuses": {
       "reading": "Laser just nu",
       "completed": "Avslutad",
@@ -4575,74 +4669,6 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "",
-    "browseAllAuthors": "",
-    "searchPlaceholder": "",
-    "noAuthorsFound": "",
-    "sort": {
-      "name": "",
-      "bookCount": "",
-      "matched": "",
-      "recentlyAdded": "",
-      "recentlyRead": "",
-      "readingProgress": "",
-      "avgRating": "",
-      "photo": "",
-      "seriesCount": ""
-    },
-    "filters": {
-      "all": "",
-      "matchStatus": "",
-      "matched": "",
-      "unmatched": "",
-      "photoStatus": "",
-      "hasPhoto": "",
-      "noPhoto": "",
-      "readStatus": "",
-      "allRead": "",
-      "someRead": "",
-      "inProgress": "",
-      "unread": "",
-      "bookCount": "",
-      "library": "",
-      "genre": "",
-      "reset": ""
-    },
-    "footer": {
-      "selected": "",
-      "autoMatch": "",
-      "deleteSelected": "",
-      "selectAll": "",
-      "deselectAll": ""
-    },
-    "toast": {
-      "deleteSuccessSummary": "",
-      "deleteSuccessDetail": "",
-      "deleteFailedSummary": "",
-      "deleteFailedDetail": "",
-      "autoMatchSuccessSummary": "",
-      "autoMatchSuccessDetail": "",
-      "autoMatchFailedSummary": "",
-      "autoMatchFailedDetail": "",
-      "quickMatchSuccessSummary": "",
-      "quickMatchSuccessDetail": "",
-      "quickMatchFailedSummary": "",
-      "quickMatchFailedDetail": "",
-      "deleteSelectedSuccessSummary": "",
-      "deleteSelectedSuccessDetail": ""
-    },
-    "card": {
-      "matched": "",
-      "quickMatch": "",
-      "book": "",
-      "books": "",
-      "menu": {
-        "viewAuthor": "",
-        "editAuthor": "",
-        "quickMatch": "",
-        "deleteAuthor": ""
-      }
-    },
     "editor": {
       "nameLabel": "",
       "asinLabel": "",
@@ -4659,11 +4685,8 @@
       "toast": {
         "successSummary": "",
         "successDetail": "",
-        "errorSummary": "",
-        "errorDetail": "",
         "photoUploadedSummary": "",
-        "photoUploadedDetail": "",
-        "photoUploadErrorDetail": ""
+        "photoUploadedDetail": ""
       }
     },
     "detail": {
@@ -4709,9 +4732,7 @@
         "searchFailedSummary": "",
         "searchFailedDetail": "",
         "matchSuccessSummary": "",
-        "matchSuccessDetail": "",
-        "matchFailedSummary": "",
-        "matchFailedDetail": ""
+        "matchSuccessDetail": ""
       }
     }
   },
@@ -4728,7 +4749,8 @@
       "apply": "Tillämpa",
       "moveUp": "",
       "moveDown": "",
-      "flipDirection": ""
+      "flipDirection": "",
+      "saveAsDefault": ""
     },
     "chips": {
       "removeSearch": "",
@@ -4737,12 +4759,15 @@
     "rail": {
       "searchValues": "",
       "searchFields": "",
+      "searchAuthors": "",
+      "clearSearch": "",
       "searchScope": {
         "allBooks": "",
         "library": "",
         "shelf": "",
         "magicShelf": "",
         "unshelved": "",
+        "authors": "",
         "dashboardRow": ""
       },
       "noMatches": "",
@@ -4798,29 +4823,47 @@
       "lockUnlockMetadata": "Lås/lås upp metadata"
     },
     "filterPage": {
-      "show": ""
+      "show": "",
+      "showAuthors": ""
+    },
+    "author": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
     }
   },
-  "stats": {
-    "config": {
-      "title": "Diagramkonfiguration",
-      "resetOrder": "Aterstall ordning"
+  "author": {
+    "card": {
+      "book": "",
+      "books": "",
+      "select": "",
+      "photoAlt": "",
+      "menu": ""
     },
-    "filter": {
-      "allYears": "Alla år",
-      "selectYear": "Välj år",
-      "allMonths": "Alla månader",
-      "selectMonth": "Välj månad",
-      "week": "Vecka {{ number }}",
-      "previousWeek": "Foregaende vecka",
-      "nextWeek": "Nasta vecka",
-      "dataTypes": {
-        "authors": "Forfattare",
-        "series": "Serier",
-        "publishers": "Forlag",
-        "tags": "Taggar",
-        "moods": "Stämningar"
-      }
+    "bulk": {
+      "autoMatch": "",
+      "autoMatchResult": "",
+      "deleteHeader": "",
+      "deleteMessage": ""
+    },
+    "menu": {
+      "label": "",
+      "quickMatch": "",
+      "deleteMessage": ""
+    },
+    "fields": {
+      "name": "",
+      "surname": "",
+      "bookCount": "",
+      "seriesCount": "",
+      "hasPhoto": "",
+      "hasAsin": "",
+      "hasDescription": ""
+    },
+    "quickMatch": {
+      "successSummary": "",
+      "successDetail": ""
     }
   }
 }
