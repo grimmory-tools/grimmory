@@ -15,8 +15,11 @@ import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,14 +49,17 @@ class DefaultSettingInitializerTest {
             return Optional.of(entity);
         });
 
-        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> initializer.ensureDefaultSettings(user));
-        try {
-            loading.await(5, TimeUnit.SECONDS);
-            CompletableFuture.runAsync(() -> initializer.ensureDefaultSettings(user)).get(5, TimeUnit.SECONDS);
-        } finally {
-            release.countDown();
+        // not the common pool: with 2 CPUs it has a single worker, which the first call keeps blocked
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            CompletableFuture<Void> first = CompletableFuture.runAsync(() -> initializer.ensureDefaultSettings(user), executor);
+            try {
+                assertTrue(loading.await(5, TimeUnit.SECONDS));
+                CompletableFuture.runAsync(() -> initializer.ensureDefaultSettings(user), executor).get(5, TimeUnit.SECONDS);
+            } finally {
+                release.countDown();
+            }
+            first.get(5, TimeUnit.SECONDS);
         }
-        first.get(5, TimeUnit.SECONDS);
 
         verify(userRepository, times(1)).findByIdWithSettings(4711L);
     }
