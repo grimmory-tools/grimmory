@@ -76,7 +76,7 @@
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "^5.1.1",
     "angular-eslint": "^22.8.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-oxlint": "1.95.0",
     "jsdom": "^31.0.1",
     "ng-mocks": "^14.18.6",
