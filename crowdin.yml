@@ -8,3 +8,4 @@ files:
   - source: /frontend/src/i18n/en.json
     translation: /frontend/src/i18n/%two_letters_code%.json
     type: json
+    update_option: update_as_unapproved
