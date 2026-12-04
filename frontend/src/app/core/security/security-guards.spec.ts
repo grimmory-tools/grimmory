@@ -1,13 +1,12 @@
 import {TestBed} from '@angular/core/testing';
-import {ActivatedRouteSnapshot, Router, RouterStateSnapshot} from '@angular/router';
+import {ActivatedRouteSnapshot, convertToParamMap, type Params, Router, RouterStateSnapshot} from '@angular/router';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {UserService} from '../../features/settings/user-management/user.service';
 import {BookdropGuard} from './guards/bookdrop.guard';
 import {EditMetadataGuard} from './guards/edit-metdata.guard';
-import {LibraryStatsGuard} from './guards/library-stats.guard';
 import {ManageLibraryGuard} from './guards/manage-library.guard';
-import {UserStatsGuard} from './guards/user-stats.guard';
+import {StatsGuard} from './guards/stats.guard';
 
 type PermissionFlag =
   | 'canAccessBookdrop'
@@ -30,10 +29,14 @@ function createUser(permissionFlag: PermissionFlag, value: boolean, admin = fals
 }
 
 describe('security guards', () => {
-  const route = {} as ActivatedRouteSnapshot;
+  const route = {
+    queryParams: {},
+    queryParamMap: convertToParamMap({}),
+  } as ActivatedRouteSnapshot;
   const state = {} as RouterStateSnapshot;
   const router = {
     navigate: vi.fn(() => Promise.resolve(true)),
+    createUrlTree: vi.fn((commands: unknown[], extras?: unknown) => ({commands, extras})),
   };
   const userService = {
     currentUser: vi.fn(),
@@ -42,6 +45,7 @@ describe('security guards', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     router.navigate.mockClear();
+    router.createUrlTree.mockClear();
     userService.currentUser.mockReset();
 
     TestBed.resetTestingModule();
@@ -107,15 +111,6 @@ describe('security guards', () => {
     expectGuardRedirects('canEditMetadata', EditMetadataGuard);
   });
 
-  it('allows library stats for admins and users with the explicit permission', () => {
-    expectGuardAllows('canAccessLibraryStats', LibraryStatsGuard);
-    expectGuardAllowsAdmin('canAccessLibraryStats', LibraryStatsGuard);
-  });
-
-  it('redirects library stats when the user lacks permission', () => {
-    expectGuardRedirects('canAccessLibraryStats', LibraryStatsGuard);
-  });
-
   it('allows library management for admins and users with the explicit permission', () => {
     expectGuardAllows('canManageLibrary', ManageLibraryGuard);
     expectGuardAllowsAdmin('canManageLibrary', ManageLibraryGuard);
@@ -125,12 +120,29 @@ describe('security guards', () => {
     expectGuardRedirects('canManageLibrary', ManageLibraryGuard);
   });
 
-  it('allows user stats for admins and users with the explicit permission', () => {
-    expectGuardAllows('canAccessUserStats', UserStatsGuard);
-    expectGuardAllowsAdmin('canAccessUserStats', UserStatsGuard);
+  it('allows stats for admins and users with either stats permission', () => {
+    expectGuardAllows('canAccessLibraryStats', StatsGuard);
+    expectGuardAllows('canAccessUserStats', StatsGuard);
+    expectGuardAllowsAdmin('canAccessLibraryStats', StatsGuard);
   });
 
-  it('redirects user stats when the user lacks permission', () => {
-    expectGuardRedirects('canAccessUserStats', UserStatsGuard);
+  it('redirects stats when the user lacks both permissions', () => {
+    expectGuardRedirects('canAccessLibraryStats', StatsGuard);
+  });
+
+  it('strips an unpermitted or invalid stats tab query param while preserving other params', () => {
+    userService.currentUser.mockReturnValue(createUser('canAccessLibraryStats', true));
+    const queryParams: Params = {tab: 'reading', view: 'compact'};
+    const tabRoute = {
+      queryParams,
+      queryParamMap: convertToParamMap(queryParams),
+    } as ActivatedRouteSnapshot;
+
+    const result = TestBed.runInInjectionContext(() => StatsGuard(tabRoute, state));
+
+    expect(result).toEqual({
+      commands: ['/stats'],
+      extras: {queryParams: {tab: null, view: 'compact'}},
+    });
   });
 });

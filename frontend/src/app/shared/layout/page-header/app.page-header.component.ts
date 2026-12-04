@@ -17,7 +17,7 @@ import {
 import {NgTemplateOutlet} from '@angular/common';
 import {TranslocoPipe} from '@jsverse/transloco';
 import {cn} from '../../ui/cn';
-import {AppTabsComponent} from '../../ui/tabs/app-tabs.component';
+import {AppTabListComponent} from '../../ui/tabs/app-tab-list.component';
 import {AppPageHeaderBreadcrumbsComponent} from './app.page-header-breadcrumbs.component';
 import {PageHeaderService, type PageHeader} from './page-header.service';
 import {LayoutService} from '../layout.service';
@@ -27,7 +27,7 @@ import {LayoutService} from '../layout.service';
   standalone: true,
   imports: [
     AppPageHeaderBreadcrumbsComponent,
-    AppTabsComponent,
+    AppTabListComponent,
     NgTemplateOutlet,
     TranslocoPipe,
   ],
@@ -97,7 +97,8 @@ export class AppPageHeaderComponent {
   });
   readonly stickyRegionClass = computed(() =>
     cn(
-      'app-page-header-sticky-region sticky z-30 bg-page -mx-4 px-4 md:-mx-8 md:px-8 -mb-4 md:-mb-6',
+      'app-page-header-sticky-region sticky z-30 bg-page -mx-4 px-4 md:-mx-8 md:px-8',
+      !this.hasTabs() && '-mb-4 md:-mb-6',
       !this.hasTabs() && this.stuck() && this.stuckHairline() &&
         'shadow-[0_1px_0_0_color-mix(in_srgb,var(--color-border)_70%,transparent)]',
       this.isMobile() ? 'top-[var(--mobile-topbar-height)]' : 'top-0',

@@ -77,10 +77,20 @@ describe('buildToolsSection', () => {
     expect(section.id).toBe('tools');
     expect(section.expandable).toBe(true);
     expect(section.items.map((item) => item.id)).toEqual([
-      'libraryStats',
+      'stats',
       'metadataManager',
       'bookdrop',
     ]);
+  });
+
+  it('shows Stats for either library or reading stats permission', () => {
+    const statsLink = (permissions: Parameters<typeof buildToolsSection>[1]) =>
+      buildToolsSection(translate, permissions)[0]
+        ?.items.find((item) => item.id === 'stats')?.routerLink;
+
+    expect(statsLink({ canAccessLibraryStats: true })).toEqual(['/stats']);
+    expect(statsLink({ canAccessUserStats: true })).toEqual(['/stats']);
+    expect(statsLink({})).toBeUndefined();
   });
 });
 
