@@ -36,7 +36,7 @@
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Метадані",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Перейти до попередньої книги",
       "nextBookTooltip": "Перейти до наступної книги",
       "autoFetchTooltip": "Автоматично отримати метадані з джерел за замовчуванням",
-      "unlockAllTooltip": "Розблокувати всі поля метаданих для редагування",
-      "lockAllTooltip": "Заблокувати всі поля метаданих від змін",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} з {{ total }}",
       "booleanUnknown": "Невідомо",
       "booleanYes": "Так",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Підтвердження перегенерації обкладинок",
         "customCoverMessage": "Ви впевнені, що хочете згенерувати власні обкладинки для {{ count }} кн.?",
         "customCoverHeader": "Підтвердження генерації власних обкладинок",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Ви впевнені, що хочете скинути прогрес читання Grimmory для {{ count }} кн.?",
+        "resetKOReaderMessage": "Ви впевнені, що хочете скинути прогрес читання KOReader для {{ count }} кн.?",
+        "resetHeader": "Підтвердити скидання"
       },
       "labels": {
         "allBooks": "Усі книги",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Не вдалося видалити",
         "deleteFailedDetail": "Не вдалося видалити відгук.",
         "lockedSummary": "Відгуки заблоковано",
-        "lockedDetail": "Відгуки тепер захищено від змін і оновлень.",
+        "lockedDetail": "",
         "unlockedSummary": "Відгуки розблоковано",
-        "unlockedDetail": "Відгуки тепер можна змінювати й оновлювати.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Не вдалося змінити блокування",
         "lockFailedDetail": "Не вдалося змінити статус блокування відгуків."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Невідома назва",
       "selectTargetBook": "Виберіть цільову книгу",
       "searchPlaceholder": "Пошук книги в тій самій бібліотеці...",
-      "moveFilesLabel": "Перемістити файли до каталогу цільової книги",
-      "warningMove": "Файл джерела буде переміщено до каталогу цільової книги та перейменовано відповідно.",
-      "warningMoveBulk": "Файли джерел буде переміщено до каталогу цільової книги та перейменовано відповідно.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Файл джерела залишиться у початковому місці на диску.",
       "warningNoMoveBulk": "Файли джерел залишаться у початкових місцях на диску.",
       "warningDelete": "Запис про книгу-джерело буде видалено (файли збережуться в цільовій книзі).",
@@ -3313,9 +3313,9 @@
       "merge": "Об'єднати",
       "deleteSelected": "Видалити ({{ count }})",
       "dismiss": "Закрити",
-      "target": "Ціль",
+      "target": "",
       "sameFormatWarning": "Однаковий формат",
-      "helpText": "Кожна група містить книги, які, ймовірно, є дублікатами. Виберіть цільову книгу (ту, що потрібно залишити), а потім натисніть \"Об'єднати\", щоб об'єднати файли. Щоб видалити окремі дублікати, позначте потрібні та натисніть \"Видалити\".",
+      "helpText": "",
       "groupLabel": "Група {{ index }}",
       "fileCount": "{{ count }} файлів",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Дані відсутні",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Оцінка метаданих",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Відмінно (90–100%)",
+      "good": "Добре (70–89%)",
+      "fair": "Задовільно (50–69%)",
+      "poor": "Погано (25–49%)",
+      "veryPoor": "Дуже погано (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,9 +4085,9 @@
     "sessionTimeline": {
       "title": "Хронологія сеансів читання",
       "readingSession": "Сеанс читання",
-      "tooltipTime": "",
-      "tooltipDuration": "",
-      "tooltipFormat": "",
+      "tooltipTime": "Час",
+      "tooltipDuration": "Тривалість",
+      "tooltipFormat": "Формат",
       "truncated": ""
     },
     "readingByGenre": {
@@ -4248,7 +4248,7 @@
       "legendBooksAdded": "Книги додано",
       "legendBooksFinished": "Книги завершено",
       "insightCurrentBacklog": "Поточний беклог",
-      "legendBacklog": "",
+      "legendBacklog": "Беклог",
       "insightLastTwelveMonths": "",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Зберегти як значення за замовчуванням: {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Очистити пошук",
       "searchScope": {
         "allBooks": "",
         "library": "",
@@ -4849,21 +4849,21 @@
     },
     "menu": {
       "label": "",
-      "quickMatch": "",
+      "quickMatch": "Швидке зіставлення",
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Ім'я",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Кількість книг",
+      "seriesCount": "Кількість серій",
+      "hasPhoto": "Фото",
       "hasAsin": "",
       "hasDescription": ""
     },
     "quickMatch": {
-      "successSummary": "",
-      "successDetail": ""
+      "successSummary": "Швидке зіставлення завершено",
+      "successDetail": "Автора успішно зіставлено."
     }
   }
 }

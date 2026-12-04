@@ -36,7 +36,7 @@
     "dialogLoadError": "Beim Laden der Daten ist ein Fehler aufgetreten. Bitte versuche es erneut.",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Metadaten",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Zum vorherigen Buch",
       "nextBookTooltip": "Zum nächsten Buch",
       "autoFetchTooltip": "Metadaten automatisch mit Standardquellen abrufen",
-      "unlockAllTooltip": "Alle Metadatenfelder zum Bearbeiten entsperren",
-      "lockAllTooltip": "Alle Metadatenfelder gegen Änderungen sperren",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} von {{ total }}",
       "booleanUnknown": "Unbekannt",
       "booleanYes": "Ja",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Cover-Neugenerierung bestätigen",
         "customCoverMessage": "Sind Sie sicher, dass Sie benutzerdefinierte Cover für {{ count }} Buch/Bücher generieren möchten?",
         "customCoverHeader": "Benutzerdefinierte Cover-Generierung bestätigen",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Sind Sie sicher, dass Sie den Grimmory-Lesefortschritt für {{ count }} Buch/Bücher zurücksetzen möchten?",
+        "resetKOReaderMessage": "Sind Sie sicher, dass Sie den KOReader-Lesefortschritt für {{ count }} Buch/Bücher zurücksetzen möchten?",
+        "resetHeader": "Zurücksetzen bestätigen"
       },
       "labels": {
         "allBooks": "Alle Bücher",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Löschen fehlgeschlagen",
         "deleteFailedDetail": "Die Rezension konnte nicht gelöscht werden.",
         "lockedSummary": "Rezensionen gesperrt",
-        "lockedDetail": "Rezensionen sind jetzt vor Änderungen und Aktualisierungen geschützt.",
+        "lockedDetail": "",
         "unlockedSummary": "Rezensionen entsperrt",
-        "unlockedDetail": "Rezensionen können jetzt geändert und aktualisiert werden.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Sperrstatus-Änderung fehlgeschlagen",
         "lockFailedDetail": "Der Sperrstatus der Rezensionen konnte nicht geändert werden."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Unbekannter Titel",
       "selectTargetBook": "Zielbuch auswählen",
       "searchPlaceholder": "Nach einem Buch in derselben Bibliothek suchen...",
-      "moveFilesLabel": "Dateien in das Verzeichnis des Zielbuchs verschieben",
-      "warningMove": "Die Quelldatei wird in das Verzeichnis des Zielbuchs verschoben und entsprechend umbenannt.",
-      "warningMoveBulk": "Die Quelldateien werden in das Verzeichnis des Zielbuchs verschoben und entsprechend umbenannt.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Die Quelldatei verbleibt an ihrem ursprünglichen Speicherort.",
       "warningNoMoveBulk": "Die Quelldateien verbleiben an ihren ursprünglichen Speicherorten.",
       "warningDelete": "Der Quellbuch-Eintrag wird entfernt (Dateien bleiben im Zielbuch erhalten).",
@@ -3313,9 +3313,9 @@
       "merge": "Zusammenführen",
       "deleteSelected": "Löschen ({{ count }})",
       "dismiss": "Verwerfen",
-      "target": "Ziel",
+      "target": "",
       "sameFormatWarning": "Gleiches Format",
-      "helpText": "Jede Gruppe enthält Bücher, die Duplikate zu sein scheinen. Wählen Sie das Zielbuch (das behalten werden soll) und klicken Sie auf Zusammenführen, um die Dateien zusammenzuführen. Um bestimmte Duplikate zu löschen, markieren Sie die zu entfernenden und klicken Sie auf Löschen.",
+      "helpText": "",
       "groupLabel": "Gruppe {{ index }}",
       "fileCount": "{{ count }} Dateien",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Keine Daten verfügbar",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Metadaten-Bewertung",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Ausgezeichnet (90–100%)",
+      "good": "Gut (70–89%)",
+      "fair": "Befriedigend (50–69%)",
+      "poor": "Mangelhaft (25–49%)",
+      "veryPoor": "Sehr mangelhaft (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,8 +4085,8 @@
     "sessionTimeline": {
       "title": "Lesesitzungszeitachse",
       "readingSession": "Lesesitzung",
-      "tooltipTime": "",
-      "tooltipDuration": "",
+      "tooltipTime": "Zeit",
+      "tooltipDuration": "Dauer",
       "tooltipFormat": "",
       "truncated": ""
     },
@@ -4248,7 +4248,7 @@
       "legendBooksAdded": "Bücher hinzugefügt",
       "legendBooksFinished": "Bücher beendet",
       "insightCurrentBacklog": "Aktueller Rückstand",
-      "legendBacklog": "",
+      "legendBacklog": "Rückstand",
       "insightLastTwelveMonths": "",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Als Standard für {{scope}} speichern"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Suche löschen",
       "searchScope": {
         "allBooks": "",
         "library": "",
@@ -4855,9 +4855,9 @@
     "fields": {
       "name": "",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Anzahl Bücher",
+      "seriesCount": "Anzahl Serien",
+      "hasPhoto": "Foto",
       "hasAsin": "",
       "hasDescription": ""
     },

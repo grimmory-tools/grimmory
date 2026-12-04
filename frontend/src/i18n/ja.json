@@ -36,7 +36,7 @@
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "メタデータ",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "前の本へ",
       "nextBookTooltip": "次の本へ",
       "autoFetchTooltip": "デフォルトソースを使用してメタデータを自動取得",
-      "unlockAllTooltip": "すべてのメタデータフィールドのロックを解除して編集可能にする",
-      "lockAllTooltip": "すべてのメタデータフィールドをロックして変更を防止",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} / {{ total }}",
       "booleanUnknown": "不明",
       "booleanYes": "はい",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "カバー再生成の確認",
         "customCoverMessage": "{{ count }}冊の本のカスタムカバーを生成してもよろしいですか？",
         "customCoverHeader": "カスタムカバー生成の確認",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "{{ count }}冊の本のGrimmory読書進捗をリセットしてもよろしいですか？",
+        "resetKOReaderMessage": "{{ count }}冊の本のKOReader読書進捗をリセットしてもよろしいですか？",
+        "resetHeader": "リセットの確認"
       },
       "labels": {
         "allBooks": "すべての本",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "削除に失敗しました",
         "deleteFailedDetail": "レビューを削除できませんでした。",
         "lockedSummary": "レビューがロックされました",
-        "lockedDetail": "レビューは変更や更新から保護されています。",
+        "lockedDetail": "",
         "unlockedSummary": "レビューのロックが解除されました",
-        "unlockedDetail": "レビューを変更・更新できるようになりました。",
+        "unlockedDetail": "",
         "lockFailedSummary": "ロック切替に失敗しました",
         "lockFailedDetail": "レビューのロック状態を変更できませんでした。"
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "不明なタイトル",
       "selectTargetBook": "ターゲットブックを選択",
       "searchPlaceholder": "同じライブラリ内の本を検索...",
-      "moveFilesLabel": "ファイルをターゲットブックのディレクトリに移動",
-      "warningMove": "ソースファイルはターゲットブックのディレクトリに移動され、名前が変更されます。",
-      "warningMoveBulk": "ソースファイルはターゲットブックのディレクトリに移動され、名前が変更されます。",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "ソースファイルはディスク上の元の場所に残ります。",
       "warningNoMoveBulk": "ソースファイルはディスク上の元の場所に残ります。",
       "warningDelete": "ソースブックのレコードは削除されます（ファイルはターゲットブックに保持されます）。",
@@ -3313,9 +3313,9 @@
       "merge": "マージ",
       "deleteSelected": "削除（{{ count }}）",
       "dismiss": "閉じる",
-      "target": "ターゲット",
+      "target": "",
       "sameFormatWarning": "同じフォーマット",
-      "helpText": "各グループには重複と思われる本が含まれています。保持するターゲットブックを選択し、「マージ」をクリックしてファイルを統合します。特定の重複を削除するには、削除したいものにチェックを入れて「削除」をクリックしてください。",
+      "helpText": "",
       "groupLabel": "グループ {{ index }}",
       "fileCount": "{{ count }}ファイル",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "データがありません",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "メタデータスコア",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "優秀 (90–100%)",
+      "good": "良好 (70–89%)",
+      "fair": "普通 (50–69%)",
+      "poor": "不良 (25–49%)",
+      "veryPoor": "非常に不良 (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,9 +4085,9 @@
     "sessionTimeline": {
       "title": "読書セッションタイムライン",
       "readingSession": "読書セッション",
-      "tooltipTime": "",
-      "tooltipDuration": "",
-      "tooltipFormat": "",
+      "tooltipTime": "時間",
+      "tooltipDuration": "所要時間",
+      "tooltipFormat": "フォーマット",
       "truncated": ""
     },
     "readingByGenre": {
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "{{scope}}のデフォルトとして保存"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "検索をクリア",
       "searchScope": {
         "allBooks": "",
         "library": "",

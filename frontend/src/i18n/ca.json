@@ -36,8 +36,8 @@
     "dialogLoadError": "S'ha produït un error en carregar el diàleg. Torna-ho a provar.",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
-    "openInNewTab": ""
+    "metadata": "Metadades",
+    "openInNewTab": "Obre els detalls en una pestanya nova"
   },
   "auth": {
     "oidc": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Ves al llibre anterior",
       "nextBookTooltip": "Ves al llibre següent",
       "autoFetchTooltip": "Obtén automàticament les metadades amb les fonts per defecte",
-      "unlockAllTooltip": "Desbloca tots els camps de metadades per editar-los",
-      "lockAllTooltip": "Bloca tots els camps de metadades per evitar canvis",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} de {{ total }}",
       "booleanUnknown": "Desconegut",
       "booleanYes": "Sí",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Confirma la regeneració de les cobertes",
         "customCoverMessage": "Segur que vols generar cobertes personalitzades per a {{ count }} llibre(s)?",
         "customCoverHeader": "Confirma la generació de cobertes personalitzades",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Segur que vols restablir el progrés de lectura de Grimmory de {{ count }} llibre(s)?",
+        "resetKOReaderMessage": "Segur que vols restablir el progrés de lectura de KOReader de {{ count }} llibre(s)?",
+        "resetHeader": "Confirma el restabliment"
       },
       "labels": {
         "allBooks": "Tots els llibres",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Error en eliminar",
         "deleteFailedDetail": "No s'ha pogut eliminar la ressenya.",
         "lockedSummary": "Ressenyes blocades",
-        "lockedDetail": "Ara les ressenyes estan protegides contra modificacions i actualitzacions.",
+        "lockedDetail": "",
         "unlockedSummary": "Ressenyes desblocades",
-        "unlockedDetail": "Ara les ressenyes es poden modificar i actualitzar.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Error en commutar el bloqueig",
         "lockFailedDetail": "No s'ha pogut canviar l'estat de bloqueig de les ressenyes."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Títol desconegut",
       "selectTargetBook": "Selecciona el llibre de destinació",
       "searchPlaceholder": "Cerca un llibre de la mateixa biblioteca...",
-      "moveFilesLabel": "Mou els fitxers a la carpeta del llibre de destinació",
-      "warningMove": "El fitxer d'origen es mourà a la carpeta del llibre de destinació i es reanomenarà perquè hi coincideixi.",
-      "warningMoveBulk": "Els fitxers d'origen es mouran a la carpeta del llibre de destinació i es reanomenaran perquè hi coincideixin.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "El fitxer d'origen es quedarà a la seva ubicació original al disc.",
       "warningNoMoveBulk": "Els fitxers d'origen es quedaran a les seves ubicacions originals al disc.",
       "warningDelete": "Se suprimirà el registre del llibre d'origen (els fitxers es conserven al llibre de destinació).",
@@ -3313,9 +3313,9 @@
       "merge": "Fusiona",
       "deleteSelected": "Elimina ({{ count }})",
       "dismiss": "Descarta",
-      "target": "Destinació",
+      "target": "",
       "sameFormatWarning": "Mateix format",
-      "helpText": "Cada grup conté llibres que semblen duplicats. Selecciona el llibre de destinació (el que vols conservar) i fes clic a Fusiona per combinar-ne els fitxers. Per eliminar duplicats concrets, marca els que vulguis treure i fes clic a Elimina.",
+      "helpText": "",
       "groupLabel": "Grup {{ index }}",
       "fileCount": "{{ count }} fitxers",
       "currentPath": "",
@@ -3388,11 +3388,11 @@
       "applebooksRating": "",
       "applebooksReviewCount": "",
       "openlibraryId": "",
-      "asin": "",
+      "asin": "ASIN d'Amazon",
       "goodreadsId": "",
       "googleId": "",
       "hardcoverId": "",
-      "hardcoverBookId": "",
+      "hardcoverBookId": "ID del llibre a Hardcover",
       "comicvineId": "",
       "doubanId": "",
       "doubanRating": "",
@@ -3934,15 +3934,15 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "No hi ha dades disponibles",
       "loadError": ""
     },
     "sizeKey": "",
     "heatmapLess": "",
     "heatmapMore": "",
     "config": {
-      "title": "",
-      "resetOrder": "",
+      "title": "Configuració dels gràfics",
+      "resetOrder": "Restableix l'ordre",
       "addChart": "",
       "moveChartEarlier": "",
       "moveChartLater": "",
@@ -3951,24 +3951,24 @@
       "done": ""
     },
     "filter": {
-      "allYears": "",
-      "selectYear": "",
-      "allMonths": "",
-      "selectMonth": "",
+      "allYears": "Tots els anys",
+      "selectYear": "Selecciona l'any",
+      "allMonths": "Tots els mesos",
+      "selectMonth": "Selecciona el mes",
       "allDays": "",
       "selectDay": "",
-      "week": "",
-      "previousWeek": "",
-      "nextWeek": "",
+      "week": "Setmana {{ number }}",
+      "previousWeek": "Setmana anterior",
+      "nextWeek": "Setmana següent",
       "kindSelectorLabel": "",
       "measureSelectorLabel": "",
       "dataTypes": {
-        "authors": "",
+        "authors": "Autors",
         "genres": "",
-        "series": "",
-        "publishers": "",
-        "tags": "",
-        "moods": ""
+        "series": "Sèries",
+        "publishers": "Editorials",
+        "tags": "Etiquetes",
+        "moods": "Estats d'ànim"
       },
       "measures": {
         "books": "",
@@ -3996,7 +3996,7 @@
       "unknown": ""
     },
     "languages": {
-      "title": "",
+      "title": "Llengües",
       "other": "",
       "unknown": ""
     },
@@ -4056,7 +4056,7 @@
     "chartNames": {
       "sessionActivity": "",
       "favoriteDays": "Dies de lectura preferits",
-      "sessionTimeline": "",
+      "sessionTimeline": "Cronologia de sessions de lectura",
       "booksFinished": "",
       "personalRating": "Distribució de valoracions personals",
       "readStatus": "Distribució de l'estat de lectura",
@@ -4074,11 +4074,11 @@
       "booksAddedVsFinished": ""
     },
     "sessionActivity": {
-      "title": "",
-      "currentStreak": "",
-      "longestStreak": "",
+      "title": "Activitat de sessions de lectura",
+      "currentStreak": "Ratxa actual",
+      "longestStreak": "Ratxa més llarga",
       "totalDays": "",
-      "readingSessions": "",
+      "readingSessions": "Sessions de lectura",
       "dayCount": "",
       "daysCount": ""
     },
@@ -4091,9 +4091,9 @@
       "truncated": ""
     },
     "readingByGenre": {
-      "title": "",
-      "axisGenres": "",
-      "readingTime": "",
+      "title": "Lectura per gènere",
+      "axisGenres": "Gèneres",
+      "readingTime": "Temps de lectura",
       "pageInfo": ""
     },
     "favoriteDays": {
@@ -4243,12 +4243,12 @@
       "title": "",
       "chartLabel": "",
       "markerYearAgo": "",
-      "axisMonth": "",
-      "axisCumulativeBooks": "",
-      "legendBooksAdded": "",
-      "legendBooksFinished": "",
-      "insightCurrentBacklog": "",
-      "legendBacklog": "",
+      "axisMonth": "Mes",
+      "axisCumulativeBooks": "Llibres acumulats",
+      "legendBooksAdded": "Llibres afegits",
+      "legendBooksFinished": "Llibres acabats",
+      "insightCurrentBacklog": "Pendents actuals",
+      "legendBacklog": "Pendents",
       "insightLastTwelveMonths": "",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
@@ -4332,13 +4332,13 @@
       "title": "",
       "description": "",
       "chartLabel": "",
-      "completionRate": "",
+      "completionRate": "Taxa de compleció",
       "stoppedBooks": "",
       "stoppedBook": "",
       "booksRemaining": "",
       "axisProgress": "",
       "axisBooksRemaining": "",
-      "tooltipProgress": ""
+      "tooltipProgress": "Progrés: {{ label }}"
     },
     "readingClock": {
       "title": "Rellotge de lectura",
@@ -4352,8 +4352,8 @@
       "title": "",
       "chartLabel": "",
       "bestLength": "",
-      "axisPageCount": "",
-      "axisPersonalRating": "",
+      "axisPageCount": "Nombre de pàgines",
+      "axisPersonalRating": "Valoració personal",
       "averageRating": "",
       "pageCount": "",
       "books": "",
@@ -4392,7 +4392,7 @@
     "ratingsByDecade": {
       "title": "",
       "chartLabel": "",
-      "bestDecade": "",
+      "bestDecade": "Millor dècada",
       "axisDecade": "",
       "axisPersonalRating": "",
       "books": "",
@@ -4750,7 +4750,7 @@
       "moveUp": "Mou amunt",
       "moveDown": "Mou avall",
       "flipDirection": "Inverteix la direcció",
-      "saveAsDefault": ""
+      "saveAsDefault": "Desa com a predeterminat per a {{scope}}"
     },
     "chips": {
       "removeSearch": "Treu el filtre de cerca {{query}}",
@@ -4760,7 +4760,7 @@
       "searchValues": "Cerca…",
       "searchFields": "Títol, autor, gènere…",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Esborra la cerca",
       "searchScope": {
         "allBooks": "Cerca a tots els llibres",
         "library": "Cerca a la biblioteca",
@@ -4816,7 +4816,7 @@
       "markAsMessage": "Vols marcar {{count}} llibres com a {{status}}?",
       "editAll": "Edita'ls tots",
       "editOneByOne": "Edita'ls un per un",
-      "selectionEmpty": "Aquesta selecció ja no coincideix amb cap llibre.",
+      "selectionEmpty": "",
       "selectionLoadError": "No s'ha pogut carregar la selecció. Torna-ho a provar.",
       "organizeFiles": "Organitza els fitxers",
       "updateReadStatus": "Actualitza l'estat de lectura",
@@ -4849,21 +4849,21 @@
     },
     "menu": {
       "label": "",
-      "quickMatch": "",
+      "quickMatch": "Coincidència ràpida",
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Nom",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Nombre de llibres",
+      "seriesCount": "Nombre de sèries",
+      "hasPhoto": "Foto",
       "hasAsin": "",
       "hasDescription": ""
     },
     "quickMatch": {
-      "successSummary": "",
-      "successDetail": ""
+      "successSummary": "Coincidència ràpida completada",
+      "successDetail": "L'autor s'ha fet coincidir correctament."
     }
   }
 }

@@ -36,7 +36,7 @@
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Metapodatki",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Pojdi na prejšnjo knjigo",
       "nextBookTooltip": "Pojdi na naslednjo knjigo",
       "autoFetchTooltip": "Samodejno pridobi metapodatke z uporabo privzetih virov",
-      "unlockAllTooltip": "Odkleni vsa polja za urejanje",
-      "lockAllTooltip": "Zakleni vsa polja, da preprečiš spremembe",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} od {{ total }}",
       "booleanUnknown": "Neznano",
       "booleanYes": "Da",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Potrdi ponovno ustvarjanje naslovnic",
         "customCoverMessage": "Ali si prepričan, da želiš ustvariti naslovnice po meri za {{ count }} knjig(e)?",
         "customCoverHeader": "Potrdi ustvarjanje naslovnic po meri",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Ali si prepričan, da želiš ponastaviti Grimmory napredek branja za {{ count }} knjig(e)?",
+        "resetKOReaderMessage": "Ali si prepričan, da želiš ponastaviti KOReader napredek branja za {{ count }} knjig(e)?",
+        "resetHeader": "Potrdi ponastavitev"
       },
       "labels": {
         "allBooks": "Vse knjige",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Brisanje ni uspelo",
         "deleteFailedDetail": "Ni bilo mogoče izbrisati ocene.",
         "lockedSummary": "Ocene zaklenjene",
-        "lockedDetail": "Ocene so zdaj zaščitene pred spremembami in osveževanjem.",
+        "lockedDetail": "",
         "unlockedSummary": "Ocene odklenjene",
-        "unlockedDetail": "Ocene je zdaj mogoče spreminjati in osveževati.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Napaka pri zaklepu",
         "lockFailedDetail": "Ni bilo mogoče spremeniti statusa zaklepa ocen."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Neznan naslov",
       "selectTargetBook": "Izberi ciljno knjigo",
       "searchPlaceholder": "Išči knjigo v isti knjižnici...",
-      "moveFilesLabel": "Premakni datoteke v mapo ciljne knjige",
-      "warningMove": "Izvorna datoteka bo premaknjena v mapo ciljne knjige in preimenovana.",
-      "warningMoveBulk": "Izvorne datoteke bodo premaknjene v mapo ciljne knjige in preimenovane.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Izvorna datoteka bo ostala na prvotni lokaciji na disku.",
       "warningNoMoveBulk": "Izvorne datoteke bodo ostale na prvotnih lokacijah na disku.",
       "warningDelete": "Zapis izvorne knjige bo odstranjen (datoteke so ohranjene pri ciljni knjigi).",
@@ -3313,9 +3313,9 @@
       "merge": "Združi",
       "deleteSelected": "Izbriši ({{ count }})",
       "dismiss": "Prezri",
-      "target": "Cilj",
+      "target": "",
       "sameFormatWarning": "Isti format",
-      "helpText": "Vsaka skupina vsebuje knjige, ki so verjetno dvojniki. Izberi ciljno knjigo (tisto, ki jo želiš obdržati), nato klikni Združi za združitev datotek. Če želiš določene dvojnike izbrisati, jih označi in klikni Izbriši.",
+      "helpText": "",
       "groupLabel": "Skupina {{ index }}",
       "fileCount": "{{ count }} datotek",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Podatki niso na voljo",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Kakovost metapodatkov",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Odlično (90–100 %)",
+      "good": "Dobro (70–89 %)",
+      "fair": "Zadovoljivo (50–69 %)",
+      "poor": "Slabo (25–49 %)",
+      "veryPoor": "Zelo slabo (0–24 %)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,8 +4085,8 @@
     "sessionTimeline": {
       "title": "Časovnica bralnih sej",
       "readingSession": "Bralna seja",
-      "tooltipTime": "",
-      "tooltipDuration": "",
+      "tooltipTime": "Čas",
+      "tooltipDuration": "Trajanje",
       "tooltipFormat": "",
       "truncated": ""
     },
@@ -4248,7 +4248,7 @@
       "legendBooksAdded": "Dodane knjige",
       "legendBooksFinished": "Dokončane knjige",
       "insightCurrentBacklog": "Trenutni zaostanek",
-      "legendBacklog": "",
+      "legendBacklog": "Zaostanek",
       "insightLastTwelveMonths": "",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Shrani kot privzeto: {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Počisti iskanje",
       "searchScope": {
         "allBooks": "",
         "library": "",
@@ -4849,21 +4849,21 @@
     },
     "menu": {
       "label": "",
-      "quickMatch": "",
+      "quickMatch": "Hitro ujemanje",
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Naziv",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Število knjig",
+      "seriesCount": "Število serij",
+      "hasPhoto": "Slika",
       "hasAsin": "",
       "hasDescription": ""
     },
     "quickMatch": {
-      "successSummary": "",
-      "successDetail": ""
+      "successSummary": "Hitro ujemanje končano",
+      "successDetail": "Avtor je bil uspešno najden."
     }
   }
 }

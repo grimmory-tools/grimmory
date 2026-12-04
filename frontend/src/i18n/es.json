@@ -36,7 +36,7 @@
     "dialogLoadError": "Se produjo un error al cargar la ventana. Inténtalo de nuevo.",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Metadatos",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Ir al libro anterior",
       "nextBookTooltip": "Ir al libro siguiente",
       "autoFetchTooltip": "Obtener metadatos automáticamente usando fuentes predeterminadas",
-      "unlockAllTooltip": "Desbloquear todos los campos de metadatos para edición",
-      "lockAllTooltip": "Bloquear todos los campos de metadatos para prevenir cambios",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} de {{ total }}",
       "booleanUnknown": "Desconocido",
       "booleanYes": "Sí",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Confirmar regeneración de portada",
         "customCoverMessage": "¿Estás seguro de que deseas generar portadas personalizadas para {{ count }} libro(s)?",
         "customCoverHeader": "Confirmar generación de portada personalizada",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "¿Estás seguro de que deseas restablecer el progreso de lectura de Grimmory para {{ count }} libro(s)?",
+        "resetKOReaderMessage": "¿Estás seguro de que deseas restablecer el progreso de lectura de KOReader para {{ count }} libro(s)?",
+        "resetHeader": "Confirmar restablecimiento"
       },
       "labels": {
         "allBooks": "Todos los libros",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Error al eliminar",
         "deleteFailedDetail": "No se pudo eliminar la reseña.",
         "lockedSummary": "Reseñas bloqueadas",
-        "lockedDetail": "Las reseñas ahora están protegidas contra modificaciones y actualizaciones.",
+        "lockedDetail": "",
         "unlockedSummary": "Reseñas desbloqueadas",
-        "unlockedDetail": "Las reseñas ahora pueden ser modificadas y actualizadas.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Error al cambiar bloqueo",
         "lockFailedDetail": "No se pudo cambiar el estado de bloqueo de las reseñas."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Titulo desconocido",
       "selectTargetBook": "Seleccionar libro de destino",
       "searchPlaceholder": "Buscar un libro en la misma biblioteca...",
-      "moveFilesLabel": "Mover archivos al directorio del libro de destino",
-      "warningMove": "El archivo de origen se moverá al directorio del libro de destino y se renombrará.",
-      "warningMoveBulk": "Los archivos de origen se moverán al directorio del libro de destino y se renombrarán.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "El archivo de origen permanecerá en su ubicación original en disco.",
       "warningNoMoveBulk": "Los archivos de origen permanecerán en sus ubicaciones originales en disco.",
       "warningDelete": "El registro del libro de origen será eliminado (los archivos se conservan en el libro de destino).",
@@ -3313,9 +3313,9 @@
       "merge": "Fusionar",
       "deleteSelected": "Eliminar ({{ count }})",
       "dismiss": "Descartar",
-      "target": "Destino",
+      "target": "",
       "sameFormatWarning": "Mismo formato",
-      "helpText": "Cada grupo contiene libros que parecen ser duplicados. Seleccione el libro destino (el que se conserva) y haga clic en Fusionar para combinar archivos. Para eliminar duplicados específicos, marque los que desea eliminar y haga clic en Eliminar.",
+      "helpText": "",
       "groupLabel": "Grupo {{ index }}",
       "fileCount": "{{ count }} archivos",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "No hay datos disponibles",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Puntuación de metadatos",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Excelente (90–100%)",
+      "good": "Bueno (70–89%)",
+      "fair": "Regular (50–69%)",
+      "poor": "Pobre (25–49%)",
+      "veryPoor": "Muy pobre (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,9 +4085,9 @@
     "sessionTimeline": {
       "title": "Línea temporal de sesiones de lectura",
       "readingSession": "Sesión de lectura",
-      "tooltipTime": "",
-      "tooltipDuration": "",
-      "tooltipFormat": "",
+      "tooltipTime": "Hora",
+      "tooltipDuration": "Duración",
+      "tooltipFormat": "Formato",
       "truncated": ""
     },
     "readingByGenre": {
@@ -4248,7 +4248,7 @@
       "legendBooksAdded": "Libros añadidos",
       "legendBooksFinished": "Libros terminados",
       "insightCurrentBacklog": "Acumulación actual",
-      "legendBacklog": "",
+      "legendBacklog": "Pendientes",
       "insightLastTwelveMonths": "",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Guardar como predeterminado para {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Borrar búsqueda",
       "searchScope": {
         "allBooks": "",
         "library": "",
@@ -4849,21 +4849,21 @@
     },
     "menu": {
       "label": "",
-      "quickMatch": "",
+      "quickMatch": "Coincidencia rápida",
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Nombre",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Cantidad de libros",
+      "seriesCount": "Cantidad de series",
+      "hasPhoto": "Foto",
       "hasAsin": "",
       "hasDescription": ""
     },
     "quickMatch": {
-      "successSummary": "",
-      "successDetail": ""
+      "successSummary": "Coincidencia rápida completa",
+      "successDetail": "El autor se ha asociado correctamente."
     }
   }
 }

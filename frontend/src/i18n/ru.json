@@ -36,7 +36,7 @@
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Метаданные",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Перейти к предыдущей книге",
       "nextBookTooltip": "Перейти к следующей книге",
       "autoFetchTooltip": "Автоматически получить метаданные из источников по умолчанию",
-      "unlockAllTooltip": "Разблокировать все поля метаданных для редактирования",
-      "lockAllTooltip": "Заблокировать все поля метаданных для предотвращения изменений",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} из {{ total }}",
       "booleanUnknown": "Неизвестно",
       "booleanYes": "Да",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Подтверждение пересоздания обложек",
         "customCoverMessage": "Вы уверены, что хотите сгенерировать пользовательские обложки для {{ count }} книг(и)?",
         "customCoverHeader": "Подтверждение генерации пользовательских обложек",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Вы уверены, что хотите сбросить прогресс чтения Grimmory для {{ count }} книг(и)?",
+        "resetKOReaderMessage": "Вы уверены, что хотите сбросить прогресс чтения KOReader для {{ count }} книг(и)?",
+        "resetHeader": "Подтверждение сброса"
       },
       "labels": {
         "allBooks": "Все книги",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Ошибка удаления",
         "deleteFailedDetail": "Не удалось удалить отзыв.",
         "lockedSummary": "Отзывы заблокированы",
-        "lockedDetail": "Отзывы теперь защищены от изменений и обновлений.",
+        "lockedDetail": "",
         "unlockedSummary": "Отзывы разблокированы",
-        "unlockedDetail": "Отзывы теперь можно изменять и обновлять.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Ошибка переключения блокировки",
         "lockFailedDetail": "Не удалось изменить статус блокировки отзывов."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Неизвестное название",
       "selectTargetBook": "Выберите целевую книгу",
       "searchPlaceholder": "Поиск книги в той же библиотеке...",
-      "moveFilesLabel": "Переместить файлы в каталог целевой книги",
-      "warningMove": "Исходный файл будет перемещён в каталог целевой книги и переименован.",
-      "warningMoveBulk": "Исходные файлы будут перемещены в каталог целевой книги и переименованы.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Исходный файл останется в своём первоначальном расположении на диске.",
       "warningNoMoveBulk": "Исходные файлы останутся в своих первоначальных расположениях на диске.",
       "warningDelete": "Запись исходной книги будет удалена (файлы сохранены в целевой книге).",
@@ -3313,9 +3313,9 @@
       "merge": "Объединить",
       "deleteSelected": "Удалить ({{ count }})",
       "dismiss": "Пропустить",
-      "target": "Целевая",
+      "target": "",
       "sameFormatWarning": "Одинаковый формат",
-      "helpText": "Каждая группа содержит книги, которые предположительно являются дубликатами. Выберите целевую книгу (ту, которую хотите оставить), затем нажмите «Объединить» для объединения файлов. Чтобы удалить определённые дубликаты, отметьте те, которые хотите удалить, и нажмите «Удалить».",
+      "helpText": "",
       "groupLabel": "Группа {{ index }}",
       "fileCount": "{{ count }} файлов",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Нет доступных данных",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Оценка метаданных",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Отлично (90–100%)",
+      "good": "Хорошо (70–89%)",
+      "fair": "Средне (50–69%)",
+      "poor": "Плохо (25–49%)",
+      "veryPoor": "Очень плохо (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,9 +4085,9 @@
     "sessionTimeline": {
       "title": "Хронология сеансов чтения",
       "readingSession": "Сеанс чтения",
-      "tooltipTime": "",
-      "tooltipDuration": "",
-      "tooltipFormat": "",
+      "tooltipTime": "Время",
+      "tooltipDuration": "Длительность",
+      "tooltipFormat": "Формат",
       "truncated": ""
     },
     "readingByGenre": {
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Сохранить по умолчанию: {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Очистить поиск",
       "searchScope": {
         "allBooks": "",
         "library": "",

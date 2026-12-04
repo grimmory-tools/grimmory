@@ -36,7 +36,7 @@
     "dialogLoadError": "Wystąpił błąd podczas ładowania okna dialogowego. Spróbuj ponownie.",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Metadane",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Przejdź do poprzedniej książki",
       "nextBookTooltip": "Przejdź do następnej książki",
       "autoFetchTooltip": "Automatycznie pobierz metadane z domyślnych źródeł",
-      "unlockAllTooltip": "Odblokuj wszystkie pola metadanych do edycji",
-      "lockAllTooltip": "Zablokuj wszystkie pola metadanych przed zmianami",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} z {{ total }}",
       "booleanUnknown": "Nieznane",
       "booleanYes": "Tak",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Potwierdź ponowne generowanie okładek",
         "customCoverMessage": "Czy na pewno chcesz wygenerować niestandardowe okładki dla {{ count }} książki/książek?",
         "customCoverHeader": "Potwierdź generowanie niestandardowych okładek",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Czy na pewno chcesz zresetować postęp czytania w Grimmory dla {{ count }} książki/książek?",
+        "resetKOReaderMessage": "Czy na pewno chcesz zresetować postęp czytania w KOReader dla {{ count }} książki/książek?",
+        "resetHeader": "Potwierdź reset"
       },
       "labels": {
         "allBooks": "Wszystkie książki",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Usuwanie nie powiodło się",
         "deleteFailedDetail": "Nie udało się usunąć recenzji.",
         "lockedSummary": "Recenzje zablokowane",
-        "lockedDetail": "Recenzje są teraz chronione przed modyfikacjami i odświeżaniem.",
+        "lockedDetail": "",
         "unlockedSummary": "Recenzje odblokowane",
-        "unlockedDetail": "Recenzje mogą być teraz modyfikowane i odświeżane.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Zmiana blokady nie powiodła się",
         "lockFailedDetail": "Nie udało się zmienić statusu blokady recenzji."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Nieznany tytuł",
       "selectTargetBook": "Wybierz książkę docelową",
       "searchPlaceholder": "Szukaj książki w tej samej bibliotece...",
-      "moveFilesLabel": "Przenieś pliki do katalogu książki docelowej",
-      "warningMove": "Plik źródłowy zostanie przeniesiony do katalogu książki docelowej i przemianowany na odpowiadający.",
-      "warningMoveBulk": "Pliki źródłowe zostaną przeniesione do katalogu książki docelowej i przemianowane na odpowiadające.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Plik źródłowy pozostanie w swojej oryginalnej lokalizacji na dysku.",
       "warningNoMoveBulk": "Pliki źródłowe pozostaną w swoich oryginalnych lokalizacjach na dysku.",
       "warningDelete": "Rekord książki źródłowej zostanie usunięty (pliki zostaną zachowane w książce docelowej).",
@@ -3313,9 +3313,9 @@
       "merge": "Scal",
       "deleteSelected": "Usuń ({{ count }})",
       "dismiss": "Odrzuć",
-      "target": "Docelowa",
+      "target": "",
       "sameFormatWarning": "Ten sam format",
-      "helpText": "Każda grupa zawiera książki, które wyglądają na duplikaty. Wybierz książkę docelową (tę, którą chcesz zachować), a następnie kliknij Scal, aby połączyć pliki. Aby usunąć konkretne duplikaty, zaznacz te do usunięcia i kliknij Usuń.",
+      "helpText": "",
       "groupLabel": "Grupa {{ index }}",
       "fileCount": "{{ count }} plików",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Brak dostępnych danych",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Jakość metadanych",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Doskonała (90–100%)",
+      "good": "Dobra (70–89%)",
+      "fair": "Średnia (50–69%)",
+      "poor": "Słaba (25–49%)",
+      "veryPoor": "Bardzo słaba (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,8 +4085,8 @@
     "sessionTimeline": {
       "title": "Oś czasu sesji czytania",
       "readingSession": "Sesja czytania",
-      "tooltipTime": "",
-      "tooltipDuration": "",
+      "tooltipTime": "Czas",
+      "tooltipDuration": "Czas trwania",
       "tooltipFormat": "",
       "truncated": ""
     },
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Zapisz jako domyślne: {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Wyczyść wyszukiwanie",
       "searchScope": {
         "allBooks": "",
         "library": "",

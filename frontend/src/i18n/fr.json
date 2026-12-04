@@ -36,7 +36,7 @@
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Métadonnées",
     "openInNewTab": ""
   },
   "auth": {
@@ -2154,8 +2154,8 @@
       "previousBookTooltip": "Aller au livre précédent",
       "nextBookTooltip": "Aller au livre suivant",
       "autoFetchTooltip": "Récupérer automatiquement les métadonnées en utilisant les sources par défaut",
-      "unlockAllTooltip": "Déverrouiller tous les champs de métadonnées pour la modification",
-      "lockAllTooltip": "Verrouiller tous les champs de métadonnées pour empêcher les modifications",
+      "unlockAllTooltip": "",
+      "lockAllTooltip": "",
       "navigationPosition": "{{ current }} sur {{ total }}",
       "booleanUnknown": "Inconnu",
       "booleanYes": "Oui",
@@ -2711,9 +2711,9 @@
         "regenCoverHeader": "Confirmer la régénération des couvertures",
         "customCoverMessage": "Êtes-vous sûr de vouloir générer des couvertures personnalisées pour {{ count }} livre(s) ?",
         "customCoverHeader": "Confirmer la génération de couvertures personnalisées",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
+        "resetGrimmoryMessage": "Êtes-vous sûr de vouloir réinitialiser la progression de lecture Grimmory pour {{ count }} livre(s) ?",
+        "resetKOReaderMessage": "Êtes-vous sûr de vouloir réinitialiser la progression de lecture KOReader pour {{ count }} livre(s) ?",
+        "resetHeader": "Confirmer la réinitialisation"
       },
       "labels": {
         "allBooks": "Tous les livres",
@@ -2923,9 +2923,9 @@
         "deleteFailedSummary": "Échec de la suppression",
         "deleteFailedDetail": "Impossible de supprimer l'avis.",
         "lockedSummary": "Avis verrouillés",
-        "lockedDetail": "Les avis sont désormais protégés contre les modifications et les rafraîchissements.",
+        "lockedDetail": "",
         "unlockedSummary": "Avis déverrouillés",
-        "unlockedDetail": "Les avis peuvent désormais être modifiés et rafraîchis.",
+        "unlockedDetail": "",
         "lockFailedSummary": "Échec du verrouillage",
         "lockFailedDetail": "Impossible de modifier le statut de verrouillage des avis."
       },
@@ -3209,9 +3209,9 @@
       "unknownTitle": "Titre inconnu",
       "selectTargetBook": "Sélectionner le livre cible",
       "searchPlaceholder": "Rechercher un livre dans la même bibliothèque...",
-      "moveFilesLabel": "Déplacer les fichiers vers le répertoire du livre cible",
-      "warningMove": "Le fichier source sera déplacé vers le répertoire du livre cible et renommé en conséquence.",
-      "warningMoveBulk": "Les fichiers sources seront déplacés vers le répertoire du livre cible et renommés en conséquence.",
+      "moveFilesLabel": "",
+      "warningMove": "",
+      "warningMoveBulk": "",
       "warningNoMove": "Le fichier source restera à son emplacement d'origine sur le disque.",
       "warningNoMoveBulk": "Les fichiers sources resteront à leurs emplacements d'origine sur le disque.",
       "warningDelete": "L'enregistrement du livre source sera supprimé (les fichiers sont conservés dans le livre cible).",
@@ -3313,9 +3313,9 @@
       "merge": "Fusionner",
       "deleteSelected": "Supprimer ({{ count }})",
       "dismiss": "Ignorer",
-      "target": "Cible",
+      "target": "",
       "sameFormatWarning": "Même format",
-      "helpText": "Chaque groupe contient des livres qui semblent être des doublons. Sélectionnez le livre cible (celui à conserver), puis cliquez sur Fusionner pour combiner les fichiers. Pour supprimer des doublons spécifiques, cochez ceux que vous souhaitez retirer et cliquez sur Supprimer.",
+      "helpText": "",
       "groupLabel": "Groupe {{ index }}",
       "fileCount": "{{ count }} fichiers",
       "currentPath": "",
@@ -3934,7 +3934,7 @@
   "stats": {
     "card": {
       "loading": "",
-      "noData": "",
+      "noData": "Aucune donnée disponible",
       "loadError": ""
     },
     "sizeKey": "",
@@ -4002,11 +4002,11 @@
     },
     "metadataScore": {
       "title": "Score de métadonnées",
-      "excellent": "",
-      "good": "",
-      "fair": "",
-      "poor": "",
-      "veryPoor": "",
+      "excellent": "Excellent (90–100%)",
+      "good": "Bon (70–89%)",
+      "fair": "Moyen (50–69%)",
+      "poor": "Faible (25–49%)",
+      "veryPoor": "Très faible (0–24%)",
       "averageLabel": ""
     },
     "pageCount": {
@@ -4085,9 +4085,9 @@
     "sessionTimeline": {
       "title": "Chronologie des sessions de lecture",
       "readingSession": "Session de lecture",
-      "tooltipTime": "",
-      "tooltipDuration": "",
-      "tooltipFormat": "",
+      "tooltipTime": "Heure",
+      "tooltipDuration": "Durée",
+      "tooltipFormat": "Format",
       "truncated": ""
     },
     "readingByGenre": {
@@ -4750,7 +4750,7 @@
       "moveUp": "",
       "moveDown": "",
       "flipDirection": "",
-      "saveAsDefault": ""
+      "saveAsDefault": "Enregistrer par défaut pour {{scope}}"
     },
     "chips": {
       "removeSearch": "",
@@ -4760,7 +4760,7 @@
       "searchValues": "",
       "searchFields": "",
       "searchAuthors": "",
-      "clearSearch": "",
+      "clearSearch": "Effacer la recherche",
       "searchScope": {
         "allBooks": "",
         "library": "",
@@ -4853,9 +4853,9 @@
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Nom",
       "surname": "",
-      "bookCount": "",
+      "bookCount": "Nombre de livres",
       "seriesCount": "",
       "hasPhoto": "",
       "hasAsin": "",

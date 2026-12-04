@@ -36,7 +36,7 @@
     "dialogLoadError": "Hiba lépett fel a párbeszédablak betöltésekor. Kérlek próbáld újra.",
     "commandFailed": "",
     "serverUnreachable": "",
-    "metadata": "",
+    "metadata": "Metaadat",
     "openInNewTab": ""
   },
   "auth": {
@@ -4849,21 +4849,21 @@
     },
     "menu": {
       "label": "",
-      "quickMatch": "",
+      "quickMatch": "Gyors egyeztetés",
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Név",
       "surname": "",
-      "bookCount": "",
-      "seriesCount": "",
-      "hasPhoto": "",
+      "bookCount": "Könyvek száma",
+      "seriesCount": "Sorozatok száma",
+      "hasPhoto": "Fotó",
       "hasAsin": "",
       "hasDescription": ""
     },
     "quickMatch": {
-      "successSummary": "",
-      "successDetail": ""
+      "successSummary": "Gyors egyeztetés kész",
+      "successDetail": "A szerzőt sikeresen egyeztettük."
     }
   }
 }
