@@ -7,8 +7,8 @@ on:
 #      - develop
 #    paths:
 #      - frontend/src/i18n/*.json
-#  schedule:
-#    - cron: 0 17 * * 5 # Fridays around 5pm
+  schedule:
+    - cron: 0 17 * * 5 # Fridays around 5pm
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
         uses: crowdin/github-action@d651c77756acbe11a31d77a6fb79d8a239e1e05a # v3.6.0
         with:
           upload_sources: true
-          upload_translations: true
+          upload_translations: false
           download_translations: true
           localization_branch_name: chore/-/sync-translations
 
