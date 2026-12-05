@@ -1899,6 +1899,7 @@
       "home": "Accueil",
       "dashboard": "Tableau de bord",
       "allBooks": "Tous les livres",
+      "allAudiobooks": "Tous les livres audio",
       "libraries": "Bibliothèques",
       "shelves": "Étagères",
       "magicShelves": "Étagères magiques",
@@ -5278,6 +5279,7 @@
       "searchFields": "Titre, author, genre…",
       "searchScope": {
         "allBooks": "Rechercher Tous livres",
+        "allAudiobooks": "Rechercher les livres audio",
         "library": "Rechercher Library",
         "shelf": "Rechercher Shelf",
         "magicShelf": "Rechercher Magic Shelf",

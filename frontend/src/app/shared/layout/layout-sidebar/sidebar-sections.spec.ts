@@ -45,7 +45,7 @@ describe('buildHomeSection', () => {
     expect(section.id).toBe('home');
     expect(section.expandable).toBe(true);
     expect(section.items?.map((item) => item.id)).toEqual([
-      'dashboard', 'allBooks', 'series', 'authors', 'notebook',
+      'dashboard', 'allBooks', 'allAudiobooks', 'series', 'authors', 'notebook',
     ]);
 
     const counts = Object.fromEntries(
@@ -54,6 +54,7 @@ describe('buildHomeSection', () => {
     expect(counts).toEqual({
       dashboard: undefined,
       allBooks: undefined,
+      allAudiobooks: undefined,
       series: 3,
       authors: 7,
       notebook: undefined,

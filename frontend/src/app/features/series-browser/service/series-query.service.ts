@@ -42,7 +42,12 @@ export class SeriesQueryService {
   }
 }
 
-function toServerSort(value: string): {key: string; direction: 'asc' | 'desc'} {
+interface SeriesServerSort {
+  key: string;
+  direction: 'asc' | 'desc';
+}
+
+function toServerSort(value: string): SeriesServerSort {
   switch (value) {
     case 'name-asc': return {key: 'name', direction: 'asc'};
     case 'name-desc': return {key: 'name', direction: 'desc'};

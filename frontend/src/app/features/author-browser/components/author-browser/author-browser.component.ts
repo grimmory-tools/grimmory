@@ -506,7 +506,6 @@ export class AuthorBrowserComponent implements OnInit {
   reviewDuplicateGroup(authors: AuthorSummary[]): void {
     if (this.batchProgress()) return;
     const groupKey = this.duplicateGroupKey(authors);
-    const planned = this.plannedMerges().find(merge => merge.groupKey === groupKey);
     const selection = this.getDuplicateGroupSelection(authors);
     const candidates = authors.filter(author => selection.includedIds.has(author.id));
     if (candidates.length < 2) return;
@@ -519,7 +518,7 @@ export class AuthorBrowserComponent implements OnInit {
     this.mergeTargetAuthorId.set(selection.targetId);
   }
 
-  getDuplicateGroupSelection(authors: AuthorSummary[]): {targetId: number | null; includedIds: Set<number>} {
+  getDuplicateGroupSelection(authors: AuthorSummary[]) {
     const groupKey = this.duplicateGroupKey(authors);
     const planned = this.plannedMerges().find(merge => merge.groupKey === groupKey);
     if (planned) {

@@ -7,12 +7,25 @@ import {type EntityViewPreferenceContext} from '../../settings/user-management/e
 import {type BookQueryFacetKey, type FacetValueMap, isBookQueryFacetKey} from '../data/book-query-params';
 
 export type BookBrowseScope = {readonly facets: FacetValueMap} & (
+  | {readonly kind: 'allBooks' | 'allAudiobooks'}
   | {readonly kind: 'library'; readonly entityId: number}
   | {readonly kind: 'shelf'; readonly entityId: number}
   | {readonly kind: 'magicShelf'; readonly entityId: number}
   | {readonly kind: 'unshelved'}
   | {readonly kind: 'dashboardRow'; readonly titleKey: string}
 );
+
+const EBOOK_FILE_TYPES = ['PDF', 'EPUB', 'CBX', 'FB2', 'MOBI', 'AZW3'];
+
+export const ALL_BOOKS_BROWSE_SCOPE: BookBrowseScope = {
+  kind: 'allBooks',
+  facets: {file_type: {include: EBOOK_FILE_TYPES, exclude: []}},
+};
+
+export const ALL_AUDIOBOOKS_BROWSE_SCOPE: BookBrowseScope = {
+  kind: 'allAudiobooks',
+  facets: {file_type: {include: ['AUDIOBOOK'], exclude: []}},
+};
 
 export interface BookBrowseRouteData {
   browseScope?: BookBrowseScope;
@@ -62,6 +75,9 @@ export function bookBrowseScope(
 }
 
 export function bookBrowseScopeHiddenFacetKeys(scope: BookBrowseScope | null): ReadonlySet<BookQueryFacetKey> {
+  if (scope?.kind === 'allBooks' || scope?.kind === 'allAudiobooks') {
+    return new Set(['file_type']);
+  }
   if (scope?.kind !== 'dashboardRow') {
     return new Set();
   }
@@ -76,6 +92,10 @@ export function bookBrowseScopeTitle(
   translate: (key: string) => string,
 ): string {
   switch (scope?.kind) {
+    case 'allBooks':
+      return translate('layout.menu.allBooks');
+    case 'allAudiobooks':
+      return translate('layout.menu.allAudiobooks');
     case 'library':
       return libraries.find(library => library.id === scope.entityId)?.name ?? '';
     case 'shelf':
@@ -97,6 +117,9 @@ export function bookBrowseScopePreferenceContext(
   scope: BookBrowseScope | null,
 ): BookBrowsePreferenceContext {
   switch (scope?.kind) {
+    case 'allBooks':
+    case 'allAudiobooks':
+      return 'global';
     case 'library':
       return {entityType: 'LIBRARY', entityId: scope.entityId};
     case 'shelf':
@@ -118,6 +141,9 @@ export function bookBrowseScopeMenuTarget(
   magicShelves: readonly {id?: number | null; name: string; filterJson: string; isPublic?: boolean}[],
 ): LibraryShelfMenuTarget | null {
   switch (scope?.kind) {
+    case 'allBooks':
+    case 'allAudiobooks':
+      return null;
     case 'library': {
       const library = libraries.find(candidate => candidate.id === scope.entityId);
       return library?.id == null

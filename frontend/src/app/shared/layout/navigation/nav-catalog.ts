@@ -76,6 +76,13 @@ const HOME_PAGE_DEFINITIONS: readonly PageDefinition[] = [
     type: 'allBooks',
   },
   {
+    id: 'allAudiobooks',
+    labelKey: 'layout.menu.allAudiobooks',
+    icon: 'headphones',
+    routerLink: ['/all-audiobooks'],
+    type: 'allAudiobooks',
+  },
+  {
     id: 'series',
     labelKey: 'layout.menu.series',
     icon: 'book-copy',

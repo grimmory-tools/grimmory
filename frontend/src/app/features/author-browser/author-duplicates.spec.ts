@@ -16,7 +16,7 @@ describe('findAuthorDuplicates', () => {
     ]);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0].map(item => item.id).sort()).toEqual([1, 2, 3]);
+    expect(groups[0].map(item => item.id).sort((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 
   it('finds close spellings without matching unrelated names', () => {
@@ -28,7 +28,7 @@ describe('findAuthorDuplicates', () => {
     ]);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0].map(item => item.id).sort()).toEqual([1, 2]);
+    expect(groups[0].map(item => item.id).sort((a, b) => a - b)).toEqual([1, 2]);
   });
 
   it('does not group blank or unrelated short names', () => {

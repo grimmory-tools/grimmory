@@ -5,6 +5,8 @@ import { LibraryHealthService } from '../../../features/book/service/library-hea
 import { SortPref } from '../sidebar-sort-preferences';
 
 import {
+  ALL_AUDIOBOOKS_BROWSE_SCOPE,
+  ALL_BOOKS_BROWSE_SCOPE,
   libraryBrowseScope,
   magicShelfBrowseScope,
   shelfBrowseScope,
@@ -50,7 +52,11 @@ export function buildHomeSection(translate: TranslateFn, counts: HomeCounts): Si
     expandable: true,
     items: buildHomeNavItems(translate).map((item) => ({
       ...item,
-      bookScope: item.id === 'allBooks' ? null : undefined,
+      bookScope: item.id === 'allBooks'
+        ? ALL_BOOKS_BROWSE_SCOPE
+        : item.id === 'allAudiobooks'
+          ? ALL_AUDIOBOOKS_BROWSE_SCOPE
+          : undefined,
       bookCount: homeItemBookCount(item.id, counts),
     })),
   }];

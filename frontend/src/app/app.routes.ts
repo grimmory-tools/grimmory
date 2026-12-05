@@ -14,7 +14,7 @@ import {BookdropGuard} from './core/security/guards/bookdrop.guard';
 import {LibraryStatsGuard} from './core/security/guards/library-stats.guard';
 import {UserStatsGuard} from './core/security/guards/user-stats.guard';
 import {EditMetadataGuard} from './core/security/guards/edit-metdata.guard';
-import {UNSHELVED_BROWSE_SCOPE, validBookBrowseScope} from './features/book/browse/book-browse-scope';
+import {ALL_AUDIOBOOKS_BROWSE_SCOPE, ALL_BOOKS_BROWSE_SCOPE, UNSHELVED_BROWSE_SCOPE, validBookBrowseScope} from './features/book/browse/book-browse-scope';
 import {dashboardRowScopeResolver} from './features/dashboard/dashboard-rows';
 import {STATS_PAGE, type StatsPageId} from './features/stats/card/stats-context';
 
@@ -51,7 +51,8 @@ export const routes: Routes = [
     children: [
       {path: 'dashboard', component: DashboardPageComponent},
       {path: 'dashboard/:rowId/books', resolve: {browseScope: dashboardRowScopeResolver}, children: bookBrowseRoutes()},
-      {path: 'all-books', children: bookBrowseRoutes()},
+      {path: 'all-books', data: {browseScope: ALL_BOOKS_BROWSE_SCOPE}, children: bookBrowseRoutes()},
+      {path: 'all-audiobooks', data: {browseScope: ALL_AUDIOBOOKS_BROWSE_SCOPE}, children: bookBrowseRoutes()},
       {path: 'settings', loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent)},
       {path: 'library/:libraryId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},
       {path: 'shelf/:shelfId/books', canActivateChild: [validBookBrowseScope], children: bookBrowseRoutes()},

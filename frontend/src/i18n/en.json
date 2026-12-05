@@ -2075,6 +2075,7 @@
       "home": "Home",
       "dashboard": "Dashboard",
       "allBooks": "All Books",
+      "allAudiobooks": "All Audiobooks",
       "libraries": "Libraries",
       "shelves": "Shelves",
       "magicShelves": "Magic Shelves",
@@ -5323,6 +5324,7 @@
       "clearSearch": "Clear search",
       "searchScope": {
         "allBooks": "Search All Books",
+        "allAudiobooks": "Search All Audiobooks",
         "library": "Search Library",
         "shelf": "Search Shelf",
         "magicShelf": "Search Magic Shelf",

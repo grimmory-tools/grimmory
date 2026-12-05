@@ -4,7 +4,7 @@ import type {LibraryShelfMenuTarget} from './library-shelf-menu-target.model';
 
 export type NavItemType =
   | 'library' | 'shelf' | 'magicShelf'
-  | 'allBooks' | 'series' | 'authors';
+  | 'allBooks' | 'allAudiobooks' | 'series' | 'authors';
 
 export interface NavItem {
   id: string;

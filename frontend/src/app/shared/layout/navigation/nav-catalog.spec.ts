@@ -14,6 +14,7 @@ describe('nav-catalog', () => {
     expect(buildHomeNavItems(translate).map((item) => item.id)).toEqual([
       'dashboard',
       'allBooks',
+      'allAudiobooks',
       'series',
       'authors',
       'notebook',
@@ -24,6 +25,7 @@ describe('nav-catalog', () => {
     expect(buildAllNavPages(translate, {}).map((item) => item.id)).toEqual([
       'dashboard',
       'allBooks',
+      'allAudiobooks',
       'series',
       'authors',
       'notebook',
@@ -38,6 +40,7 @@ describe('nav-catalog', () => {
     }).map((item) => item.id)).toEqual([
       'dashboard',
       'allBooks',
+      'allAudiobooks',
       'series',
       'authors',
       'notebook',
