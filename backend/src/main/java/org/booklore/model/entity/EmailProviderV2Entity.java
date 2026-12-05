@@ -48,5 +48,8 @@ public class EmailProviderV2Entity {
 
     @Column(name = "shared", nullable = false)
     private boolean shared;
+
+    @Column(name = "global_default_provider", nullable = false)
+    private boolean globalDefaultProvider;
 }
 

@@ -69,6 +69,24 @@ public class EmailProviderV2Controller {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Set global default email provider", description = "Set a shared provider as the default for users without a personal preference.")
+    @ApiResponse(responseCode = "204", description = "Global default provider set successfully")
+    @PreAuthorize("@securityUtil.isAdmin()")
+    @PatchMapping("/global-default/{id}")
+    public ResponseEntity<Void> setGlobalDefaultEmailProvider(@PathVariable Long id) {
+        service.setGlobalDefaultEmailProvider(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Clear global default email provider", description = "Remove the default provider fallback for users without a personal preference.")
+    @ApiResponse(responseCode = "204", description = "Global default provider cleared successfully")
+    @PreAuthorize("@securityUtil.isAdmin()")
+    @DeleteMapping("/global-default")
+    public ResponseEntity<Void> clearGlobalDefaultEmailProvider() {
+        service.clearGlobalDefaultEmailProvider();
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Delete an email provider", description = "Delete a specific email provider configuration.")
     @ApiResponse(responseCode = "204", description = "Email provider deleted successfully")
     @PreAuthorize("@securityUtil.isAdmin() or @securityUtil.canEmailBook()")

@@ -28,4 +28,12 @@ export class EmailV2ProviderService {
   setDefaultProvider(id: number): Observable<void> {
     return this.http.patch<void>(`${this.url}/${id}/set-default`, {});
   }
+
+  setGlobalDefaultProvider(id: number): Observable<void> {
+    return this.http.patch<void>(`${this.url}/global-default/${id}`, {});
+  }
+
+  clearGlobalDefaultProvider(): Observable<void> {
+    return this.http.delete<void>(`${this.url}/global-default`);
+  }
 }

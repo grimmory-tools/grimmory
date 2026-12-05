@@ -54,6 +54,9 @@
                           <i class="pi pi-share-alt"></i>
                         </span>
                       }
+                      @if (provider.globalDefaultProvider) {
+                        <span class="default-badge global-default-badge">{{ t('globalDefault') }}</span>
+                      }
                       @if (provider.id === defaultProviderId) {
                         <span class="default-badge">{{ t('default') }}</span>
                       }
@@ -62,6 +65,17 @@
                 </div>
                 <div class="provider-actions">
                   @if (!provider.isEditing) {
+                    @if (isAdmin && provider.shared) {
+                      <p-button
+                        [icon]="provider.globalDefaultProvider ? 'pi pi-star-fill' : 'pi pi-star'"
+                        [severity]="provider.globalDefaultProvider ? 'success' : 'secondary'"
+                        size="small"
+                        [outlined]="true"
+                        [rounded]="true"
+                        (onClick)="setGlobalDefaultProvider(provider)"
+                        [pTooltip]="provider.globalDefaultProvider ? t('clearGlobalDefault') : t('setGlobalDefault')"
+                        tooltipPosition="left" />
+                    }
                     <p-button
                       [icon]="canModifyProvider(provider) ? 'pi pi-pencil' : 'pi pi-lock'"
                       [severity]="canModifyProvider(provider) ? 'info' : 'secondary'"

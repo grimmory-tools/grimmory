@@ -185,6 +185,34 @@ export class EmailV2ProviderComponent implements OnInit {
     });
   }
 
+  setGlobalDefaultProvider(provider: EmailProvider): void {
+    const clearing = provider.globalDefaultProvider === true;
+    const request = clearing
+      ? this.emailProvidersService.clearGlobalDefaultProvider()
+      : this.emailProvidersService.setGlobalDefaultProvider(provider.id);
+
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: this.t.translate(clearing ? 'settingsEmail.provider.globalDefaultClearedSummary' : 'settingsEmail.provider.globalDefaultSetSummary'),
+          detail: this.t.translate(
+            clearing ? 'settingsEmail.provider.globalDefaultClearedDetail' : 'settingsEmail.provider.globalDefaultSetDetail',
+            {name: provider.name},
+          ),
+        });
+        this.loadEmailProviders();
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: this.t.translate('common.error'),
+          detail: this.t.translate('settingsEmail.provider.globalDefaultSetError', {name: provider.name}),
+        });
+      },
+    });
+  }
+
   canModifyProvider(provider: EmailProvider): boolean {
     return !provider.shared || provider.userId === this.currentUserId;
   }
@@ -200,6 +228,7 @@ export class EmailV2ProviderComponent implements OnInit {
           summary: this.t.translate('common.success'),
           detail: this.t.translate('settingsEmail.provider.sharedSuccess', {name: provider.name, status}),
         });
+        this.loadEmailProviders();
       },
       error: () => {
         provider.shared = !provider.shared;

@@ -11,5 +11,6 @@ export interface EmailProvider {
   auth: boolean;
   startTls: boolean;
   defaultProvider: boolean;
+  globalDefaultProvider?: boolean;
   shared: boolean;
 }

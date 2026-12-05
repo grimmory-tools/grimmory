@@ -260,7 +260,9 @@ public class SendEmailV2Service {
 
         Long defaultProviderId = preferenceRepository.findByUserId(user.getId())
                 .map(UserEmailProviderPreferenceEntity::getDefaultProviderId)
-                .orElseThrow(ApiError.DEFAULT_EMAIL_PROVIDER_NOT_FOUND::createException);
+                .orElseGet(() -> emailProviderRepository.findGlobalDefaultProvider()
+                        .map(EmailProviderV2Entity::getId)
+                        .orElseThrow(ApiError.DEFAULT_EMAIL_PROVIDER_NOT_FOUND::createException));
 
         return emailProviderRepository.findAccessibleProvider(defaultProviderId, user.getId())
                 .orElseThrow(ApiError.DEFAULT_EMAIL_PROVIDER_NOT_FOUND::createException);

@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -81,6 +82,9 @@ public class EmailProviderV2Service {
         if (user.getPermissions().isAdmin()) {
             existingProvider.setShared(Boolean.TRUE.equals(request.getShared()));
         }
+        if (!existingProvider.isShared()) {
+            existingProvider.setGlobalDefaultProvider(false);
+        }
         EmailProviderV2Entity updatedEntity = repository.save(existingProvider);
         auditService.log(AuditAction.EMAIL_PROVIDER_UPDATED, "EmailProvider", id, "Updated email provider: " + updatedEntity.getHost() + ":" + updatedEntity.getPort());
 
@@ -96,6 +100,29 @@ public class EmailProviderV2Service {
                 .orElseThrow(() -> ApiError.EMAIL_PROVIDER_NOT_FOUND.createException(id));
 
         setDefaultProviderForUser(user.getId(), id);
+    }
+
+    @Transactional
+    public void setGlobalDefaultEmailProvider(Long id) {
+        BookLoreUser user = authService.getAuthenticatedUser();
+        if (!user.getPermissions().isAdmin()) {
+            throw new AccessDeniedException("Only administrators can change the global email provider");
+        }
+
+        EmailProviderV2Entity provider = repository.findSharedProviderById(id)
+                .orElseThrow(() -> ApiError.EMAIL_PROVIDER_NOT_FOUND.createException(id));
+        repository.clearGlobalDefaultProvider();
+        provider.setGlobalDefaultProvider(true);
+        repository.save(provider);
+    }
+
+    @Transactional
+    public void clearGlobalDefaultEmailProvider() {
+        BookLoreUser user = authService.getAuthenticatedUser();
+        if (!user.getPermissions().isAdmin()) {
+            throw new AccessDeniedException("Only administrators can change the global email provider");
+        }
+        repository.clearGlobalDefaultProvider();
     }
 
     @Transactional
@@ -129,7 +156,9 @@ public class EmailProviderV2Service {
     private Long getDefaultProviderIdForUser(Long userId) {
         return preferenceRepository.findByUserId(userId)
                 .map(UserEmailProviderPreferenceEntity::getDefaultProviderId)
-                .orElse(null);
+                .orElseGet(() -> repository.findGlobalDefaultProvider()
+                        .map(EmailProviderV2Entity::getId)
+                        .orElse(null));
     }
 
     private void setDefaultProviderForUser(Long userId, Long providerId) {
