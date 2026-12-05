@@ -6,6 +6,7 @@ import org.booklore.exception.ApiError;
 import org.booklore.model.dto.Book;
 import org.booklore.model.dto.BookViewerSettings;
 import org.booklore.model.dto.request.AttachBookFileRequest;
+import org.booklore.model.dto.request.BulkCbrConversionRequest;
 import org.booklore.model.dto.request.CreatePhysicalBookRequest;
 import org.booklore.model.dto.request.DuplicateDetectionRequest;
 import org.booklore.model.dto.request.PersonalRatingUpdateRequest;
@@ -14,12 +15,14 @@ import org.booklore.model.dto.request.ReadStatusUpdateRequest;
 import org.booklore.model.dto.request.ShelvesAssignmentRequest;
 import org.booklore.model.dto.response.AttachBookFileResponse;
 import org.booklore.model.dto.response.BookDeletionResponse;
+import org.booklore.model.dto.response.BulkCbrConversionResponse;
 import org.booklore.model.dto.response.BookStatusUpdateResponse;
 import org.booklore.model.dto.response.DuplicateGroup;
 import org.booklore.model.dto.response.PersonalRatingUpdateResponse;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.enums.ResetProgressType;
 import org.booklore.service.book.BookFileAttachmentService;
+import org.booklore.service.book.CbrConversionService;
 import org.booklore.service.book.BookService;
 import org.booklore.service.book.BookUpdateService;
 import org.booklore.service.book.DuplicateDetectionService;
@@ -71,6 +74,7 @@ public class BookController {
     private final ReadingProgressService readingProgressService;
     private final PhysicalBookService physicalBookService;
     private final DuplicateDetectionService duplicateDetectionService;
+    private final CbrConversionService cbrConversionService;
 
     @Operation(summary = "Get all books", description = "Retrieve a list of all books. Optionally include descriptions.")
     @ApiResponse(responseCode = "200", description = "List of books returned successfully")
@@ -305,6 +309,13 @@ public class BookController {
     public ResponseEntity<List<Book>> addBookToShelf(
             @Parameter(description = "Shelves assignment request") @RequestBody @Valid ShelvesAssignmentRequest request) {
         return ResponseEntity.ok(bookService.assignShelvesToBooks(request.getBookIds(), request.getShelvesToAssign(), request.getShelvesToUnassign()));
+    }
+
+    @Operation(summary = "Convert selected CBR archives to CBZ")
+    @PostMapping("/bulk-convert-cbr-to-cbz")
+    @PreAuthorize("@securityUtil.canMoveOrganizeFiles() or @securityUtil.isAdmin()")
+    public ResponseEntity<BulkCbrConversionResponse> convertCbrToCbz(@RequestBody @Valid BulkCbrConversionRequest request) {
+        return ResponseEntity.ok(cbrConversionService.convert(request));
     }
 
     @Operation(summary = "Update read progress", description = "Update the read progress for a book.")

@@ -25,6 +25,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 @Slf4j
 @Service
@@ -100,6 +102,49 @@ public class ArchiveService {
 
     public List<String> getEntryNames(Path path) throws IOException {
         return streamEntryNames(path).toList();
+    }
+
+    /** Repackages the files in a RAR archive into a ZIP archive without changing their contents. */
+    public void convertRarToZip(Path source, Path target) throws IOException {
+        if (ArchiveUtils.detectArchiveType(source) != ArchiveUtils.ArchiveType.RAR) {
+            throw new IOException("Source is not a RAR archive");
+        }
+        if (Files.exists(target)) {
+            throw new IOException("Target already exists");
+        }
+
+        List<String> entries = getEntryNames(source);
+        if (entries.isEmpty()) {
+            throw new IOException("Archive contains no files");
+        }
+        for (String name : entries) {
+            Path entryPath = Path.of(name);
+            if (entryPath.isAbsolute() || name.startsWith("/") || name.startsWith("\\")
+                    || name.matches("^[A-Za-z]:.*") || Stream.of(name.split("[/\\\\]")).anyMatch(".."::equals)) {
+                throw new IOException("Archive contains an unsafe entry path");
+            }
+        }
+
+        ReentrantLock lock = getFileLock(source);
+        lock.lock();
+        ZipOutputStream output = new ZipOutputStream(Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE));
+        try (ZipOutputStream zip = output) {
+            for (String name : entries) {
+                zip.putNextEntry(new ZipEntry(name));
+                transferEntryTo(source, name, zip);
+                zip.closeEntry();
+            }
+        } catch (Exception e) {
+            Files.deleteIfExists(target);
+            throw new IOException("Failed to convert RAR archive", e);
+        } finally {
+            lock.unlock();
+        }
+
+        if (!entries.equals(getEntryNames(target))) {
+            Files.deleteIfExists(target);
+            throw new IOException("Converted archive validation failed");
+        }
     }
 
     public Stream<String> streamEntryNames(Path path) throws IOException {

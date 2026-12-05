@@ -2918,7 +2918,12 @@
         "regenCoverMessage": "Êtes-vous sûr de vouloir régénérer les couvertures de {{ count }} livre(s) ?",
         "regenCoverHeader": "Confirmer la régénération des couvertures",
         "customCoverMessage": "Êtes-vous sûr de vouloir générer des couvertures personnalisées pour {{ count }} livre(s) ?",
-        "customCoverHeader": "Confirmer la génération de couvertures personnalisées"
+        "customCoverHeader": "Confirmer la génération de couvertures personnalisées",
+        "convertCbrToCbzMessage": "Convertir les fichiers CBR des {{ count }} livre(s) sélectionné(s) en CBZ ? Le contenu des pages est conservé sans perte. Les CBR d'origine seront remplacés après validation. Les fichiers CBZ déjà présents seront ignorés.",
+        "convertCbrToCbzHeader": "Convertir les comics CBR en CBZ"
+      },
+      "menu": {
+        "convertCbrToCbz": "Convertir CBR en CBZ"
       },
       "toast": {
         "regenCoverStartedSummary": "Régénération des couvertures lancée",
@@ -2927,7 +2932,9 @@
         "customCoverStartedDetail": "Génération de couvertures personnalisées pour {{ count }} livre(s).",
         "failedSummary": "Échec",
         "regenCoverFailedDetail": "Impossible de lancer la régénération des couvertures.",
-        "customCoverFailedDetail": "Impossible de lancer la génération de couvertures personnalisées."
+        "customCoverFailedDetail": "Impossible de lancer la génération de couvertures personnalisées.",
+        "convertCbrToCbzSummary": "Conversion CBR vers CBZ terminée",
+        "convertCbrToCbzDetail": "{{ converted }} converti(s), {{ skipped }} ignoré(s), {{ failed }} en échec."
       },
       "loading": {
         "deleting": "Suppression de {{ count }} livre(s)..."

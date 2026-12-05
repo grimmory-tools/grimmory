@@ -1,6 +1,6 @@
 import {inject, type Signal} from '@angular/core';
 import {TranslocoService} from '@jsverse/transloco';
-import {ConfirmationService} from '@openng/optimus-ui/api';
+import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
 import {type DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {injectMutation} from '@tanstack/angular-query';
 import {take} from 'rxjs/operators';
@@ -35,6 +35,7 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
   const dialogHelper = inject(BookDialogHelperService);
   const metadataSourceCommands = inject(MetadataSourceCommandService);
   const confirmationService = inject(ConfirmationService);
+  const messages = inject(MessageService);
   const bookCommands = inject(BookCommandService);
   const shelfCommands = inject(ShelfCommandService);
 
@@ -51,6 +52,7 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
     bookCommands.setAllMetadataLocks(), legacyBookCachePatches.metadataAllLocks));
   const regenerateCoversMutation = injectMutation(() => bookCommands.bulkRegenerateCovers());
   const generateCoversMutation = injectMutation(() => bookCommands.bulkGenerateCovers());
+  const convertCbrMutation = injectMutation(() => bookCommands.bulkConvertCbrToCbz());
 
   const {isResolving, withSelectedIds} = injectSelectedIds(selection, fetchIds);
 
@@ -149,6 +151,27 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
         accept: () => {
           const mutation = regenerate ? regenerateCoversMutation : generateCoversMutation;
           void withSelectedIds(bookIds => mutation.mutate({bookIds: [...bookIds]}));
+        },
+      });
+    },
+
+    convertCbrToCbz(): void {
+      confirmationService.confirm({
+        message: transloco.translate('book.browser.confirm.convertCbrToCbzMessage', {count: selectedCount()}),
+        header: transloco.translate('book.browser.confirm.convertCbrToCbzHeader'),
+        acceptLabel: transloco.translate('common.confirm'),
+        rejectLabel: transloco.translate('common.cancel'),
+        accept: () => {
+          void withSelectedIds(bookIds => convertCbrMutation.mutate({bookIds: [...bookIds]}, {
+            onSuccess: result => {
+              messages.add({
+                severity: result.failed > 0 ? 'warn' : 'success',
+                summary: transloco.translate('book.browser.toast.convertCbrToCbzSummary'),
+                detail: transloco.translate('book.browser.toast.convertCbrToCbzDetail', result),
+              });
+              selection().clear();
+            },
+          }));
         },
       });
     },

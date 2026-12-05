@@ -3077,9 +3077,18 @@
         "regenCoverHeader": "Confirm Cover Regeneration",
         "customCoverMessage": "Are you sure you want to generate custom covers for {{ count }} book(s)?",
         "customCoverHeader": "Confirm Custom Cover Generation",
+        "convertCbrToCbzMessage": "Convert CBR files for the {{ count }} selected book(s) to CBZ? Page contents are preserved without quality loss. Original CBR files will be replaced after validation. Existing CBZ files will be skipped.",
+        "convertCbrToCbzHeader": "Convert CBR comics to CBZ",
         "resetGrimmoryMessage": "Are you sure you want to reset Grimmory reading progress for {{ count }} book(s)?",
         "resetKOReaderMessage": "Are you sure you want to reset KOReader reading progress for {{ count }} book(s)?",
         "resetHeader": "Confirm Reset"
+      },
+      "menu": {
+        "convertCbrToCbz": "Convert CBR to CBZ"
+      },
+      "toast": {
+        "convertCbrToCbzSummary": "CBR to CBZ conversion complete",
+        "convertCbrToCbzDetail": "{{ converted }} converted, {{ skipped }} skipped, {{ failed }} failed."
       },
       "labels": {
         "allBooks": "All Books",

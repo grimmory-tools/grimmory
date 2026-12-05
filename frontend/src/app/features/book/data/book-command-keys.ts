@@ -28,6 +28,7 @@ export const bookCommandKeys = {
   uploadCover: () => [...bookCommandKeys.all(), 'cover', 'upload'] as const,
   bulkRegenerateCovers: () => [...bookCommandKeys.all(), 'cover', 'bulk-regenerate'] as const,
   bulkGenerateCovers: () => [...bookCommandKeys.all(), 'cover', 'bulk-generate'] as const,
+  bulkConvertCbrToCbz: () => [...bookCommandKeys.all(), 'files', 'bulk-convert-cbr-to-cbz'] as const,
   bulkUploadCover: () => [...bookCommandKeys.all(), 'cover', 'bulk-upload'] as const,
   regenerateAllCovers: () => [...bookCommandKeys.all(), 'cover', 'regenerate-all'] as const,
   quickSend: () => [...bookCommandKeys.all(), 'send', 'quick'] as const,

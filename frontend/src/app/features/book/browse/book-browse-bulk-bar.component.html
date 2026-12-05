@@ -107,6 +107,9 @@
   </app-menu>
 
   <app-menu #bulkMoreMenu [ariaLabel]="'browse.moreActions' | transloco">
+    @if (bulkPermissions().canOrganizeFiles) {
+      <app-menu-item value="convert-cbr-to-cbz" [disabled]="isResolving()" (selected)="commands.convertCbrToCbz()">{{ 'book.browser.menu.convertCbrToCbz' | transloco }}</app-menu-item>
+    }
     @if (overflowed().has('addToShelf')) {
       <app-menu-item value="add-to-shelf" [disabled]="isResolving()" [submenu]="bulkShelfMenuHost.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
     }

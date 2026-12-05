@@ -53,6 +53,12 @@ import {BookDetail, BookDetailMetadata, BookReviewResponse} from './book-respons
 const DELETE_BOOKS_CHUNK_SIZE = 200;
 const RESET_PROGRESS_CHUNK_SIZE = 500;
 
+export interface BulkCbrConversionResult {
+  readonly converted: number;
+  readonly skipped: number;
+  readonly failed: number;
+}
+
 const RESET_PROGRESS_BACKEND_TYPES = {
   GRIMMORY: 'BOOKLORE',
   KOREADER: 'KOREADER',
@@ -421,6 +427,21 @@ export class BookCommandService {
       mutationKey: bookCommandKeys.bulkGenerateCovers(),
       mutationFn: ({bookIds}: {readonly bookIds: readonly number[]}) =>
         lastValueFrom(this.http.post<void>(`${this.booksUrl}/bulk-generate-custom-covers`, {bookIds: requireBookIds(bookIds)})),
+    });
+  }
+
+  bulkConvertCbrToCbz() {
+    return mutationOptions({
+      mutationKey: bookCommandKeys.bulkConvertCbrToCbz(),
+      scope: bookCommandScopes.files,
+      mutationFn: ({bookIds}: {readonly bookIds: readonly number[]}) =>
+        lastValueFrom(this.http.post<BulkCbrConversionResult>(`${this.booksUrl}/bulk-convert-cbr-to-cbz`, {
+          bookIds: requireBookIds(bookIds),
+        })),
+      onSettled: (_data, _error, {bookIds}, _onMutateResult, {client}) => Promise.all([
+        invalidateAllBookQueries(client),
+        ...bookIds.map(bookId => client.invalidateQueries({queryKey: readingQueryKeys.file(bookId)})),
+      ]),
     });
   }
 
