@@ -17,7 +17,7 @@ public class KomgaEnabledInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String uri = request.getRequestURI();
         
-        if (uri.startsWith("/komga/api/")) {
+        if (uri.startsWith("/komga/api/") || uri.startsWith("/komga/sse/")) {
             boolean komgaEnabled = appSettingService.getAppSettings().isKomgaApiEnabled();
             if (!komgaEnabled) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Komga API is disabled.");

@@ -452,6 +452,74 @@ public interface BookRepository extends JpaRepository<BookEntity, Long>, JpaSpec
             @Param("seriesName") String seriesName);
 
     /**
+     * Distinct category names (Komga genres) of non-deleted books, optionally restricted to libraries.
+     * Pass {@code allLibraries = true} (and any non-empty {@code libraryIds}) to skip the library restriction.
+     */
+    @Query("""
+            SELECT DISTINCT c.name
+            FROM BookEntity b
+            JOIN b.metadata m
+            JOIN m.categories c
+            WHERE (b.deleted IS NULL OR b.deleted = false)
+            AND (:allLibraries = true OR b.library.id IN :libraryIds)
+            ORDER BY c.name
+            """)
+    List<String> findDistinctCategoryNames(
+            @Param("allLibraries") boolean allLibraries,
+            @Param("libraryIds") Collection<Long> libraryIds);
+
+    /**
+     * Distinct tag names of non-deleted books, optionally restricted to libraries.
+     */
+    @Query("""
+            SELECT DISTINCT t.name
+            FROM BookEntity b
+            JOIN b.metadata m
+            JOIN m.tags t
+            WHERE (b.deleted IS NULL OR b.deleted = false)
+            AND (:allLibraries = true OR b.library.id IN :libraryIds)
+            ORDER BY t.name
+            """)
+    List<String> findDistinctTagNames(
+            @Param("allLibraries") boolean allLibraries,
+            @Param("libraryIds") Collection<Long> libraryIds);
+
+    /**
+     * Distinct publishers of non-deleted books, optionally restricted to libraries.
+     */
+    @Query("""
+            SELECT DISTINCT m.publisher
+            FROM BookEntity b
+            JOIN b.metadata m
+            WHERE m.publisher IS NOT NULL AND m.publisher <> ''
+            AND (b.deleted IS NULL OR b.deleted = false)
+            AND (:allLibraries = true OR b.library.id IN :libraryIds)
+            ORDER BY m.publisher
+            """)
+    List<String> findDistinctPublishers(
+            @Param("allLibraries") boolean allLibraries,
+            @Param("libraryIds") Collection<Long> libraryIds);
+
+    /**
+     * Distinct author names of non-deleted books whose lower-cased name matches the LIKE pattern
+     * (use {@code %} to match all), optionally restricted to libraries.
+     */
+    @Query("""
+            SELECT DISTINCT a.name
+            FROM BookEntity b
+            JOIN b.metadata m
+            JOIN m.authors a
+            WHERE (b.deleted IS NULL OR b.deleted = false)
+            AND LOWER(a.name) LIKE :namePattern
+            AND (:allLibraries = true OR b.library.id IN :libraryIds)
+            ORDER BY a.name
+            """)
+    List<String> findDistinctAuthorNames(
+            @Param("namePattern") String namePattern,
+            @Param("allLibraries") boolean allLibraries,
+            @Param("libraryIds") Collection<Long> libraryIds);
+
+    /**
      * Paginated query for all non-deleted books with Komga-relevant metadata.
      * Only ToOne paths in EntityGraph to avoid Cartesian product; collections loaded via @BatchSize.
      */

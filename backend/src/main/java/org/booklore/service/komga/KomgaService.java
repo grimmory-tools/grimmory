@@ -1,19 +1,33 @@
 package org.booklore.service.komga;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.komga.KomgaMapper;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.MagicShelf;
+import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.komga.*;
+import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
+import org.booklore.model.entity.CategoryEntity;
 import org.booklore.model.entity.LibraryEntity;
+import org.booklore.model.entity.TagEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.LibraryRepository;
+import org.booklore.context.KomgaCleanContext;
 import org.booklore.service.MagicShelfService;
+import org.booklore.service.ShelfService;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.reader.CbxReaderService;
 import org.booklore.service.reader.PdfReaderService;
@@ -23,6 +37,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,8 +47,10 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 @Slf4j
 @Service
@@ -49,6 +67,9 @@ public class KomgaService {
     private final PdfReaderService pdfReaderService;
     private final AppSettingService appSettingService;
     private final ContentRestrictionService contentRestrictionService;
+    private final ShelfService shelfService;
+    private final KomgaSpecificationFactory specificationFactory;
+    private final EntityManager entityManager;
 
 
     public boolean validateBookContentAccess(BookLoreUser user, Long bookId) {
@@ -122,7 +143,15 @@ public class KomgaService {
         }
         
         log.debug("Found {} distinct series names from database (optimized)", sortedSeriesNames.size());
-        
+
+        return pageSeries(sortedSeriesNames, libraryId, groupUnknown, page, size, unpaged);
+    }
+
+    /**
+     * Paginates already sorted series names, then loads the books of the series on the requested page only.
+     */
+    private KomgaPageableDto<KomgaSeriesDto> pageSeries(List<String> sortedSeriesNames, Long libraryId, boolean groupUnknown,
+                                                        int page, int size, boolean unpaged) {
         // Calculate pagination
         int totalElements = sortedSeriesNames.size();
         List<String> pageSeriesNames;
@@ -193,6 +222,8 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
                 .build();
     }
 
@@ -321,6 +352,8 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
                 .build();
     }
 
@@ -348,6 +381,8 @@ public class KomgaService {
                 .first(page == 0)
                 .last(page >= bookPage.getTotalPages() - 1)
                 .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
                 .build();
     }
 
@@ -393,15 +428,14 @@ public class KomgaService {
         log.debug("Getting collections, page: {}, size: {}, unpaged: {}", page, size, unpaged);
         
         List<MagicShelf> magicShelves = magicShelfService.getUserShelves();
-        log.debug("Found {} magic shelves", magicShelves.size());
-        
-        // Convert to collection DTOs - for now, series count is 0 since we don't have 
-        // the series filter implementation
-        List<KomgaCollectionDto> allCollections = magicShelves.stream()
-                .map(shelf -> komgaMapper.toKomgaCollectionDto(shelf, 0))
-                .sorted(Comparator.comparing(KomgaCollectionDto::getName))
-                .toList();
-        
+        List<Shelf> shelves = shelfService.getShelves();
+        log.debug("Found {} magic shelves and {} shelves", magicShelves.size(), shelves.size());
+
+        List<KomgaCollectionDto> allCollections = new ArrayList<>();
+        magicShelves.stream().map(komgaMapper::toKomgaCollectionDto).forEach(allCollections::add);
+        shelves.stream().map(komgaMapper::toKomgaCollectionDto).forEach(allCollections::add);
+        allCollections.sort(Comparator.comparing(KomgaCollectionDto::getName, String.CASE_INSENSITIVE_ORDER));
+
         log.debug("Mapped to {} collection DTOs", allCollections.size());
         
         // Handle unpaged mode
@@ -437,9 +471,388 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
                 .build();
     }
     
+    // ==================== Search, sort and filters ====================
+
+    private record SeriesRow(String name, Instant added) {
+    }
+
+    private static final class SeriesAggregate {
+        private final String name;
+        private Instant created;
+        private Instant modified;
+        private int bookCount;
+
+        private SeriesAggregate(String name) {
+            this.name = name;
+        }
+
+        private void add(Instant added) {
+            bookCount++;
+            if (added == null) {
+                return;
+            }
+            if (created == null || added.isBefore(created)) {
+                created = added;
+            }
+            if (modified == null || added.isAfter(modified)) {
+                modified = added;
+            }
+        }
+    }
+
+    /**
+     * Lists series matching the filter. The series are virtual: a series is returned when at least
+     * one of its books matches. Only the plain, name sorted listing is served by the optimised
+     * distinct-name queries of {@link #getAllSeries}.
+     */
+    public KomgaPageableDto<KomgaSeriesDto> searchSeries(KomgaFilter filter, List<KomgaFilter.Sort> sorts, Long userId,
+                                                         int page, int size, boolean unpaged) {
+        if (filter.isEmpty() && sortsByNameOnly(sorts) && (sorts.isEmpty() || sorts.getFirst().ascending())) {
+            return getAllSeries(null, page, size, unpaged);
+        }
+
+        boolean groupUnknown = appSettingService.getAppSettings().isKomgaGroupUnknown();
+        Specification<BookEntity> spec = specificationFactory.create(filter, userId, true);
+
+        Map<String, SeriesAggregate> aggregates = new LinkedHashMap<>();
+        for (SeriesRow row : findSeriesRows(spec, groupUnknown)) {
+            aggregates.computeIfAbsent(row.name(), SeriesAggregate::new).add(row.added());
+        }
+
+        List<SeriesAggregate> ordered = new ArrayList<>(aggregates.values());
+        ordered.sort(seriesComparator(sorts));
+
+        List<String> sortedNames = ordered.stream().map(aggregate -> aggregate.name).toList();
+        Long libraryId = filter.libraryIds().size() == 1 ? filter.libraryIds().getFirst() : null;
+        return pageSeries(sortedNames, libraryId, groupUnknown, page, size, unpaged);
+    }
+
+    public KomgaPageableDto<KomgaSeriesDto> getNewSeries(List<Long> libraryIds, Long userId, int page, int size, boolean unpaged) {
+        return searchSeries(KomgaFilter.NONE.withLibraryIds(libraryIds), List.of(new KomgaFilter.Sort("createdDate", false)),
+                userId, page, size, unpaged);
+    }
+
+    public KomgaPageableDto<KomgaSeriesDto> getUpdatedSeries(List<Long> libraryIds, Long userId, int page, int size, boolean unpaged) {
+        return searchSeries(KomgaFilter.NONE.withLibraryIds(libraryIds), List.of(new KomgaFilter.Sort("lastModifiedDate", false)),
+                userId, page, size, unpaged);
+    }
+
+    /**
+     * Lists books matching the filter.
+     */
+    public KomgaPageableDto<KomgaBookDto> searchBooks(KomgaFilter filter, List<KomgaFilter.Sort> sorts, Long userId,
+                                                      int page, int size, boolean unpaged) {
+        if (filter.isEmpty() && sorts.isEmpty() && !unpaged) {
+            return getAllBooks(filter.libraryIds().size() == 1 ? filter.libraryIds().getFirst() : null, page, size);
+        }
+
+        Specification<BookEntity> spec = specificationFactory.create(filter, userId, false);
+        Sort sort = bookSort(sorts);
+        Pageable pageable = unpaged ? Pageable.unpaged(sort) : PageRequest.of(page, size, sort);
+        Page<BookEntity> bookPage = bookRepository.findAll(spec, pageable);
+
+        List<KomgaBookDto> content = bookPage.getContent().stream()
+                .map(komgaMapper::toKomgaBookDto)
+                .toList();
+
+        int totalPages = unpaged ? (content.isEmpty() ? 0 : 1) : bookPage.getTotalPages();
+        int number = unpaged ? 0 : page;
+        return KomgaPageableDto.<KomgaBookDto>builder()
+                .content(content)
+                .number(number)
+                .size(unpaged ? content.size() : size)
+                .numberOfElements(content.size())
+                .totalElements((int) bookPage.getTotalElements())
+                .totalPages(totalPages)
+                .first(number == 0)
+                .last(totalPages == 0 || number >= totalPages - 1)
+                .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
+                .build();
+    }
+
+    /**
+     * Reading lists have no Grimmory equivalent yet: always an empty page, which is what
+     * clients expect from a server without any reading list.
+     */
+    public <T> KomgaPageableDto<T> getEmptyPage() {
+        return KomgaPageableDto.<T>builder()
+                .content(List.of())
+                .number(0)
+                .size(0)
+                .numberOfElements(0)
+                .totalElements(0)
+                .totalPages(0)
+                .first(true)
+                .last(true)
+                .empty(true)
+                .pageable(defaultPageable())
+                .sort(defaultSort())
+                .build();
+    }
+
+    public List<String> getGenres(List<Long> libraryIds, String collectionId, Long userId) {
+        if (hasCollection(collectionId)) {
+            return distinctFromBooks(booksOf(libraryIds, collectionId, userId),
+                    metadata -> metadata.getCategories() == null ? Stream.empty() : metadata.getCategories().stream().map(CategoryEntity::getName));
+        }
+        return bookRepository.findDistinctCategoryNames(libraryIds.isEmpty(), libraryIdsOrPlaceholder(libraryIds));
+    }
+
+    public List<String> getTags(List<Long> libraryIds, String collectionId, Long userId) {
+        if (hasCollection(collectionId)) {
+            return distinctFromBooks(booksOf(libraryIds, collectionId, userId),
+                    metadata -> metadata.getTags() == null ? Stream.empty() : metadata.getTags().stream().map(TagEntity::getName));
+        }
+        return bookRepository.findDistinctTagNames(libraryIds.isEmpty(), libraryIdsOrPlaceholder(libraryIds));
+    }
+
+    public List<String> getPublishers(List<Long> libraryIds, String collectionId, Long userId) {
+        if (hasCollection(collectionId)) {
+            return distinctFromBooks(booksOf(libraryIds, collectionId, userId),
+                    metadata -> metadata.getPublisher() == null || metadata.getPublisher().isBlank() ? Stream.empty() : Stream.of(metadata.getPublisher()));
+        }
+        return bookRepository.findDistinctPublishers(libraryIds.isEmpty(), libraryIdsOrPlaceholder(libraryIds));
+    }
+
+    public KomgaPageableDto<KomgaAuthorDto> getAuthors(String search, String role, List<Long> libraryIds, String collectionId,
+                                                       String seriesId, Long userId, int page, int size, boolean unpaged) {
+        List<String> names;
+        if (role != null && !role.isBlank() && !"writer".equalsIgnoreCase(role)) {
+            // Grimmory only keeps writers
+            names = List.of();
+        } else if (seriesId != null && !seriesId.isBlank()) {
+            names = distinctFromBooks(resolveSeriesBooks(seriesId),
+                    metadata -> metadata.getAuthors() == null ? Stream.empty() : metadata.getAuthors().stream().map(AuthorEntity::getName));
+        } else if (hasCollection(collectionId)) {
+            names = distinctFromBooks(booksOf(libraryIds, collectionId, userId),
+                    metadata -> metadata.getAuthors() == null ? Stream.empty() : metadata.getAuthors().stream().map(AuthorEntity::getName));
+        } else {
+            names = bookRepository.findDistinctAuthorNames("%", libraryIds.isEmpty(), libraryIdsOrPlaceholder(libraryIds));
+        }
+
+        String needle = search == null ? "" : search.toLowerCase();
+        List<KomgaAuthorDto> authors = names.stream()
+                .filter(name -> needle.isEmpty() || name.toLowerCase().contains(needle))
+                .map(name -> KomgaAuthorDto.builder().name(name).role("writer").build())
+                .toList();
+        return toPage(authors, page, size, unpaged);
+    }
+
+    private boolean hasCollection(String collectionId) {
+        return collectionId != null && !collectionId.isBlank();
+    }
+
+    private List<BookEntity> booksOf(List<Long> libraryIds, String collectionId, Long userId) {
+        KomgaFilter filter = new KomgaFilter(libraryIds, null, collectionId, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), null);
+        return bookRepository.findAll(specificationFactory.create(filter, userId, false));
+    }
+
+    private List<String> distinctFromBooks(List<BookEntity> books, java.util.function.Function<BookMetadataEntity, Stream<String>> values) {
+        return books.stream()
+                .map(BookEntity::getMetadata)
+                .filter(Objects::nonNull)
+                .flatMap(values)
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+    }
+
+    /**
+     * An empty IN list is invalid in JPQL, the queries skip the restriction via a flag instead.
+     */
+    private List<Long> libraryIdsOrPlaceholder(List<Long> libraryIds) {
+        return libraryIds.isEmpty() ? List.of(-1L) : libraryIds;
+    }
+
+    private <T> KomgaPageableDto<T> toPage(List<T> all, int page, int size, boolean unpaged) {
+        int totalElements = all.size();
+        List<T> content;
+        int actualPage;
+        int actualSize;
+        int totalPages;
+
+        if (unpaged) {
+            content = all;
+            actualPage = 0;
+            actualSize = totalElements;
+            totalPages = totalElements > 0 ? 1 : 0;
+        } else {
+            totalPages = (int) Math.ceil((double) totalElements / size);
+            int fromIndex = Math.min(page * size, totalElements);
+            int toIndex = Math.min(fromIndex + size, totalElements);
+            content = all.subList(fromIndex, toIndex);
+            actualPage = page;
+            actualSize = size;
+        }
+
+        return KomgaPageableDto.<T>builder()
+                .content(content)
+                .number(actualPage)
+                .size(actualSize)
+                .numberOfElements(content.size())
+                .totalElements(totalElements)
+                .totalPages(totalPages)
+                .first(actualPage == 0)
+                .last(totalElements == 0 || actualPage >= totalPages - 1)
+                .empty(content.isEmpty())
+                .pageable(defaultPageable())
+                .sort(defaultSort())
+                .build();
+    }
+
+    private KomgaPageableDto.Pageable defaultPageable() {
+        return KomgaCleanContext.isCleanMode() ? null : new KomgaPageableDto.Pageable();
+    }
+
+    private KomgaPageableDto.Sort defaultSort() {
+        return KomgaCleanContext.isCleanMode() ? null : new KomgaPageableDto.Sort();
+    }
+
+    /**
+     * Books of a virtual series id ({@code <libraryId>-<slug>}), sorted by series number.
+     */
+    private List<BookEntity> resolveSeriesBooks(String seriesId) {
+        String[] parts = seriesId.split("-", 2);
+        if (parts.length < 2) {
+            return List.of();
+        }
+        long libraryId;
+        try {
+            libraryId = Long.parseLong(parts[0]);
+        } catch (NumberFormatException e) {
+            return List.of();
+        }
+        boolean groupUnknown = appSettingService.getAppSettings().isKomgaGroupUnknown();
+        List<String> seriesNames = groupUnknown
+                ? bookRepository.findDistinctSeriesNamesGroupedByLibraryId(libraryId, komgaMapper.getUnknownSeriesName())
+                : bookRepository.findDistinctSeriesNamesUngroupedByLibraryId(libraryId);
+
+        return seriesNames.stream()
+                .filter(name -> NON_ALPHANUMERIC_PATTERN.matcher(name.toLowerCase()).replaceAll("-").equals(parts[1]))
+                .findFirst()
+                .map(name -> groupUnknown
+                        ? bookRepository.findBooksBySeriesNameGroupedByLibraryId(name, libraryId, komgaMapper.getUnknownSeriesName())
+                        : bookRepository.findBooksBySeriesNameUngroupedByLibraryId(name, libraryId))
+                .orElse(List.of());
+    }
+
+    /**
+     * Light projection (no entity loading) of the books matching the specification, as the
+     * series they belong to.
+     */
+    private List<SeriesRow> findSeriesRows(Specification<BookEntity> spec, boolean groupUnknown) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Tuple> query = cb.createTupleQuery();
+        Root<BookEntity> root = query.from(BookEntity.class);
+        Join<BookEntity, BookMetadataEntity> metadata = root.join("metadata", JoinType.LEFT);
+        query.multiselect(
+                root.get("id"),
+                metadata.get("seriesName"),
+                metadata.get("title"),
+                root.get("addedOn"));
+        Predicate predicate = spec.toPredicate(root, query, cb);
+        if (predicate != null) {
+            query.where(predicate);
+        }
+
+        List<Tuple> tuples = entityManager.createQuery(query).getResultList();
+
+        // books named after their file (no series, no title, series not grouped) need the file entity
+        Set<Long> needingFileName = new HashSet<>();
+        for (Tuple tuple : tuples) {
+            if (!groupUnknown && tuple.get(1, String.class) == null && tuple.get(2, String.class) == null) {
+                needingFileName.add(tuple.get(0, Long.class));
+            }
+        }
+        Map<Long, String> fileNameSeries = new HashMap<>();
+        if (!needingFileName.isEmpty()) {
+            bookRepository.findAllById(needingFileName)
+                    .forEach(book -> fileNameSeries.put(book.getId(), komgaMapper.getBookSeriesName(book, false)));
+        }
+
+        List<SeriesRow> rows = new ArrayList<>(tuples.size());
+        for (Tuple tuple : tuples) {
+            String seriesName = tuple.get(1, String.class);
+            String name;
+            if (seriesName != null) {
+                name = seriesName;
+            } else if (groupUnknown) {
+                name = komgaMapper.getUnknownSeriesName();
+            } else if (tuple.get(2, String.class) != null) {
+                name = tuple.get(2, String.class);
+            } else {
+                name = fileNameSeries.get(tuple.get(0, Long.class));
+            }
+            if (name != null) {
+                rows.add(new SeriesRow(name, tuple.get(3, Instant.class)));
+            }
+        }
+        return rows;
+    }
+
+    private boolean sortsByNameOnly(List<KomgaFilter.Sort> sorts) {
+        return sorts.stream().allMatch(sort -> isNameProperty(sort.property()));
+    }
+
+    private boolean isNameProperty(String property) {
+        return switch (property) {
+            case "metadata.titleSort", "metadata.title", "name", "titleSort" -> true;
+            default -> false;
+        };
+    }
+
+    private Comparator<SeriesAggregate> seriesComparator(List<KomgaFilter.Sort> sorts) {
+        Comparator<SeriesAggregate> byName = Comparator.comparing(aggregate -> aggregate.name, String.CASE_INSENSITIVE_ORDER);
+        Comparator<SeriesAggregate> comparator = null;
+        for (KomgaFilter.Sort sort : sorts) {
+            Comparator<SeriesAggregate> next = switch (sort.property()) {
+                case "createdDate", "booksMetadata.created" ->
+                        Comparator.comparing((SeriesAggregate aggregate) -> aggregate.created, Comparator.nullsLast(Comparator.naturalOrder()));
+                case "lastModifiedDate", "booksMetadata.lastModified", "booksMetadata.releaseDate" ->
+                        Comparator.comparing((SeriesAggregate aggregate) -> aggregate.modified, Comparator.nullsLast(Comparator.naturalOrder()));
+                case "booksCount" -> Comparator.comparingInt((SeriesAggregate aggregate) -> aggregate.bookCount);
+                default -> isNameProperty(sort.property()) ? byName : null;
+            };
+            if (next == null) {
+                continue;
+            }
+            if (!sort.ascending()) {
+                next = next.reversed();
+            }
+            comparator = comparator == null ? next : comparator.thenComparing(next);
+        }
+        return comparator == null ? byName : comparator.thenComparing(byName);
+    }
+
+    private Sort bookSort(List<KomgaFilter.Sort> sorts) {
+        List<Sort.Order> orders = new ArrayList<>();
+        for (KomgaFilter.Sort sort : sorts) {
+            String property = switch (sort.property()) {
+                case "metadata.numberSort", "metadata.number" -> "metadata.seriesNumber";
+                case "createdDate", "lastModifiedDate", "fileLastModified" -> "addedOn";
+                case "name", "metadata.title", "metadata.titleSort" -> "metadata.title";
+                case "media.pagesCount" -> "metadata.pageCount";
+                case "metadata.releaseDate" -> "metadata.publishedDate";
+                default -> null;
+            };
+            if (property != null) {
+                orders.add(sort.ascending() ? Sort.Order.asc(property) : Sort.Order.desc(property));
+            }
+        }
+        // stable paging
+        orders.add(Sort.Order.asc("id"));
+        return Sort.by(orders);
+    }
+
     public Resource getBookPageImage(Long bookId, Integer pageNumber, boolean convertToPng) throws IOException {
         log.debug("Getting page {} from book {} (convert to PNG: {})", pageNumber, bookId, convertToPng);
         

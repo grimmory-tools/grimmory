@@ -2,6 +2,7 @@ package org.booklore.mapper.komga;
 
 import org.booklore.context.KomgaCleanContext;
 import org.booklore.model.dto.MagicShelf;
+import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.komga.*;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
@@ -26,6 +27,7 @@ public class KomgaMapper {
     private final AppSettingService appSettingService;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final String UNKNOWN_SERIES = "Unknown Series";
+    public static final String SHELF_COLLECTION_PREFIX = "shelf-";
 
     public KomgaLibraryDto toKomgaLibraryDto(LibraryEntity library) {
         return KomgaLibraryDto.builder()
@@ -59,7 +61,7 @@ public class KomgaMapper {
                 .sizeBytes(bookFile.getFileSizeKb() != null ? bookFile.getFileSizeKb() * 1024 : 0L)
                 .size(formatFileSize(bookFile.getFileSizeKb()))
                 .media(toKomgaMediaDto(book, metadata))
-                .metadata(toKomgaBookMetadataDto(metadata))
+                .metadata(toKomgaBookMetadataDto(book, metadata))
                 .deleted(book.getDeleted())
                 .fileHash(bookFile.getCurrentHash())
                 .oneshot(false)
@@ -109,9 +111,17 @@ public class KomgaMapper {
                 .build();
     }
 
-    private KomgaBookMetadataDto toKomgaBookMetadataDto(BookMetadataEntity metadata) {
+    private KomgaBookMetadataDto toKomgaBookMetadataDto(BookEntity book, BookMetadataEntity metadata) {
         if (metadata == null) {
-            return KomgaBookMetadataDto.builder().build();
+            return KomgaBookMetadataDto.builder()
+                    .title(nullIfEmptyInCleanMode(null, ""))
+                    .summary(nullIfEmptyInCleanMode(null, ""))
+                    .number(nullIfEmptyInCleanModeToString(null, 1.0F))
+                    .numberSort(nullIfEmptyInCleanMode(null, 1.0F))
+                    .isbn(nullIfEmptyInCleanMode(null, ""))
+                    .created(book.getAddedOn())
+                    .lastModified(book.getAddedOn())
+                    .build();
         }
         
         List<KomgaAuthorDto> authors = new ArrayList<>();
@@ -136,7 +146,7 @@ public class KomgaMapper {
                 .titleLock(metadata.getTitleLocked())
                 .summary(nullIfEmptyInCleanMode(metadata.getDescription(), ""))
                 .summaryLock(metadata.getDescriptionLocked())
-                .number(nullIfEmptyInCleanMode(metadata.getSeriesNumber(), 1.0F).toString())
+                .number(nullIfEmptyInCleanModeToString(metadata.getSeriesNumber(), 1.0F))
                 .numberLock(metadata.getSeriesNumberLocked())
                 .numberSort(nullIfEmptyInCleanMode(metadata.getSeriesNumber(), 1.0F))
                 .numberSortLock(metadata.getSeriesNumberLocked())
@@ -148,7 +158,7 @@ public class KomgaMapper {
                 .authorsLock(metadata.getAuthorsLocked())
                 .tags(tags)
                 .tagsLock(metadata.getTagsLocked())
-                .isbn(metadata.getIsbn13() != null ? metadata.getIsbn13() : metadata.getIsbn10())
+                .isbn(nullIfEmptyInCleanMode(metadata.getIsbn13() != null ? metadata.getIsbn13() : metadata.getIsbn10(), ""))
                 .isbnLock(metadata.getIsbn13Locked())
                 .build();
     }
@@ -248,13 +258,27 @@ public class KomgaMapper {
     }
 
     public String getBookSeriesName(BookEntity book) {
-        boolean groupUnknown = appSettingService.getAppSettings().isKomgaGroupUnknown();
+        return getBookSeriesName(book, appSettingService.getAppSettings().isKomgaGroupUnknown());
+    }
+
+    public String getBookSeriesName(BookEntity book, boolean groupUnknown) {
         BookMetadataEntity metadata = book.getMetadata();
-        BookFileEntity bookFile = book.getPrimaryBookFile();
-        String bookSeriesName = metadata != null && metadata.getSeriesName() != null 
-            ? metadata.getSeriesName() 
-                : (groupUnknown ? UNKNOWN_SERIES : (metadata.getTitle() != null ? metadata.getTitle() : bookFile.getFileName() ));
-        return bookSeriesName;
+        if (metadata != null && metadata.getSeriesName() != null) {
+            return metadata.getSeriesName();
+        }
+        if (groupUnknown) {
+            return UNKNOWN_SERIES;
+        }
+        return metadata != null && metadata.getTitle() != null
+                ? metadata.getTitle()
+                : book.getPrimaryBookFile().getFileName();
+    }
+
+    /**
+     * Slug used in the virtual series id ({@code <libraryId>-<slug>}).
+     */
+    public String toSeriesSlug(String seriesName) {
+        return NON_ALPHANUMERIC_PATTERN.matcher(seriesName.toLowerCase()).replaceAll("-");
     }
 
     public String getUnknownSeriesName() {
@@ -266,7 +290,7 @@ public class KomgaMapper {
         Long libraryId = book.getLibrary().getId();
         
         // Generate a pseudo-ID based on library and series name
-        return libraryId + "-" + NON_ALPHANUMERIC_PATTERN.matcher(seriesName.toLowerCase()).replaceAll("-");
+        return libraryId + "-" + toSeriesSlug(seriesName);
     }
 
     private String getMediaType(BookFileType bookType) {
@@ -350,6 +374,13 @@ public class KomgaMapper {
         return value != null ? value : defaultValue;
     }
 
+    private String nullIfEmptyInCleanModeToString(Float value, Float defaultValue) {
+        if (KomgaCleanContext.isCleanMode()) {
+            return value != null ? value.toString() : null;
+        }
+        return (value != null ? value : defaultValue).toString();
+    }
+
     public KomgaUserDto toKomgaUserDto(OpdsUserV2Entity opdsUser) {
         return KomgaUserDto.builder()
                 .id(opdsUser.getId().toString())
@@ -359,16 +390,24 @@ public class KomgaMapper {
                 .build();
     }
     
-    public KomgaCollectionDto toKomgaCollectionDto(MagicShelf magicShelf, int seriesCount) {
+    public KomgaCollectionDto toKomgaCollectionDto(MagicShelf magicShelf) {
+        return toKomgaCollectionDto(magicShelf.getId().toString(), magicShelf.getName());
+    }
+
+    public KomgaCollectionDto toKomgaCollectionDto(Shelf shelf) {
+        return toKomgaCollectionDto(SHELF_COLLECTION_PREFIX + shelf.getId(), shelf.getName());
+    }
+
+    private KomgaCollectionDto toKomgaCollectionDto(String id, String name) {
         String now = Instant.now()
                 .atZone(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
-        
+
         return KomgaCollectionDto.builder()
-                .id(magicShelf.getId().toString())
-                .name(magicShelf.getName())
+                .id(id)
+                .name(name)
                 .ordered(false)
-                .seriesCount(seriesCount)
+                .filtered(false)
                 .createdDate(now)
                 .lastModifiedDate(now)
                 .build();

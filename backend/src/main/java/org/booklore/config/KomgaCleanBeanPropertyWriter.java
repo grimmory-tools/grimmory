@@ -4,6 +4,7 @@ import org.booklore.context.KomgaCleanContext;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.std.NullSerializer;
 
 import java.util.Collection;
 
@@ -18,6 +19,8 @@ public class KomgaCleanBeanPropertyWriter extends BeanPropertyWriter {
     
     protected KomgaCleanBeanPropertyWriter(BeanPropertyWriter base) {
         super(base);
+        // report explicit "null" values when clean mode is NOT used
+        super.assignNullSerializer(NullSerializer.instance);
     }
 
     @Override
@@ -40,8 +43,13 @@ public class KomgaCleanBeanPropertyWriter extends BeanPropertyWriter {
             if (value instanceof Collection && ((Collection<?>) value).isEmpty()) {
                 return;
             }
+        } else if (getName().endsWith("Lock") && get(bean) == null) {
+            // Not in clean mode: Komga clients expect Lock properties to always be booleans
+            gen.writeName(getName());
+            gen.writeBoolean(false);
+            return;
         }
-        
+
         // Default behavior
         super.serializeAsProperty(bean, gen, prov);
     }

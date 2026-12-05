@@ -6,26 +6,70 @@ Grimmory provides a Komga-compatible API that allows you to use Komga clients (l
 
 The Komga API implementation in Grimmory provides the following endpoints:
 
+All endpoints live under `/komga/api` (point your client at `http://your-grimmory-server/komga`).
+
 ### Libraries
 - `GET /api/v1/libraries` - List all libraries
 - `GET /api/v1/libraries/{libraryId}` - Get library details
 
 ### Series
-- `GET /api/v1/series` - List series (supports pagination and library filtering)
+- `GET /api/v1/series` - List series (pagination, filters and sorting, see below)
+- `POST /api/v1/series/list` - List series with a Komga search condition body
+- `GET /api/v1/series/new` - Recently added series
+- `GET /api/v1/series/updated`, `GET /api/v1/series/latest` - Recently updated series
 - `GET /api/v1/series/{seriesId}` - Get series details
 - `GET /api/v1/series/{seriesId}/books` - List books in a series
 - `GET /api/v1/series/{seriesId}/thumbnail` - Get series thumbnail
 
 ### Books
-- `GET /api/v1/books` - List all books (supports pagination and library filtering)
+- `GET /api/v1/books` - List books (pagination, filters and sorting, see below)
+- `POST /api/v1/books/list` - List books with a Komga search condition body
 - `GET /api/v1/books/{bookId}` - Get book details
 - `GET /api/v1/books/{bookId}/pages` - Get book pages metadata
 - `GET /api/v1/books/{bookId}/pages/{pageNumber}` - Get book page image
 - `GET /api/v1/books/{bookId}/file` - Download book file
 - `GET /api/v1/books/{bookId}/thumbnail` - Get book thumbnail
+- `GET /api/v1/books/ondeck`, `GET /api/v1/books/{bookId}/readlists` - Always empty
+
+### Collections and reading lists
+- `GET /api/v1/collections` - Magic shelves and regular shelves of the user. Shelf ids are prefixed with `shelf-`.
+- `GET /api/v1/readlists` - Always empty (reading lists are not implemented)
+
+### Genres, tags, publishers and authors
+- `GET /api/v1/genres` - Categories
+- `GET /api/v1/tags`, `GET /api/v1/tags/series` - Tags
+- `GET /api/v1/publishers` - Publishers
+- `GET /api/v1/authors` - Authors, a bare list unless `unpaged=false`
+- `GET /api/v2/authors` - Authors, always a page
+
+They accept `library_id` and `collection_id`; authors also accept `search`, `role` (only `writer` yields results) and `series_id`.
 
 ### Users
-- `GET /api/v2/users/me` - Get current user details
+- `GET /api/v2/users/me` - Get current user details. `?remember-me=true` also sets a `komga-remember-me` cookie (valid one year), which authenticates the following requests instead of the basic auth header.
+
+### Server events
+- `GET /sse/v1/events` - An event stream that never emits an event, so that clients such as Komelia can connect.
+
+### Filtering and sorting
+
+`GET /api/v1/series` and `GET /api/v1/books` accept these query parameters. Values of a multi-valued parameter can be repeated or comma separated.
+
+| Parameter | Effect |
+| --- | --- |
+| `library_id` | Only books of these libraries |
+| `search` | Matches title, series name and author |
+| `collection_id` | Only books of a collection, as listed by `/api/v1/collections` |
+| `read_status` | `UNREAD`, `IN_PROGRESS`, `READ` (for the authenticated user) |
+| `genre`, `tag`, `publisher`, `language` | Match any of the values |
+| `author` | `name[,role]`, the role is ignored |
+| `sort` | `property[,asc]` or `property,desc`, repeatable |
+
+Sort properties for series: `metadata.titleSort` (default), `createdDate`, `lastModifiedDate`, `booksMetadata.releaseDate`, `booksCount`.
+Sort properties for books: `metadata.numberSort`, `metadata.title`, `createdDate`, `lastModifiedDate`, `media.pagesCount`, `metadata.releaseDate`.
+
+A series matches a filter when at least one of its books does.
+
+`POST .../list` takes the Komga body `{"condition": {...}, "fullTextSearch": "..."}`. Supported conditions are `libraryId`, `collectionId`, `readStatus`, `genre`, `tag`, `publisher`, `language`, `author` and `title`, combined with `allOf` and `anyOf`, with the operators `is`, `isNot`, and for `title` also `contains`, `beginsWith`, `endsWith` and their negations. Other conditions are ignored.
 
 ## Data Model Mapping
 
@@ -59,7 +103,7 @@ Authentication uses HTTP Basic Auth, the same as OPDS.
 1. Install the Tachiyomi app
 2. Add a source → Browse → Sources → Komga
 3. Configure the source:
-   - Server URL: `http://your-grimmory-server/`
+   - Server URL: `http://your-grimmory-server/komga`
    - Username: Your OPDS username
    - Password: Your OPDS password
 
@@ -67,7 +111,7 @@ Authentication uses HTTP Basic Auth, the same as OPDS.
 
 1. Install Komelia
 2. Add a server:
-   - URL: `http://your-grimmory-server/`
+   - URL: `http://your-grimmory-server/komga`
    - Username: Your OPDS username
    - Password: Your OPDS password
 
@@ -76,14 +120,14 @@ Authentication uses HTTP Basic Auth, the same as OPDS.
 1. Install Tachidesk
 2. Add Komga extension
 3. Configure:
-   - Server URL: `http://your-grimmory-server/`
+   - Server URL: `http://your-grimmory-server/komga`
    - Username: Your OPDS username
    - Password: Your OPDS password
 
 ## Limitations
 
-- Individual page extraction is not yet implemented; page requests return the book cover
 - Read progress tracking from Komga clients is not synchronized with Grimmory
+- Reading lists, "on deck" books and the series condition `seriesId` are not implemented
 - Not all Komga API endpoints are implemented (only the most commonly used ones)
 
 ## Troubleshooting

@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -70,4 +72,10 @@ public class KomgaLibraryDto {
     private Boolean hashKoreader = false;
     @Builder.Default
     private Boolean analyzeDimensions = true;
+
+    // required by the Komelia client
+    private String oneshotsDirectory;
+
+    @Builder.Default
+    private List<String> scanDirectoryExclusions = List.of();
 }

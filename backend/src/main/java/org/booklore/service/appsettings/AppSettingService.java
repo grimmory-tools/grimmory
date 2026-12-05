@@ -1,5 +1,6 @@
 package org.booklore.service.appsettings;
 
+import org.apache.commons.lang3.RandomStringUtils;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
@@ -363,6 +364,26 @@ public class AppSettingService {
         builder.diskType(appProperties.getDiskType());
 
         return builder.build();
+    }
+
+    /**
+     * Secret signing the Komga API remember-me cookie. Generated and persisted on first use,
+     * and deliberately not part of {@link AppSettings} so it is never returned by the settings API.
+     */
+    @Transactional
+    public String getOrCreateKomgaRememberMeKey() {
+        String dbKey = AppSettingKey.KOMGA_REMEMBER_ME_KEY.toString();
+        var setting = appSettingsRepository.findByName(dbKey);
+        if (setting != null && setting.getVal() != null && !setting.getVal().isBlank()) {
+            return setting.getVal();
+        }
+        if (setting == null) {
+            setting = new AppSettingEntity();
+            setting.setName(dbKey);
+        }
+        setting.setVal(RandomStringUtils.secure().nextAlphanumeric(32));
+        appSettingsRepository.save(setting);
+        return setting.getVal();
     }
 
     public String getSettingValue(String key) {

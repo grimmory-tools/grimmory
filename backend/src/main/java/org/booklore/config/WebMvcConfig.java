@@ -59,7 +59,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(opdsEnabledInterceptor)
                 .addPathPatterns("/api/v1/opds/**", "/api/v2/opds/**");
         registry.addInterceptor(komgaEnabledInterceptor)
-                .addPathPatterns("/komga/api/**");
+                .addPathPatterns("/komga/api/**", "/komga/sse/**");
         registry.addInterceptor(komgaCleanInterceptor)
                 .addPathPatterns("/komga/api/**");
     }

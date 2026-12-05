@@ -1,6 +1,7 @@
 package org.booklore.config.security;
 
 import org.booklore.config.security.filter.*;
+import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.config.security.service.OpdsUserDetailsService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,6 +38,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 
@@ -46,11 +48,13 @@ import org.springframework.web.util.pattern.PathPatternParser;
 @Configuration
 public class SecurityConfig {
 
+    private static final int KOMGA_REMEMBER_ME_VALIDITY_SECONDS = 365 * 24 * 60 * 60;
     private static final Pattern ALLOWED = Pattern.compile("\\s*,\\s*");
     private final OpdsUserDetailsService opdsUserDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationCheckFilter authenticationCheckFilter;
     private final Environment env;
+    private final AppSettingService appSettingService;
 
     private static final String[] COMMON_PUBLIC_ENDPOINTS = {
             "/ws/**",                  // WebSocket connections (auth handled in WebSocketAuthInterceptor)
@@ -100,11 +104,23 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Remember-me cookie for the Komga API: clients that cannot send basic-auth headers
+     * (e.g. image loaders) authenticate with it after calling {@code /v2/users/me?remember-me=true}.
+     */
+    @Bean
+    public TokenBasedRememberMeServices komgaRememberMeServices() {
+        var services = new TokenBasedRememberMeServices(appSettingService.getOrCreateKomgaRememberMeKey(), opdsUserDetailsService);
+        services.setTokenValiditySeconds(KOMGA_REMEMBER_ME_VALIDITY_SECONDS);
+        services.setCookieName("komga-remember-me");
+        return services;
+    }
+
     @Bean
     @Order(2)
-    public SecurityFilterChain komgaBasicAuthSecurityChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain komgaBasicAuthSecurityChain(HttpSecurity http, TokenBasedRememberMeServices komgaRememberMeServices) throws Exception {
         http
-                .securityMatcher("/komga/api/v1/**", "/komga/api/v2/**")
+                .securityMatcher("/komga/api/v1/**", "/komga/api/v2/**", "/komga/sse/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -117,6 +133,10 @@ public class SecurityConfig {
                             response.setHeader("WWW-Authenticate", "Basic realm=\"Grimmory Komga API\"");
                             response.getWriter().write("HTTP Status 401 - " + authException.getMessage());
                         })
+                )
+                .rememberMe(rememberMe -> rememberMe
+                        .rememberMeServices(komgaRememberMeServices)
+                        .key(komgaRememberMeServices.getKey())
                 );
 
         return http.build();

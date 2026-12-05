@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -13,7 +15,9 @@ public class KomgaCollectionDto {
     private String id;
     private String name;
     private Boolean ordered;
-    private Integer seriesCount;
+    private Boolean filtered;
+    @Builder.Default
+    private List<String> seriesIds = List.of();
     private String createdDate;
     private String lastModifiedDate;
 }
