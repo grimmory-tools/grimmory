@@ -74,7 +74,6 @@ const BOOK_DEPENDENT_SORTS = new Set([
   standalone: true,
   templateUrl: './author-browser.component.html',
   styleUrls: ['./author-browser.component.scss'],
-  providers: [ConfirmationService],
   imports: [
     FormsModule,
     ProgressSpinner,
