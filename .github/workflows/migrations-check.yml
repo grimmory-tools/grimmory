@@ -34,7 +34,8 @@ jobs:
         env:
           BASE_REF: ${{ inputs.base_ref }}
           HEAD_REF: ${{ inputs.head_ref }}
-          MIGRATION_DIR: backend/src/main/resources/db/migration
+          SQL_MIGRATION_DIR: backend/src/main/resources/db/migration
+          JAVA_MIGRATION_DIR: backend/src/main/java/db/migration
         run: |
           set -euo pipefail
 
@@ -44,7 +45,7 @@ jobs:
           fi
 
           # 1. Existing versioned migrations cannot be modified, deleted, or renamed
-          changed=$(git diff --name-status --diff-filter=MDR "${BASE_REF}...${HEAD_REF}" -- "${MIGRATION_DIR}/V*.sql")
+          changed=$(git diff --name-status --diff-filter=MDR "${BASE_REF}...${HEAD_REF}" -- "${SQL_MIGRATION_DIR}/V*.sql" "${JAVA_MIGRATION_DIR}/V*.java")
           if [ -n "$changed" ]; then
             echo "❌ Existing migrations cannot be modified, deleted, or renamed:"
             echo "$changed"
@@ -52,17 +53,17 @@ jobs:
           fi
 
           # 2. Newly added migrations must have unique versions higher than base
-          added=$(git diff --name-only --diff-filter=A "${BASE_REF}...${HEAD_REF}" -- "${MIGRATION_DIR}/V*.sql")
+          added=$(git diff --name-only --diff-filter=A "${BASE_REF}...${HEAD_REF}" -- "${SQL_MIGRATION_DIR}/V*.sql" "${JAVA_MIGRATION_DIR}/V*.java")
           if [ -z "$added" ]; then
             echo "No new migrations."
             exit 0
           fi
 
-          max_base=$(git ls-tree --name-only "${BASE_REF}" "${MIGRATION_DIR}/" \
-            | sed -n 's|^.*/V\([0-9]\+\)__.*\.sql$|\1|p' | sort -n | tail -1)
+          max_base=$(git ls-tree --name-only "${BASE_REF}" "${SQL_MIGRATION_DIR}/" "${JAVA_MIGRATION_DIR}/" \
+            | sed -En 's#^.*/V([0-9]+)__.*\.(sql|java)$#\1#p' | sort -n | tail -1)
           max_base=${max_base:-0}
 
-          versions=$(printf '%s\n' "$added" | sed -n 's|^.*/V\([0-9]\+\)__.*\.sql$|\1|p')
+          versions=$(printf '%s\n' "$added" | sed -En 's#^.*/V([0-9]+)__.*\.(sql|java)$#\1#p')
           dups=$(printf '%s\n' "$versions" | sort -n | uniq -d)
           if [ -n "$dups" ]; then
             echo "❌ Duplicate migration version(s): $dups"
@@ -70,7 +71,7 @@ jobs:
           fi
 
           for file in $added; do
-            version=$(basename "$file" | sed -n 's|^V\([0-9]\+\)__.*\.sql$|\1|p')
+            version=$(basename "$file" | sed -En 's#^V([0-9]+)__.*\.(sql|java)$#\1#p')
             if [ -z "$version" ] || [ "$version" -le "$max_base" ]; then
               echo "❌ $file must have a version higher than V${max_base}."
               exit 1
