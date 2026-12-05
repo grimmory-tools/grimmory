@@ -73,7 +73,7 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3-shape": "3.2.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.1",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.15.0",
