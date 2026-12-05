@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.booklore.config.security.annotation.CheckBookAccess;
 import org.booklore.exception.ApiError;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.Shelf;
@@ -51,6 +52,7 @@ public class KoboController {
     private final KoboThumbnailService koboThumbnailService;
     private final ShelfService shelfService;
     private final BookDownloadService bookDownloadService;
+    private final KoboAuthService koboAuthService;
 
     private boolean isForwardingToKoboStore() {
         return appSettingService.getAppSettings().getKoboSettings().isForwardToKoboStore();
@@ -124,12 +126,20 @@ public class KoboController {
     @Operation(summary = "Get book metadata", description = "Retrieve metadata for a book in the Kobo library.")
     @ApiResponse(responseCode = "200", description = "Metadata returned successfully")
     @GetMapping("/v1/library/{bookId}/metadata")
+    @CheckBookAccess(bookIdParam = "bookId")
     public ResponseEntity<?> getBookMetadata(
             @PathVariable("token") String token,
+            @AuthenticationPrincipal BookLoreUser user,
             @Parameter(description = "Book ID") @PathVariable String bookId
     ) {
         if (StringUtils.isNumeric(bookId)) {
-            KoboBookMetadata metadata = koboEntitlementService.getMetadataForBook(Long.parseLong(bookId), token);
+            long localBookId = Long.parseLong(bookId);
+
+            if (!koboAuthService.checkBookAccess(user, localBookId)) {
+                throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+            }
+
+            KoboBookMetadata metadata = koboEntitlementService.getMetadataForBook(localBookId, token);
 
             if (metadata != null) {
                 return ResponseEntity.ok(List.of(metadata));
@@ -144,8 +154,17 @@ public class KoboController {
     @Operation(summary = "Get reading state", description = "Retrieve the reading state for a book.")
     @ApiResponse(responseCode = "200", description = "Reading state returned successfully")
     @GetMapping("/v1/library/{bookId}/state")
-    public ResponseEntity<?> getState(@Parameter(description = "Book ID") @PathVariable String bookId) {
+    public ResponseEntity<?> getState(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Book ID") @PathVariable String bookId
+    ) {
         if (StringUtils.isNumeric(bookId)) {
+            long localBookId = Long.parseLong(bookId);
+
+            if (!koboAuthService.checkBookAccess(user, localBookId)) {
+                throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+            }
+
             return ResponseEntity.ok(new KoboReadingStateList(koboReadingStateService.getReadingState(bookId)));
         } else if (isForwardingToKoboStore()) {
             return koboServerProxy.proxyCurrentRequest(null, false);
@@ -158,9 +177,16 @@ public class KoboController {
     @ApiResponse(responseCode = "200", description = "Reading state updated successfully")
     @PutMapping("/v1/library/{bookId}/state")
     public ResponseEntity<?> updateState(
+            @AuthenticationPrincipal BookLoreUser user,
             @Parameter(description = "Book ID") @PathVariable String bookId,
             @Parameter(description = "Reading state update body") @RequestBody KoboReadingStateRequest body) {
         if (StringUtils.isNumeric(bookId)) {
+            long localBookId = Long.parseLong(bookId);
+
+            if (!koboAuthService.checkBookAccess(user, localBookId)) {
+                throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+            }
+
             return ResponseEntity.ok(koboReadingStateService.saveReadingState(body.getReadingStates()));
         } else if (isForwardingToKoboStore()) {
             return koboServerProxy.proxyCurrentRequest(body, false);
@@ -191,22 +217,41 @@ public class KoboController {
     @Operation(summary = "Download Kobo book", description = "Download a book from the Kobo library.")
     @ApiResponse(responseCode = "200", description = "Book downloaded successfully")
     @GetMapping("/v1/books/{bookId}/download")
-    public void downloadBook(@Parameter(description = "Book ID") @PathVariable String bookId, HttpServletResponse response) {
+    public void downloadBook(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Book ID") @PathVariable String bookId,
+            HttpServletResponse response
+    ) {
         if (!StringUtils.isNumeric(bookId)) {
             throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
         }
 
-        bookDownloadService.downloadKoboBook(Long.parseLong(bookId), response);
+        long localBookId = Long.parseLong(bookId);
+
+        if (!koboAuthService.checkBookAccess(user, localBookId)) {
+            throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+        }
+
+        bookDownloadService.downloadKoboBook(localBookId, response);
     }
 
     @Operation(summary = "Delete book from Kobo library", description = "Delete a book from the user's Kobo library.")
     @ApiResponse(responseCode = "200", description = "Book deleted successfully")
     @DeleteMapping("/v1/library/{bookId}")
-    public ResponseEntity<?> deleteBookFromLibrary(@Parameter(description = "Book ID") @PathVariable String bookId) {
+    public ResponseEntity<?> deleteBookFromLibrary(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Book ID") @PathVariable String bookId
+    ) {
         if (StringUtils.isNumeric(bookId)) {
+            long localBookId = Long.parseLong(bookId);
+
+            if (!koboAuthService.checkBookAccess(user, localBookId)) {
+                throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+            }
+
             Shelf userKoboShelf = shelfService.getUserKoboShelf();
             if (userKoboShelf != null) {
-                bookService.assignShelvesToBooks(Set.of(Long.valueOf(bookId)), Set.of(), Set.of(userKoboShelf.getId()));
+                bookService.assignShelvesToBooks(Set.of(localBookId), Set.of(), Set.of(userKoboShelf.getId()));
             }
             return ResponseEntity.ok().build();
         } else if (isForwardingToKoboStore()) {
@@ -219,11 +264,20 @@ public class KoboController {
     @Operation(summary = "Get Kobo Next to Read", description = "Retrieves the next book to read after the specified book, such as with a series.")
     @ApiResponse(responseCode = "200", description = "The next book in a series to read.")
     @PostMapping("/v1/products/{bookId}/nextread")
-    public ResponseEntity<?> getNextRead(@Parameter(description = "Book ID") @PathVariable String bookId) {
+    public ResponseEntity<?> getNextRead(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Book ID") @PathVariable String bookId
+    ) {
         if (!StringUtils.isNumeric(bookId)) {
             if (isForwardingToKoboStore()) {
                 return koboServerProxy.proxyCurrentRequest();
             }
+        }
+
+        long localBookId = Long.parseLong(bookId);
+
+        if (!koboAuthService.checkBookAccess(user, localBookId)) {
+            throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
         }
 
         return ResponseEntity.ok().build();
@@ -264,7 +318,13 @@ public class KoboController {
             @Parameter(description = "Book Rating") @PathVariable int rating
     ) {
         if (StringUtils.isNumeric(bookId)) {
-            return koboRatingService.updatePersonalRating(user, Long.parseLong(bookId), rating);
+            long localBookId = Long.parseLong(bookId);
+
+            if (!koboAuthService.checkBookAccess(user, localBookId)) {
+                throw ApiError.GENERIC_NOT_FOUND.createException("Not Found");
+            }
+
+            return koboRatingService.updatePersonalRating(user, localBookId, rating);
         }
 
         if (isForwardingToKoboStore()) {
