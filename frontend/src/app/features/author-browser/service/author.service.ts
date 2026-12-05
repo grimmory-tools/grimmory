@@ -1,7 +1,7 @@
 import {computed, DestroyRef, effect, inject, Service} from '@angular/core';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
-import {lastValueFrom, Observable, of} from 'rxjs';
-import {map, switchMap, tap} from 'rxjs/operators';
+import {from, lastValueFrom, Observable, of} from 'rxjs';
+import {catchError, concatMap, map, switchMap, tap} from 'rxjs/operators';
 import {SseClient} from 'ngx-sse-client';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {AuthorSummary, AuthorDetails, AuthorSearchResult, AuthorMatchRequest, AuthorMatchResolution, AuthorUpdateRequest, AuthorPhotoResult} from '../model/author.model';
@@ -204,7 +204,12 @@ export class AuthorService {
 
   deleteAuthorsWithoutBooks(): Observable<number> {
     return this.http.delete<number>(`${this.baseUrl}/without-books`).pipe(
-      tap(() => invalidateAuthorsQuery(this.queryClient))
+      tap(() => invalidateAuthorsQuery(this.queryClient)),
+      concatMap(deletedCount => from(this.refreshAuthors()).pipe(
+        map(() => deletedCount),
+        // The deletion is already committed; keep its result even if the follow-up read fails.
+        catchError(() => of(deletedCount))
+      ))
     );
   }
 
