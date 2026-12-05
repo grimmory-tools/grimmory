@@ -2239,7 +2239,7 @@
       "tabView": "Détails du livre",
       "tabEdit": "Modifier les métadonnées",
       "tabSearch": "Rechercher des métadonnées",
-      "tabSidecar": "Sidecar"
+      "tabSidecar": "Fichier annexe"
     },
     "readingSessions": {
       "loading": "Chargement des sessions de lecture...",
@@ -2312,7 +2312,7 @@
       "booleanNo": "Non",
       "contentRatingEveryone": "Tout public",
       "contentRatingTeen": "Adolescent",
-      "contentRatingMature": "Mature",
+      "contentRatingMature": "Adulte",
       "contentRatingAdult": "Adulte",
       "contentRatingExplicit": "Explicite",
       "ageRatingAllAges": "Tous âges",
@@ -2439,10 +2439,10 @@
       "playTooltip": "Écouter",
       "downloadTooltip": "Télécharger",
       "deleteTooltip": "Supprimer",
-      "detachTooltip": "Detach",
+      "detachTooltip": "Détacher",
       "downloadAllTooltip": "Télécharger tous les fichiers en archive ZIP",
       "physicalBookHint": "Vous pouvez téléverser une copie numérique ou ajouter des métadonnées manuellement.",
-      "chapters": "Chapters",
+      "chapters": "Chapitres",
       "chapterTitle": "Titre",
       "startTime": "Début",
       "endTime": "Fin",
@@ -2848,6 +2848,9 @@
       "retryPreviouslyUnmatched": "Relancer la recherche pour les livres sans résultat précédent",
       "applyThreshold": "Actualiser uniquement les livres sous le seuil, y compris ceux dont le score est absent ou invalide",
       "thresholdInvalid": "Saisissez un seuil compris entre 0 et 100.",
+      "databaseOnly": "Mettre à jour uniquement la base de données",
+      "databaseOnlyNotice": "Les fichiers des livres, leurs métadonnées intégrées, les couvertures, les fichiers annexes et les chemins ne seront pas modifiés. Les fichiers et la base de données peuvent donc diverger. La révision manuelle n’est pas disponible dans ce mode. En cas d’erreur, l’actualisation s’arrête sans reprise automatique.",
+      "databaseOnlyReviewConflict": "Désactivez la révision manuelle avant de lancer une actualisation limitée à la base de données.",
       "scoreNotice": "L’aperçu utilise les scores de complétude enregistrés. Les champs verrouillés peuvent compter même s’ils sont vides. Le score ne vérifie ni l’exactitude des métadonnées ni leur synchronisation avec les fichiers EPUB. Il peut changer avant le début de l’actualisation.",
       "previewNotice": "Aperçu en lecture seule fondé sur les scores de complétude enregistrés : un champ verrouillé peut compter même vide. Il ne filtre pas l'actualisation ci-dessous et ne vérifie ni la justesse des données ni la synchronisation des EPUB."
     },
