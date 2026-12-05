@@ -190,7 +190,7 @@
         <div class="section-content">
           @for (field of metadataFieldsTop; track field) {
             <div class="field-row">
-              <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
               <div class="field-content">
                 <div class="field-side current">
                   <button
@@ -240,7 +240,7 @@
         <div class="section-content">
           @for (field of metadataChips; track field) {
             <div class="field-row">
-              <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
               <div class="field-content">
                 <div class="field-side current">
                   <button
@@ -256,8 +256,7 @@
                          cdkDropList cdkDropListOrientation="mixed"
                          (cdkDropListDropped)="dropAuthor($event)">
                       @for (author of metadataForm.get('authors')!.value; track $index) {
-                        <span class="author-chip" [class.main-author]="$index === 0" cdkDrag>
-                          @if ($index === 0) { <span class="main-author-badge">m</span> }
+                        <span class="author-chip" cdkDrag>
                           {{ author }}
                           <i
                             class="pi pi-times author-chip-remove"
@@ -335,7 +334,7 @@
         <div class="section-content">
           @for (field of metadataDescription; track field) {
             <div class="field-row textarea-row">
-              <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
               <div class="field-content">
                 <div class="field-side current">
                   <button
@@ -381,7 +380,7 @@
         <div class="section-content">
           @for (field of metadataSeriesFields; track field) {
             <div class="field-row">
-              <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
               <div class="field-content">
                 <div class="field-side current">
                   <button
@@ -427,7 +426,7 @@
         <div class="section-content">
           @for (field of metadataBookDetailsFields; track field) {
             <div class="field-row">
-              <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
               <div class="field-content">
                 <div class="field-side current">
                   <button
@@ -485,7 +484,7 @@
               <!-- Comic text/number/boolean fields -->
               @for (field of comicTextFields; track field) {
                 <div class="field-row">
-                  <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+                  <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
                   <div class="field-content">
                     <div class="field-side current">
                       <button
@@ -540,7 +539,7 @@
               <!-- Comic array fields (creators, characters, teams, locations) -->
               @for (field of comicArrayFields; track field) {
                 <div class="field-row">
-                  <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+                  <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
                   <div class="field-content">
                     <div class="field-side current">
                       <button
@@ -596,7 +595,7 @@
               <!-- Comic textarea fields (notes) -->
               @for (field of comicTextareaFields; track field) {
                 <div class="field-row textarea-row">
-                  <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+                  <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
                   <div class="field-content">
                     <div class="field-side current">
                       <button
@@ -645,7 +644,7 @@
           <div class="section-content">
             @for (field of audiobookMetadataFields; track field) {
               <div class="field-row">
-                <span class="field-label">{{ t(field.labelKey ?? field.controlName) }}</span>
+              <span class="field-label">{{ (field.labelKey ?? field.controlName) | transloco }}</span>
                 <div class="field-content">
                   <div class="field-side current">
                     <button

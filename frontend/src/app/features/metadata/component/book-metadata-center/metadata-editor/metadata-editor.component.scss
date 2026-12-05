@@ -283,20 +283,6 @@ label {
   user-select: none;
 }
 
-.main-author-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
-  font-size: 0.525rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
 .author-chip-remove {
   font-size: 0.5687rem;
   cursor: pointer;
