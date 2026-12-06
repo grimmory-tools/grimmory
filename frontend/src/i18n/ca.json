@@ -3989,7 +3989,7 @@
       "metadataScore": "Puntuació de les metadades",
       "pageCount": "Nombre de pàgines",
       "publicationTimeline": "Cronologia de publicació",
-      "topItems": "Elements principals (autors/categories/etc.)"
+      "topItems": ""
     },
     "bookFormats": {
       "title": "Formats de llibre",
@@ -4010,7 +4010,7 @@
       "averageLabel": ""
     },
     "pageCount": {
-      "title": "Distribució del nombre de pàgines",
+      "title": "",
       "tooltipTitle": "{{ label }} pàgines",
       "axisPageCount": "Nombre de pàgines",
       "axisBooks": "Llibres"
@@ -4058,17 +4058,17 @@
       "favoriteDays": "Dies de lectura preferits",
       "sessionTimeline": "Cronologia de sessions de lectura",
       "booksFinished": "",
-      "personalRating": "Distribució de valoracions personals",
-      "readStatus": "Distribució de l'estat de lectura",
+      "personalRating": "",
+      "readStatus": "",
       "readingByGenre": "",
       "readingClock": "Rellotge de lectura",
       "daysToFinish": "",
       "readingDropOff": "",
       "ratingsByLength": "",
       "ratingComparison": "",
-      "seriesProgress": "Seguiment del progrés de les sèries",
-      "readingDna": "Perfil d'ADN lector",
-      "readingHabits": "Anàlisi dels hàbits de lectura",
+      "seriesProgress": "",
+      "readingDna": "",
+      "readingHabits": "",
       "bookFlow": "Flux de llibres",
       "ratingsByDecade": "",
       "booksAddedVsFinished": ""
@@ -4105,19 +4105,19 @@
       "daysCounted": ""
     },
     "personalRating": {
-      "title": "Distribució de valoracions personals",
+      "title": "",
       "chartLabel": "",
       "axisPersonalRating": "Valoració personal",
       "axisNumberOfBooks": "Nombre de llibres",
       "tooltipTitle": "Valoració personal: {{ label }}"
     },
     "readStatus": {
-      "title": "Distribució de l'estat de lectura"
+      "title": ""
     },
     "readingDna": {
-      "title": "Perfil d'ADN lector",
+      "title": "",
       "tooltipPersonality": "Personalitat: {{ label }}",
-      "tooltipScore": "Puntuació: {{ score }}/100",
+      "tooltipScore": "",
       "traits": {
         "adventurous": "Aventurer",
         "perfectionist": "Perfeccionista",
@@ -4172,9 +4172,9 @@
       }
     },
     "readingHabits": {
-      "title": "Anàlisi dels hàbits de lectura",
+      "title": "",
       "tooltipHabit": "Hàbit: {{ label }}",
-      "tooltipScore": "Puntuació: {{ score }}/100",
+      "tooltipScore": "",
       "habits": {
         "consistency": "Constància",
         "multitasking": "Multitasca",
@@ -4222,9 +4222,9 @@
           "high": "Recorres sistemàticament sèries, autors i gèneres"
         },
         "momentum": {
-          "low": "La teva activitat de lectura ha estat tranquil·la darrerament",
-          "mid": "Tens un ritme de lectura constant",
-          "high": "Ara mateix estàs en una ratxa de lectura activa i forta"
+          "low": "",
+          "mid": "",
+          "high": ""
         }
       }
     },
@@ -4275,7 +4275,7 @@
       "booksCount": ""
     },
     "seriesProgress": {
-      "title": "Seguiment del progrés de les sèries",
+      "title": "",
       "seriesBreakdown": "Desglossament de sèries",
       "ofTotal": "{{ filtered }} de {{ total }}",
       "searchSeries": "Cerca sèries...",
@@ -4365,7 +4365,7 @@
     },
     "bookFlow": {
       "title": "Flux de llibres",
-      "description": "Com flueixen els llibres des de l'adquisició fins a l'estat i la valoració",
+      "description": "",
       "chartLabel": "",
       "totalBooks": "Total de llibres",
       "read": "",
