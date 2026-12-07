@@ -295,6 +295,17 @@ class BookBrowseRegistryTest {
         assertThat(facetIds("douban_rating", List.of("3..<4", "4.5..5"), user.getId())).containsExactlyInAnyOrder(mid, top);
     }
 
+    @Test
+    void doubanRatingFacetBandIncludesLowerBoundAndExcludesUpperBound() {
+        Long lowerBound = doubanBook("Three", 3.0, null).getId();
+        Long upperBound = doubanBook("Four", 4.0, null).getId();
+        Long unrated = book("Unrated").getId();
+        em.flush();
+        assertThat(facetIds("douban_rating", List.of("3..<4"), user.getId())).containsExactlyInAnyOrder(lowerBound);
+        assertThat(facetIds("douban_rating", List.of("4..<4.5"), user.getId())).containsExactlyInAnyOrder(upperBound);
+        assertThat(facetIds("douban_rating", List.of(), user.getId())).containsExactlyInAnyOrder(lowerBound, upperBound, unrated);
+    }
+
     private BookEntity doubanBook(String title, Double rating, Integer reviewCount) {
         BookEntity bookEntity = book(title);
         bookEntity.getMetadata().setDoubanRating(rating);

@@ -62,4 +62,23 @@ class BookQueryServiceTest {
         // External IDs are still stripped from the list view.
         assertThat(metadata.getDoubanId()).isNull();
     }
+
+    @Test
+    void mapEntitiesToDto_leavesMissingRatingsNullAndToleratesMissingMetadata() {
+        BookMapperV2 bookMapperV2 = mock(BookMapperV2.class);
+        BookQueryService bookQueryService = new BookQueryService(null, bookMapperV2, null, null);
+        BookEntity unrated = BookEntity.builder().id(1L).build();
+        BookEntity withoutMetadata = BookEntity.builder().id(2L).build();
+        when(bookMapperV2.toDTO(unrated)).thenReturn(Book.builder().metadata(BookMetadata.builder().build()).build());
+        when(bookMapperV2.toDTO(withoutMetadata)).thenReturn(Book.builder().build());
+
+        List<Book> result = bookQueryService.mapEntitiesToDto(List.of(unrated, withoutMetadata), false, 1L);
+
+        BookMetadata metadata = result.getFirst().getMetadata();
+        assertThat(metadata.getDoubanRating()).isNull();
+        assertThat(metadata.getDoubanReviewCount()).isNull();
+        assertThat(metadata.getApplebooksRating()).isNull();
+        assertThat(metadata.getAudibleRating()).isNull();
+        assertThat(result.get(1).getMetadata()).isNull();
+    }
 }
