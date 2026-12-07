@@ -46,7 +46,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          dependency-caching: ${{ matrix.language == 'java-kotlin' && ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'restore') || 'none' }}
+          dependency-caching: ${{ matrix.language == 'java-kotlin' && ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'store' || 'restore') || 'none' }}
           trap-caching: false
 
       - name: Perform CodeQL Analysis
