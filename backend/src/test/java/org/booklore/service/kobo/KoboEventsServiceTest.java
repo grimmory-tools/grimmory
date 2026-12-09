@@ -53,6 +53,7 @@ class KoboEventsServiceTest {
     @Mock BookMetadataRepository bookMetadataRepository;
     @Mock ReadingSessionRepository readingSessionRepository;
     @Mock ContentRestrictionService contentRestrictionService;
+    @Mock KoboSettingsService koboSettingsService;
 
     private KoboEventsService service;
     private final ObjectMapper mapper = JsonMapper.builder().build();
@@ -60,13 +61,14 @@ class KoboEventsServiceTest {
     @BeforeEach
     void setUp() {
         service = new KoboEventsService(authenticationService, readingSessionService, bookRepository,
-                bookMetadataRepository, readingSessionRepository, contentRestrictionService);
+                bookMetadataRepository, readingSessionRepository, contentRestrictionService, koboSettingsService);
         BookLoreUser user = BookLoreUser.builder()
                 .id(1L)
                 .permissions(new BookLoreUser.UserPermissions())
                 .assignedLibraries(List.of(Library.builder().id(ACCESSIBLE_LIBRARY).build()))
                 .build();
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(koboSettingsService.isReadingTrackingEnabled(1L)).thenReturn(true);
         when(bookRepository.findByIdWithMetadata(anyLong())).thenReturn(Optional.empty());
         givenBook(42L, ACCESSIBLE_LIBRARY);
         when(bookRepository.findByIdWithBookFiles(anyLong())).thenReturn(Optional.empty());
@@ -144,6 +146,17 @@ class KoboEventsServiceTest {
         assertThat(r.getStartProgress()).isEqualTo(10f);
         assertThat(r.getEndProgress()).isEqualTo(15f);
         assertThat(r.getProgressDelta()).isEqualTo(5f);
+    }
+
+    @Test
+    @DisplayName("Events are discarded when the user has not enabled reading tracking")
+    void ignoresEventsWhenTrackingDisabled() {
+        when(koboSettingsService.isReadingTrackingEnabled(1L)).thenReturn(false);
+
+        service.handleEvents(parse(OPEN_AND_LEAVE));
+
+        verify(readingSessionService, never()).recordSession(any());
+        verifyNoInteractions(bookRepository, bookMetadataRepository, readingSessionRepository);
     }
 
     @Test
@@ -238,6 +251,68 @@ class KoboEventsServiceTest {
         ArgumentCaptor<ReadingSessionRequest> captor = ArgumentCaptor.forClass(ReadingSessionRequest.class);
         verify(readingSessionService).recordSession(captor.capture());
         assertThat(captor.getValue().getEndTime()).isEqualTo(Instant.parse("2026-11-01T19:30:00Z"));
+    }
+
+    private static String openEvent(String timestampJson, int progress) {
+        return """
+                {"EventType": "OpenContent", "Timestamp": %s,
+                 "Attributes": {"Monetization": "Paid", "volumeid": "42", "progress": %d}}
+                """.formatted(timestampJson, progress);
+    }
+
+    private static String leaveEvent(String timestampJson, int progress) {
+        return leaveEvent(timestampJson, """
+                {"Monetization": "Paid", "volumeid": "42", "progress": %d}""".formatted(progress));
+    }
+
+    @Test
+    @DisplayName("A rejected (duplicate) leave does not consume the cached open of the current session")
+    void duplicateLeaveKeepsOpenEvent() {
+        Instant replayedEnd = Instant.parse("2026-12-01T10:01:00Z");
+        when(readingSessionRepository.existsByUser_IdAndBook_IdAndStartTimeAndEndTime(any(), any(), any(), eq(replayedEnd)))
+                .thenReturn(true);
+
+        service.handleEvents(parse(batch(
+                openEvent("\"2026-12-01T12:00:00Z\"", 10),
+                leaveEvent("\"2026-12-01T10:01:00Z\"", 8))));
+        service.handleEvents(parse(batch(leaveEvent("\"2026-12-01T12:30:00Z\"", 20))));
+
+        ArgumentCaptor<ReadingSessionRequest> captor = ArgumentCaptor.forClass(ReadingSessionRequest.class);
+        verify(readingSessionService).recordSession(captor.capture());
+        assertThat(captor.getValue().getStartProgress()).isEqualTo(10f);
+        assertThat(captor.getValue().getProgressDelta()).isEqualTo(10f);
+    }
+
+    @Test
+    @DisplayName("A stored session consumes its cached open event")
+    void storedSessionConsumesOpenEvent() {
+        service.handleEvents(parse(batch(
+                openEvent("\"2026-12-01T12:00:00Z\"", 10),
+                leaveEvent("\"2026-12-01T12:30:00Z\"", 20))));
+        service.handleEvents(parse(batch(leaveEvent("\"2026-12-01T13:30:00Z\"", 30))));
+
+        ArgumentCaptor<ReadingSessionRequest> captor = ArgumentCaptor.forClass(ReadingSessionRequest.class);
+        verify(readingSessionService, times(2)).recordSession(captor.capture());
+        assertThat(captor.getAllValues().get(1).getStartProgress()).isNull();
+        assertThat(captor.getAllValues().get(1).getProgressDelta()).isNull();
+    }
+
+    @Test
+    @DisplayName("Opens cached before tracking was disabled are not paired with leaves after re-enabling")
+    void disablingTrackingDropsCachedOpens() {
+        service.handleEvents(parse(batch(openEvent("\"2026-12-01T12:00:00Z\"", 10))));
+
+        when(koboSettingsService.isReadingTrackingEnabled(1L)).thenReturn(false);
+        service.handleEvents(parse(batch(openEvent("\"2026-12-02T12:00:00Z\"", 50))));
+
+        when(koboSettingsService.isReadingTrackingEnabled(1L)).thenReturn(true);
+        service.handleEvents(parse(batch(leaveEvent("\"2026-12-02T12:30:00Z\"", 60))));
+
+        ArgumentCaptor<ReadingSessionRequest> captor = ArgumentCaptor.forClass(ReadingSessionRequest.class);
+        verify(readingSessionService).recordSession(captor.capture());
+        assertThat(captor.getValue().getStartProgress()).isNull();
+        assertThat(captor.getValue().getProgressDelta()).isNull();
+        assertThat(captor.getValue().getEndProgress()).isEqualTo(60f);
     }
 
     @Test

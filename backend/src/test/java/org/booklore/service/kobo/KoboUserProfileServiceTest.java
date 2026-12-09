@@ -1,5 +1,7 @@
 package org.booklore.service.kobo;
 
+import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.model.dto.BookLoreUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -25,11 +28,23 @@ class KoboUserProfileServiceTest {
     @Mock
     private KoboServerProxy koboServerProxy;
 
+    @Mock
+    private AuthenticationService authenticationService;
+
+    @Mock
+    private KoboSettingsService koboSettingsService;
+
     private KoboUserProfileService service;
 
     @BeforeEach
     void setUp() {
-        service = new KoboUserProfileService(koboServerProxy);
+        service = new KoboUserProfileService(koboServerProxy, authenticationService, koboSettingsService);
+        when(authenticationService.getAuthenticatedUser()).thenReturn(BookLoreUser.builder().id(1L).build());
+        givenReadingTracking(true);
+    }
+
+    private void givenReadingTracking(boolean enabled) {
+        lenient().when(koboSettingsService.isReadingTrackingEnabled(1L)).thenReturn(enabled);
     }
 
     private List<String> proxiedPermissions(String profileJson) {
@@ -111,5 +126,27 @@ class KoboUserProfileServiceTest {
         assertThat(permissions(profile)).containsExactly("analytics.platform.features");
         assertThat(profile.has("PrivatePermissions")).isFalse();
         verifyNoInteractions(koboServerProxy);
+    }
+
+    @Test
+    void leavesProxiedProfileUntouchedWhenTrackingDisabled() {
+        givenReadingTracking(false);
+        String profileJson = "{\"CountryCode\":\"DE\",\"PrivacyPermissions\":[]}";
+        ResponseEntity<JsonNode> response = ResponseEntity.ok(objectMapper.readTree(profileJson));
+        when(koboServerProxy.proxyCurrentRequest(null, false)).thenReturn(response);
+
+        ResponseEntity<?> actual = service.getUserProfile(true);
+
+        assertThat(actual).isSameAs(response);
+        assertThat(actual.getBody()).isEqualTo(objectMapper.readTree(profileJson));
+    }
+
+    @Test
+    void defaultProfileHasNoPermissionsWhenTrackingDisabled() {
+        givenReadingTracking(false);
+
+        JsonNode profile = objectMapper.valueToTree(service.getUserProfile(false).getBody());
+
+        assertThat(permissions(profile)).isEmpty();
     }
 }

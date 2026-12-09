@@ -66,7 +66,7 @@ public class KoboUserProfile {
     private String koboCrmOptInSettings = "ExplicitlyConsentedNo";
 
     @Builder.Default
-    private List<String> privacyPermissions = List.of(ANALYTICS_PLATFORM_FEATURES);
+    private List<String> privacyPermissions = List.of();
 
     @Builder.Default
     private List<String> linkedAccounts = List.of();

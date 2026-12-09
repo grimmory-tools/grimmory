@@ -51,6 +51,7 @@ public class KoboEventsService {
     private final BookMetadataRepository bookMetadataRepository;
     private final ReadingSessionRepository readingSessionRepository;
     private final ContentRestrictionService contentRestrictionService;
+    private final KoboSettingsService koboSettingsService;
 
     private record OpenEventKey(Long userId, String serial, Long bookId) {}
     /** Wraps the start progress, which may be {@code null}; Caffeine does not accept {@code null} values. */
@@ -62,7 +63,8 @@ public class KoboEventsService {
             .build();
 
     /**
-     * Processes a batch of Kobo analytics events for the authenticated user.
+     * Processes a batch of Kobo analytics events for the authenticated user. The batch is discarded unless the user
+     * enabled reading tracking in their Kobo settings.
      * <p>
      * Each event is handled independently: an event that cannot be processed is logged and skipped so the rest of the
      * batch is still recorded.
@@ -76,6 +78,13 @@ public class KoboEventsService {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         if (user == null || user.getId() == null) {
             log.warn("Received Kobo analytics events without an authenticated user; ignoring");
+            return;
+        }
+        if (!koboSettingsService.isReadingTrackingEnabled(user.getId())) {
+            log.debug("Ignoring Kobo analytics events for user {}: reading tracking is disabled", user.getId());
+            // drop opens from an earlier tracking period so they cannot pair with a leave after re-enabling
+            Long userId = user.getId();
+            openEventCache.asMap().keySet().removeIf(key -> userId.equals(key.userId()));
             return;
         }
         String serial = StringUtils.defaultString(eventsContainer.getSerialNumber());
@@ -118,6 +127,8 @@ public class KoboEventsService {
      * <p>
      * Events without reading activity, without a timestamp, or that duplicate an already stored session are ignored.
      * Start progress and progress delta are only set when the matching {@code OpenContent} event is still cached.
+     * The cached open event is only consumed once the session has been stored, so a rejected (e.g. replayed) leave
+     * event does not discard the open event of the session currently in progress.
      */
     private void handleLeaveContent(BookLoreUser user, String serial, KoboEventsContainer.Event event) {
         Long bookId = resolveBookId(user, event);
@@ -126,7 +137,8 @@ public class KoboEventsService {
         }
         Long userId = user.getId();
 
-        CachedOpenEvent startEvent = openEventCache.asMap().remove(new OpenEventKey(userId, serial, bookId));
+        OpenEventKey openEventKey = new OpenEventKey(userId, serial, bookId);
+        CachedOpenEvent startEvent = openEventCache.getIfPresent(openEventKey);
 
         KoboEventsContainer.Metrics metrics = event.getMetrics();
         Integer secondsRead = metrics == null ? null : metrics.getSecondsRead();
@@ -171,6 +183,11 @@ public class KoboEventsService {
                 .build();
 
         readingSessionService.recordSession(request);
+        if (startEvent != null) {
+            // only remove the open event this session used, never a newer one cached in the meantime
+            // (compared by identity: records with the same progress are equal)
+            openEventCache.asMap().computeIfPresent(openEventKey, (key, cached) -> cached == startEvent ? null : cached);
+        }
         log.info("Stored Kobo reading session for book {} from {} to {} ({} pages turned, progress {} -> {})",
                 bookId, startTime, endTime, pagesTurned, startProgress, endProgress);
     }

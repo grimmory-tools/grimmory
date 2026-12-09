@@ -211,7 +211,8 @@ public class KoboController {
     }
 
     /**
-     * Records reading sessions from the posted analytics events. Events are never forwarded to Kobo.
+     * Records reading sessions from the posted analytics events if the user enabled reading tracking. Events are never
+     * forwarded to Kobo.
      */
     @Operation(summary = "Publish analytics event", description = "Publish an analytics event for Kobo.")
     @ApiResponse(responseCode = "200", description = "Analytics event pushed successfully")
@@ -263,8 +264,8 @@ public class KoboController {
     }
 
     /**
-     * Returns the Kobo store profile when forwarding to the Kobo store is enabled, otherwise a default profile; both
-     * grant the analytics permission.
+     * Returns the Kobo store profile when forwarding to the Kobo store is enabled, otherwise a default profile. The
+     * analytics permission is only granted if the user enabled reading tracking.
      */
     @Operation(summary = "Get user profile", description = "Get Kobo user configuration.")
     @ApiResponse(responseCode = "200", description = "Retrieved Kobo User configuration")
