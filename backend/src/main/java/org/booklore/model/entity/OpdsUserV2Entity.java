@@ -50,12 +50,16 @@ public class OpdsUserV2Entity {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
-        this.normalizedUsername = LoginNormalizer.normalize(username);
+        computeNormalizedUsername();
     }
 
     @PreUpdate
     public void preUpdate() {
         this.updatedAt = Instant.now();
-        this.normalizedUsername = LoginNormalizer.normalize(username);
+        computeNormalizedUsername();
+    }
+
+    void computeNormalizedUsername() {
+        normalizedUsername = LoginNormalizer.normalize(username);
     }
 }

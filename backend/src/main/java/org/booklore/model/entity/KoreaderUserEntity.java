@@ -48,13 +48,13 @@ public class KoreaderUserEntity {
     private BookLoreUserEntity bookLoreUser;
 
     @PrePersist
-    public void prePersist() {
+    void computeNormalizedUsername() {
         normalizedUsername = LoginNormalizer.normalize(username);
     }
 
     @PreUpdate
     public void preUpdate() {
         updatedAt = Instant.now();
-        normalizedUsername = LoginNormalizer.normalize(username);
+        computeNormalizedUsername();
     }
 }
