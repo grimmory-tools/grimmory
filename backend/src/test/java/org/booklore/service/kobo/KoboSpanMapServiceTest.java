@@ -53,7 +53,7 @@ class KoboSpanMapServiceTest {
                 .build();
         when(koboSpanMapRepository.findByBookFileId(bookFile.getId())).thenReturn(Optional.of(existing));
 
-        service.computeAndStoreIfNeeded(bookFile, new File("ignored.kepub.epub"));
+        service.computeAndStoreIfNeeded(bookFile, tempKepubFile());
 
         verify(koboSpanMapExtractionService, never()).extractFromKepub(any());
         verify(koboSpanMapRepository, never()).save(any());
@@ -133,9 +133,29 @@ class KoboSpanMapServiceTest {
         return bookFile;
     }
 
+    private KoboSpanPositionMap.Chapter cover() {
+        return new KoboSpanPositionMap.Chapter("cover.xhtml", "cover.xhtml", 0, 0f, 0.1f, List.of());
+    }
+
+    @Test
+    void computeAndStoreIfNeeded_RepairsEmptyMapWithMatchingHash() throws Exception {
+        BookFileEntity bookFile = createBookFile("hash");
+        KoboSpanMapEntity existing = KoboSpanMapEntity.builder().id(99L).bookFile(bookFile).fileHash("hash")
+                .spanMap(new KoboSpanPositionMap(List.of(cover()))).build();
+        File file = tempKepubFile();
+        when(koboSpanMapRepository.findByBookFileId(bookFile.getId())).thenReturn(Optional.of(existing));
+        when(koboSpanMapExtractionService.extractFromKepub(file)).thenReturn(spanMap());
+
+        service.computeAndStoreIfNeeded(bookFile, file);
+
+        verify(koboSpanMapRepository).save(org.mockito.Mockito.same(existing));
+        assertEquals(spanMap(), existing.getSpanMap());
+    }
+
     private KoboSpanPositionMap spanMap() {
         return new KoboSpanPositionMap(List.of(
-                new KoboSpanPositionMap.Chapter("OPS/chapter1.xhtml", "OPS/chapter1.xhtml", 0, 0f, 1f,
+                cover(),
+                new KoboSpanPositionMap.Chapter("OPS/chapter1.xhtml", "OPS/chapter1.xhtml", 1, 0.1f, 1f,
                         List.of(new KoboSpanPositionMap.Span("kobo.1.1", 0.2f)))
         ));
     }
