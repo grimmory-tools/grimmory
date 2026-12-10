@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -148,7 +149,7 @@ class KoboSpanMapServiceTest {
 
         service.computeAndStoreIfNeeded(bookFile, file);
 
-        verify(koboSpanMapRepository).save(org.mockito.Mockito.same(existing));
+        verify(koboSpanMapRepository).save(same(existing));
         assertEquals(spanMap(), existing.getSpanMap());
     }
 
