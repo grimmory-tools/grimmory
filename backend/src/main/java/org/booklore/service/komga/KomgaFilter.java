@@ -1,10 +1,12 @@
 package org.booklore.service.komga;
 
+import org.booklore.exception.ApiError;
 import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.JsonNode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Filters shared by the Komga series and book listing endpoints.
@@ -128,21 +130,27 @@ public record KomgaFilter(
         for (String value : strings(params, name)) {
             try {
                 values.add(Long.parseLong(value));
-            } catch (NumberFormatException ignored) {
-                // ids that are not ours cannot match anything
+            } catch (NumberFormatException e) {
+                // an empty list means "no restriction", so a malformed id must not be dropped silently
+                throw ApiError.GENERIC_BAD_REQUEST.createException("Invalid " + name + ": " + value);
             }
         }
         return values;
     }
 
+    private static final Set<String> AUTHOR_ROLES = Set.of("writer", "penciller", "inker", "colorist", "letterer",
+            "cover", "editor", "translator");
+
     /**
      * Komga sends authors as {@code author=<name>,<role>}, so the value cannot be split on commas.
+     * Only a trailing known role is removed, which keeps names such as {@code Doe, Jane}.
      */
     private static List<String> authors(MultiValueMap<String, String> params) {
         List<String> values = new ArrayList<>();
         for (String raw : params.getOrDefault("author", List.of())) {
             int separator = raw.lastIndexOf(',');
-            String name = separator > 0 ? raw.substring(0, separator) : raw;
+            boolean hasRole = separator > 0 && AUTHOR_ROLES.contains(raw.substring(separator + 1).trim().toLowerCase());
+            String name = hasRole ? raw.substring(0, separator) : raw;
             if (!name.isBlank()) {
                 values.add(name.trim());
             }

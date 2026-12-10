@@ -20,6 +20,9 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.authentication.RememberMeServices;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -116,6 +119,30 @@ public class SecurityConfig {
         return services;
     }
 
+    /**
+     * What the Komga security chain uses: it reads the remember-me cookie but never issues one.
+     * The cookie is issued by {@code /v2/users/me?remember-me=true}, so that it is written once,
+     * after the Komga API enabled check.
+     */
+    private RememberMeServices cookieReadingOnly(TokenBasedRememberMeServices delegate) {
+        return new RememberMeServices() {
+            @Override
+            public Authentication autoLogin(HttpServletRequest request, HttpServletResponse response) {
+                return delegate.autoLogin(request, response);
+            }
+
+            @Override
+            public void loginFail(HttpServletRequest request, HttpServletResponse response) {
+                delegate.loginFail(request, response);
+            }
+
+            @Override
+            public void loginSuccess(HttpServletRequest request, HttpServletResponse response, Authentication successfulAuthentication) {
+                // issued by the controller
+            }
+        };
+    }
+
     @Bean
     @Order(2)
     public SecurityFilterChain komgaBasicAuthSecurityChain(HttpSecurity http, TokenBasedRememberMeServices komgaRememberMeServices) throws Exception {
@@ -135,7 +162,7 @@ public class SecurityConfig {
                         })
                 )
                 .rememberMe(rememberMe -> rememberMe
-                        .rememberMeServices(komgaRememberMeServices)
+                        .rememberMeServices(cookieReadingOnly(komgaRememberMeServices))
                         .key(komgaRememberMeServices.getKey())
                 );
 

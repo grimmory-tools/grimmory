@@ -4,12 +4,16 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.app.specification.AppBookSpecification;
 import org.booklore.mapper.komga.KomgaMapper;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
+import org.booklore.model.entity.ShelfEntity;
+import org.booklore.repository.ShelfRepository;
 import org.booklore.service.opds.MagicShelfBookService;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
@@ -43,6 +47,7 @@ public class KomgaSpecificationFactory {
 
     private final MagicShelfBookService magicShelfBookService;
     private final KomgaMapper komgaMapper;
+    private final ShelfRepository shelfRepository;
 
     /**
      * @param seriesMode whether the title condition targets the series name (series search)
@@ -81,7 +86,7 @@ public class KomgaSpecificationFactory {
             specs.add(AppBookSpecification.withAuthors(filter.authors(), "or"));
         }
         if (filter.condition() != null) {
-            specs.add(condition(filter.condition(), userId, seriesMode));
+            condition(filter.condition(), userId, seriesMode).ifPresent(specs::add);
         }
 
         @SuppressWarnings("unchecked")
@@ -100,7 +105,8 @@ public class KomgaSpecificationFactory {
         Specification<BookEntity> spec;
         if (collectionId.startsWith(KomgaMapper.SHELF_COLLECTION_PREFIX)) {
             spec = parseId(collectionId.substring(KomgaMapper.SHELF_COLLECTION_PREFIX.length()))
-                    .<Specification<BookEntity>>map(AppBookSpecification::inShelf)
+                    .filter(shelfId -> isShelfVisible(shelfId, userId))
+                    .<Specification<BookEntity>>map(this::inShelf)
                     .orElse(matchNothing());
         } else {
             spec = parseId(collectionId)
@@ -108,6 +114,31 @@ public class KomgaSpecificationFactory {
                     .orElse(matchNothing());
         }
         return negate ? Specification.not(spec) : spec;
+    }
+
+    /**
+     * A shelf is visible to its owner and, when public, to everyone: the books of someone else's private shelf stay hidden.
+     */
+    private boolean isShelfVisible(Long shelfId, Long userId) {
+        return shelfRepository.findByIdWithUser(shelfId)
+                .map(shelf -> shelf.isPublic() || (shelf.getUser() != null && shelf.getUser().getId().equals(userId)))
+                .orElse(false);
+    }
+
+    /**
+     * Correlated membership test: unlike a join on the shelves, it can be negated and combined with
+     * sibling conditions without dropping the books that are on no shelf.
+     */
+    private Specification<BookEntity> inShelf(Long shelfId) {
+        return (root, query, cb) -> {
+            Subquery<Long> shelved = query.subquery(Long.class);
+            Root<BookEntity> book = shelved.from(BookEntity.class);
+            Join<BookEntity, ShelfEntity> shelves = book.join("shelves", JoinType.INNER);
+            shelved.select(book.get("id")).where(
+                    cb.equal(book.get("id"), root.get("id")),
+                    cb.equal(shelves.get("id"), shelfId));
+            return cb.exists(shelved);
+        };
     }
 
     private Specification<BookEntity> readStatus(List<String> komgaStatuses, Long userId, boolean negate) {
@@ -124,9 +155,13 @@ public class KomgaSpecificationFactory {
 
     // ==================== POST .../list search conditions ====================
 
-    private Specification<BookEntity> condition(JsonNode node, Long userId, boolean seriesMode) {
+    /**
+     * Unsupported conditions yield no specification, so that they are left out of their group
+     * instead of widening an {@code anyOf} to every book.
+     */
+    private Optional<Specification<BookEntity>> condition(JsonNode node, Long userId, boolean seriesMode) {
         if (node == null || !node.isObject()) {
-            return matchEverything();
+            return Optional.empty();
         }
 
         List<Specification<BookEntity>> parts = new ArrayList<>();
@@ -134,33 +169,33 @@ public class KomgaSpecificationFactory {
             String key = entry.getKey();
             JsonNode value = entry.getValue();
             switch (key) {
-                case "allOf" -> parts.add(group(value, userId, seriesMode, true));
-                case "anyOf" -> parts.add(group(value, userId, seriesMode, false));
-                default -> parts.add(leaf(key, value, userId, seriesMode));
+                case "allOf" -> group(value, userId, seriesMode, true).ifPresent(parts::add);
+                case "anyOf" -> group(value, userId, seriesMode, false).ifPresent(parts::add);
+                default -> leaf(key, value, userId, seriesMode).ifPresent(parts::add);
             }
         }
-        return parts.isEmpty() ? matchEverything() : all(parts);
+        return parts.isEmpty() ? Optional.empty() : Optional.of(all(parts));
     }
 
-    private Specification<BookEntity> group(JsonNode children, Long userId, boolean seriesMode, boolean and) {
+    private Optional<Specification<BookEntity>> group(JsonNode children, Long userId, boolean seriesMode, boolean and) {
         List<Specification<BookEntity>> parts = new ArrayList<>();
         for (JsonNode child : children) {
-            parts.add(condition(child, userId, seriesMode));
+            condition(child, userId, seriesMode).ifPresent(parts::add);
         }
         if (parts.isEmpty()) {
-            return matchEverything();
+            return Optional.empty();
         }
         if (and) {
-            return all(parts);
+            return Optional.of(all(parts));
         }
         Specification<BookEntity> result = parts.getFirst();
         for (Specification<BookEntity> part : parts.subList(1, parts.size())) {
             result = result.or(part);
         }
-        return result;
+        return Optional.of(result);
     }
 
-    private Specification<BookEntity> leaf(String key, JsonNode criterion, Long userId, boolean seriesMode) {
+    private Optional<Specification<BookEntity>> leaf(String key, JsonNode criterion, Long userId, boolean seriesMode) {
         String operator = criterion.path("operator").asString("is");
         JsonNode value = criterion.path("value");
         boolean negate = operator.equals("isNot") || operator.startsWith("doesNot");
@@ -169,23 +204,23 @@ public class KomgaSpecificationFactory {
             case "libraryId" -> {
                 Specification<BookEntity> spec = parseId(value.asString("")).<Specification<BookEntity>>map(AppBookSpecification::inLibrary)
                         .orElse(matchNothing());
-                yield negate ? Specification.not(spec) : spec;
+                yield Optional.of(negate ? Specification.not(spec) : spec);
             }
-            case "collectionId" -> collection(value.asString(""), userId, negate);
-            case "readStatus" -> readStatus(List.of(value.asString("")), userId, negate);
-            case "genre" -> AppBookSpecification.withCategories(List.of(value.asString("")), negate ? "not" : "or");
-            case "tag" -> AppBookSpecification.withTags(List.of(value.asString("")), negate ? "not" : "or");
-            case "publisher" -> AppBookSpecification.withPublishers(List.of(value.asString("")), negate ? "not" : "or");
-            case "language" -> AppBookSpecification.withLanguages(List.of(value.asString("")), negate ? "not" : "or");
+            case "collectionId" -> Optional.of(collection(value.asString(""), userId, negate));
+            case "readStatus" -> Optional.of(readStatus(List.of(value.asString("")), userId, negate));
+            case "genre" -> Optional.of(AppBookSpecification.withCategories(List.of(value.asString("")), negate ? "not" : "or"));
+            case "tag" -> Optional.of(AppBookSpecification.withTags(List.of(value.asString("")), negate ? "not" : "or"));
+            case "publisher" -> Optional.of(AppBookSpecification.withPublishers(List.of(value.asString("")), negate ? "not" : "or"));
+            case "language" -> Optional.of(AppBookSpecification.withLanguages(List.of(value.asString("")), negate ? "not" : "or"));
             case "author" -> {
                 String name = value.isObject() ? value.path("name").asString("") : value.asString("");
-                yield AppBookSpecification.withAuthors(List.of(name), negate ? "not" : "or");
+                yield Optional.of(AppBookSpecification.withAuthors(List.of(name), negate ? "not" : "or"));
             }
-            case "title", "titleSort" -> text(seriesMode ? "seriesName" : "title", operator, value.asString(""));
-            case "deleted" -> matchEverything();
+            case "title", "titleSort" -> Optional.of(text(seriesMode ? "seriesName" : "title", operator, value.asString("")));
+            case "deleted" -> Optional.empty();
             default -> {
                 log.debug("Ignoring unsupported Komga search condition '{}'", key);
-                yield matchEverything();
+                yield Optional.empty();
             }
         };
     }
@@ -232,10 +267,6 @@ public class KomgaSpecificationFactory {
             result = result.and(spec);
         }
         return result;
-    }
-
-    private static Specification<BookEntity> matchEverything() {
-        return (root, query, cb) -> cb.conjunction();
     }
 
     private static Specification<BookEntity> matchNothing() {

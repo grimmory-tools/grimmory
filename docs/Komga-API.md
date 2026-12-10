@@ -6,7 +6,7 @@ Grimmory provides a Komga-compatible API that allows you to use Komga clients (l
 
 The Komga API implementation in Grimmory provides the following endpoints:
 
-All endpoints live under `/komga/api` (point your client at `http://your-grimmory-server/komga`).
+Point your client at `http://your-grimmory-server/komga`. The paths below are relative to that base: `/api/v1/series` is served at `/komga/api/v1/series`, and the event stream at `/komga/sse/v1/events`.
 
 ### Libraries
 - `GET /api/v1/libraries` - List all libraries
@@ -42,34 +42,34 @@ All endpoints live under `/komga/api` (point your client at `http://your-grimmor
 - `GET /api/v1/authors` - Authors, a bare list unless `unpaged=false`
 - `GET /api/v2/authors` - Authors, always a page
 
-They accept `library_id` and `collection_id`; authors also accept `search`, `role` (only `writer` yields results) and `series_id`.
+They accept `library_id` and `collection_id`; authors also accept `search`, `role` (only `writer` yields results) and `series_id`. With `series_id`, `library_id` and `collection_id` narrow the books of that series to the given libraries and collection.
 
 ### Users
 - `GET /api/v2/users/me` - Get current user details. `?remember-me=true` also sets a `komga-remember-me` cookie (valid one year), which authenticates the following requests instead of the basic auth header.
 
 ### Server events
-- `GET /sse/v1/events` - An event stream that never emits an event, so that clients such as Komelia can connect.
+- `GET /sse/v1/events` - (outside `/api`) An event stream that never emits an event, so that clients such as Komelia can connect.
 
 ### Filtering and sorting
 
-`GET /api/v1/series` and `GET /api/v1/books` accept these query parameters. Values of a multi-valued parameter can be repeated or comma separated.
+`GET /api/v1/series` and `GET /api/v1/books` accept these query parameters. Values of a multi-valued parameter can be repeated or comma separated, except `author`, which must be repeated. A malformed `library_id` is rejected with a 400.
 
 | Parameter | Effect |
 | --- | --- |
 | `library_id` | Only books of these libraries |
 | `search` | Matches title, series name and author |
-| `collection_id` | Only books of a collection, as listed by `/api/v1/collections` |
+| `collection_id` | Only books of a collection, as listed by `/api/v1/collections`. Shelves of other users are only visible when public |
 | `read_status` | `UNREAD`, `IN_PROGRESS`, `READ` (for the authenticated user) |
 | `genre`, `tag`, `publisher`, `language` | Match any of the values |
-| `author` | `name[,role]`, the role is ignored |
+| `author` | `name[,role]`, repeat the parameter for several authors. The role is ignored, and a trailing part that is not a Komga role stays in the name (`Doe, Jane`) |
 | `sort` | `property[,asc]` or `property,desc`, repeatable |
 
 Sort properties for series: `metadata.titleSort` (default), `createdDate`, `lastModifiedDate`, `booksMetadata.releaseDate`, `booksCount`.
-Sort properties for books: `metadata.numberSort`, `metadata.title`, `createdDate`, `lastModifiedDate`, `media.pagesCount`, `metadata.releaseDate`.
+Sort properties for books: `metadata.numberSort`, `metadata.title`, `createdDate`, `lastModifiedDate`, `media.pagesCount`, `metadata.releaseDate`. Grimmory does not track modification dates, so `createdDate` and `lastModifiedDate` both sort by the date the book was added. For series, `booksMetadata.releaseDate` sorts by the latest publication date of the series.
 
-A series matches a filter when at least one of its books does.
+A series matches a filter when at least one of its books does. It is then counted and sorted with all of its books, and a series name that exists in several libraries is one series per library.
 
-`POST .../list` takes the Komga body `{"condition": {...}, "fullTextSearch": "..."}`. Supported conditions are `libraryId`, `collectionId`, `readStatus`, `genre`, `tag`, `publisher`, `language`, `author` and `title`, combined with `allOf` and `anyOf`, with the operators `is`, `isNot`, and for `title` also `contains`, `beginsWith`, `endsWith` and their negations. Other conditions are ignored.
+`POST .../list` takes the Komga body `{"condition": {...}, "fullTextSearch": "..."}`. Supported conditions are `libraryId`, `collectionId`, `readStatus`, `genre`, `tag`, `publisher`, `language`, `author` and `title`, combined with `allOf` and `anyOf`, with the operators `is`, `isNot`, and for `title` also `contains`, `beginsWith`, `endsWith` and their negations. Other conditions are ignored, and an ignored condition is left out of its `allOf` or `anyOf` group.
 
 ## Data Model Mapping
 

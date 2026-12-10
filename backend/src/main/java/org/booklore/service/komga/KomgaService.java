@@ -50,6 +50,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -144,39 +145,49 @@ public class KomgaService {
         
         log.debug("Found {} distinct series names from database (optimized)", sortedSeriesNames.size());
 
-        return pageSeries(sortedSeriesNames, libraryId, groupUnknown, page, size, unpaged);
+        List<SeriesRef> refs = sortedSeriesNames.stream().map(name -> new SeriesRef(name, libraryId)).toList();
+        return pageSeries(refs, groupUnknown, page, size, unpaged);
+    }
+
+    /**
+     * A virtual series: its name and the library it is read from ({@code null} for all libraries).
+     */
+    private record SeriesRef(String name, Long libraryId) {
     }
 
     /**
      * Paginates already sorted series names, then loads the books of the series on the requested page only.
      */
-    private KomgaPageableDto<KomgaSeriesDto> pageSeries(List<String> sortedSeriesNames, Long libraryId, boolean groupUnknown,
+    private KomgaPageableDto<KomgaSeriesDto> pageSeries(List<SeriesRef> sortedSeries, boolean groupUnknown,
                                                         int page, int size, boolean unpaged) {
+        requirePaging(page, size, unpaged);
         // Calculate pagination
-        int totalElements = sortedSeriesNames.size();
-        List<String> pageSeriesNames;
+        int totalElements = sortedSeries.size();
+        List<SeriesRef> pageSeriesNames;
         int actualPage;
         int actualSize;
         int totalPages;
         
         if (unpaged) {
-            pageSeriesNames = sortedSeriesNames;
+            pageSeriesNames = sortedSeries;
             actualPage = 0;
             actualSize = totalElements;
             totalPages = totalElements > 0 ? 1 : 0;
         } else {
             totalPages = (int) Math.ceil((double) totalElements / size);
-            int fromIndex = Math.min(page * size, totalElements);
+            int fromIndex = pageStart(page, size, totalElements);
             int toIndex = Math.min(fromIndex + size, totalElements);
             
-            pageSeriesNames = sortedSeriesNames.subList(fromIndex, toIndex);
+            pageSeriesNames = sortedSeries.subList(fromIndex, toIndex);
             actualPage = page;
             actualSize = size;
         }
         
         // Now load books only for the series on this page (optimized - only loads what's needed)
         List<KomgaSeriesDto> content = new ArrayList<>();
-        for (String seriesName : pageSeriesNames) {
+        for (SeriesRef series : pageSeriesNames) {
+            String seriesName = series.name();
+            Long libraryId = series.libraryId();
             try {
                 // Load only the books for this specific series
                 List<BookEntity> seriesBooks;
@@ -222,8 +233,8 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(actualPage, actualSize, unpaged, true))
+                .sort(sortOf(true))
                 .build();
     }
 
@@ -332,7 +343,7 @@ public class KomgaService {
         } else {
             // Paginate
             totalPages = (int) Math.ceil((double) totalElements / size);
-            int fromIndex = Math.min(page * size, totalElements);
+            int fromIndex = pageStart(page, size, totalElements);
             int toIndex = Math.min(fromIndex + size, totalElements);
             
             content = seriesBooks.subList(fromIndex, toIndex).stream()
@@ -352,8 +363,8 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(actualPage, actualSize, unpaged, true))
+                .sort(sortOf(true))
                 .build();
     }
 
@@ -381,8 +392,8 @@ public class KomgaService {
                 .first(page == 0)
                 .last(page >= bookPage.getTotalPages() - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(page, size, false, true))
+                .sort(sortOf(true))
                 .build();
     }
 
@@ -453,7 +464,7 @@ public class KomgaService {
         } else {
             // Paginate
             totalPages = (int) Math.ceil((double) totalElements / size);
-            int fromIndex = Math.min(page * size, totalElements);
+            int fromIndex = pageStart(page, size, totalElements);
             int toIndex = Math.min(fromIndex + size, totalElements);
             
             content = allCollections.subList(fromIndex, toIndex);
@@ -471,38 +482,50 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(actualPage, actualSize, unpaged, true))
+                .sort(sortOf(true))
                 .build();
     }
     
     // ==================== Search, sort and filters ====================
 
-    private record SeriesRow(String name, Instant added) {
+    private record SeriesRow(String name, Long libraryId, Instant added, java.time.LocalDate published) {
     }
 
     private static final class SeriesAggregate {
-        private final String name;
+        private final SeriesRef ref;
         private Instant created;
         private Instant modified;
+        private java.time.LocalDate published;
         private int bookCount;
 
-        private SeriesAggregate(String name) {
-            this.name = name;
+        private SeriesAggregate(SeriesRef ref) {
+            this.ref = ref;
         }
 
-        private void add(Instant added) {
+        private void add(SeriesRow row) {
             bookCount++;
-            if (added == null) {
-                return;
+            Instant added = row.added();
+            if (added != null) {
+                if (created == null || added.isBefore(created)) {
+                    created = added;
+                }
+                if (modified == null || added.isAfter(modified)) {
+                    modified = added;
+                }
             }
-            if (created == null || added.isBefore(created)) {
-                created = added;
-            }
-            if (modified == null || added.isAfter(modified)) {
-                modified = added;
+            if (row.published() != null && (published == null || row.published().isAfter(published))) {
+                published = row.published();
             }
         }
+    }
+
+    private Map<SeriesRef, SeriesAggregate> aggregate(List<SeriesRow> rows) {
+        Map<SeriesRef, SeriesAggregate> aggregates = new LinkedHashMap<>();
+        for (SeriesRow row : rows) {
+            aggregates.computeIfAbsent(new SeriesRef(row.name(), row.libraryId()), SeriesAggregate::new).add(row);
+        }
+        return aggregates;
     }
 
     /**
@@ -519,17 +542,19 @@ public class KomgaService {
         boolean groupUnknown = appSettingService.getAppSettings().isKomgaGroupUnknown();
         Specification<BookEntity> spec = specificationFactory.create(filter, userId, true);
 
-        Map<String, SeriesAggregate> aggregates = new LinkedHashMap<>();
-        for (SeriesRow row : findSeriesRows(spec, groupUnknown)) {
-            aggregates.computeIfAbsent(row.name(), SeriesAggregate::new).add(row.added());
+        // the matching books only select the series, a series is then sorted and counted with all of its books
+        Map<SeriesRef, SeriesAggregate> aggregates = aggregate(findSeriesRows(spec, groupUnknown));
+        if (!filter.withLibraryIds(List.of()).isEmpty() && !sortsByNameOnly(sorts) && !aggregates.isEmpty()) {
+            List<Long> libraryIds = aggregates.keySet().stream().map(SeriesRef::libraryId).distinct().toList();
+            Specification<BookEntity> wholeSeries = specificationFactory.create(KomgaFilter.NONE.withLibraryIds(libraryIds), userId, true);
+            Map<SeriesRef, SeriesAggregate> complete = aggregate(findSeriesRows(wholeSeries, groupUnknown));
+            aggregates.replaceAll((ref, matching) -> complete.getOrDefault(ref, matching));
         }
 
         List<SeriesAggregate> ordered = new ArrayList<>(aggregates.values());
         ordered.sort(seriesComparator(sorts));
 
-        List<String> sortedNames = ordered.stream().map(aggregate -> aggregate.name).toList();
-        Long libraryId = filter.libraryIds().size() == 1 ? filter.libraryIds().getFirst() : null;
-        return pageSeries(sortedNames, libraryId, groupUnknown, page, size, unpaged);
+        return pageSeries(ordered.stream().map(aggregate -> aggregate.ref).toList(), groupUnknown, page, size, unpaged);
     }
 
     public KomgaPageableDto<KomgaSeriesDto> getNewSeries(List<Long> libraryIds, Long userId, int page, int size, boolean unpaged) {
@@ -572,8 +597,8 @@ public class KomgaService {
                 .first(number == 0)
                 .last(totalPages == 0 || number >= totalPages - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(number, unpaged ? content.size() : size, unpaged, true))
+                .sort(sortOf(true))
                 .build();
     }
 
@@ -592,8 +617,8 @@ public class KomgaService {
                 .first(true)
                 .last(true)
                 .empty(true)
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(0, 0, true, false))
+                .sort(sortOf(false))
                 .build();
     }
 
@@ -628,7 +653,15 @@ public class KomgaService {
             // Grimmory only keeps writers
             names = List.of();
         } else if (seriesId != null && !seriesId.isBlank()) {
-            names = distinctFromBooks(resolveSeriesBooks(seriesId),
+            // the library and collection restrictions narrow the books of the series
+            List<BookEntity> seriesBooks = resolveSeriesBooks(seriesId).stream()
+                    .filter(book -> libraryIds.isEmpty() || libraryIds.contains(book.getLibrary().getId()))
+                    .toList();
+            if (hasCollection(collectionId)) {
+                Set<Long> inCollection = booksOf(libraryIds, collectionId, userId).stream().map(BookEntity::getId).collect(Collectors.toSet());
+                seriesBooks = seriesBooks.stream().filter(book -> inCollection.contains(book.getId())).toList();
+            }
+            names = distinctFromBooks(seriesBooks,
                     metadata -> metadata.getAuthors() == null ? Stream.empty() : metadata.getAuthors().stream().map(AuthorEntity::getName));
         } else if (hasCollection(collectionId)) {
             names = distinctFromBooks(booksOf(libraryIds, collectionId, userId),
@@ -674,6 +707,7 @@ public class KomgaService {
     }
 
     private <T> KomgaPageableDto<T> toPage(List<T> all, int page, int size, boolean unpaged) {
+        requirePaging(page, size, unpaged);
         int totalElements = all.size();
         List<T> content;
         int actualPage;
@@ -687,7 +721,7 @@ public class KomgaService {
             totalPages = totalElements > 0 ? 1 : 0;
         } else {
             totalPages = (int) Math.ceil((double) totalElements / size);
-            int fromIndex = Math.min(page * size, totalElements);
+            int fromIndex = pageStart(page, size, totalElements);
             int toIndex = Math.min(fromIndex + size, totalElements);
             content = all.subList(fromIndex, toIndex);
             actualPage = page;
@@ -704,17 +738,46 @@ public class KomgaService {
                 .first(actualPage == 0)
                 .last(totalElements == 0 || actualPage >= totalPages - 1)
                 .empty(content.isEmpty())
-                .pageable(defaultPageable())
-                .sort(defaultSort())
+                .pageable(pageableOf(actualPage, actualSize, unpaged, true))
+                .sort(sortOf(true))
                 .build();
     }
 
-    private KomgaPageableDto.Pageable defaultPageable() {
-        return KomgaCleanContext.isCleanMode() ? null : new KomgaPageableDto.Pageable();
+    /**
+     * Paging metadata of the Spring {@code Pageable} that Komga embeds in every page, omitted in clean mode.
+     */
+    private KomgaPageableDto.Pageable pageableOf(int page, int size, boolean unpaged, boolean sorted) {
+        if (KomgaCleanContext.isCleanMode()) {
+            return null;
+        }
+        return KomgaPageableDto.Pageable.builder()
+                .sort(sortOf(sorted))
+                .pageNumber(page)
+                .pageSize(size)
+                .offset(unpaged ? 0 : (int) Math.min((long) page * size, Integer.MAX_VALUE))
+                .paged(!unpaged)
+                .unpaged(unpaged)
+                .build();
     }
 
-    private KomgaPageableDto.Sort defaultSort() {
-        return KomgaCleanContext.isCleanMode() ? null : new KomgaPageableDto.Sort();
+    private KomgaPageableDto.Sort sortOf(boolean sorted) {
+        if (KomgaCleanContext.isCleanMode()) {
+            return null;
+        }
+        return KomgaPageableDto.Sort.builder().sorted(sorted).unsorted(!sorted).empty(!sorted).build();
+    }
+
+    private static void requirePaging(int page, int size, boolean unpaged) {
+        if (!unpaged && (page < 0 || size <= 0)) {
+            throw ApiError.GENERIC_BAD_REQUEST.createException("page must not be negative and size must be positive");
+        }
+    }
+
+    /**
+     * Index of the first element of a page, clamped to the list so that out-of-range pages are empty.
+     */
+    private static int pageStart(int page, int size, int total) {
+        return (int) Math.min((long) page * size, total);
     }
 
     /**
@@ -758,7 +821,9 @@ public class KomgaService {
                 root.get("id"),
                 metadata.get("seriesName"),
                 metadata.get("title"),
-                root.get("addedOn"));
+                root.get("addedOn"),
+                root.get("library").get("id"),
+                metadata.get("publishedDate"));
         Predicate predicate = spec.toPredicate(root, query, cb);
         if (predicate != null) {
             query.where(predicate);
@@ -793,7 +858,7 @@ public class KomgaService {
                 name = fileNameSeries.get(tuple.get(0, Long.class));
             }
             if (name != null) {
-                rows.add(new SeriesRow(name, tuple.get(3, Instant.class)));
+                rows.add(new SeriesRow(name, tuple.get(4, Long.class), tuple.get(3, Instant.class), tuple.get(5, java.time.LocalDate.class)));
             }
         }
         return rows;
@@ -811,14 +876,16 @@ public class KomgaService {
     }
 
     private Comparator<SeriesAggregate> seriesComparator(List<KomgaFilter.Sort> sorts) {
-        Comparator<SeriesAggregate> byName = Comparator.comparing(aggregate -> aggregate.name, String.CASE_INSENSITIVE_ORDER);
+        Comparator<SeriesAggregate> byName = Comparator.comparing(aggregate -> aggregate.ref.name(), String.CASE_INSENSITIVE_ORDER);
         Comparator<SeriesAggregate> comparator = null;
         for (KomgaFilter.Sort sort : sorts) {
             Comparator<SeriesAggregate> next = switch (sort.property()) {
                 case "createdDate", "booksMetadata.created" ->
                         Comparator.comparing((SeriesAggregate aggregate) -> aggregate.created, Comparator.nullsLast(Comparator.naturalOrder()));
-                case "lastModifiedDate", "booksMetadata.lastModified", "booksMetadata.releaseDate" ->
+                case "lastModifiedDate", "booksMetadata.lastModified" ->
                         Comparator.comparing((SeriesAggregate aggregate) -> aggregate.modified, Comparator.nullsLast(Comparator.naturalOrder()));
+                case "booksMetadata.releaseDate" ->
+                        Comparator.comparing((SeriesAggregate aggregate) -> aggregate.published, Comparator.nullsLast(Comparator.naturalOrder()));
                 case "booksCount" -> Comparator.comparingInt((SeriesAggregate aggregate) -> aggregate.bookCount);
                 default -> isNameProperty(sort.property()) ? byName : null;
             };

@@ -32,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.RememberMeAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.util.MultiValueMap;
@@ -323,7 +324,8 @@ public class KomgaController {
             return ResponseEntity.notFound().build();
         }
 
-        if (rememberMe) {
+        // a cookie only renews with a fresh login, otherwise it could be extended forever
+        if (rememberMe && !(authentication instanceof RememberMeAuthenticationToken)) {
             komgaRememberMeServices.loginSuccess(request, response, authentication);
         }
 

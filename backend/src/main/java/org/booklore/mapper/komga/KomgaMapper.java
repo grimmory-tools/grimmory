@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -271,7 +272,19 @@ public class KomgaMapper {
         }
         return metadata != null && metadata.getTitle() != null
                 ? metadata.getTitle()
-                : book.getPrimaryBookFile().getFileName();
+                : seriesFileName(book);
+    }
+
+    /**
+     * The file name that stands for a book without series and title. It is the file the repository lookup of
+     * a series by name matches (the book-format file with the lowest id), not the one preferred by the library.
+     */
+    private String seriesFileName(BookEntity book) {
+        return book.getBookFiles().stream()
+                .filter(BookFileEntity::isBookFormat)
+                .min(Comparator.comparingLong(BookFileEntity::getId))
+                .orElseGet(book::getPrimaryBookFile)
+                .getFileName();
     }
 
     /**

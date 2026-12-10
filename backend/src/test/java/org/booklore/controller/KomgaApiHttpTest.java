@@ -18,13 +18,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.util.FileSystemUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -47,7 +53,6 @@ import static org.mockito.Mockito.mock;
 @SpringBootTest(classes = {BookloreApplication.class}, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
         "app.path-config=build/tmp/test-config",
-        "app.bookdrop-folder=build/tmp/test-bookdrop",
         "spring.main.allow-bean-definition-overriding=true",
         "spring.task.scheduling.enabled=false",
         "app.task.scan-library-cron=*/1 * * * * *",
@@ -62,11 +67,31 @@ class KomgaApiHttpTest {
     private static final String PASSWORD = "secret";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static final Path BOOKDROP = temporaryDirectory();
     private static boolean dataCreated;
+    private static Long shelfId;
     private static Runnable cleanup;
     private static AppSettingEntity previousKomgaSetting;
     private static String previousKomgaSettingValue;
     private static final List<Object> created = new ArrayList<>();
+
+    /**
+     * The bookdrop folder is watched by the application, so every context gets a folder of its own.
+     */
+    @DynamicPropertySource
+    static void bookdropFolder(DynamicPropertyRegistry registry) {
+        registry.add("app.bookdrop-folder", BOOKDROP::toString);
+    }
+
+    private static Path temporaryDirectory() {
+        try {
+            Path directory = Files.createTempDirectory("komga-bookdrop");
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> FileSystemUtils.deleteRecursively(directory.toFile())));
+            return directory;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     @Value("${local.server.port}")
     private int port;
@@ -172,6 +197,9 @@ class KomgaApiHttpTest {
                 .passwordHash(passwordEncoder.encode(PASSWORD))
                 .build());
 
+        ShelfEntity shelf = track(ShelfEntity.builder().user(user).name("Favourites").build());
+        shelfId = shelf.getId();
+
         LibraryEntity library = LibraryEntity.builder()
                 .name("Library")
                 .icon("book")
@@ -245,10 +273,38 @@ class KomgaApiHttpTest {
                 .orElseThrow()
                 .split(";")[0];
 
+        assertThat(me.headers().allValues("Set-Cookie")).filteredOn(value -> value.startsWith("komga-remember-me=")).hasSize(1);
+
         HttpRequest request = HttpRequest.newBuilder(URI.create(url("/komga/api/v1/libraries")))
                 .header("Cookie", cookie)
                 .build();
         assertThat(HTTP.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        // the cookie authenticates, but a fresh login is needed to get a new one
+        HttpRequest renewal = HttpRequest.newBuilder(URI.create(url("/komga/api/v2/users/me?remember-me=true")))
+                .header("Cookie", cookie)
+                .build();
+        HttpResponse<String> renewed = HTTP.send(renewal, HttpResponse.BodyHandlers.ofString());
+        assertThat(renewed.statusCode()).isEqualTo(200);
+        assertThat(renewed.headers().allValues("Set-Cookie")).noneMatch(value -> value.startsWith("komga-remember-me="));
+    }
+
+    @Test
+    void doesNotIssueTheRememberMeCookieUnlessRequested() throws Exception {
+        ensureData();
+
+        HttpResponse<String> me = send("GET", "/komga/api/v2/users/me", null, true);
+
+        assertThat(me.statusCode()).isEqualTo(200);
+        assertThat(me.headers().allValues("Set-Cookie")).noneMatch(value -> value.startsWith("komga-remember-me="));
+    }
+
+    @Test
+    void rejectsMalformedLibraryIds() throws Exception {
+        ensureData();
+
+        assertThat(send("GET", "/komga/api/v1/series?library_id=nope", null, true).statusCode()).isEqualTo(400);
+        assertThat(send("GET", "/komga/api/v1/books?library_id=1,nope", null, true).statusCode()).isEqualTo(400);
     }
 
     @Test
@@ -351,7 +407,14 @@ class KomgaApiHttpTest {
 
         JsonNode collections = get("/komga/api/v1/collections");
 
-        assertThat(collections.path("content").isArray()).isTrue();
+        JsonNode shelf = null;
+        for (JsonNode collection : collections.path("content")) {
+            if (collection.path("id").asString("").equals("shelf-" + shelfId)) {
+                shelf = collection;
+            }
+        }
+        assertThat(shelf).as("shelf collection in %s", collections).isNotNull();
+        assertThat(shelf.path("name").asString()).isEqualTo("Favourites");
     }
 
     @Test
