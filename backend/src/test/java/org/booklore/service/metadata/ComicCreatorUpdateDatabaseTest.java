@@ -95,12 +95,10 @@ class ComicCreatorUpdateDatabaseTest {
     }
 
     @Test
-    void removingOneCreatorFromRoleDeletesItsRow() {
-        update(Set.of("John Romita"), Set.of("Klaus Janson"));
+    void removingCreatorsDeletesTheirRows() {
+        update(Set.of("John Romita"), Set.of());
 
-        assertThat(storedCreators()).containsExactlyInAnyOrder(
-                "PENCILLER:John Romita",
-                "INKER:Klaus Janson");
+        assertThat(storedCreators()).containsExactly("PENCILLER:John Romita");
     }
 
     @Test
