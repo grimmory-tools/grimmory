@@ -42,6 +42,8 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -274,25 +276,27 @@ public class EpubMetadataWriter implements MetadataWriter {
         return Optional.of(children.getFirst());
     }
 
+    private Stream<Node> asNodeStream(NodeList nodeList) {
+        return IntStream.range(0, nodeList.getLength())
+                .mapToObj(nodeList::item);
+    }
+
+    private Stream<Element> asElementStream(NodeList nodeList) {
+        return asNodeStream(nodeList)
+            .filter(n -> n.getNodeType() == Node.ELEMENT_NODE)
+            .filter(Element.class::isInstance)
+            .map(Element.class::cast);
+    }
+
+    private List<Element> asElementList(NodeList nodeList) {
+        return asElementStream(nodeList).toList();
+    }
+
     private List<Element> getChildren(Element parent, String namespaceUri, String tagName) {
-        NodeList metadataElements = parent.getChildNodes();
-
-        List<Element> elements = new ArrayList<>();
-        for (int i = 0; i < metadataElements.getLength(); i++ ) {
-            if (metadataElements.item(i) instanceof Element element) {
-                if (element.getNamespaceURI() == null || !element.getNamespaceURI().equals(namespaceUri)) {
-                    continue;
-                }
-
-                if (!element.getLocalName().equals(tagName)) {
-                    continue;
-                }
-
-                elements.add(element);
-            }
-        }
-
-        return elements;
+        return asElementStream(parent.getChildNodes())
+                .filter(e -> e.getNamespaceURI() != null && e.getNamespaceURI().equals(namespaceUri))
+                .filter(e -> e.getLocalName().equals(tagName))
+                .toList();
     }
 
     private Element getOrCreateChild(Element parent, String namespace, String tagName) {
@@ -319,17 +323,13 @@ public class EpubMetadataWriter implements MetadataWriter {
     private Element upsertMetaElement(Document doc, String name, String content) {
         var metadata = getOrCreateMetadataElement(doc);
 
-        NodeList metaElements = metadata.getElementsByTagName("meta");
-        for (int i = 0; i < metaElements.getLength(); i++) {
-            if (metaElements.item(i) instanceof Element element) {
-                if (!name.equals(element.getAttribute("name"))) {
-                    continue;
-                }
+        var existingElement = asElementStream(metadata.getElementsByTagName("meta"))
+                .filter(element -> name.equals(element.getAttribute("name")))
+                .findFirst();
 
-                // Found target.
-                element.setAttribute("content", content);
-                return element;
-            }
+        if (existingElement.isPresent()) {
+            existingElement.get().setAttribute("content", content);
+            return existingElement.get();
         }
 
         // We couldn't find any meta element so we can create it.
@@ -445,6 +445,10 @@ public class EpubMetadataWriter implements MetadataWriter {
         return filePath;
     }
 
+    private List<Element> getManifestItems(Element manifestElement) {
+        return asElementList(manifestElement.getElementsByTagNameNS(OPF_NS, "item"));
+    }
+
     private void applyCoverImageToEpub(Path tempDir, Document opfDoc, byte[] coverData) throws IOException {
         String mediaType = MimeDetector.detect(new ByteArrayInputStream(coverData));
         String extension = MimeDetector.getExtension(mediaType);
@@ -457,9 +461,7 @@ public class EpubMetadataWriter implements MetadataWriter {
         String coverItemId = getMetaContentByName(metadataElement, "cover");
         if (coverItemId != null && !coverItemId.isBlank()) {
             // Find the item with this id
-            NodeList items = manifestElement.getElementsByTagNameNS(OPF_NS, "item");
-            for (int i = 0; i < items.getLength(); i++) {
-                Element item = (Element) items.item(i);
+            for (var item : getManifestItems(manifestElement)) {
                 if (coverItemId.equals(item.getAttribute("id"))) {
                     existingCoverItem = item;
                     break;
@@ -469,11 +471,9 @@ public class EpubMetadataWriter implements MetadataWriter {
 
         // If not found, try looking for properties="cover-image" (EPUB 3)
         if (existingCoverItem == null) {
-            NodeList items = manifestElement.getElementsByTagNameNS(OPF_NS, "item");
-            for (int i = 0; i < items.getLength(); i++) {
-                Element item = (Element) items.item(i);
+            for (var item : getManifestItems(manifestElement)) {
                 String properties = item.getAttribute("properties");
-                if (properties != null && properties.contains("cover-image")) {
+                if (properties.contains("cover-image")) {
                     existingCoverItem = item;
                     break;
                 }
@@ -482,9 +482,7 @@ public class EpubMetadataWriter implements MetadataWriter {
 
         // If still not found, try common id values (EPUB 2 fallback)
         if (existingCoverItem == null) {
-            NodeList items = manifestElement.getElementsByTagNameNS(OPF_NS, "item");
-            for (int i = 0; i < items.getLength(); i++) {
-                Element item = (Element) items.item(i);
+            for (var item : getManifestItems(manifestElement)) {
                 String itemId = item.getAttribute("id");
                 if ("cover-image".equals(itemId) || "cover".equals(itemId) || "coverimg".equals(itemId)) {
                     existingCoverItem = item;
@@ -538,30 +536,25 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
 
         // Remove all item's epub3 `properties` containing `cover-image`.
-        NodeList items = manifestElement.getElementsByTagNameNS(OPF_NS, "item");
-        for (int i = 0; i < items.getLength(); i++) {
-            if (items.item(i) instanceof Element item) {
-                // Remember: the `properties` attribute is a space delimited list,
-                // so we can't clear it entirely.
-                String properties = Arrays.stream(
-                            item.getAttribute("properties")
-                                    .trim()
-                                    .split("\\s+")
-                        )
-                        .filter(s -> !"cover-image".equals(s))
-                        .collect(Collectors.joining(" "));
+        for (var item : getManifestItems(manifestElement)) {
+            // Remember: the `properties` attribute is a space delimited list,
+            // so we can't clear it entirely.
+            String properties = Arrays.stream(
+                        item.getAttribute("properties")
+                                .trim()
+                                .split("\\s+")
+                    )
+                    .filter(s -> !"cover-image".equals(s))
+                    .collect(Collectors.joining(" "));
 
-                if (properties.isBlank()) {
-                    item.removeAttribute("properties");
-                } else {
-                    item.setAttribute("properties", properties);
-                }
+            if (properties.isBlank()) {
+                item.removeAttribute("properties");
+            } else {
+                item.setAttribute("properties", properties);
             }
         }
 
-        boolean isEpub3 = isEpub3(opfDoc);
-
-        if (isEpub3) {
+        if (isEpub3(opfDoc)) {
             // Add epub3 properties cover-image back to the target cover item.
             String properties = existingCoverItem.getAttribute("properties")
                     .trim();
@@ -586,21 +579,10 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private Set<String> getDocumentIds(Document doc) {
-        Set<String> ids = new HashSet<>();
-
-        NodeList nodes = doc.getElementsByTagName("*");
-        for (int i = 0; i < nodes.getLength(); i++) {
-            var node = nodes.item(i);
-
-            if (node instanceof Element element) {
-                var idAttribute = element.getAttribute("id");
-                if (!idAttribute.isBlank()) {
-                    ids.add(idAttribute);
-                }
-            }
-        }
-
-        return ids;
+        return asElementStream(doc.getElementsByTagName("*"))
+                .map(e -> e.getAttribute("id"))
+                .filter(id -> !id.isBlank())
+                .collect(Collectors.toSet());
     }
 
     private void removeInvalidMetaRefines(Element metadataElement, Document doc) {
@@ -611,8 +593,17 @@ public class EpubMetadataWriter implements MetadataWriter {
         // tags, check if they have an `id`, and store that in a `Set`
         var ids = getDocumentIds(doc);
 
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
         var invalidMetas = asElementStream(metadataElement.getElementsByTagNameNS("*", "meta"))
+                // If this meta doesn't have `refines` or it's empty then
+                // we skip processing as that means they do not have a
+                // relationship with another specific element.
+                .filter(e -> !e.getAttribute("refines").isBlank())
+                // If the `refines` is a path-relative URL string it's possibly valid - but
+                //
+                // we cannot easily confirm it as valid here.  We only know about the contents
+                // of the current OPF and are not parsing the various pages.
+                //
+                // For now, we can skip it.
                 .filter(e -> e.getAttribute("refines").startsWith("#"))
                 .filter(e -> !ids.contains(e.getAttribute("refines").substring(1)))
                 .toList();
@@ -659,9 +650,7 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private void removeCreatorsByRole(Element metadataElement, String role) {
-        NodeList creators = metadataElement.getElementsByTagNameNS("*", "creator");
-        for (int i = creators.getLength() - 1; i >= 0; i--) {
-            Element creatorElement = (Element) creators.item(i);
+        for (var creatorElement : asElementList(metadataElement.getElementsByTagNameNS("*", "creator"))) {
             String id = creatorElement.getAttribute("id");
             String creatorRole = creatorElement.getAttributeNS(OPF_NS, "role");
             if (StringUtils.isNotBlank(id) && StringUtils.isBlank(creatorRole)) {
@@ -671,10 +660,11 @@ public class EpubMetadataWriter implements MetadataWriter {
                     creatorRole = meta.hasAttribute("content") ? meta.getAttribute("content").trim() : meta.getTextContent().trim();
                 }
             }
+
             if (role.equalsIgnoreCase(creatorRole)) {
                 metadataElement.removeChild(creatorElement);
                 if (StringUtils.isNotBlank(id)) {
-                    removeMetaByRefines(metadataElement, "#".concat(id));
+                    removeMetaByRefines(metadataElement, id);
                 }
             }
         }
@@ -722,21 +712,32 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private Element createSubjectElement(Document doc, String subject) {
-        Element subj = doc.createElementNS("http://purl.org/dc/elements/1.1/", "subject");
+        Element subj = doc.createElementNS(DC_NS, "subject");
         subj.setPrefix("dc");
         subj.setTextContent(subject);
         return subj;
     }
 
+    private Stream<Element> getMetaElementsStream(Element metadataElement) {
+        return asElementStream(metadataElement.getElementsByTagNameNS("*", "meta"));
+    }
+
+    private List<Element> getMetaElementsByFilter(Element metadataElement, Predicate<Element> filter) {
+        return getMetaElementsStream(metadataElement)
+                .filter(filter)
+                .toList();
+    }
+
     private Element getMetaElementByFilter(Element metadataElement, Predicate<Element> filter) {
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = 0; i < metas.getLength(); i++) {
-            Element meta = (Element) metas.item(i);
-            if (filter.test(meta)) {
-                return meta;
-            }
-        }
-        return null;
+        return getMetaElementsStream(metadataElement)
+                .filter(filter)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<Element> getMetaByRefines(Element metadataElement, String refinesID) {
+        String refines = "#".concat(refinesID);
+        return getMetaElementsByFilter(metadataElement, e -> refines.equals(e.getAttribute("refines")));
     }
 
     private String getMetaContentByName(Element metadataElement, String name) {
@@ -802,17 +803,14 @@ public class EpubMetadataWriter implements MetadataWriter {
 
     private boolean hasBookloreMetadataChanges(Element metadataElement, BookMetadataEntity metadata) {
         Map<String, String> existing = new TreeMap<>();
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = 0; i < metas.getLength(); i++) {
-            Element meta = (Element) metas.item(i);
+        for (var meta : getMetaElementsByFilter(metadataElement, this::isBookloreMetadata)) {
             String property = meta.getAttribute("property");
             String name = meta.getAttribute("name");
             String key = property.startsWith("booklore:") ? property : (name.startsWith("booklore:") ? name : null);
-            if (key != null) {
-                String value = meta.getAttribute("content").isEmpty() ? meta.getTextContent() : meta.getAttribute("content");
-                if (!isEffectivelyZeroOrBlank(value)) {
-                    existing.put(key, value);
-                }
+
+            String value = meta.getAttribute("content").isEmpty() ? meta.getTextContent() : meta.getAttribute("content");
+            if (!isEffectivelyZeroOrBlank(value)) {
+                existing.put(key, value);
             }
         }
 
@@ -889,42 +887,45 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
+    private boolean isBookloreMetadata(Element meta) {
+        String property = meta.getAttribute("property");
+        String name = meta.getAttribute("name");
+
+        return property.startsWith("booklore:") || name.startsWith("booklore:");
+    }
+
     private void removeAllBookloreMetadata(Element metadataElement) {
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            String property = meta.getAttribute("property");
-            String name = meta.getAttribute("name");
-            if (property.startsWith("booklore:") || name.startsWith("booklore:")) {
-                metadataElement.removeChild(meta);
-            }
+        for (var meta : getMetaElementsByFilter(metadataElement, this::isBookloreMetadata)) {
+            metadataElement.removeChild(meta);
         }
     }
 
-    private void replaceBelongsToCollection(Element metadataElement, Document doc, String seriesName, Float seriesNumber, boolean[] hasChanges) {
-        boolean epub3 = isEpub3(doc);
+    private boolean isBelongsToCollection(Element meta) {
+        String property = meta.getAttribute("property");
+        return "belongs-to-collection".equals(property) || "collection-type".equals(property) || "group-position".equals(property);
+    }
 
+    private void replaceBelongsToCollection(Element metadataElement, Document doc, String seriesName, Float seriesNumber, boolean[] hasChanges) {
         // Remove existing EPUB3 collection metas
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            String property = meta.getAttribute("property");
-            String name = meta.getAttribute("name");
-            if ("belongs-to-collection".equals(property) || "collection-type".equals(property) || "group-position".equals(property)) {
-                String id = meta.getAttribute("id");
-                metadataElement.removeChild(meta);
-                if (StringUtils.isNotBlank(id)) {
-                    removeMetaByRefines(metadataElement, "#" + id);
-                }
+        for (var meta : getMetaElementsByFilter(metadataElement, this::isBelongsToCollection)) {
+            String id = meta.getAttribute("id");
+
+            if (meta.getParentNode() != null) {
+                meta.getParentNode().removeChild(meta);
             }
-            // Also remove EPUB2-style series metas
-            if ("calibre:series".equals(name) || "calibre:series_index".equals(name)) {
-                metadataElement.removeChild(meta);
+
+            if (StringUtils.isNotBlank(id)) {
+                removeMetaByRefines(metadataElement, id);
             }
         }
-        
+
+        // Also remove EPUB2-style series metas
+        for (var meta : getMetaElementsByFilter(metadataElement, this::isCalibreSeriesMeta)) {
+            metadataElement.removeChild(meta);
+        }
+
         if (StringUtils.isNotBlank(seriesName)) {
-            if (epub3) {
+            if (isEpub3(doc)) {
                 // EPUB3: use belongs-to-collection with refines
                 String collectionId = "collection-" + UUID.randomUUID().toString().substring(0, 8);
 
@@ -977,28 +978,27 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
+    private List<Element> getTitleElements(Element metadataElement, String titleType) {
+        return asElementStream(metadataElement.getElementsByTagNameNS(DC_NS, "title"))
+                .filter(e -> !e.getAttribute("id").isBlank())
+                .filter(
+                        e -> getMetaByRefines(metadataElement, e.getAttribute("id"))
+                                .stream()
+                                .anyMatch(r -> titleType.equals(r.getTextContent()))
+                )
+                .toList();
+    }
+
     private void addSubtitleToTitle(Element metadataElement, Document doc, String subtitle) {
         boolean epub3 = isEpub3(doc);
 
-        // Remove existing subtitle elements (both EPUB2 and EPUB3 forms)
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            String property = meta.getAttribute("property");
-            String refines = meta.getAttribute("refines");
-            if ("title-type".equals(property) && "subtitle".equals(meta.getTextContent())) {
-                if (StringUtils.isNotBlank(refines)) {
-                    NodeList titles = metadataElement.getElementsByTagNameNS(DC_NS, "title");
-                    for (int j = titles.getLength() - 1; j >= 0; j--) {
-                        Element title = (Element) titles.item(j);
-                        if (("#" + title.getAttribute("id")).equals(refines)) {
-                            metadataElement.removeChild(title);
-                            break;
-                        }
-                    }
-                }
-                metadataElement.removeChild(meta);
+        // Remove existing subtitle elements
+        for (var title : getTitleElements(metadataElement, "subtitle")) {
+            if (!title.getAttribute("id").isBlank()) {
+                removeMetaByRefines(metadataElement, title.getAttribute("id"));
             }
+
+            metadataElement.removeChild(title);
         }
 
         if (epub3) {
@@ -1133,6 +1133,11 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
+    private boolean isCalibreSeriesMeta(Element meta) {
+        String name = meta.getAttribute("name");
+        return "calibre:series".equals(name) || "calibre:series_index".equals(name);
+    }
+
     private void cleanupCalibreArtifacts(Element metadataElement, Document doc) {
         Element packageElement = doc.getDocumentElement();
         if (packageElement.hasAttribute("prefix")) {
@@ -1151,35 +1156,29 @@ public class EpubMetadataWriter implements MetadataWriter {
             metadataElement.removeAttribute("xmlns:calibre");
         }
 
-        NodeList identifiers = metadataElement.getElementsByTagNameNS(DC_NS, "identifier");
-        for (int i = identifiers.getLength() - 1; i >= 0; i--) {
-            Element idElement = (Element) identifiers.item(i);
+        for (var idElement : asElementList(metadataElement.getElementsByTagNameNS(DC_NS, "identifier"))) {
             String content = idElement.getTextContent().trim().toLowerCase();
             if (content.startsWith("calibre:") || content.startsWith("urn:calibre:")) {
                 metadataElement.removeChild(idElement);
             }
         }
-        
-        NodeList contributors = metadataElement.getElementsByTagNameNS(DC_NS, "contributor");
-        for (int i = contributors.getLength() - 1; i >= 0; i--) {
-            Element contributor = (Element) contributors.item(i);
+
+        for (var contributor : asElementList(metadataElement.getElementsByTagNameNS(DC_NS, "contributor"))) {
             String text = contributor.getTextContent().toLowerCase();
             if (text.contains("calibre")) {
                 String id = contributor.getAttribute("id");
                 metadataElement.removeChild(contributor);
                 if (StringUtils.isNotBlank(id)) {
-                    removeMetaByRefines(metadataElement, "#" + id);
+                    removeMetaByRefines(metadataElement, id);
                 }
             }
         }
-        
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
+
+        for (var meta : asElementList(metadataElement.getElementsByTagNameNS("*", "meta"))) {
             String property = meta.getAttribute("property");
             String name = meta.getAttribute("name");
-            
-            boolean isCalibreSeries = !isEpub3(doc) && ("calibre:series".equals(name) || "calibre:series_index".equals(name));
+
+            boolean isCalibreSeries = !isEpub3(doc) && isCalibreSeriesMeta(meta);
             if (!isCalibreSeries && (property.startsWith("calibre:") || name.startsWith("calibre:"))) {
                 metadataElement.removeChild(meta);
             }
@@ -1224,12 +1223,8 @@ public class EpubMetadataWriter implements MetadataWriter {
         List<Element> bookloreMetas = new ArrayList<>();
         List<Element> modifiedMetas = new ArrayList<>();
         List<Element> otherMetas = new ArrayList<>();
-        
-        NodeList allChildren = metadataElement.getChildNodes();
-        for (int i = 0; i < allChildren.getLength(); i++) {
-            Node node = allChildren.item(i);
-            if (node.getNodeType() != Node.ELEMENT_NODE) continue;
-            Element elem = (Element) node;
+
+        for (var elem : asElementList(metadataElement.getChildNodes())) {
             String localName = elem.getLocalName();
             String ns = elem.getNamespaceURI();
             
