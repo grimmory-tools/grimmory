@@ -1062,11 +1062,15 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
+    private boolean isRefinesElement(Element meta, String property, String content) {
+        return meta.getAttribute("property").equals(property) && meta.getTextContent().equals(content);
+    }
+
     private Element getRefinesElement(Element metadataElement, String property, String content) {
         NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
+        for (int i = 0; i < metas.getLength(); i++) {
             if (metas.item(i) instanceof Element meta) {
-                if (meta.getAttribute("property").equals(property) && meta.getTextContent().equals(content)) {
+                if (isRefinesElement(meta, property, content)) {
                     return meta;
                 }
             }
@@ -1417,8 +1421,8 @@ public class EpubMetadataWriter implements MetadataWriter {
 
         // Sort titles so the `main` title is always first
         var mainTitleID = otherMetas.stream()
-                        .filter(e -> "title-type".equals(e.getAttribute("property")))
-                        .filter(e -> "main".equals(e.getTextContent()))
+                        .filter(e -> isRefinesElement(e, "title-type", "main"))
+                        .filter(e -> e.getAttribute("refines").startsWith("#"))
                         .findFirst()
                         .map(e -> e.getAttribute("refines").substring(1));
 

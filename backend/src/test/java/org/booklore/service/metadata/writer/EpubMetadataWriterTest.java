@@ -690,6 +690,30 @@ class EpubMetadataWriterTest {
         }
 
         @Test
+        @DisplayName("Should ignore duplicate title types in EPUB3")
+        void epub3_shouldIgnoreDuplicateTitleTypes() throws Exception {
+            String opfContent = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                        <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                            <dc:title id="example1">Main 1</dc:title>
+                            <dc:title id="example2">Main 2</dc:title>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example1">main</opf:meta>
+                            <opf:meta xmlns:opf="http://www.idpf.org/2007/opf" property="title-type" refines="#example2">main</opf:meta>
+                        </metadata>
+                    </package>""";
+
+            metadata.setTitle("Main Title");
+
+            File epubFile = createEpubWithOpf(opfContent, "test-epub3-title-" + System.nanoTime() + ".epub");
+            writer.saveMetadataToFile(epubFile, metadata, new MetadataClearFlags());
+
+            String content = readOpfContent(epubFile);
+
+            assertThat(content).contains("<dc:title id=\"example1\">Main Title</dc:title>");
+        }
+
+        @Test
         @DisplayName("Should add title dc:title when no title-type refinement in EPUB3")
         void epub3_shouldAddTitleWhenNoRefinement() throws Exception {
             String opfContent = """
