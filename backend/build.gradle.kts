@@ -166,7 +166,7 @@ dependencies {
     implementation("org.apache.tika:tika-core:4.2.0")
 
     // --- XML Support (JAXB) ---
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9")
 
     // --- Template Engine ---
