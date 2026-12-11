@@ -260,14 +260,6 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
-    private void updateIdentifier(Element metadataElement, Document opfDoc, String scheme, String idValue, boolean[] hasChanges) {
-        removeIdentifierByScheme(metadataElement, scheme);
-        if (idValue != null && !idValue.isBlank()) {
-            metadataElement.appendChild(createIdentifierElement(opfDoc, scheme, idValue));
-        }
-        hasChanges[0] = true;
-    }
-
     private void replaceAndTrackChange(Document doc, Element parent, String tag, String ns, String val, boolean[] flag) {
         if (replaceElementText(doc, parent, tag, ns, val, false)) flag[0] = true;
     }
@@ -593,16 +585,6 @@ public class EpubMetadataWriter implements MetadataWriter {
         return EpubContentReader.findOPFInExtractedEpub(tempDir);
     }
 
-    private void removeMetaByName(Element metadataElement, String name) {
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            if (name.equals(meta.getAttribute("name"))) {
-                metadataElement.removeChild(meta);
-            }
-        }
-    }
-
     private Set<String> getDocumentIds(Document doc) {
         Set<String> ids = new HashSet<>();
 
@@ -654,22 +636,6 @@ public class EpubMetadataWriter implements MetadataWriter {
         }
     }
 
-    private Element createMetaElement(Document doc, String name, String content) {
-        Element meta = doc.createElementNS(doc.getDocumentElement().getNamespaceURI(), "meta");
-        meta.setAttribute("name", name);
-        meta.setAttribute("content", content);
-        return meta;
-    }
-
-    private void removeIdentifierByScheme(Element metadataElement, String scheme) {
-        NodeList identifiers = metadataElement.getElementsByTagNameNS("*", "identifier");
-        for (int i = identifiers.getLength() - 1; i >= 0; i--) {
-            Element idElement = (Element) identifiers.item(i);
-            if (scheme.equalsIgnoreCase(idElement.getAttributeNS(OPF_NS, "scheme"))) {
-                metadataElement.removeChild(idElement);
-            }
-        }
-    }
     private void removeIdentifierByUrn(Element metadataElement, String urnScheme) {
         NodeList identifiers = metadataElement.getElementsByTagNameNS("*", "identifier");
         String urnPrefix = "urn:" + urnScheme.toLowerCase() + ":";
