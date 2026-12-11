@@ -48,6 +48,7 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 public class EpubMetadataWriter implements MetadataWriter {
 
+    private static final String DC_NS = "http://purl.org/dc/elements/1.1/";
     private static final String OPF_NS = "http://www.idpf.org/2007/opf";
     private static final Pattern CALIBRE_PREFIX_PATTERN = Pattern.compile("calibre:\\s*https?://[^\\s]+");
     private final AppSettingService appSettingService;
@@ -77,7 +78,6 @@ public class EpubMetadataWriter implements MetadataWriter {
             Document opfDoc = builder.parse(opfPath.toFile());
 
             Element metadataElement = getOrCreateMetadataElement(opfDoc);
-            final String DC_NS = "http://purl.org/dc/elements/1.1/";
 
             boolean[] hasChanges = {false};
             MetadataCopyHelper helper = new MetadataCopyHelper(metadata);
@@ -612,45 +612,40 @@ public class EpubMetadataWriter implements MetadataWriter {
         var ids = getDocumentIds(doc);
 
         NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            String refines = meta.getAttribute("refines");
+        var invalidMetas = asElementStream(metadataElement.getElementsByTagNameNS("*", "meta"))
+                .filter(e -> e.getAttribute("refines").startsWith("#"))
+                .filter(e -> !ids.contains(e.getAttribute("refines").substring(1)))
+                .toList();
 
-            if (refines.startsWith("#")) {
-                String refinesId = refines.substring(1);
-
-                if (!ids.contains(refinesId)) {
-                    metadataElement.removeChild(meta);
-                }
-            }
+        for (var meta : invalidMetas) {
+            metadataElement.removeChild(meta);
         }
     }
 
-    private void removeMetaByRefines(Element metadataElement, String refines) {
-        NodeList metas = metadataElement.getElementsByTagNameNS("*", "meta");
-        for (int i = metas.getLength() - 1; i >= 0; i--) {
-            Element meta = (Element) metas.item(i);
-            if (refines.equals(meta.getAttribute("refines"))) {
-                metadataElement.removeChild(meta);
-            }
+    private void removeMetaByRefines(Element metadataElement, String refinesID) {
+        for (var meta : getMetaByRefines(metadataElement, refinesID)) {
+            metadataElement.removeChild(meta);
         }
     }
 
     private void removeIdentifierByUrn(Element metadataElement, String urnScheme) {
-        NodeList identifiers = metadataElement.getElementsByTagNameNS("*", "identifier");
         String urnPrefix = "urn:" + urnScheme.toLowerCase() + ":";
         String oldPrefix = urnScheme.toLowerCase() + ":";
-        for (int i = identifiers.getLength() - 1; i >= 0; i--) {
-            Element idElement = (Element) identifiers.item(i);
-            String content = idElement.getTextContent().trim().toLowerCase();
-            if (content.startsWith(urnPrefix) || content.startsWith(oldPrefix)) {
-                metadataElement.removeChild(idElement);
-            }
+
+        var targetElements = asElementStream(metadataElement.getElementsByTagNameNS("*", "identifier"))
+                .filter(e -> {
+                    String content = e.getTextContent().trim().toLowerCase();
+                    return content.startsWith(urnPrefix) || content.startsWith(oldPrefix);
+                })
+                .toList();
+
+        for (var idElement : targetElements) {
+            metadataElement.removeChild(idElement);
         }
     }
 
     private Element createIdentifierElement(Document doc, String scheme, String value) {
-        Element id = doc.createElementNS("http://purl.org/dc/elements/1.1/", "identifier");
+        Element id = doc.createElementNS(DC_NS, "identifier");
         id.setPrefix("dc");
         id.setTextContent("urn:" + scheme.toLowerCase() + ":" + value);
         return id;
@@ -686,7 +681,7 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private Element createCreatorElement(Document doc, Element metadataElement, String fullName, String fileAs, String role) {
-        Element creator = doc.createElementNS("http://purl.org/dc/elements/1.1/", "creator");
+        Element creator = doc.createElementNS(DC_NS, "creator");
         creator.setPrefix("dc");
         creator.setTextContent(fullName);
 
@@ -983,7 +978,6 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private void addSubtitleToTitle(Element metadataElement, Document doc, String subtitle) {
-        final String DC_NS = "http://purl.org/dc/elements/1.1/";
         boolean epub3 = isEpub3(doc);
 
         // Remove existing subtitle elements (both EPUB2 and EPUB3 forms)
@@ -1156,8 +1150,7 @@ public class EpubMetadataWriter implements MetadataWriter {
         if (metadataElement.hasAttribute("xmlns:calibre")) {
             metadataElement.removeAttribute("xmlns:calibre");
         }
-        
-        final String DC_NS = "http://purl.org/dc/elements/1.1/";
+
         NodeList identifiers = metadataElement.getElementsByTagNameNS(DC_NS, "identifier");
         for (int i = identifiers.getLength() - 1; i >= 0; i--) {
             Element idElement = (Element) identifiers.item(i);
@@ -1218,7 +1211,6 @@ public class EpubMetadataWriter implements MetadataWriter {
     }
 
     private void organizeMetadataElements(Element metadataElement) {
-        final String DC_NS = "http://purl.org/dc/elements/1.1/";
         List<Element> identifiers = new ArrayList<>();
         List<Element> titles = new ArrayList<>();
         List<Element> creators = new ArrayList<>();
