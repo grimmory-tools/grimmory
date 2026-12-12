@@ -161,8 +161,8 @@
 
     <div class="flex flex-col gap-5">
       <div class="field">
-        <span>Expandable ({{ personalRating }})</span>
-        <app-rating [(value)]="personalRating" expandable ariaLabel="Expandable rating" />
+        <span>Half stars ({{ personalRating }})</span>
+        <app-rating [(value)]="personalRating" allowHalf showValue ariaLabel="Half-star rating" />
       </div>
       <div class="field">
         <span>Editable ({{ ratingValue }})</span>
