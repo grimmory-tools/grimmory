@@ -259,6 +259,7 @@ export class AppRatingComponent implements FormValueControl<number> {
     if (!Number.isFinite(nextValue)) return;
 
     this.value.set(Math.max(0, Math.min(this.stars(), nextValue)));
+    this.hoverValue.set(null);
   }
 
   protected onTargetDown(event: PointerEvent, target: HTMLElement, value: number): void {
