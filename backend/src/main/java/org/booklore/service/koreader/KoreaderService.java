@@ -66,6 +66,15 @@ public class KoreaderService {
                 progress.getKoreaderDeviceId() :
                 DEFAULT_DEVICE_ID;
 
+        // The koreader sync server should always have the timestamp, percentage, progress, and
+        // device fields.  We should fail if timestamp, percentage, or progress is null.
+        // We can ignore the device field because `DEFAULT_DEVICE_ID` is used if it's missing.
+        //
+        // https://github.com/koreader/koreader-sync-server/blob/master/app/controllers/1/syncs_controller.lua#L265C1-L265C47
+        if (timestamp == null || progress.getKoreaderProgress() == null || progress.getKoreaderProgressPercent() == null) {
+            throw ApiError.GENERIC_NOT_FOUND.createException("No progress found for user and book");
+        }
+
         return KoreaderProgress.builder()
                 .timestamp(timestamp)
                 .document(bookHash)
