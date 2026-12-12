@@ -118,8 +118,8 @@ export class StatsPageComponent implements StatsContext {
   protected readonly permittedTabs = computed<readonly StatsPageId[]>(() => {
     const permissions = this.currentUser()?.permissions;
     const tabs: StatsPageId[] = [];
-    if (permissions?.admin || permissions?.canAccessLibraryStats) tabs.push('library');
     if (permissions?.admin || permissions?.canAccessUserStats) tabs.push('reading');
+    if (permissions?.admin || permissions?.canAccessLibraryStats) tabs.push('library');
     return tabs;
   });
 

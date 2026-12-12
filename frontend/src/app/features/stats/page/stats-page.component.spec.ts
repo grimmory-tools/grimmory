@@ -115,7 +115,7 @@ describe('StatsPageComponent', () => {
     expect(urls.every(url => url.includes('?facet=library:2&'))).toBe(true);
 
     const tabs = [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    tabs[1].click();
+    tabs[0].click();
     await flushQueryAsync();
 
     expect(host().querySelector('#stats-page-library')).not.toBeNull();
@@ -152,24 +152,33 @@ describe('StatsPageComponent', () => {
 
     expect(host().querySelector('h1')?.textContent?.trim()).toBe('Stats');
     const tabs = () => [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Library', 'Reading']);
-    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Reading', 'Library']);
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
     expect(host().querySelectorAll('app-stats-card')).toHaveLength(READING_STATS_CHARTS.length);
     statsRequests();
 
     await startEditing();
     expect([...host().querySelectorAll('app-button')].some(btn => btn.textContent?.trim() === 'Done')).toBe(true);
 
-    tabs()[0].click();
+    tabs()[1].click();
     await flushQueryAsync();
 
     expect(TestBed.inject(Router).url).toBe('/stats?tab=library&view=compact');
     expect(harness.routeDebugElement?.componentInstance).toBe(instance);
-    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
     expect(host().querySelectorAll('app-stats-card')).toHaveLength(LIBRARY_STATS_CHARTS.length);
     expect(statsRequests()).toHaveLength(LIBRARY_STATS_CHARTS.length);
     expect([...host().querySelectorAll('app-button')].some(btn => btn.textContent?.trim() === 'Done')).toBe(true);
     expect(host().querySelector('#stats-page-library')).toBeNull();
+  });
+
+  it('opens the Reading tab when the address names no tab', async () => {
+    await render('/stats');
+
+    const tabs = [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs[0].textContent?.trim()).toBe('Reading');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(READING_STATS_CHARTS.length);
   });
 
   it('falls back to the permitted tab, cleans the URL, and hides the tab strip when only one tab is permitted', async () => {
