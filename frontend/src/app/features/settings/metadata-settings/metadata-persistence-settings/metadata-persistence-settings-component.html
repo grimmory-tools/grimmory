@@ -53,7 +53,7 @@
                 id="metadata-persistence-epub-max-file-size"
                 type="number"
                 [formControl]="form.controls.saveToOriginalFile.controls.epub.controls.maxFileSizeInMb"
-                (change)="onFilesizeChange('epub')"
+                (change)="onFilesizeChange()"
                 min="1"
                 max="1000"
                 class="filesize-field">
@@ -84,7 +84,7 @@
                 id="metadata-persistence-cbx-max-file-size"
                 type="number"
                 [formControl]="form.controls.saveToOriginalFile.controls.cbx.controls.maxFileSizeInMb"
-                (change)="onFilesizeChange('cbx')"
+                (change)="onFilesizeChange()"
                 min="1"
                 max="1000"
                 class="filesize-field">
@@ -118,7 +118,7 @@
                 id="metadata-persistence-pdf-max-file-size"
                 type="number"
                 [formControl]="form.controls.saveToOriginalFile.controls.pdf.controls.maxFileSizeInMb"
-                (change)="onFilesizeChange('pdf')"
+                (change)="onFilesizeChange()"
                 min="1"
                 max="1000"
                 class="filesize-field">
@@ -152,7 +152,7 @@
                 id="metadata-persistence-audiobook-max-file-size"
                 type="number"
                 [formControl]="form.controls.saveToOriginalFile.controls.audiobook.controls.maxFileSizeInMb"
-                (change)="onFilesizeChange('audiobook')"
+                (change)="onFilesizeChange()"
                 min="1"
                 max="2000"
                 class="filesize-field">

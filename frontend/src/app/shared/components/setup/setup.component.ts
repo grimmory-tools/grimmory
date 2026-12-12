@@ -47,8 +47,7 @@ export class SetupComponent {
     this.loading.set(true);
     this.error = null;
     // Remove confirm password from the payload, as it does not need to be sent to backend
-    const { confirmPassword, ...payload } = this.setupForm.value;
-    void confirmPassword;
+    const { confirmPassword: _confirmPassword, ...payload } = this.setupForm.value;
     this.setupService.createAdmin(payload).subscribe({
       next: () => {
         this.success = true;

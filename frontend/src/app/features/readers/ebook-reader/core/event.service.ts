@@ -311,7 +311,7 @@ export class ReaderEventService {
     }) as EventListener, {capture: true});
 
     track(doc, 'touchstart', ((event: TouchEvent) => {
-      this.handleTouchStart(event, doc);
+      this.handleTouchStart(event);
     }) as EventListener, {passive: true});
 
     track(doc, 'touchmove', ((event: TouchEvent) => {
@@ -367,8 +367,7 @@ export class ReaderEventService {
     doc.head.appendChild(style);
   }
 
-  private handleTouchStart(event: TouchEvent, _doc: Document): void {
-    void _doc;
+  private handleTouchStart(event: TouchEvent): void {
     if (event.touches.length !== 1) return;
 
     const touch = event.touches[0];
