@@ -1,6 +1,7 @@
 package org.booklore.config;
 
 import lombok.RequiredArgsConstructor;
+import org.booklore.interceptor.DeprecationNoticeInterceptor;
 import org.booklore.interceptor.KomgaCleanInterceptor;
 import org.booklore.interceptor.KomgaEnabledInterceptor;
 import org.booklore.interceptor.OpdsEnabledInterceptor;
@@ -28,6 +29,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final OpdsEnabledInterceptor opdsEnabledInterceptor;
     private final KomgaEnabledInterceptor komgaEnabledInterceptor;
     private final KomgaCleanInterceptor komgaCleanInterceptor;
+    private final DeprecationNoticeInterceptor deprecationNoticeInterceptor;
 
     @Override
     public void configureAsyncSupport(AsyncSupportConfigurer configurer) {
@@ -56,6 +58,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(deprecationNoticeInterceptor);
         registry.addInterceptor(opdsEnabledInterceptor)
                 .addPathPatterns("/api/v1/opds/**", "/api/v2/opds/**");
         registry.addInterceptor(komgaEnabledInterceptor)
