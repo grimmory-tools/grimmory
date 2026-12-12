@@ -451,8 +451,6 @@ describe('MetadataViewerComponent', () => {
     expect(component.getFileIcon('pdf')).toBe('pi pi-file-pdf');
     expect(component.getFileIcon('audiobook')).toBe('pi pi-headphones');
     expect(component.getFileTypeBgColor('PDF')).toBe('var(--book-type-pdf-color, var(--p-gray-500))');
-    expect(component.getStarColorScaled(null)).toBe('rgb(203, 213, 225)');
-    expect(component.getStarColorScaled(5)).toBe('rgb(34, 197, 94)');
     expect(component.getRatingPercent(4.5)).toBe(90);
     expect(component.getStatusLabel(ReadStatus.READING)).toBe('book.filter.readStatus.reading');
     expect(component.getStatusLabel(ReadStatus.UNSET)).toBe('book.filter.readStatus.unset');

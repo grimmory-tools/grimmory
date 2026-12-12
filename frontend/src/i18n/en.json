@@ -1682,8 +1682,7 @@
         "nextIssue": "Next issue"
       },
       "rating": {
-        "valueText": "{{ rating }} out of {{ max }} stars",
-        "setRatingTo": "Set rating to {{ rating }} out of {{ max }} stars"
+        "valueText": "{{ rating }} out of {{ max }} stars"
       },
       "select": {
         "clearSelection": "Clear selection",
