@@ -70,7 +70,7 @@
     "@eslint/js": "^10.0.1",
     "@openng/optimus-ui-tailwindcss": "^2.2.1",
     "@oxlint/plugins": "1.95.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3-shape": "3.2.0",
     "@types/node": "^26.6.6",
