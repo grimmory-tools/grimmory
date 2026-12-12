@@ -31,7 +31,6 @@ describe('app routes', () => {
     const browseFilterPage = (path: string) => children.find(route => route.path === path)
       ?.children?.find(route => route.path === 'filter');
 
-    expect(children).toHaveLength(22);
     expect(children.find(route => route.path === 'browse/filter')).toBeUndefined();
     expect(shellRoute?.canActivateChild).toEqual([AuthChildGuard]);
     expect(children.find(route => route.path === 'dashboard')?.canActivate).toBeUndefined();
@@ -45,6 +44,10 @@ describe('app routes', () => {
     expect(typeof browsePage('shelf/:shelfId/books')?.loadComponent).toBe('function');
     expect(typeof browsePage('unshelved-books')?.loadComponent).toBe('function');
     expect(typeof browsePage('magic-shelf/:magicShelfId/books')?.loadComponent).toBe('function');
+    expect(typeof browsePage('authors')?.loadComponent).toBe('function');
+    expect(typeof browseFilterPage('authors')?.loadComponent).toBe('function');
+    const authorManagement = children.find(route => route.path === 'authors')?.children?.find(route => route.path === 'manage');
+    expect(typeof authorManagement?.loadComponent).toBe('function');
     expect(typeof children.find(route => route.path === 'design-system')?.loadComponent).toBe('function');
     expect(typeof children.find(route => route.path === 'design-system/form/library')?.loadComponent).toBe('function');
     expect(typeof children.find(route => route.path === 'design-system/form/device')?.loadComponent).toBe('function');

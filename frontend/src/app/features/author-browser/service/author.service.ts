@@ -1,11 +1,12 @@
 import {computed, DestroyRef, effect, inject, Service} from '@angular/core';
-import {HttpClient, HttpHeaders} from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {from, lastValueFrom, Observable, of} from 'rxjs';
-import {catchError, concatMap, map, switchMap, tap} from 'rxjs/operators';
-import {SseClient} from 'ngx-sse-client';
+import {catchError, concatMap, map, tap} from 'rxjs/operators';
 import {API_CONFIG} from '../../../core/config/api-config';
-import {AuthorSummary, AuthorDetails, AuthorSearchResult, AuthorMatchRequest, AuthorMatchResolution, AuthorUpdateRequest, AuthorPhotoResult} from '../model/author.model';
+import {AuthorSummary, AuthorDetails, AuthorSearchResult, AuthorMatchRequest, AuthorMatchResolution, AuthorUpdateRequest} from '../model/author.model';
 import {Book} from '../../book/model/book.model';
+import {AuthorMatchingService} from '../../author/data/author-matching.service';
+import {invalidateAuthors} from '../../author/data/author-query-cache';
 import {AuthService} from '../../../shared/service/auth.service';
 import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 import {AUTHORS_QUERY_KEY} from './author-query-keys';
@@ -16,8 +17,8 @@ import {invalidateAllBookCaches} from '../../book/service/legacy-book-cache';
 export class AuthorService {
 
   private readonly http = inject(HttpClient);
+  private readonly matching = inject(AuthorMatchingService);
   private readonly authService = inject(AuthService);
-  private readonly sseClient = inject(SseClient);
   private readonly queryClient = inject(QueryClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly baseUrl = `${API_CONFIG.BASE_URL}/api/v1/authors`;
@@ -53,7 +54,7 @@ export class AuthorService {
   }
 
   invalidateAuthors(): void {
-    invalidateAuthorsQuery(this.queryClient);
+    void invalidateAuthors(this.queryClient);
   }
 
   async refreshAuthors(): Promise<AuthorSummary[]> {
@@ -73,7 +74,7 @@ export class AuthorService {
 
     this.authorInvalidationTimer = setTimeout(() => {
       this.authorInvalidationTimer = null;
-      this.invalidateAuthors();
+      invalidateAuthorsQuery(this.queryClient);
     }, this.authorInvalidationDebounceMs);
   }
 
@@ -99,84 +100,21 @@ export class AuthorService {
   }
 
   searchAuthorMetadata(authorId: number, query: string, region?: string, asin?: string): Observable<AuthorSearchResult[]> {
-    const params: Record<string, string> = {};
-    if (region) {
-      params['region'] = region;
-    }
-    if (asin) {
-      params['asin'] = asin;
-    } else {
-      params['q'] = query;
-    }
-    return this.http.get<AuthorSearchResult[]>(`${this.baseUrl}/${authorId}/search-metadata`, {params});
+    return this.matching.searchAuthorMetadata(authorId, query, region, asin);
   }
 
   resolveAuthorMatch(authorId: number, authorName: string, region?: string, asin?: string): Observable<AuthorMatchResolution> {
-    const searchByName = () => this.searchAuthorMetadata(authorId, authorName, region);
-    const search$ = asin
-      ? this.searchAuthorMetadata(authorId, authorName, region, asin).pipe(
-        switchMap(results => results.length > 0 ? of(results) : searchByName())
-      )
-      : searchByName();
-
-    return search$.pipe(
-      map(results => {
-        const uniqueCandidates = new Map<string, AuthorSearchResult>();
-        for (const result of results) {
-          const candidateId = result.providerId ?? result.asin ?? result.name;
-          if (!uniqueCandidates.has(candidateId)) {
-            uniqueCandidates.set(candidateId, result);
-          }
-        }
-        return [...uniqueCandidates.values()];
-      }),
-      switchMap(candidates => {
-        if (candidates.length === 0) {
-          return of({status: 'not-found'} as const);
-        }
-        if (candidates.length > 1) {
-          return of({status: 'ambiguous', candidates} as const);
-        }
-        const candidate = candidates[0];
-        return this.matchAuthor(authorId, {
-          source: candidate.source,
-          providerId: candidate.providerId ?? candidate.asin,
-          asin: candidate.asin,
-          region,
-        }).pipe(map(author => ({status: 'matched', author, candidate} as const)));
-      })
-    );
+    return this.matching.resolveAuthorMatch(authorId, authorName, region, asin);
   }
 
   matchAuthor(authorId: number, request: AuthorMatchRequest): Observable<AuthorDetails> {
-    return this.http.post<AuthorDetails>(`${this.baseUrl}/${authorId}/match`, request);
+    return this.matching.matchAuthor(authorId, request);
   }
 
   quickMatchAuthor(authorId: number, region?: string): Observable<AuthorDetails> {
     return this.http.post<AuthorDetails>(`${this.baseUrl}/${authorId}/quick-match`, null, {
       params: region ? {region} : {},
     });
-  }
-
-  autoMatchAuthors(authorIds: number[]): Observable<AuthorSummary> {
-    const token = this.authService.getInternalAccessToken();
-    const headers = new HttpHeaders()
-      .set('Content-Type', 'application/json')
-      .set('Authorization', `Bearer ${token}`);
-
-    return this.sseClient.stream(
-      `${this.baseUrl}/auto-match`,
-      {keepAlive: false, reconnectionDelay: 1000, responseType: 'event'},
-      {headers, body: authorIds, withCredentials: true},
-      'POST'
-    ).pipe(
-      map(event => {
-        if (event.type === 'error') {
-          throw new Error((event as ErrorEvent).message);
-        }
-        return JSON.parse((event as MessageEvent).data) as AuthorSummary;
-      })
-    );
   }
 
   updateAuthor(authorId: number, request: AuthorUpdateRequest): Observable<AuthorDetails> {
@@ -195,42 +133,18 @@ export class AuthorService {
 
   deleteAuthors(authorIds: number[]): Observable<void> {
     return this.http.delete<void>(this.baseUrl, {body: authorIds}).pipe(
-      tap(() => {
-        invalidateAllBookCaches(this.queryClient);
-        invalidateAuthorsQuery(this.queryClient);
-      })
+      tap(() => void invalidateAllBookCaches(this.queryClient))
     );
   }
 
   deleteAuthorsWithoutBooks(): Observable<number> {
     return this.http.delete<number>(`${this.baseUrl}/without-books`).pipe(
-      tap(() => invalidateAuthorsQuery(this.queryClient)),
+      tap(() => this.invalidateAuthors()),
       concatMap(deletedCount => from(this.refreshAuthors()).pipe(
         map(() => deletedCount),
         // The deletion is already committed; keep its result even if the follow-up read fails.
         catchError(() => of(deletedCount))
       ))
-    );
-  }
-
-  searchAuthorPhotos(authorId: number, query: string): Observable<AuthorPhotoResult> {
-    const token = this.authService.getInternalAccessToken();
-    const headers = new HttpHeaders()
-      .set('Content-Type', 'application/json')
-      .set('Authorization', `Bearer ${token}`);
-
-    return this.sseClient.stream(
-      `${this.baseUrl}/${authorId}/search-photos`,
-      {keepAlive: false, reconnectionDelay: 1000, responseType: 'event'},
-      {headers, params: {q: query}, withCredentials: true},
-      'GET'
-    ).pipe(
-      map(event => {
-        if (event.type === 'error') {
-          throw new Error((event as ErrorEvent).message);
-        }
-        return JSON.parse((event as MessageEvent).data) as AuthorPhotoResult;
-      })
     );
   }
 

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/users")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Users", description = "Endpoints for retrieving app user capabilities and profile information")
 public class AppUserController {
 

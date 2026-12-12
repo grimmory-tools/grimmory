@@ -35,7 +35,9 @@
     "moreActionsFor": "More actions for {{label}}",
     "dialogLoadError": "An error occurred while loading the dialog. Please try again.",
     "commandFailed": "Something went wrong",
-    "serverUnreachable": "Couldn't reach the server."
+    "serverUnreachable": "Couldn't reach the server.",
+    "metadata": "Metadata",
+    "openInNewTab": "Open Details in New Tab"
   },
   "auth": {
     "oidc": {
@@ -121,9 +123,6 @@
       "emptyTitle": "No email providers configured",
       "emptySubtitle": "Create your first email provider to start sending books",
       "default": "Default",
-      "globalDefault": "Global default",
-      "setGlobalDefault": "Set as default for users without a preference",
-      "clearGlobalDefault": "Clear global default",
       "sharedTooltip": "Shared with all users",
       "editProvider": "Edit provider",
       "cannotEditShared": "Cannot edit shared provider",
@@ -154,11 +153,6 @@
       "defaultSetSummary": "Default Provider Set",
       "defaultSetDetail": "{{name}} is now the default email provider.",
       "defaultSetError": "Failed to set {{name}} as the default provider. Please try again.",
-      "globalDefaultSetSummary": "Global default provider set",
-      "globalDefaultSetDetail": "{{name}} will be used by users without a personal provider choice.",
-      "globalDefaultClearedSummary": "Global default cleared",
-      "globalDefaultClearedDetail": "No global provider will be used as a fallback.",
-      "globalDefaultSetError": "Unable to change the global default provider. Verify it is shared.",
       "sharedSuccess": "Provider \"{{name}}\" is now {{status}}",
       "sharedStatusOn": "shared",
       "sharedStatusOff": "not shared",
@@ -195,7 +189,15 @@
         "failed": "Email Provider Creation Failed",
         "failedDetail": "Unable to create email provider: {{message}}",
         "failedDefault": "An unexpected error occurred while creating the email provider. Please try again later."
-      }
+      },
+      "globalDefault": "Global default",
+      "setGlobalDefault": "Set as default for users without a preference",
+      "clearGlobalDefault": "Clear global default",
+      "globalDefaultSetSummary": "Global default provider set",
+      "globalDefaultSetDetail": "{{name}} will be used by users without a personal provider choice.",
+      "globalDefaultClearedSummary": "Global default cleared",
+      "globalDefaultClearedDetail": "No global provider will be used as a fallback.",
+      "globalDefaultSetError": "Unable to change the global default provider. Verify it is shared."
     },
     "recipient": {
       "title": "Recipient Emails",
@@ -802,7 +804,6 @@
       "title": "User Information",
       "fullName": "Full Name",
       "email": "Email",
-      "kindleEmail": "Kindle email address",
       "libraries": "Libraries",
       "notSet": "Not set",
       "allLibrariesAdmin": "All libraries (Admin)",
@@ -810,6 +811,7 @@
       "selectLibraries": "Select Libraries",
       "enterFullName": "Enter full name",
       "enterEmail": "Enter email",
+      "kindleEmail": "Kindle email address",
       "enterKindleEmail": "Enter Kindle email address"
     },
     "permGroups": {
@@ -947,30 +949,6 @@
       "title": "Metadata Quality Notice:",
       "text": "File naming relies entirely on metadata stored in Grimmory. This feature is recommended only for high-quality, curated libraries with complete metadata."
     },
-    "localSettings": {
-      "title": "Local settings",
-      "description": "Browser settings that affect only this device. They are stored in your browser's local storage and are not synced across devices.",
-      "cacheTitle": "Cache storage settings",
-      "cacheDescription": "Configure cache storage to improve performance and reduce server requests.",
-      "enableCache": "Enable cache storage",
-      "enableCacheDescription": "Store data in your browser for faster access.",
-      "usageTitle": "Cache storage usage (MB)",
-      "usageDescription": "Space currently used by cache storage.",
-      "refresh": "Refresh",
-      "clearTitle": "Clear cache",
-      "clearDescription": "Remove all data stored in cache storage.",
-      "clear": "Clear cache",
-      "confirm": {
-        "clearHeader": "Clear cache storage",
-        "clearMessage": "Are you sure you want to clear all cache storage data? This action cannot be undone."
-      },
-      "toast": {
-        "clearSuccessSummary": "Cache cleared",
-        "clearSuccessDetail": "All cache storage data has been cleared successfully.",
-        "clearFailedSummary": "Cache clearing failed",
-        "clearFailedDetail": "Unable to clear cache storage. Please try again."
-      }
-    },
     "defaultPattern": {
       "sectionTitle": "Default Pattern",
       "sectionDesc": "Fallback pattern when no library-specific override is configured.",
@@ -1054,196 +1032,30 @@
       "modLower": "Lowercase",
       "letterFolder": "Letter folder",
       "combinedMods": "Combined mods"
-    }
-  },
-  "fileMover": {
-    "title": "Move and organize files",
-    "selectedBook": "1 book selected",
-    "selectedBooks": "{{count}} books selected",
-    "previewDescription": "Preview and organize {{count}} selected files. They will be renamed using metadata and naming patterns.",
-    "metadataWarning": "Good metadata is required.",
-    "learnMore": "Learn more",
-    "hide": "Hide",
-    "details": {
-      "organize": "Your files will be automatically renamed and organized, and can be moved between libraries based on your preferences. Check the preview below to see how they will look.",
-      "namingSettings": "To change file names, go to Settings → File Naming Pattern. Each library can have its own naming pattern.",
-      "moveWarning": "This will move and rename files on your computer across library folders. Make sure you are happy with the preview first.",
-      "metadataWarning": "This feature relies on your books' metadata. Missing or inconsistent metadata can produce incorrect file names. It is recommended only for well-curated libraries."
     },
-    "namingRules": "Naming rules",
-    "patternOneBook": "1 book",
-    "patternManyBooks": "{{count}} books",
-    "noPattern": "No pattern configured",
-    "librarySetting": "Library setting",
-    "appDefault": "App default",
-    "unknownLibrary": "Unknown library",
-    "unknownAuthor": "Unknown author",
-    "untitled": "Untitled",
-    "bulkAssignment": "Bulk assignment",
-    "setAllFilesTo": "Set all files to:",
-    "selectLibrary": "Select library",
-    "selectPath": "Select path",
-    "filePreview": "File preview",
-    "columns": {
-      "id": "ID",
-      "currentPath": "Current path",
-      "targetLibrary": "Target library",
-      "libraryPath": "Library path",
-      "newPath": "New path"
-    },
-    "select": "Select",
-    "noPaths": "No paths",
-    "previous": "Previous",
-    "next": "Next",
-    "movedOneFile": "1 file successfully moved",
-    "movedManyFiles": "{{count}} files successfully moved",
-    "moving": "Moving…",
-    "moveFiles": "Move files",
-    "toast": {
-      "successSummary": "Files organized",
-      "oneFileSuccess": "Successfully organized 1 file.",
-      "manyFilesSuccess": "Successfully organized {{count}} files.",
-      "failureSummary": "Unable to organize files",
-      "failureDetail": "There was a problem organizing your files. Please try again."
-    }
-  },
-  "bulkMetadata": {
-    "title": "Bulk edit metadata",
-    "progress": {
-      "submitting": "Submitting metadata update…",
-      "queued": "Metadata update queued…",
-      "uploadingCover": "Uploading cover image…",
-      "count": "{{processed}} / {{total}} books",
-      "results": "{{updated}} updated · {{failed}} failed",
-      "completedWithErrors": "Metadata update completed with errors.",
-      "incomplete": "Metadata update did not complete."
-    },
-    "failures": {
-      "title": "Books that could not be updated ({{count}})",
-      "description": "Book IDs and error details are listed below. Export the complete list for large batches.",
-      "exportCsv": "Export CSV",
-      "showing": "Showing {{visible}} of {{total}} failed books."
-    },
-    "clearWarning": "Checking Clear will remove that field's metadata from all selected books.",
-    "replaceAll": "Replace all metadata for the selected books",
-    "replaceAllWarning": "Empty and unlisted metadata fields will be erased, including provider IDs, ratings, reviews, and audiobook/comic details. Locked fields and the required book title are preserved. Cover images are not changed.",
-    "fields": {
-      "authors": "Author(s)",
-      "language": "Language",
-      "publisher": "Publisher",
-      "publishedDate": "Published date",
-      "seriesName": "Series name",
-      "totalBooks": "Total books",
-      "ageRating": "Age rating",
-      "contentRating": "Content rating",
-      "genres": "Genre(s)",
-      "moods": "Mood(s)",
-      "tags": "Tag(s)",
-      "coverImage": "Cover image"
-    },
-    "tooltips": {
-      "authors": "Enter multiple authors. Press Enter after typing each name.",
-      "totalBooks": "Total number of books in the series.",
-      "genres": "Enter multiple genres. Press Enter after typing each genre.",
-      "moods": "Enter multiple moods. Press Enter after typing each mood.",
-      "tags": "Enter multiple tags. Press Enter after typing each tag."
-    },
-    "leaveUnchanged": "Leave unchanged",
-    "merge": {
-      "genres": "Keep existing genres and add new ones (uncheck to remove all existing genres)",
-      "moods": "Keep existing moods and add new ones (uncheck to remove all existing moods)",
-      "tags": "Keep existing tags and add new ones (uncheck to remove all existing tags)"
-    },
-    "coverDescription": "Upload an image to set as the cover for all selected books.",
-    "removeFile": "Remove file",
-    "selectImage": "Select image",
-    "apply": "Apply to selected",
-    "csv": {
-      "bookId": "Book ID",
-      "title": "Title",
-      "reason": "Reason"
-    },
-    "toast": {
-      "updateFailedSummary": "Update failed",
-      "updateFailedDetail": "An error occurred while updating book metadata.",
-      "coverUploadFailedSummary": "Cover upload failed",
-      "coverUploadFailedDetail": "Metadata processing finished, but the cover upload failed.",
-      "metadataAndCoverUpdated": "Metadata and cover updated",
-      "metadataUpdated": "Metadata updated",
-      "metadataAndCoverUpdateDetail": "Books updated and cover upload started. Refresh the page when complete.",
-      "metadataUpdateDetail": "Books updated successfully.",
-      "booksFailedDetail": "{{failed}} of {{total}} books failed. Review the list below.",
-      "processingStoppedDetail": "Processing stopped after {{processed}} of {{total}} books.",
-      "partialSuccess": "Partial success",
-      "updateIncomplete": "Update incomplete"
-    }
-  },
-  "metadataFetch": {
-    "title": "Metadata refresh options",
-    "libraryDescription": "Custom metadata fetch for this library"
-  },
-  "metadataReview": {
-    "title": "Review metadata proposal",
-    "description": "Review and accept the fetched metadata.",
-    "progressTooltip": "{{current}} of {{total}} processed ({{percent}}%).",
-    "bookProgress": "Book {{current}} / {{total}}",
-    "lockAll": "Lock all",
-    "unlockAll": "Unlock all",
-    "acceptSave": "Accept and save",
-    "finishClose": "Finish and close"
-  },
-  "multiBookMetadata": {
-    "title": "Edit metadata",
-    "editTab": "Edit metadata",
-    "searchTab": "Search metadata"
-  },
-  "iconPicker": {
-    "title": "Choose an icon",
-    "description": "Choose an icon from the library or add custom SVGs.",
-    "tabs": {
-      "default": "Default",
-      "library": "SVG library",
-      "addCustom": "Add custom"
-    },
-    "searchIcons": "Search icons",
-    "searchSvgIcons": "Search SVG icons...",
-    "loading": "Loading icons...",
-    "dropToDelete": "Drop here to delete",
-    "svgInput": "SVG input",
-    "iconName": "Icon name",
-    "iconNamePlaceholder": "e.g., my-custom-icon",
-    "svgCode": "SVG code",
-    "svgCodePlaceholder": "<svg>...</svg>",
-    "preview": "Preview",
-    "addToQueue": "Add to queue",
-    "queue": "Queue",
-    "clearAll": "Clear all",
-    "saveAll": "Save all icons",
-    "errors": {
-      "noContent": "Please paste SVG content.",
-      "noName": "Please provide a name for the icon.",
-      "invalidName": "Icon names can contain only letters, numbers, underscores, and hyphens.",
-      "nameTooLong": "Icon names must not exceed {{max}} characters.",
-      "invalidSvg": "Invalid SVG content. Please paste valid SVG code.",
-      "missingSvgTag": "The content must include an <svg> tag.",
-      "svgTooLarge": "SVG content must not exceed 1 MB.",
-      "parseError": "Failed to parse the SVG content.",
-      "loadIcons": "Failed to load SVG icons. Please try again.",
-      "deleteIcon": "Failed to delete the icon. Please try again.",
-      "noIconsToSave": "There are no SVG icons to save.",
-      "saveIcons": "Failed to save SVG icons. Please try again."
-    },
-    "toast": {
-      "savedSummary": "Icons saved",
-      "savedOne": "1 SVG icon saved successfully.",
-      "savedMany": "{{count}} SVG icons saved successfully.",
-      "partialSummary": "Partially completed",
-      "partialDetail": "{{saved}} SVG icons saved; {{failed}} failed.",
-      "saveFailedSummary": "Save failed",
-      "saveFailedDetail": "Failed to save {{count}} SVG icons.",
-      "deletedSummary": "Icon deleted",
-      "deletedDetail": "The SVG icon was deleted successfully.",
-      "deleteFailedSummary": "Delete failed"
+    "localSettings": {
+      "title": "Local settings",
+      "description": "Browser settings that affect only this device. They are stored in your browser's local storage and are not synced across devices.",
+      "cacheTitle": "Cache storage settings",
+      "cacheDescription": "Configure cache storage to improve performance and reduce server requests.",
+      "enableCache": "Enable cache storage",
+      "enableCacheDescription": "Store data in your browser for faster access.",
+      "usageTitle": "Cache storage usage (MB)",
+      "usageDescription": "Space currently used by cache storage.",
+      "refresh": "Refresh",
+      "clearTitle": "Clear cache",
+      "clearDescription": "Remove all data stored in cache storage.",
+      "clear": "Clear cache",
+      "confirm": {
+        "clearHeader": "Clear cache storage",
+        "clearMessage": "Are you sure you want to clear all cache storage data? This action cannot be undone."
+      },
+      "toast": {
+        "clearSuccessSummary": "Cache cleared",
+        "clearSuccessDetail": "All cache storage data has been cleared successfully.",
+        "clearFailedSummary": "Cache clearing failed",
+        "clearFailedDetail": "Unable to clear cache storage. Please try again."
+      }
     }
   },
   "settingsOpds": {
@@ -1334,18 +1146,6 @@
       "sectionTitle": "System Tasks",
       "sectionDesc": "Execute tasks manually, monitor progress in real-time, and configure scheduled automation."
     },
-    "taskTypes": {
-      "REFRESH_LIBRARY_METADATA": {"name": "Refresh Metadata", "description": "Re-reads book information (title, author, cover, etc.) from your files and updates the Booklore database."},
-      "UPDATE_BOOK_RECOMMENDATIONS": {"name": "Update Book Recommendations", "description": "Analyzes your library to generate personalized book recommendations based on the books you own."},
-      "CLEANUP_DELETED_BOOKS": {"name": "Cleanup Deleted Books", "description": "Permanently removes database entries for books you previously deleted from your libraries."},
-      "SYNC_LIBRARY_FILES": {"name": "Sync Library Files", "description": "Scans your library folders to detect new books and removes entries for files that no longer exist."},
-      "BOOKDROP_PERIODIC_SCANNING": {"name": "Bookdrop Periodic Scanning", "description": "Scans the bookdrop ingest folder for newly added files and queues them for bookdrop processing."},
-      "CLEANUP_TEMP_METADATA": {"name": "Cleanup Temporary Metadata", "description": "Removes temporary metadata files created during the bookdrop and manual metadata review processes."},
-      "REFRESH_METADATA_MANUAL": {"name": "Refresh Metadata", "description": "Updates metadata information for your selected books."},
-      "BULK_UPDATE_BOOK_METADATA": {"name": "Bulk Update Book Metadata", "description": "Updates metadata for selected books in the background."},
-      "REPAIR_EPUB_CONTAINERS": {"name": "Repair EPUB Containers", "description": "Repairs EPUB ZIP container layout across all libraries. Creates a backup next to each changed file and leaves unreadable archives unchanged."},
-      "CLEAR_PDF_CACHE": {"name": "Clear PDF Cache", "description": "Clear cached PDF files."}
-    },
     "loading": "Loading tasks...",
     "emptyTitle": "No tasks available",
     "status": {
@@ -1358,6 +1158,10 @@
       "noSchedule": "No schedule",
       "edit": "Edit",
       "placeholder": "e.g., 0 2 * * *",
+      "validationPrefix": "Cron expression must have exactly 6 fields (seconds, minutes, hours, day, month, weekday)",
+      "invalidField": "Invalid {{name}} field: {{value}}",
+      "updateSuccess": "Scheduled task configuration has been updated successfully.",
+      "updateError": "Failed to update scheduled task configuration.",
       "simpleMode": "Simple schedule",
       "advancedMode": "Advanced cron expression",
       "minutesFrequency": "Every",
@@ -1383,11 +1187,7 @@
         "friday": "Friday",
         "saturday": "Saturday",
         "sunday": "Sunday"
-      },
-      "validationPrefix": "Cron expression must have exactly 6 fields (seconds, minutes, hours, day, month, weekday)",
-      "invalidField": "Invalid {{name}} field: {{value}}",
-      "updateSuccess": "Scheduled task configuration has been updated successfully.",
-      "updateError": "Failed to update scheduled task configuration."
+      }
     },
     "buttons": {
       "run": "Run",
@@ -1401,17 +1201,13 @@
       "replaceMissingDesc": "Only update books that are missing metadata information. Existing metadata will be preserved.",
       "replaceAllDesc": "Replace all metadata for all books, even if they already have metadata. Use with caution as this will overwrite existing data."
     },
-    "providerRefresh": {
-      "title": "Fetch metadata from providers",
-      "description": "Choose a library to open the metadata refresh options, including the completeness score threshold.",
-      "libraryLabel": "Library:",
-      "libraryPlaceholder": "Select a library",
-      "configureButton": "Configure metadata refresh"
-    },
     "progress": {
       "staleWarning": "This task appears stuck. No updates received for over 5 minutes.",
       "statusLabel": "Status:",
       "progressLabel": "Progress:",
+      "startedLabel": "Started:",
+      "processing": "Processing...",
+      "stuckMessage": "Task appears to be stuck (no updates received)",
       "metadataBatchTitle": "Metadata update progress",
       "metadataBatchSummaryTitle": "Latest metadata update summary",
       "metadataBatchCount": "{{completed}} of {{total}} books processed",
@@ -1427,10 +1223,7 @@
       "metadataBatchEta": "Estimated time remaining: {{time}}",
       "etaDays": "{{count}} d",
       "etaHours": "{{count}} h",
-      "etaMinutes": "{{count}} min",
-      "startedLabel": "Started:",
-      "processing": "Processing...",
-      "stuckMessage": "Task appears to be stuck (no updates received)"
+      "etaMinutes": "{{count}} min"
     },
     "toast": {
       "taskQueued": "Task Queued",
@@ -1455,6 +1248,55 @@
       "metadataAlreadyRunningDetail": "A metadata refresh task is already in progress. Please wait for it to complete before starting another one.",
       "metadataFailed": "Metadata Update Failed",
       "metadataFailedDetail": "An unexpected error occurred while scheduling the metadata update. Please try again later or contact support if the issue persists."
+    },
+    "taskTypes": {
+      "REFRESH_LIBRARY_METADATA": {
+        "name": "Refresh Metadata",
+        "description": "Re-reads book information (title, author, cover, etc.) from your files and updates the Booklore database."
+      },
+      "UPDATE_BOOK_RECOMMENDATIONS": {
+        "name": "Update Book Recommendations",
+        "description": "Analyzes your library to generate personalized book recommendations based on the books you own."
+      },
+      "CLEANUP_DELETED_BOOKS": {
+        "name": "Cleanup Deleted Books",
+        "description": "Permanently removes database entries for books you previously deleted from your libraries."
+      },
+      "SYNC_LIBRARY_FILES": {
+        "name": "Sync Library Files",
+        "description": "Scans your library folders to detect new books and removes entries for files that no longer exist."
+      },
+      "BOOKDROP_PERIODIC_SCANNING": {
+        "name": "Bookdrop Periodic Scanning",
+        "description": "Scans the bookdrop ingest folder for newly added files and queues them for bookdrop processing."
+      },
+      "CLEANUP_TEMP_METADATA": {
+        "name": "Cleanup Temporary Metadata",
+        "description": "Removes temporary metadata files created during the bookdrop and manual metadata review processes."
+      },
+      "REFRESH_METADATA_MANUAL": {
+        "name": "Refresh Metadata",
+        "description": "Updates metadata information for your selected books."
+      },
+      "BULK_UPDATE_BOOK_METADATA": {
+        "name": "Bulk Update Book Metadata",
+        "description": "Updates metadata for selected books in the background."
+      },
+      "REPAIR_EPUB_CONTAINERS": {
+        "name": "Repair EPUB Containers",
+        "description": "Repairs EPUB ZIP container layout across all libraries. Creates a backup next to each changed file and leaves unreadable archives unchanged."
+      },
+      "CLEAR_PDF_CACHE": {
+        "name": "Clear PDF Cache",
+        "description": "Clear cached PDF files."
+      }
+    },
+    "providerRefresh": {
+      "title": "Fetch metadata from providers",
+      "description": "Choose a library to open the metadata refresh options, including the completeness score threshold.",
+      "libraryLabel": "Library:",
+      "libraryPlaceholder": "Select a library",
+      "configureButton": "Configure metadata refresh"
     }
   },
   "settingsAuditLogs": {
@@ -1466,11 +1308,18 @@
     "dateRangePlaceholder": "Filter by date range",
     "clearFilters": "Clear all filters",
     "autoRefresh": "Auto-refresh (10s)",
+    "pageReport": "Showing {first} to {last} of {totalRecords} entries",
+    "empty": "No audit logs found",
+    "columns": {
+      "timestamp": "When",
+      "user": "User",
+      "action": "Action",
+      "description": "Description",
+      "ip": "IP Address"
+    },
     "allActions": "All Actions",
     "allUsers": "All Users",
     "justNow": "Just now",
-    "pageReport": "Showing {first} to {last} of {totalRecords} entries",
-    "empty": "No audit logs found",
     "actions": {
       "LOGIN_SUCCESS": "Login Success",
       "LOGIN_FAILED": "Login Failed",
@@ -1509,13 +1358,6 @@
       "BOOK_FILE_DETACHED": "Book File Detached",
       "AUTHOR_METADATA_UPDATED": "Author Metadata Updated",
       "AUTHOR_DELETED": "Author Deleted"
-    },
-    "columns": {
-      "timestamp": "When",
-      "user": "User",
-      "action": "Action",
-      "description": "Description",
-      "ip": "IP Address"
     }
   },
   "settingsAuth": {
@@ -1596,9 +1438,6 @@
       "sectionDesc": "Map OIDC provider groups to Grimmory permissions and library access. Users' permissions are synced based on their group memberships.",
       "syncModeLabel": "Group Sync Mode",
       "syncModeHint": "Controls how OIDC groups are synced to user permissions on login.",
-      "syncModeDisabled": "Disabled",
-      "syncModeReplace": "On Login (Replace)",
-      "syncModeAdditive": "On Login (Additive)",
       "addMapping": "Add Mapping",
       "colGroupClaim": "Group Claim",
       "colAdmin": "Admin",
@@ -1613,7 +1452,10 @@
       "descriptionPlaceholder": "Optional description",
       "adminLabel": "Grant Admin",
       "permissionsLabel": "Permissions",
-      "librariesLabel": "Library Access"
+      "librariesLabel": "Library Access",
+      "syncModeDisabled": "Disabled",
+      "syncModeReplace": "On Login (Replace)",
+      "syncModeAdditive": "On Login (Additive)"
     },
     "infoPanel": {
       "sectionTitle": "Provider Configuration Reference",
@@ -1798,9 +1640,6 @@
     "fullNamePlaceholder": "Enter full name...",
     "email": "Email",
     "emailPlaceholder": "Enter email...",
-    "kindleEmail": "Kindle email address",
-    "kindleEmailPlaceholder": "name_123@kindle.com",
-    "kindleEmailHint": "Add Grimmory's sending address to Amazon's approved personal document senders.",
     "editProfile": "Edit Profile",
     "saveChanges": "Save Changes",
     "security": "Security Settings",
@@ -1823,7 +1662,10 @@
       "profileUpdateFailed": "Failed to update profile",
       "passwordChanged": "Password changed successfully",
       "passwordChangeFailed": "Failed to change password"
-    }
+    },
+    "kindleEmail": "Kindle email address",
+    "kindleEmailPlaceholder": "name_123@kindle.com",
+    "kindleEmailHint": "Add Grimmory's sending address to Amazon's approved personal document senders."
   },
   "app": {
     "offline": "You're Offline",
@@ -2075,7 +1917,6 @@
       "home": "Home",
       "dashboard": "Dashboard",
       "allBooks": "All Books",
-      "allAudiobooks": "All Audiobooks",
       "libraries": "Libraries",
       "shelves": "Shelves",
       "magicShelves": "Magic Shelves",
@@ -2097,7 +1938,6 @@
       "search": "Search",
       "add": "Create",
       "createMagicShelf": "Create Magic Shelf",
-      "createGenreShelf": "Create Shelf by Genre",
       "editSidebar": "Edit sidebar",
       "doneEditing": "Done editing",
       "more": "More",
@@ -2112,7 +1952,9 @@
       "documentation": "Documentation",
       "profile": "Profile",
       "logout": "Log out",
-      "toggleNavigation": "Toggle navigation"
+      "toggleNavigation": "Toggle navigation",
+      "allAudiobooks": "All Audiobooks",
+      "createGenreShelf": "Create Shelf by Genre"
     },
     "closeNavigation": "Close navigation",
     "pageHeader": {
@@ -2181,7 +2023,6 @@
       "metadataSourcePreferSidecar": "Prefer Sidecar",
       "metadataSourcePreferEmbedded": "Prefer Embedded",
       "metadataSourceNone": "None",
-      "audiobookFormat": "Audiobook",
       "organizationMode": "Organization mode",
       "organizationModeTooltip": "How files are grouped into books during scanning",
       "organizationModeLockedTooltip": "Organization mode cannot be changed after library creation. To use a different mode, create a new library.",
@@ -2216,7 +2057,8 @@
         "createdLargeDetail": "Library created with {{count}} files. Loading in progress...",
         "createFailedSummary": "Creation Failed",
         "createFailedDetail": "An error occurred while creating the library. Please try again."
-      }
+      },
+      "audiobookFormat": "Audiobook"
     },
     "loading": {
       "title": "Loading Library",
@@ -2475,8 +2317,6 @@
       "audiobookDetails": "Audiobook Details",
       "comicBookDetails": "Comic Book Details",
       "providerMetadata": "Provider Metadata",
-      "babelioUrl": "Babelio book page",
-      "babelioUrlPlaceholder": "https://www.babelio.com/livres/...",
       "closeBtn": "Close",
       "previousBookBtn": "Previous Book",
       "nextBookBtn": "Next Book",
@@ -2534,7 +2374,9 @@
         "audiobookUploadFailed": "An error occurred while uploading the audiobook cover",
         "fileMetadataLoaded": "Metadata loaded from book file. Review and save.",
         "fileMetadataFailed": "Failed to extract metadata from book file"
-      }
+      },
+      "babelioUrl": "Babelio book page",
+      "babelioUrlPlaceholder": "https://www.babelio.com/livres/..."
     },
     "picker": {
       "columnCurrent": "Current",
@@ -2544,7 +2386,6 @@
       "sectionCoverImage": "Cover Image",
       "sectionBasicInfo": "Basic Information",
       "sectionTagsCategories": "Tags & Categories",
-      "authorPlaceholder": "Add an author",
       "sectionDescription": "Description",
       "sectionSeriesInfo": "Series Information",
       "sectionBookDetails": "Book Details",
@@ -2578,7 +2419,8 @@
         "metadataUnlocked": "Metadata Unlocked",
         "allFieldsUnlocked": "All fields have been successfully unlocked.",
         "lockStateFailed": "Failed to update lock state"
-      }
+      },
+      "authorPlaceholder": "Add an author"
     },
     "searcher": {
       "providersLabel": "Providers",
@@ -2636,8 +2478,6 @@
       "fileName": "File"
     },
     "viewer": {
-      "primaryFileLabel": "Primary",
-      "fileLabel": "File",
       "metadataLocked": "This book metadata is locked.",
       "metadataUnlocked": "This book metadata is unlocked.",
       "genresLabel": "Genres:",
@@ -2716,7 +2556,6 @@
       "personalRating": "Personal Rating",
       "ratingTooltip": "★ {{rating}} | {{reviews}} reviews",
       "ratingTooltipNoReviews": "★ {{rating}}",
-      "openBabelio": "View on Babelio",
       "loadingBookDetails": "Loading book details...",
       "menuStreamingReader": "Streaming Reader",
       "menuStandardReader": "Standard Reader",
@@ -2726,7 +2565,6 @@
       "menuSendBook": "Send Book",
       "menuQuickSend": "Quick Send",
       "menuCustomSend": "Custom Send",
-      "menuSendToKindle": "Send to Kindle",
       "menuMarkPhysical": "Mark as Physical",
       "menuUnmarkPhysical": "Unmark as Physical",
       "menuAttachToAnotherBook": "Attach to Another Book",
@@ -2759,10 +2597,6 @@
         "quickSendSuccessDetail": "The book sending has been scheduled.",
         "quickSendErrorSummary": "Error",
         "quickSendErrorDetail": "An error occurred while sending the book.",
-        "kindleSendSuccessSummary": "Send to Kindle queued",
-        "kindleSendSuccessDetail": "The book will be sent to the configured Kindle address.",
-        "kindleSendErrorSummary": "Kindle send failed",
-        "kindleSendErrorDetail": "Could not send this book to Kindle.",
         "deleteSupplementarySuccessSummary": "Success",
         "deleteSupplementarySuccessDetail": "Supplementary file \"{{ fileName }}\" deleted successfully",
         "deleteSupplementaryErrorSummary": "Error",
@@ -2778,7 +2612,11 @@
         "dateUpdatedSummary": "Date Updated",
         "dateUpdatedDetail": "Book finish date has been updated.",
         "dateUpdateFailedSummary": "Update Failed",
-        "dateUpdateFailedDetail": "Could not update book finish date."
+        "dateUpdateFailedDetail": "Could not update book finish date.",
+        "kindleSendSuccessSummary": "Send to Kindle queued",
+        "kindleSendSuccessDetail": "The book will be sent to the configured Kindle address.",
+        "kindleSendErrorSummary": "Kindle send failed",
+        "kindleSendErrorDetail": "Could not send this book to Kindle."
       },
       "confirm": {
         "resetProgressMessage": "Reset reading progress for \"{{ title }}\"?",
@@ -2802,7 +2640,11 @@
         "largeFileMessage": "This file exceeds 25MB. Some email providers may reject large attachments.\n\nDo you want to send it anyway?",
         "largeFileHeader": "Large File Warning",
         "sendAnyway": "Send Anyway"
-      }
+      },
+      "primaryFileLabel": "Primary",
+      "fileLabel": "File",
+      "openBabelio": "View on Babelio",
+      "menuSendToKindle": "Send to Kindle"
     },
     "sidecar": {
       "title": "Sidecar Metadata",
@@ -2987,7 +2829,6 @@
       "setAllP4": "Set all P4",
       "enableFieldTooltip": "Enable this field during metadata fetch",
       "unset": "Unset",
-      "clearAll": "Clear All",
       "providerSpecificFields": "Provider-Specific Fields",
       "providerSpecificDescription": "These fields are unique to specific providers and cannot have custom priority settings. Use the checkboxes to enable/disable fetching these fields.",
       "replaceModeLabel": "Replace Mode:",
@@ -3006,7 +2847,8 @@
         "providerRequiredSummary": "Error",
         "providerRequiredDetail": "At least one provider (P1-P4) must be selected for each enabled book field."
       },
-      "inactiveProvider": "{{provider}} (disabled)"
+      "inactiveProvider": "{{provider}} (disabled)",
+      "clearAll": "Clear All"
     },
     "fetchOptions": {
       "startRefresh": "Start Refresh",
@@ -3077,11 +2919,16 @@
         "regenCoverHeader": "Confirm Cover Regeneration",
         "customCoverMessage": "Are you sure you want to generate custom covers for {{ count }} book(s)?",
         "customCoverHeader": "Confirm Custom Cover Generation",
-        "convertCbrToCbzMessage": "Convert CBR files for the {{ count }} selected book(s) to CBZ? Page contents are preserved without quality loss. Original CBR files will be replaced after validation. Existing CBZ files will be skipped.",
-        "convertCbrToCbzHeader": "Convert CBR comics to CBZ",
         "resetGrimmoryMessage": "Are you sure you want to reset Grimmory reading progress for {{ count }} book(s)?",
         "resetKOReaderMessage": "Are you sure you want to reset KOReader reading progress for {{ count }} book(s)?",
-        "resetHeader": "Confirm Reset"
+        "resetHeader": "Confirm Reset",
+        "convertCbrToCbzMessage": "Convert CBR files for the {{ count }} selected book(s) to CBZ? Page contents are preserved without quality loss. Original CBR files will be replaced after validation. Existing CBZ files will be skipped.",
+        "convertCbrToCbzHeader": "Convert CBR comics to CBZ"
+      },
+      "labels": {
+        "allBooks": "All Books",
+        "collapseSeries": "Collapse Series",
+        "unshelvedBooks": "Unshelved Books"
       },
       "menu": {
         "convertCbrToCbz": "Convert CBR to CBZ"
@@ -3089,11 +2936,6 @@
       "toast": {
         "convertCbrToCbzSummary": "CBR to CBZ conversion complete",
         "convertCbrToCbzDetail": "{{ converted }} converted, {{ skipped }} skipped, {{ failed }} failed."
-      },
-      "labels": {
-        "allBooks": "All Books",
-        "collapseSeries": "Collapse Series",
-        "unshelvedBooks": "Unshelved Books"
       }
     },
     "card": {
@@ -3118,14 +2960,12 @@
     },
     "menu": {
       "label": "Book actions",
-      "openInNewTab": "Open Details in New Tab",
       "addToShelf": "Add to Shelf",
       "markAs": "Mark as",
       "send": "Send",
       "quickSend": "Quick Send",
       "customSend": "Custom Send",
       "download": "Download",
-      "metadata": "Metadata",
       "editMetadata": "Edit Metadata",
       "fetchMetadata": "Refresh Metadata",
       "fetchMetadataWithOptions": "Refresh with Options",
@@ -3176,6 +3016,21 @@
       "none": "None"
     },
     "notes": {
+      "confirm": {
+        "deleteMessage": "Are you sure you want to delete the note \"{{ title }}\"?",
+        "deleteHeader": "Confirm Deletion"
+      },
+      "toast": {
+        "loadFailedDetail": "Failed to load notes for this book.",
+        "validationSummary": "Validation Error",
+        "validationDetail": "Both title and content are required.",
+        "createSuccessDetail": "Note created successfully.",
+        "createFailedDetail": "Failed to create note.",
+        "updateSuccessDetail": "Note updated successfully.",
+        "updateFailedDetail": "Failed to update note.",
+        "deleteSuccessDetail": "Note deleted successfully.",
+        "deleteFailedDetail": "Failed to delete note."
+      },
       "ui": {
         "loading": "Loading notes...",
         "add": "Add new note",
@@ -3193,21 +3048,6 @@
         "update": "Update note",
         "updated": "Updated",
         "created": "Created"
-      },
-      "confirm": {
-        "deleteMessage": "Are you sure you want to delete the note \"{{ title }}\"?",
-        "deleteHeader": "Confirm Deletion"
-      },
-      "toast": {
-        "loadFailedDetail": "Failed to load notes for this book.",
-        "validationSummary": "Validation Error",
-        "validationDetail": "Both title and content are required.",
-        "createSuccessDetail": "Note created successfully.",
-        "createFailedDetail": "Failed to create note.",
-        "updateSuccessDetail": "Note updated successfully.",
-        "updateFailedDetail": "Failed to update note.",
-        "deleteSuccessDetail": "Note deleted successfully.",
-        "deleteFailedDetail": "Failed to delete note."
       }
     },
     "bookService": {
@@ -3356,7 +3196,6 @@
       "title": "Add Physical Book",
       "description": "Catalog a physical book without a digital file",
       "closeTooltip": "Close",
-      "coverAlt": "Book cover",
       "libraryLabel": "Library",
       "libraryPlaceholder": "Select a library",
       "titleLabel": "Title",
@@ -3384,7 +3223,8 @@
       "addButton": "Add Physical Book",
       "fetchMetadataTooltip": "Fetch metadata by ISBN",
       "metadataNotFound": "No metadata found for this ISBN. You can enter the book details manually.",
-      "metadataLookupFailed": "Could not fetch metadata. Please try again or enter the book details manually."
+      "metadataLookupFailed": "Could not fetch metadata. Please try again or enter the book details manually.",
+      "coverAlt": "Book cover"
     },
     "bulkIsbnImport": {
       "title": "Import ISBNs",
@@ -3653,10 +3493,6 @@
     "seriesPage": {
       "seriesDetailsTab": "Series Details",
       "bookListTab": "Book List",
-      "formatFilter": "Format:",
-      "formatAll": "All",
-      "formatEbook": "eBooks",
-      "formatAudiobook": "Audiobooks",
       "publisher": "Publisher:",
       "years": "Years:",
       "numberOfBooks": "Number of books:",
@@ -3689,7 +3525,11 @@
         "formats": "Formats",
         "totalAudioDuration": "Audio Duration",
         "owned": "Owned"
-      }
+      },
+      "formatFilter": "Format:",
+      "formatAll": "All",
+      "formatEbook": "eBooks",
+      "formatAudiobook": "Audiobooks"
     },
     "duplicateMerger": {
       "title": "Find Duplicates",
@@ -3797,7 +3637,6 @@
       "doubanId": "Douban ID",
       "doubanRating": "Douban Rating",
       "doubanReviewCount": "Douban Rating Count",
-      "babelioUrl": "Babelio Book Page",
       "lubimyczytacId": "Lubimyczytać ID",
       "ranobedbId": "RanobeDB ID",
       "audibleId": "Audible ID",
@@ -3829,7 +3668,8 @@
       "comicLetterer": "Letterer",
       "comicCoverArtist": "Cover Artist",
       "comicEditor": "Editor",
-      "comicNotes": "Notes"
+      "comicNotes": "Notes",
+      "babelioUrl": "Babelio Book Page"
     },
     "fieldGroups": {
       "core": "Details",
@@ -3841,8 +3681,8 @@
       "comicCreators": "Comic Creators",
       "comicUniverse": "Comic Universe",
       "providers": "Metadata Providers",
-      "externalLinks": "External Links",
-      "reviews": "Public Reviews"
+      "reviews": "Public Reviews",
+      "externalLinks": "External Links"
     }
   },
   "readerAudiobook": {
@@ -4807,22 +4647,6 @@
       "booksCount": "{{ count }} books"
     }
   },
-  "genreShelf": {
-    "title": "Create Shelf by Genre",
-    "description": "This magic shelf will automatically show books associated with the selected genre.",
-    "genreLabel": "Genre",
-    "genrePlaceholder": "Search for a genre",
-    "cancel": "Cancel",
-    "create": "Create Shelf",
-    "toast": {
-      "validationSummary": "Genre required",
-      "validationDetail": "Select a genre from the list.",
-      "successSummary": "Shelf created",
-      "successDetail": "The “{{name}}” shelf will automatically follow this genre.",
-      "errorSummary": "Could not create shelf",
-      "errorDetail": "Could not create the shelf. Please try again."
-    }
-  },
   "magicShelf": {
     "header": {
       "titleEdit": "Edit Magic Shelf",
@@ -4833,11 +4657,11 @@
       "shelfName": "Magic Shelf Name",
       "namePlaceholder": "E.g. Rom-Zom-Coms, Fast & Furious, Missing Metadata",
       "shelfIcon": "Shelf Icon",
-      "selectedIconAlt": "Selected shelf icon",
       "clickToChange": "Click to change",
       "removeIcon": "Remove icon",
       "selectIcon": "Select Icon",
-      "public": "Public"
+      "public": "Public",
+      "selectedIconAlt": "Selected shelf icon"
     },
     "actions": {
       "cancel": "Cancel",
@@ -5089,25 +4913,90 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "Authors",
-    "browseAllAuthors": "Browse All Authors",
-    "searchPlaceholder": "Search by author name...",
-    "noAuthorsFound": "No authors match your search.",
+    "editor": {
+      "nameLabel": "Name",
+      "asinLabel": "ASIN",
+      "descriptionLabel": "Description",
+      "saveBtn": "Save",
+      "saving": "Saving...",
+      "uploadPhotoTooltip": "Upload photo",
+      "lockField": "Lock field",
+      "unlockField": "Unlock field",
+      "lockAllBtn": "Lock All",
+      "unlockAllBtn": "Unlock All",
+      "searchPhotoTooltip": "Search photo",
+      "searchPhotoTitle": "Search Author Photo",
+      "toast": {
+        "successSummary": "Author Updated",
+        "successDetail": "Author details have been updated successfully.",
+        "photoUploadedSummary": "Photo Uploaded",
+        "photoUploadedDetail": "Author photo has been uploaded successfully.",
+        "photoDeletedSummary": "Photo Deleted",
+        "photoDeletedDetail": "The author photo has been deleted.",
+        "photoDeleteErrorDetail": "Failed to delete the author photo.",
+        "errorSummary": "Update Failed",
+        "errorDetail": "Failed to update author details.",
+        "photoUploadErrorDetail": "Failed to upload author photo."
+      },
+      "isniLabel": "ISNI number",
+      "photoAlt": "Author photo",
+      "deletePhotoTooltip": "Delete author photo",
+      "deletePhotoTitle": "Delete author photo",
+      "deletePhotoConfirm": "Delete this author's photo?"
+    },
+    "detail": {
+      "quickMatchTooltip": "Quick Match",
+      "loading": "Loading author details...",
+      "booksTab": "Author Details",
+      "editTab": "Edit Details",
+      "matchTab": "Search Author",
+      "showMore": "Show more",
+      "showLess": "Show less",
+      "booksBy": "Books by {{ name }}",
+      "noBooksFound": "No books found for this author."
+    },
+    "photoSearch": {
+      "queryLabel": "Author Name",
+      "queryPlaceholder": "Enter author name to search photos",
+      "searchBtn": "Search",
+      "resetTooltip": "Reset search",
+      "readyTitle": "Search for Photos",
+      "readyHint": "Enter the author name and click Search to find photos",
+      "searching": "Searching for photos...",
+      "noResults": "No Photos Found",
+      "noResultsHint": "Try adjusting your search term",
+      "resultsFound": "{{ count }} photos found",
+      "selectBtn": "Select",
+      "photoAlt": "Author photo {{ index }}"
+    },
+    "match": {
+      "authorNameLabel": "Author Name",
+      "authorNamePlaceholder": "Enter author name to search",
+      "asinLabel": "ASIN",
+      "asinPlaceholder": "Enter ASIN to look up directly",
+      "regionLabel": "Region",
+      "searchBtn": "Search",
+      "searching": "Searching...",
+      "noResults": "No Results Found",
+      "noResultsHint": "Try adjusting your search term, entering an ASIN, or selecting a different region",
+      "readyToSearch": "Ready to Search",
+      "readyToSearchHint": "Search by author name or enter an ASIN to look up directly",
+      "resultsFound": "{{ count }} results found",
+      "matchBtn": "Match",
+      "toast": {
+        "searchFailedSummary": "Search Failed",
+        "searchFailedDetail": "Failed to search for author metadata.",
+        "matchSuccessSummary": "Author Matched",
+        "matchSuccessDetail": "Author metadata has been updated successfully.",
+        "matchFailedSummary": "Match Failed",
+        "matchFailedDetail": "Failed to match author with external metadata."
+      },
+      "bnfSource": "BnF"
+    },
     "bookDetails": {
       "loading": "Loading data for advanced filters and sorting…",
       "loadFailed": "Could not load the book data required for advanced filters and sorting.",
       "back": "Return to authors"
-    },
-    "sort": {
-      "name": "Name",
-      "bookCount": "Book Count",
-      "matched": "Matched",
-      "recentlyAdded": "Recently Added",
-      "recentlyRead": "Recently Read",
-      "readingProgress": "Reading Progress",
-      "avgRating": "Avg Rating",
-      "photo": "Photo",
-      "seriesCount": "Series Count"
     },
     "filters": {
       "all": "All",
@@ -5208,6 +5097,27 @@
       "cleanupFailedSummary": "Cleanup failed",
       "cleanupFailedDetail": "Could not delete authors without books."
     },
+    "matchValidation": {
+      "title": "Validate author match",
+      "description": "Multiple matches were found for “{{author}}”. Choose the correct author before updating metadata.",
+      "select": "Use this match",
+      "skip": "Skip this author"
+    },
+    "pageTitle": "Authors",
+    "browseAllAuthors": "Browse All Authors",
+    "searchPlaceholder": "Search by author name...",
+    "noAuthorsFound": "No authors match your search.",
+    "sort": {
+      "name": "Name",
+      "bookCount": "Book Count",
+      "matched": "Matched",
+      "recentlyAdded": "Recently Added",
+      "recentlyRead": "Recently Read",
+      "readingProgress": "Reading Progress",
+      "avgRating": "Avg Rating",
+      "photo": "Photo",
+      "seriesCount": "Series Count"
+    },
     "card": {
       "matched": "Matched",
       "quickMatch": "Quick Match",
@@ -5219,92 +5129,6 @@
         "quickMatch": "Quick Match",
         "deleteAuthor": "Delete Author"
       }
-    },
-    "editor": {
-      "nameLabel": "Name",
-      "asinLabel": "ASIN",
-      "isniLabel": "ISNI number",
-      "descriptionLabel": "Description",
-      "saveBtn": "Save",
-      "saving": "Saving...",
-      "uploadPhotoTooltip": "Upload photo",
-      "photoAlt": "Author photo",
-      "lockField": "Lock field",
-      "unlockField": "Unlock field",
-      "lockAllBtn": "Lock All",
-      "unlockAllBtn": "Unlock All",
-      "searchPhotoTooltip": "Search photo",
-      "searchPhotoTitle": "Search Author Photo",
-      "deletePhotoTooltip": "Delete author photo",
-      "deletePhotoTitle": "Delete author photo",
-      "deletePhotoConfirm": "Delete this author's photo?",
-      "toast": {
-        "successSummary": "Author Updated",
-        "successDetail": "Author details have been updated successfully.",
-        "errorSummary": "Update Failed",
-        "errorDetail": "Failed to update author details.",
-        "photoUploadedSummary": "Photo Uploaded",
-        "photoUploadedDetail": "Author photo has been uploaded successfully.",
-        "photoUploadErrorDetail": "Failed to upload author photo.",
-        "photoDeletedSummary": "Photo Deleted",
-        "photoDeletedDetail": "The author photo has been deleted.",
-        "photoDeleteErrorDetail": "Failed to delete the author photo."
-      }
-    },
-    "detail": {
-      "quickMatchTooltip": "Quick Match",
-      "loading": "Loading author details...",
-      "booksTab": "Author Details",
-      "editTab": "Edit Details",
-      "matchTab": "Search Author",
-      "showMore": "Show more",
-      "showLess": "Show less",
-      "booksBy": "Books by {{ name }}",
-      "noBooksFound": "No books found for this author."
-    },
-    "photoSearch": {
-      "queryLabel": "Author Name",
-      "queryPlaceholder": "Enter author name to search photos",
-      "searchBtn": "Search",
-      "resetTooltip": "Reset search",
-      "readyTitle": "Search for Photos",
-      "readyHint": "Enter the author name and click Search to find photos",
-      "searching": "Searching for photos...",
-      "noResults": "No Photos Found",
-      "noResultsHint": "Try adjusting your search term",
-      "resultsFound": "{{ count }} photos found",
-      "selectBtn": "Select",
-      "photoAlt": "Author photo {{ index }}"
-    },
-    "match": {
-      "authorNameLabel": "Author Name",
-      "authorNamePlaceholder": "Enter author name to search",
-      "asinLabel": "ASIN",
-      "asinPlaceholder": "Enter ASIN to look up directly",
-      "bnfSource": "BnF",
-      "regionLabel": "Region",
-      "searchBtn": "Search",
-      "searching": "Searching...",
-      "noResults": "No Results Found",
-      "noResultsHint": "Try adjusting your search term, entering an ASIN, or selecting a different region",
-      "readyToSearch": "Ready to Search",
-      "readyToSearchHint": "Search by author name or enter an ASIN to look up directly",
-      "resultsFound": "{{ count }} results found",
-      "matchBtn": "Match",
-      "toast": {
-        "searchFailedSummary": "Search Failed",
-        "searchFailedDetail": "Failed to search for author metadata.",
-        "matchSuccessSummary": "Author Matched",
-        "matchSuccessDetail": "Author metadata has been updated successfully.",
-        "matchFailedSummary": "Match Failed",
-        "matchFailedDetail": "Failed to match author with external metadata."
-      }
-    },
-    "matchValidation": {
-      "title": "Validate author match",
-      "description": "Multiple matches were found for “{{author}}”. Choose the correct author before updating metadata.",
-      "select": "Use this match",
-      "skip": "Skip this author"
     }
   },
   "browse": {
@@ -5330,15 +5154,17 @@
     "rail": {
       "searchValues": "Search…",
       "searchFields": "Title, author, genre…",
+      "searchAuthors": "Name or ASIN…",
       "clearSearch": "Clear search",
       "searchScope": {
         "allBooks": "Search All Books",
-        "allAudiobooks": "Search All Audiobooks",
         "library": "Search Library",
         "shelf": "Search Shelf",
         "magicShelf": "Search Magic Shelf",
         "unshelved": "Search Unshelved Books",
-        "dashboardRow": "Search These Books"
+        "authors": "Search Authors",
+        "dashboardRow": "Search These Books",
+        "allAudiobooks": "Search All Audiobooks"
       },
       "noMatches": "No matches",
       "minUnit": "Min unit",
@@ -5386,14 +5212,261 @@
       "markAsMessage": "Mark {{count}} books as {{status}}?",
       "editAll": "Edit All",
       "editOneByOne": "Edit One by One",
-      "selectionEmpty": "That selection no longer matches any books.",
+      "selectionEmpty": "That selection no longer matches anything.",
       "selectionLoadError": "Couldn't load the selection. Please try again.",
       "organizeFiles": "Organize Files",
       "updateReadStatus": "Update Read Status",
       "lockUnlockMetadata": "Lock/Unlock Metadata"
     },
     "filterPage": {
-      "show": "Show {{count}} Books"
+      "show": "Show {{count}} Books",
+      "showAuthors": "Show {{count}} Authors"
+    },
+    "author": {
+      "empty": "No authors here yet.",
+      "filteredEmpty": "No authors match these filters.",
+      "loadError": "We couldn't load these authors.",
+      "pageError": "Couldn't load more authors.",
+      "manage": "Manage authors"
+    }
+  },
+  "author": {
+    "card": {
+      "book": "{{count}} book",
+      "books": "{{count}} books",
+      "select": "Select {{name}}",
+      "photoAlt": "Photo of {{name}}",
+      "menu": "Options for {{name}}"
+    },
+    "bulk": {
+      "autoMatch": "Auto-match",
+      "autoMatchResult": "Matched {{ matched }} of {{ total }} authors",
+      "deleteHeader": "Confirm Deletion",
+      "deleteMessage": "Are you sure you want to delete {{ count }} author(s)?\n\nThey will be removed from all of their books.\n\nThis action cannot be undone."
+    },
+    "menu": {
+      "label": "Author actions",
+      "quickMatch": "Quick Match",
+      "deleteMessage": "Are you sure you want to delete \"{{ name }}\"?\n\nThey will be removed from all of their books.\n\nThis action cannot be undone."
+    },
+    "fields": {
+      "name": "Name",
+      "surname": "Surname",
+      "bookCount": "Book Count",
+      "seriesCount": "Series Count",
+      "hasPhoto": "Photo",
+      "hasAsin": "ASIN",
+      "hasDescription": "Description"
+    },
+    "quickMatch": {
+      "successSummary": "Quick Match Complete",
+      "successDetail": "Author has been matched successfully."
+    }
+  },
+  "fileMover": {
+    "title": "Move and organize files",
+    "selectedBook": "1 book selected",
+    "selectedBooks": "{{count}} books selected",
+    "previewDescription": "Preview and organize {{count}} selected files. They will be renamed using metadata and naming patterns.",
+    "metadataWarning": "Good metadata is required.",
+    "learnMore": "Learn more",
+    "hide": "Hide",
+    "details": {
+      "organize": "Your files will be automatically renamed and organized, and can be moved between libraries based on your preferences. Check the preview below to see how they will look.",
+      "namingSettings": "To change file names, go to Settings → File Naming Pattern. Each library can have its own naming pattern.",
+      "moveWarning": "This will move and rename files on your computer across library folders. Make sure you are happy with the preview first.",
+      "metadataWarning": "This feature relies on your books' metadata. Missing or inconsistent metadata can produce incorrect file names. It is recommended only for well-curated libraries."
+    },
+    "namingRules": "Naming rules",
+    "patternOneBook": "1 book",
+    "patternManyBooks": "{{count}} books",
+    "noPattern": "No pattern configured",
+    "librarySetting": "Library setting",
+    "appDefault": "App default",
+    "unknownLibrary": "Unknown library",
+    "unknownAuthor": "Unknown author",
+    "untitled": "Untitled",
+    "bulkAssignment": "Bulk assignment",
+    "setAllFilesTo": "Set all files to:",
+    "selectLibrary": "Select library",
+    "selectPath": "Select path",
+    "filePreview": "File preview",
+    "columns": {
+      "id": "ID",
+      "currentPath": "Current path",
+      "targetLibrary": "Target library",
+      "libraryPath": "Library path",
+      "newPath": "New path"
+    },
+    "select": "Select",
+    "noPaths": "No paths",
+    "previous": "Previous",
+    "next": "Next",
+    "movedOneFile": "1 file successfully moved",
+    "movedManyFiles": "{{count}} files successfully moved",
+    "moving": "Moving…",
+    "moveFiles": "Move files",
+    "toast": {
+      "successSummary": "Files organized",
+      "oneFileSuccess": "Successfully organized 1 file.",
+      "manyFilesSuccess": "Successfully organized {{count}} files.",
+      "failureSummary": "Unable to organize files",
+      "failureDetail": "There was a problem organizing your files. Please try again."
+    }
+  },
+  "bulkMetadata": {
+    "title": "Bulk edit metadata",
+    "progress": {
+      "submitting": "Submitting metadata update…",
+      "queued": "Metadata update queued…",
+      "uploadingCover": "Uploading cover image…",
+      "count": "{{processed}} / {{total}} books",
+      "results": "{{updated}} updated · {{failed}} failed",
+      "completedWithErrors": "Metadata update completed with errors.",
+      "incomplete": "Metadata update did not complete."
+    },
+    "failures": {
+      "title": "Books that could not be updated ({{count}})",
+      "description": "Book IDs and error details are listed below. Export the complete list for large batches.",
+      "exportCsv": "Export CSV",
+      "showing": "Showing {{visible}} of {{total}} failed books."
+    },
+    "clearWarning": "Checking Clear will remove that field's metadata from all selected books.",
+    "replaceAll": "Replace all metadata for the selected books",
+    "replaceAllWarning": "Empty and unlisted metadata fields will be erased, including provider IDs, ratings, reviews, and audiobook/comic details. Locked fields and the required book title are preserved. Cover images are not changed.",
+    "fields": {
+      "authors": "Author(s)",
+      "language": "Language",
+      "publisher": "Publisher",
+      "publishedDate": "Published date",
+      "seriesName": "Series name",
+      "totalBooks": "Total books",
+      "ageRating": "Age rating",
+      "contentRating": "Content rating",
+      "genres": "Genre(s)",
+      "moods": "Mood(s)",
+      "tags": "Tag(s)",
+      "coverImage": "Cover image"
+    },
+    "tooltips": {
+      "authors": "Enter multiple authors. Press Enter after typing each name.",
+      "totalBooks": "Total number of books in the series.",
+      "genres": "Enter multiple genres. Press Enter after typing each genre.",
+      "moods": "Enter multiple moods. Press Enter after typing each mood.",
+      "tags": "Enter multiple tags. Press Enter after typing each tag."
+    },
+    "leaveUnchanged": "Leave unchanged",
+    "merge": {
+      "genres": "Keep existing genres and add new ones (uncheck to remove all existing genres)",
+      "moods": "Keep existing moods and add new ones (uncheck to remove all existing moods)",
+      "tags": "Keep existing tags and add new ones (uncheck to remove all existing tags)"
+    },
+    "coverDescription": "Upload an image to set as the cover for all selected books.",
+    "removeFile": "Remove file",
+    "selectImage": "Select image",
+    "apply": "Apply to selected",
+    "csv": {
+      "bookId": "Book ID",
+      "title": "Title",
+      "reason": "Reason"
+    },
+    "toast": {
+      "updateFailedSummary": "Update failed",
+      "updateFailedDetail": "An error occurred while updating book metadata.",
+      "coverUploadFailedSummary": "Cover upload failed",
+      "coverUploadFailedDetail": "Metadata processing finished, but the cover upload failed.",
+      "metadataAndCoverUpdated": "Metadata and cover updated",
+      "metadataUpdated": "Metadata updated",
+      "metadataAndCoverUpdateDetail": "Books updated and cover upload started. Refresh the page when complete.",
+      "metadataUpdateDetail": "Books updated successfully.",
+      "booksFailedDetail": "{{failed}} of {{total}} books failed. Review the list below.",
+      "processingStoppedDetail": "Processing stopped after {{processed}} of {{total}} books.",
+      "partialSuccess": "Partial success",
+      "updateIncomplete": "Update incomplete"
+    }
+  },
+  "metadataFetch": {
+    "title": "Metadata refresh options",
+    "libraryDescription": "Custom metadata fetch for this library"
+  },
+  "metadataReview": {
+    "title": "Review metadata proposal",
+    "description": "Review and accept the fetched metadata.",
+    "progressTooltip": "{{current}} of {{total}} processed ({{percent}}%).",
+    "bookProgress": "Book {{current}} / {{total}}",
+    "lockAll": "Lock all",
+    "unlockAll": "Unlock all",
+    "acceptSave": "Accept and save",
+    "finishClose": "Finish and close"
+  },
+  "multiBookMetadata": {
+    "title": "Edit metadata",
+    "editTab": "Edit metadata",
+    "searchTab": "Search metadata"
+  },
+  "iconPicker": {
+    "title": "Choose an icon",
+    "description": "Choose an icon from the library or add custom SVGs.",
+    "tabs": {
+      "default": "Default",
+      "library": "SVG library",
+      "addCustom": "Add custom"
+    },
+    "searchIcons": "Search icons",
+    "searchSvgIcons": "Search SVG icons...",
+    "loading": "Loading icons...",
+    "dropToDelete": "Drop here to delete",
+    "svgInput": "SVG input",
+    "iconName": "Icon name",
+    "iconNamePlaceholder": "e.g., my-custom-icon",
+    "svgCode": "SVG code",
+    "svgCodePlaceholder": "<svg>...</svg>",
+    "preview": "Preview",
+    "addToQueue": "Add to queue",
+    "queue": "Queue",
+    "clearAll": "Clear all",
+    "saveAll": "Save all icons",
+    "errors": {
+      "noContent": "Please paste SVG content.",
+      "noName": "Please provide a name for the icon.",
+      "invalidName": "Icon names can contain only letters, numbers, underscores, and hyphens.",
+      "nameTooLong": "Icon names must not exceed {{max}} characters.",
+      "invalidSvg": "Invalid SVG content. Please paste valid SVG code.",
+      "missingSvgTag": "The content must include an <svg> tag.",
+      "svgTooLarge": "SVG content must not exceed 1 MB.",
+      "parseError": "Failed to parse the SVG content.",
+      "loadIcons": "Failed to load SVG icons. Please try again.",
+      "deleteIcon": "Failed to delete the icon. Please try again.",
+      "noIconsToSave": "There are no SVG icons to save.",
+      "saveIcons": "Failed to save SVG icons. Please try again."
+    },
+    "toast": {
+      "savedSummary": "Icons saved",
+      "savedOne": "1 SVG icon saved successfully.",
+      "savedMany": "{{count}} SVG icons saved successfully.",
+      "partialSummary": "Partially completed",
+      "partialDetail": "{{saved}} SVG icons saved; {{failed}} failed.",
+      "saveFailedSummary": "Save failed",
+      "saveFailedDetail": "Failed to save {{count}} SVG icons.",
+      "deletedSummary": "Icon deleted",
+      "deletedDetail": "The SVG icon was deleted successfully.",
+      "deleteFailedSummary": "Delete failed"
+    }
+  },
+  "genreShelf": {
+    "title": "Create Shelf by Genre",
+    "description": "This magic shelf will automatically show books associated with the selected genre.",
+    "genreLabel": "Genre",
+    "genrePlaceholder": "Search for a genre",
+    "cancel": "Cancel",
+    "create": "Create Shelf",
+    "toast": {
+      "validationSummary": "Genre required",
+      "validationDetail": "Select a genre from the list.",
+      "successSummary": "Shelf created",
+      "successDetail": "The “{{name}}” shelf will automatically follow this genre.",
+      "errorSummary": "Could not create shelf",
+      "errorDetail": "Could not create the shelf. Please try again."
     }
   }
 }

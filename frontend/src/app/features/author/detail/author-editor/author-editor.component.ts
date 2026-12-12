@@ -1,4 +1,5 @@
-import {Component, inject, Input, OnChanges, OnInit, output, signal, SimpleChanges} from '@angular/core';
+import {Component, inject, input, Input, linkedSignal, OnInit, output} from '@angular/core';
+import {injectMutation} from '@tanstack/angular-query';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {Button} from '@openng/optimus-ui/button';
@@ -6,13 +7,14 @@ import {InputText} from '@openng/optimus-ui/inputtext';
 import {Textarea} from '@openng/optimus-ui/textarea';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {Image} from '@openng/optimus-ui/image';
-import {FileUpload} from '@openng/optimus-ui/fileupload';
+import {FileUpload, FileUploadHandlerEvent} from '@openng/optimus-ui/fileupload';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {Divider} from '@openng/optimus-ui/divider';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
 import {DialogService} from '@openng/optimus-ui/dynamicdialog';
-import {AuthorService} from '../../service/author.service';
-import {AuthorDetails} from '../../model/author.model';
+import {UrlHelperService} from '../../../../shared/service/url-helper.service';
+import {AuthorCommandService} from '../../data/author-command.service';
+import {type AuthorDetail} from '../../data/author-query.models';
 import {AuthorPhotoSearchComponent} from '../author-photo-search/author-photo-search.component';
 
 @Component({
@@ -34,41 +36,30 @@ import {AuthorPhotoSearchComponent} from '../author-photo-search/author-photo-se
   ],
   providers: [DialogService]
 })
-export class AuthorEditorComponent implements OnInit, OnChanges {
-  private readonly authorService = inject(AuthorService);
+export class AuthorEditorComponent implements OnInit {
+  private readonly urlHelper = inject(UrlHelperService);
+  private readonly authorCommands = inject(AuthorCommandService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly dialogService = inject(DialogService);
   private readonly t = inject(TranslocoService);
 
   @Input({required: true}) authorId!: number;
-  @Input({required: true}) author!: AuthorDetails;
-  readonly authorUpdated = output<AuthorDetails>();
+  @Input({required: true}) author!: AuthorDetail;
+  readonly photoTimestamp = input.required<number>();
+  readonly authorUpdated = output<void>();
 
   form!: FormGroup;
-  readonly isSaving = signal(false);
-  readonly isUploading = signal(false);
-  readonly isDeletingPhoto = signal(false);
-  hasPhoto = true;
-  photoTimestamp = Date.now();
+  protected readonly updateMutation = injectMutation(() => this.authorCommands.update());
+  protected readonly uploadMutation = injectMutation(() => this.authorCommands.uploadPhoto());
+  protected readonly deletePhotoMutation = injectMutation(() => this.authorCommands.deletePhoto());
+  readonly hasPhoto = linkedSignal({source: this.photoTimestamp, computation: () => this.author.hasPhoto ?? true});
 
   get photoUrl(): string {
-    return this.authorService.getAuthorPhotoUrl(this.authorId, this.photoTimestamp);
-  }
-
-  get uploadUrl(): string {
-    return this.authorService.getUploadAuthorPhotoUrl(this.authorId);
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['author'] && !changes['author'].firstChange) {
-      this.hasPhoto = (changes['author'].currentValue as AuthorDetails).hasPhoto ?? true;
-      this.photoTimestamp = Date.now();
-    }
+    return this.urlHelper.getAuthorPhotoUrl(this.authorId, this.photoTimestamp());
   }
 
   ngOnInit(): void {
-    this.hasPhoto = this.author.hasPhoto ?? true;
     this.form = new FormGroup({
       name: new FormControl(this.author.name || ''),
       nameLocked: new FormControl(this.author.nameLocked || false),
@@ -111,7 +102,7 @@ export class AuthorEditorComponent implements OnInit, OnChanges {
   }
 
   unlockAll(): void {
-    for (const field of ['name', 'description', 'asin']) {
+    for (const field of ['name', 'description', 'asin', 'isni']) {
       this.form.get(field + 'Locked')?.setValue(false);
     }
     this.form.get('photoLocked')?.setValue(false);
@@ -131,15 +122,22 @@ export class AuthorEditorComponent implements OnInit, OnChanges {
     });
     ref?.onClose.subscribe((result: boolean) => {
       if (result) {
-        this.photoTimestamp = Date.now();
-        this.hasPhoto = true;
-        this.authorUpdated.emit({...this.author, hasPhoto: true});
+        this.authorUpdated.emit();
       }
     });
   }
 
+  onPhotoError(): void {
+    this.hasPhoto.set(false);
+  }
+
+  protected canDeletePhoto(): boolean {
+    return this.hasPhoto() && !this.form.get('photoLocked')?.value &&
+      !this.uploadMutation.isPending() && !this.deletePhotoMutation.isPending();
+  }
+
   deletePhoto(): void {
-    if (!this.hasPhoto || this.form.get('photoLocked')?.value || this.isUploading() || this.isDeletingPhoto()) return;
+    if (!this.canDeletePhoto()) return;
     this.confirmationService.confirm({
       header: this.t.translate('authorBrowser.editor.deletePhotoTitle'),
       message: this.t.translate('authorBrowser.editor.deletePhotoConfirm'),
@@ -148,68 +146,54 @@ export class AuthorEditorComponent implements OnInit, OnChanges {
       rejectLabel: this.t.translate('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
-        if (!this.hasPhoto || this.form.get('photoLocked')?.value || this.isUploading() || this.isDeletingPhoto()) return;
-        this.isDeletingPhoto.set(true);
-        this.authorService.deleteAuthorPhoto(this.authorId).subscribe({
-          next: updated => {
-            this.isDeletingPhoto.set(false);
-            this.hasPhoto = false;
-            this.authorUpdated.emit(updated);
+        if (!this.canDeletePhoto()) return;
+        this.deletePhotoMutation.mutate({authorId: this.authorId}, {
+          onSuccess: () => {
+            this.hasPhoto.set(false);
+            this.authorUpdated.emit();
             this.messageService.add({
               severity: 'success',
               summary: this.t.translate('authorBrowser.editor.toast.photoDeletedSummary'),
-              detail: this.t.translate('authorBrowser.editor.toast.photoDeletedDetail')
+              detail: this.t.translate('authorBrowser.editor.toast.photoDeletedDetail'),
             });
           },
-          error: () => {
-            this.isDeletingPhoto.set(false);
-            this.messageService.add({
-              severity: 'error',
-              summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
-              detail: this.t.translate('authorBrowser.editor.toast.photoDeleteErrorDetail')
-            });
-          }
+          onError: () => this.messageService.add({
+            severity: 'error',
+            summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
+            detail: this.t.translate('authorBrowser.editor.toast.photoDeleteErrorDetail'),
+          }),
         });
-      }
+      },
     });
   }
 
-  onPhotoError(): void {
-    this.hasPhoto = false;
-  }
-
-  onBeforeUpload(): void {
-    this.isUploading.set(true);
-  }
-
-  onUpload(): void {
-    this.isUploading.set(false);
-    this.photoTimestamp = Date.now();
-    this.hasPhoto = true;
-    this.authorUpdated.emit({...this.author, hasPhoto: true});
-    this.messageService.add({
-      severity: 'success',
-      summary: this.t.translate('authorBrowser.editor.toast.photoUploadedSummary'),
-      detail: this.t.translate('authorBrowser.editor.toast.photoUploadedDetail')
-    });
-  }
-
-  onUploadError(): void {
-    this.isUploading.set(false);
-    this.messageService.add({
-      severity: 'error',
-      summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
-      detail: this.t.translate('authorBrowser.editor.toast.photoUploadErrorDetail')
+  onUpload({files}: FileUploadHandlerEvent): void {
+    const [file] = files;
+    if (!file || this.deletePhotoMutation.isPending()) return;
+    this.uploadMutation.mutate({authorId: this.authorId, file}, {
+      onSuccess: () => {
+        this.authorUpdated.emit();
+        this.messageService.add({
+          severity: 'success',
+          summary: this.t.translate('authorBrowser.editor.toast.photoUploadedSummary'),
+          detail: this.t.translate('authorBrowser.editor.toast.photoUploadedDetail')
+        });
+      },
+      onError: () => this.messageService.add({
+        severity: 'error',
+        summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
+        detail: this.t.translate('authorBrowser.editor.toast.photoUploadErrorDetail'),
+      }),
     });
   }
 
   private saveMetadata(): void {
-    if (this.isSaving()) return;
-    this.isSaving.set(true);
+    if (this.updateMutation.isPending()) return;
 
     const formValue = this.form.getRawValue();
+    const name = formValue.name?.trim();
     const request = {
-      name: formValue.name?.trim() || undefined,
+      name: name && name !== this.author.name ? name : undefined,
       description: formValue.description?.trim(),
       asin: formValue.asin?.trim(),
       isni: formValue.isni?.trim(),
@@ -220,24 +204,20 @@ export class AuthorEditorComponent implements OnInit, OnChanges {
       photoLocked: formValue.photoLocked
     };
 
-    this.authorService.updateAuthor(this.authorId, request).subscribe({
-      next: (updated) => {
-        this.isSaving.set(false);
-        this.authorUpdated.emit(updated);
+    this.updateMutation.mutate({authorId: this.authorId, request}, {
+      onSuccess: () => {
+        this.authorUpdated.emit();
         this.messageService.add({
           severity: 'success',
           summary: this.t.translate('authorBrowser.editor.toast.successSummary'),
           detail: this.t.translate('authorBrowser.editor.toast.successDetail')
         });
       },
-      error: () => {
-        this.isSaving.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
-          detail: this.t.translate('authorBrowser.editor.toast.errorDetail')
-        });
-      }
+      onError: () => this.messageService.add({
+        severity: 'error',
+        summary: this.t.translate('authorBrowser.editor.toast.errorSummary'),
+        detail: this.t.translate('authorBrowser.editor.toast.errorDetail'),
+      }),
     });
   }
 }
