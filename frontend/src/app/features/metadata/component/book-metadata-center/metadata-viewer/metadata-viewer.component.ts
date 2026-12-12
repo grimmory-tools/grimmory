@@ -3,11 +3,11 @@ import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
 import {BookFileService} from '../../../../book/service/book-file.service';
-import {Rating, RatingRateEvent} from '@openng/optimus-ui/rating';
 import {FormsModule} from '@angular/forms';
 import {Book, BookFile, BookMetadata, BookType, ComicMetadata, FileInfo, ReadStatus} from '../../../../book/model/book.model';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
+import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
 import {UserService} from '../../../../settings/user-management/user.service';
 import {SplitButton} from '@openng/optimus-ui/splitbutton';
 import {ConfirmationService, MenuItem, MessageService} from '@openng/optimus-ui/api';
@@ -75,7 +75,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, Rating, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
+  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
 })
 export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly bookService = inject(BookService);
@@ -761,8 +761,12 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     });
   }
 
-  onPersonalRatingChange(book: Book, {value: personalRating}: RatingRateEvent): void {
-    this.bookService.updatePersonalRating(book.id, personalRating).subscribe({
+  onPersonalRatingChange(book: Book, stars: number): void {
+    if (stars === 0) {
+      this.resetPersonalRating(book);
+      return;
+    }
+    this.bookService.updatePersonalRating(book.id, stars * 2).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -1077,25 +1081,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     const type = fileType.toLowerCase();
     return `var(--book-type-${type}-color, var(--p-gray-500))`;
   }
-
-  getStarColorScaled(rating?: number | null, maxScale: number = 5): string {
-    if (rating == null) {
-      return 'rgb(203, 213, 225)';
-    }
-    const normalized = rating / maxScale;
-    if (normalized >= 0.9) {
-      return 'rgb(34, 197, 94)';
-    } else if (normalized >= 0.75) {
-      return 'rgb(52, 211, 153)';
-    } else if (normalized >= 0.6) {
-      return 'rgb(234, 179, 8)';
-    } else if (normalized >= 0.4) {
-      return 'rgb(249, 115, 22)';
-    } else {
-      return 'rgb(239, 68, 68)';
-    }
-  }
-
 
   getStatusColor(status: string | null | undefined): TagColor {
     const normalized = status?.toUpperCase() ?? '';
