@@ -261,22 +261,19 @@
   color: var(--color-text-secondary);
 }
 
-.ratings-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6563rem;
-  align-items: center;
-
-  @media (width >= 640px) {
-    flex-direction: row;
-    justify-content: flex-start;
-  }
-}
-
 .personal-rating {
   display: flex;
+  min-height: 2rem;
   align-items: center;
   gap: 0.4375rem;
+
+  @media (width < 640px) {
+    justify-content: center;
+
+    app-rating:only-child ::ng-deep .rating-label {
+      display: none;
+    }
+  }
 }
 
 .reset-button {
@@ -285,19 +282,6 @@
 
 .reset-button ::ng-deep .p-button {
   padding: 0.3281rem;
-}
-
-.divider {
-  display: none;
-  width: 1px;
-  height: 1.75rem;
-  background: var(--color-border);
-}
-
-@media (width >= 640px) {
-  .divider {
-    display: block;
-  }
 }
 
 .external-ratings {
