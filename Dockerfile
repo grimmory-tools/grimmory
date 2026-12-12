@@ -10,12 +10,12 @@ RUN PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')
     ENV="/root/.shrc" SHELL="/bin/sh" npx --yes get-pnpm "$PNPM_VERSION"
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm fetch
+RUN --mount=type=cache,target=/var/cache/pnpm \
+    pnpm fetch --store-dir /var/cache/pnpm
 
 COPY frontend/package.json ./frontend/
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --offline --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,target=/var/cache/pnpm \
+    pnpm install --offline --frozen-lockfile --ignore-scripts --store-dir /var/cache/pnpm
 
 COPY frontend/ ./frontend/
 RUN --mount=type=cache,target=/workspace/frontend/.angular/cache \
