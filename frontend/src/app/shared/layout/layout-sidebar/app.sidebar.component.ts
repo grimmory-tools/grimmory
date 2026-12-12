@@ -7,7 +7,9 @@ import {API_CONFIG} from '../../../core/config/api-config';
 import {QUERY_DEFAULTS} from '../../../core/data/query-transport';
 import {bookQueryKeys} from '../../../features/book/data/book-query-keys';
 import {BookQueryService} from '../../../features/book/data/book-query.service';
-import type {BrowseCollectionFilterParams} from '../../../core/data/browse-query-params';
+import {AuthorQueryService} from '../../../features/author/data/author-query.service';
+import type {AuthorQueryFacetKey, AuthorQuerySortKey} from '../../../features/author/data/author-query-params';
+import type {BrowseCollectionFilterParams, BrowsePageParams} from '../../../core/data/browse-query-params';
 import type {BookQueryFacetKey} from '../../../features/book/data/book-query-params';
 import type {BookBrowseScope} from '../../../features/book/browse/book-browse-scope';
 import {browseFacetEntries} from '../../browse/facets';
@@ -70,10 +72,10 @@ import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
 import {AppMenuTriggerDirective} from '../../ui/menu/app-menu-trigger.directive';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
-// Keyed under book collections so every book change refreshes these counts.
+// Keyed under book collections so every book change refreshes this count.
 const SERIES_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'series-count'] as const;
-const AUTHOR_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'author-count'] as const;
 const UNFILTERED_BOOKS: BrowseCollectionFilterParams<BookQueryFacetKey> = {facets: {}};
+const ALL_AUTHORS: BrowsePageParams<AuthorQueryFacetKey, AuthorQuerySortKey> = {facets: {}, sort: [], size: 1};
 type SidebarCountFacet = 'library' | 'shelf' | 'shelf_status';
 const isSidebarCountFacet = (key: string): key is SidebarCountFacet =>
   key === 'library' || key === 'shelf' || key === 'shelf_status';
@@ -190,6 +192,7 @@ export class AppSidebarComponent {
   private readonly magicShelfService = inject(MagicShelfService);
   private readonly http = inject(HttpClient);
   private readonly bookQuery = inject(BookQueryService);
+  private readonly authorQuery = inject(AuthorQueryService);
   private readonly t = inject(TranslocoService);
   private readonly metadataProgressService = inject(MetadataProgressService);
   private readonly bookdropFileService = inject(BookdropFileService);
@@ -233,18 +236,19 @@ export class AppSidebarComponent {
 
   private readonly homeCountsEnabled = computed(() =>
     this.authService.isAuthenticated() && this.layoutService.areSidebarCountsVisible('home'));
-  // Temporary: Using the /app/ endpoints until the new ones are ready. They work for now, easy enough to swap when ready.
+  // Temporary: Using the /app/ endpoint until the new one is ready. It works for now, easy enough to swap when ready.
   private readonly seriesCountQuery = injectQuery(() => ({
     queryKey: SERIES_COUNT_QUERY_KEY,
-    queryFn: () => this.entityCount('series'),
+    queryFn: () => lastValueFrom(this.http
+      .get<{totalElements: number}>(`${API_CONFIG.BASE_URL}/api/v1/app/series`, {params: {page: 0, size: 1}})
+      .pipe(map(response => response.totalElements))),
     enabled: this.homeCountsEnabled(),
     ...QUERY_DEFAULTS,
   }));
   private readonly authorCountQuery = injectQuery(() => ({
-    queryKey: AUTHOR_COUNT_QUERY_KEY,
-    queryFn: () => this.entityCount('authors'),
+    ...this.authorQuery.page(ALL_AUTHORS),
+    select: page => page.page.totalElements,
     enabled: this.homeCountsEnabled(),
-    ...QUERY_DEFAULTS,
   }));
 
   private readonly facetCounts = {
@@ -273,12 +277,6 @@ export class AppSidebarComponent {
     return this.facetCounts[facet].data()?.values
       .filter(value => values === undefined || values.includes(value.value))
       .reduce((total, value) => total + value.count, 0);
-  }
-
-  private entityCount(entity: 'series' | 'authors'): Promise<number> {
-    return lastValueFrom(this.http
-      .get<{totalElements: number}>(`${API_CONFIG.BASE_URL}/api/v1/app/${entity}`, {params: {page: 0, size: 1}})
-      .pipe(map(response => response.totalElements)));
   }
 
   readonly sections = computed<SidebarSection[]>(() => {
