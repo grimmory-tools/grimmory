@@ -74,8 +74,7 @@ export class MetadataPersistenceSettingsComponent {
     this.settingsHelper.saveSetting(AppSettingKey.METADATA_PERSISTENCE_SETTINGS, this.metadataPersistence);
   }
 
-  onFilesizeChange(format: keyof SaveToOriginalFileSettings): void {
-    void format;
+  onFilesizeChange(): void {
     this.settingsHelper.saveSetting(AppSettingKey.METADATA_PERSISTENCE_SETTINGS, this.metadataPersistence);
   }
 

@@ -1164,6 +1164,10 @@
       "updateError": "Failed to update scheduled task configuration.",
       "simpleMode": "Simple schedule",
       "advancedMode": "Advanced cron expression",
+      "modeLabel": "Schedule mode",
+      "frequencyLabel": "Frequency",
+      "intervalLabel": "Interval in minutes",
+      "weekdayLabel": "Day of the week",
       "minutesFrequency": "Every",
       "hourlyFrequency": "Every hour",
       "dailyFrequency": "Every day",
@@ -1856,8 +1860,7 @@
         "nextIssue": "Next issue"
       },
       "rating": {
-        "valueText": "{{ rating }} out of {{ max }} stars",
-        "setRatingTo": "Set rating to {{ rating }} out of {{ max }} stars"
+        "valueText": "{{ rating }} out of {{ max }} stars"
       },
       "select": {
         "clearSelection": "Clear selection",
@@ -1945,6 +1948,7 @@
       "settings": "Settings",
       "libraryStats": "Library Stats",
       "readingStats": "Reading Stats",
+      "stats": "Stats",
       "metadataManager": "Metadata Manager",
       "bookdrop": "Bookdrop",
       "createLibrary": "Create Library",
@@ -4174,6 +4178,11 @@
     }
   },
   "stats": {
+    "title": "Stats",
+    "tabs": {
+      "library": "Library",
+      "reading": "Reading"
+    },
     "card": {
       "loading": "Loading chart",
       "noData": "No data available",

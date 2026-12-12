@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { signal } from '@angular/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
+import { getTranslocoModule } from '../../../core/testing/transloco-testing';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { LayoutService } from '../layout.service';
 
@@ -9,9 +11,14 @@ describe('AppSidebarSectionComponent', () => {
   let fixture: ComponentFixture<AppSidebarSectionComponent>;
   let component: AppSidebarSectionComponent;
 
+  const currentPath = signal('/');
+  const sidebarCollapsed = signal(false);
+  const isDesktop = signal(true);
   const layoutService = {
-    sidebarCollapsed: signal(false),
-    isDesktop: signal(true),
+    currentPath,
+    sidebarCollapsed,
+    isDesktop,
+    desktopSidebarCollapsed: computed(() => isDesktop() && sidebarCollapsed()),
     sidebarExpandedState: signal<Readonly<Record<string, boolean>>>({}),
     isSidebarExpanded: vi.fn((key: string, defaultExpanded: boolean) => {
       const value = layoutService.sidebarExpandedState()[key];
@@ -28,11 +35,13 @@ describe('AppSidebarSectionComponent', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      imports: [AppSidebarSectionComponent],
-      providers: [{ provide: LayoutService, useValue: layoutService }],
+      imports: [AppSidebarSectionComponent, getTranslocoModule()],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: LayoutService, useValue: layoutService },
+      ],
     });
-
-    TestBed.overrideComponent(AppSidebarSectionComponent, { set: { template: '' } });
 
     fixture = TestBed.createComponent(AppSidebarSectionComponent);
     component = fixture.componentInstance;
@@ -44,7 +53,11 @@ describe('AppSidebarSectionComponent', () => {
     layoutService.setSidebarExpanded.mockClear();
   });
 
-  it('treats expandable sections as default-expanded', () => {
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  it('treats expandable sections as default-expanded', async () => {
     fixture.componentRef.setInput('item', {
       id: 'libraries',
       menuKey: 'library',
@@ -53,28 +66,39 @@ describe('AppSidebarSectionComponent', () => {
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
-    fixture.detectChanges();
+    await fixture.whenStable();
 
-    expect(component.isExpandable).toBe(true);
-    expect(component.expanded).toBe(true);
+    const host = fixture.nativeElement as HTMLElement;
+    const submenu = host.querySelector('ul')?.parentElement;
+    expect(component.isExpandable()).toBe(true);
+    expect(component.expanded()).toBe(true);
+    expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(submenu?.getAttribute('aria-hidden')).toBe('false');
+    expect(submenu?.hasAttribute('inert')).toBe(false);
   });
 
-  it('persists expanded state through LayoutService when toggled', () => {
+  it('persists expanded state and updates submenu accessibility when toggled', async () => {
     fixture.componentRef.setInput('item', {
       id: 'libraries',
       menuKey: 'library',
       label: 'Libraries',
       expandable: true,
-      items: [{ id: 'library-1', label: 'Library A' }],
+      items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
-    fixture.detectChanges();
-    component.toggleExpand();
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector('button')?.click();
+    await fixture.whenStable();
 
+    const submenu = host.querySelector('ul')?.parentElement;
     expect(layoutService.setSidebarExpanded).toHaveBeenCalledWith('library', false);
+    expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('false');
+    expect(submenu?.getAttribute('aria-hidden')).toBe('true');
+    expect(submenu?.hasAttribute('inert')).toBe(true);
   });
 
-  it('keeps children available while the sidebar is collapsed even if the saved section state is closed', () => {
+  it('keeps children available while the sidebar is collapsed even if the saved section state is closed', async () => {
     fixture.componentRef.setInput('item', {
       id: 'libraries',
       menuKey: 'library',
@@ -85,9 +109,13 @@ describe('AppSidebarSectionComponent', () => {
 
     layoutService.sidebarExpandedState.set({ 'library': false });
     layoutService.sidebarCollapsed.set(true);
-    fixture.detectChanges();
+    await fixture.whenStable();
 
-    expect(component.expanded).toBe(false);
-    expect(component.submenuVisible).toBe(true);
+    const host = fixture.nativeElement as HTMLElement;
+    const submenu = host.querySelector('ul')?.parentElement;
+    expect(component.expanded()).toBe(false);
+    expect(component.submenuVisible()).toBe(true);
+    expect(submenu?.getAttribute('aria-hidden')).toBe('false');
+    expect(submenu?.hasAttribute('inert')).toBe(false);
   });
 });

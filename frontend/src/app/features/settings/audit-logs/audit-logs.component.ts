@@ -216,7 +216,7 @@ export class AuditLogsComponent implements OnInit {
     const translationKey = `settingsAuditLogs.actions.${action}`;
     const translated = this.t.translate(translationKey);
     return translated === translationKey
-      ? action.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).replace(/\B\w+/g, c => c.toLowerCase())
+      ? action.replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase()).replace(/\B\w+/g, c => c.toLowerCase())
       : translated;
   }
 

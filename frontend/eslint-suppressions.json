@@ -411,11 +411,6 @@
       "count": 1
     }
   },
-  "src/app/shared/components/book-uploader/book-uploader.component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
   "src/app/shared/components/book-uploader/book-uploader.component.ts": {
     "@angular-eslint/prefer-signals": {
       "count": 1
@@ -441,16 +436,6 @@
   },
   "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.html": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
-  "src/app/shared/layout/layout-sidebar/app.sidebar-section.component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
-  "src/app/shared/layout/layout-sidebar/app.sidebar-section.component.ts": {
-    "@angular-eslint/prefer-host-metadata-property": {
       "count": 1
     }
   },

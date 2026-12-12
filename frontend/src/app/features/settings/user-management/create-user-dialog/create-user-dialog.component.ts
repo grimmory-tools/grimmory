@@ -104,8 +104,7 @@ export class CreateUserDialogComponent implements OnInit {
       return;
     }
     // Detele confirmPassword from form, it's not necessary to keep once validation has passed
-    const {confirmPassword, ...formValue} = this.userForm.value;
-    void confirmPassword;
+    const {confirmPassword: _confirmPassword, ...formValue} = this.userForm.value;
 
     const userData = {
       ...formValue,

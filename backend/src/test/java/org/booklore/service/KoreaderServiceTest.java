@@ -119,6 +119,7 @@ class KoreaderServiceTest {
         book.setId(99L);
         when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
         var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
         prog.setKoreaderProgressPercent(0.5F);
         when(progressRepo.findByUserIdAndBookId(42L, 99L))
@@ -137,6 +138,7 @@ class KoreaderServiceTest {
         book.setId(99L);
         when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
         var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
         prog.setKoreaderProgressPercent(0.5F);
         when(progressRepo.findByUserIdAndBookId(42L, 99L))
@@ -154,6 +156,7 @@ class KoreaderServiceTest {
         book.setId(99L);
         when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
         var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
         prog.setKoreaderProgressPercent(0.5F);
         prog.setKoreaderDevice("Example Device");
@@ -173,6 +176,7 @@ class KoreaderServiceTest {
         book.setId(99L);
         when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
         var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
         prog.setKoreaderProgressPercent(0.5F);
         prog.setKoreaderDevice("Example Device");
@@ -192,6 +196,60 @@ class KoreaderServiceTest {
         KoreaderProgress out_b = service.getProgress("h");
         assertEquals("Grimmory", out_b.getDevice());
         assertEquals("Example Device ID", out_b.getDevice_id());
+    }
+
+    @Test
+    void getProgress_doesNotPresentMissingTimestamp() {
+        when(details.isSyncEnabled()).thenReturn(true);
+        var book = new BookEntity();
+        book.setId(99L);
+        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(null);
+        prog.setKoreaderProgress("p");
+        prog.setKoreaderProgressPercent(0.0f);
+        prog.setKoreaderDevice("Example Device");
+        prog.setKoreaderDeviceId(null);
+        when(progressRepo.findByUserIdAndBookId(42L, 99L))
+                .thenReturn(Optional.of(prog));
+
+        assertThrows(APIException.class, () -> service.getProgress("h"));
+    }
+
+    @Test
+    void getProgress_doesNotPresentMissingPercent() {
+        when(details.isSyncEnabled()).thenReturn(true);
+        var book = new BookEntity();
+        book.setId(99L);
+        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
+        prog.setKoreaderProgress("p");
+        prog.setKoreaderProgressPercent(null);
+        prog.setKoreaderDevice("Example Device");
+        prog.setKoreaderDeviceId(null);
+        when(progressRepo.findByUserIdAndBookId(42L, 99L))
+                .thenReturn(Optional.of(prog));
+
+        assertThrows(APIException.class, () -> service.getProgress("h"));
+    }
+
+    @Test
+    void getProgress_doesNotPresentMissingProgress() {
+        when(details.isSyncEnabled()).thenReturn(true);
+        var book = new BookEntity();
+        book.setId(99L);
+        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        var prog = new UserBookProgressEntity();
+        prog.setKoreaderLastSyncTime(Instant.now());
+        prog.setKoreaderProgress(null);
+        prog.setKoreaderProgressPercent(0.0f);
+        prog.setKoreaderDevice("Example Device");
+        prog.setKoreaderDeviceId(null);
+        when(progressRepo.findByUserIdAndBookId(42L, 99L))
+                .thenReturn(Optional.of(prog));
+
+        assertThrows(APIException.class, () -> service.getProgress("h"));
     }
 
     @Test
@@ -253,11 +311,7 @@ class KoreaderServiceTest {
         when(progressRepo.findByUserIdAndBookId(42L, 101L))
                 .thenReturn(Optional.of(prog));
 
-        KoreaderProgress out = service.getProgress("hash456");
-        assertEquals("hash456", out.getDocument());
-        assertEquals("progress/path2", out.getProgress());
-        assertEquals(0.25F, out.getPercentage());
-        assertNull(out.getTimestamp());
+        assertThrows(APIException.class, () -> service.getProgress("hash456"));
     }
 
     @Test

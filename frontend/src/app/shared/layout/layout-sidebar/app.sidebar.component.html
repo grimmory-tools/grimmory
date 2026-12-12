@@ -1,9 +1,28 @@
 <ng-container *transloco="let t; prefix: 'layout.menu'">
-<div class="menu-container">
-  <div class="sidebar-header">
-    <a class="sidebar-brand" [routerLink]="['/dashboard']" [attr.aria-label]="t('goToDashboard')">
-      <span class="sidebar-brand-mark" aria-hidden="true">
-        <svg class="sidebar-brand-icon" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<div class="flex h-full min-h-0 flex-col">
+  <div
+    class="mb-2 flex items-center justify-start gap-2 py-3.5
+      mobile-shell:mb-2.5 mobile-shell:h-12 mobile-shell:min-h-12 mobile-shell:py-0
+      mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))]
+      mobile-shell:landscape:h-14 mobile-shell:landscape:min-h-14 mobile-shell:landscape:pt-2
+      mobile-shell:landscape:pr-3.5 mobile-shell:landscape:pb-0"
+  >
+    <a
+      class="grid min-h-8 w-full min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-center gap-3.5 py-2 pr-1 pl-2
+        tracking-wide text-text no-underline hover:text-primary focus-visible:bg-surface-hover
+        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
+        group-data-[collapsed]/sidebar:grid-cols-[1rem] group-data-[collapsed]/sidebar:pr-1.5
+        mobile-shell:min-h-12 mobile-shell:w-auto mobile-shell:flex-1 mobile-shell:self-stretch
+        mobile-shell:px-3 mobile-shell:py-0 mobile-shell:landscape:min-h-14
+        mobile-shell:landscape:flex-none mobile-shell:landscape:grid-cols-[1.25rem]"
+      [routerLink]="['/dashboard']"
+      [attr.aria-label]="t('goToDashboard')"
+    >
+      <span
+        class="col-start-1 hidden w-4 min-w-4 items-center justify-start overflow-visible group-data-[collapsed]/sidebar:inline-flex mobile-shell:w-5 mobile-shell:min-w-5 mobile-shell:landscape:inline-flex"
+        aria-hidden="true"
+      >
+        <svg class="h-[calc((225px-2.1875rem)*350/2500)] w-auto max-w-none shrink-0 -translate-x-px" viewBox="0 0 100 126" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M25.8062 106.614V113.077V119.537V126L32.2559 119.537L38.7093 126V119.537V113.077V106.614H25.8062Z" fill="var(--color-logo-bookmark)"/>
           <path d="M38.7093 29.0758H96.7715C98.5535 29.0758 99.9964 27.6307 99.9964 25.846V3.22984C99.9964 1.44512 98.5535 0 96.7715 0H12.9031C10.5512 0 8.35077 0.63224 6.44975 1.73414C4.49102 2.86856 2.86054 4.50155 1.72787 6.4633C0.631268 8.36363 0 10.5674 0 12.923V106.614C0 113.753 5.7752 119.537 12.9031 119.537H21.1529V113.077H12.9031C9.33915 113.077 6.44975 110.183 6.44975 106.614C6.44975 103.044 9.33915 100.15 12.9031 100.15H93.5466C97.1106 100.15 100 97.2566 100 93.6871V41.9988C100 38.4293 97.1106 35.5355 93.5466 35.5355H38.7093C36.9273 35.5355 35.4845 36.9806 35.4845 38.7653V61.3815C35.4845 63.1662 36.9273 64.6113 38.7093 64.6113H67.7404C69.5224 64.6113 70.9653 66.0564 70.9653 67.8412C70.9653 69.6259 69.5224 71.071 67.7404 71.071H38.7093C33.3634 71.071 29.0311 66.732 29.0311 61.3779V38.7617C29.0311 33.4076 33.3634 29.0686 38.7093 29.0686V29.0758Z" fill="url(#sidebar-brand-primary-gradient)"/>
           <path d="M96.7715 113.077H43.5539V119.537H96.7715C98.5535 119.537 99.9964 118.092 99.9964 116.307C99.9964 114.522 98.5535 113.077 96.7715 113.077Z" fill="url(#sidebar-brand-secondary-gradient)"/>
@@ -19,7 +38,14 @@
           </defs>
         </svg>
       </span>
-      <svg class="sidebar-brand-wordmark" width="2500" height="350" viewBox="0 0 2500 350" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <svg
+        class="col-span-full block h-[calc((225px-2.1875rem)*350/2500)]
+          w-[calc(min(225px,var(--sidebar-stored-width,225px))-2.1875rem)]
+          min-w-[calc(min(225px,var(--sidebar-stored-width,225px))-2.1875rem)]
+          -translate-x-px justify-self-start
+          group-data-[collapsed]/sidebar:hidden mobile-shell:landscape:hidden"
+        width="2500" height="350" viewBox="0 0 2500 350" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"
+      >
         <g clip-path="url(#sidebar-brand-wordmark-clip)">
           <path d="M71.8311 296.149V314.103V332.047V350L89.7839 332.047L107.747 350V332.047V314.103V296.149H71.8311Z" fill="var(--color-logo-bookmark)"/>
           <path d="M1748.64 102.654H1701.96C1691.71 102.654 1683.37 110.983 1683.37 121.23V165.376C1683.37 175.622 1691.7 183.952 1701.96 183.952H1748.64C1757.49 183.952 1764.7 176.746 1764.7 167.895V118.721C1764.7 109.869 1757.49 102.664 1748.64 102.664V102.654Z" fill="url(#sidebar-brand-wordmark-gradient)"/>
@@ -50,14 +76,14 @@
 
     <button
       type="button"
-      class="sidebar-icon-button sidebar-mobile-landscape-action"
-      [pTooltip]="t('add')"
-      [tooltipDisabled]="!layoutService.isDesktop()"
-      tooltipPosition="bottom"
+      [class]="mobileLandscapeActionClass"
+      [appTooltip]="t('add')"
+      [appTooltipDisabled]="!layoutService.isDesktop()"
+      appTooltipPosition="bottom"
       [attr.aria-label]="t('add')"
       [appMenuTriggerFor]="addMenu"
     >
-      <svg lucidePlus aria-hidden="true"></svg>
+      <svg lucidePlus class="size-3.5" aria-hidden="true"></svg>
     </button>
 
     <app-menu
@@ -84,14 +110,14 @@
     @if (canUploadBooks()) {
       <button
         type="button"
-        class="sidebar-icon-button sidebar-mobile-landscape-action"
+        [class]="mobileLandscapeActionClass"
         [attr.aria-label]="t('uploadBook')"
-        [pTooltip]="t('uploadBook')"
-        [tooltipDisabled]="!layoutService.isDesktop()"
-        tooltipPosition="bottom"
+        [appTooltip]="t('uploadBook')"
+        [appTooltipDisabled]="!layoutService.isDesktop()"
+        appTooltipPosition="bottom"
         (click)="openUploadDialog()"
       >
-        <svg lucideUpload aria-hidden="true"></svg>
+        <svg lucideUpload class="size-3.5" aria-hidden="true"></svg>
       </button>
     }
 
@@ -99,34 +125,34 @@
       type="button"
       cdkOverlayOrigin
       #notificationsMobileOrigin="cdkOverlayOrigin"
-      class="sidebar-icon-button sidebar-mobile-landscape-action sidebar-notification-button"
+      class="relative"
+      [class]="mobileLandscapeActionClass"
       [attr.aria-label]="t('notifications')"
-      [pTooltip]="t('notifications')"
-      [tooltipDisabled]="!layoutService.isDesktop()"
-      tooltipPosition="bottom"
+      [appTooltip]="t('notifications')"
+      [appTooltipDisabled]="!layoutService.isDesktop()"
+      appTooltipPosition="bottom"
       aria-haspopup="dialog"
       [attr.aria-expanded]="notificationsOpen() ? 'true' : 'false'"
       (click)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
     >
-      <span class="sidebar-notification-button-content">
-        <svg lucideBell aria-hidden="true"></svg>
+      <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
+        <svg lucideBell class="size-3.5" aria-hidden="true"></svg>
         @if (shouldShowNotificationBadge()) {
-          <span class="sidebar-notification-badge">{{ completedTaskCount() }}</span>
+          <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
         }
       </span>
     </button>
 
     <a
-      class="sidebar-icon-button sidebar-mobile-landscape-action"
-      [class.active-route]="isSettingsActive()"
+      [class]="mobileLandscapeActionClass"
       [attr.aria-current]="isSettingsActive() ? 'page' : null"
       [routerLink]="['/settings']"
       [attr.aria-label]="t('settings')"
-      [pTooltip]="t('settings')"
-      [tooltipDisabled]="!layoutService.isDesktop()"
-      tooltipPosition="bottom"
+      [appTooltip]="t('settings')"
+      [appTooltipDisabled]="!layoutService.isDesktop()"
+      appTooltipPosition="bottom"
     >
-      <svg lucideSettings aria-hidden="true"></svg>
+      <svg lucideSettings class="size-3.5" aria-hidden="true"></svg>
     </a>
 
     @if (currentUser(); as user) {
@@ -134,76 +160,105 @@
         type="button"
         cdkOverlayOrigin
         #userMobileOrigin="cdkOverlayOrigin"
-        class="sidebar-icon-button sidebar-mobile-user-button"
+        class="group/mobile-user hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0
+          bg-transparent p-0 transition-colors duration-150 focus-visible:bg-surface-hover
+          focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
+          motion-reduce:transition-none mobile-shell:landscape:inline-flex mobile-shell:landscape:size-10"
         [attr.aria-label]="t('profile')"
         aria-haspopup="dialog"
         [attr.aria-expanded]="userPopoverOpen() ? 'true' : 'false'"
         (click)="toggleUserPopover(userMobileOrigin)"
       >
-        <span class="sidebar-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
+        <span
+          class="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/18 text-app-sm leading-none font-semibold tracking-wide text-primary uppercase group-hover/mobile-user:bg-primary/24"
+          aria-hidden="true"
+        >{{ userInitials() }}</span>
       </button>
     }
 
     <button
       type="button"
-      class="sidebar-icon-button sidebar-mobile-close-button"
+      class="hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-card p-0
+        text-text transition-colors duration-150 hover:bg-surface-hover focus-visible:bg-surface-hover
+        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
+        motion-reduce:transition-none mobile-shell:inline-flex mobile-shell:size-9
+        mobile-shell:landscape:size-10 mobile-shell:landscape:bg-transparent mobile-shell:landscape:hover:bg-surface-hover"
       [attr.aria-label]="'layout.closeNavigation' | transloco"
       (click)="closeMobileSidebar()"
     >
-      <svg lucideX aria-hidden="true"></svg>
+      <svg lucideX class="size-3.5" aria-hidden="true"></svg>
     </button>
   </div>
 
-  <div class="sidebar-nav-top">
+  <div class="flex flex-col gap-2 pb-2.5 mobile-shell:hidden">
     <button
       type="button"
-      class="sidebar-action-link sidebar-search-button bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700"
-      [pTooltip]="t('search')"
-      [tooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-      tooltipPosition="right"
+      class="flex h-8 min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border-0
+        bg-surface-200 px-2 py-1.5 text-left text-app-base text-text no-underline
+        transition-[background-color,padding] duration-200 ease-in-out hover:bg-surface-300
+        focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
+        group-data-[collapsed]/sidebar:pr-1.5 motion-reduce:transition-none
+        dark:bg-surface-800 dark:hover:bg-surface-700"
+      [appTooltip]="t('search')"
+      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+      appTooltipPosition="right"
       (click)="openSearch()"
     >
-      <svg lucideSearch aria-hidden="true"></svg>
-      <span class="sidebar-action-label">{{ t('search') }}</span>
-      <kbd class="sidebar-search-shortcut" aria-hidden="true">{{ searchShortcutLabel }}</kbd>
+      <svg lucideSearch class="size-4 shrink-0" aria-hidden="true"></svg>
+      <span class="ml-1 truncate group-data-[collapsed]/sidebar:sr-only">{{ t('search') }}</span>
+      <kbd
+        class="ml-auto inline-flex shrink-0 items-center justify-center self-center border-0 bg-transparent p-0 font-sans text-app-xs leading-none whitespace-nowrap text-text-secondary group-data-[collapsed]/sidebar:hidden mobile-shell:hidden"
+        aria-hidden="true"
+      >{{ searchShortcutLabel }}</kbd>
     </button>
   </div>
 
-  <div class="sidebar-nav">
-    <ul class="layout-sidebar-menu">
+  <div
+    class="min-h-0 flex-1 overflow-y-auto group-data-[collapsed]/sidebar:[scrollbar-width:none] group-data-[collapsed]/sidebar:[&::-webkit-scrollbar]:size-0"
+  >
+    <ul
+      class="m-0 list-none p-0 mobile-shell:pr-[calc(--spacing(3.5)+var(--safe-edge-right))] mobile-shell:pl-[calc(--spacing(3.5)+var(--safe-edge-left))] mobile-shell:landscape:pr-3.5"
+    >
       @for (section of sections(); track section.id) {
         <li appSidebarSection [item]="section"></li>
       }
     </ul>
   </div>
 
-  <div class="sidebar-footer">
-    <div class="sidebar-footer-actions">
+  <div
+    class="mt-2 flex flex-col gap-2 border-t border-border pt-2
+      mobile-shell:mt-2.5 mobile-shell:mr-[calc(--spacing(3.5)+var(--safe-edge-right))]
+      mobile-shell:mb-(--safe-edge-panel-bottom) mobile-shell:ml-[calc(--spacing(3.5)+var(--safe-edge-left))]
+      mobile-shell:pt-2.5 mobile-shell:landscape:hidden"
+  >
+    <div
+      class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col group-data-[collapsed]/sidebar:items-stretch group-data-[collapsed]/sidebar:gap-0 mobile-shell:gap-2"
+    >
       <button
         type="button"
-        class="sidebar-action-link sidebar-footer-action sidebar-toolbar-button hover:bg-surface-hover"
-        [pTooltip]="t('add')"
-        [tooltipDisabled]="!layoutService.isDesktop()"
-        tooltipPosition="top"
+        [class]="footerPrimaryActionClass"
+        [appTooltip]="t('add')"
+        [appTooltipDisabled]="!layoutService.isDesktop()"
+        appTooltipPosition="top"
         [attr.aria-label]="t('add')"
         [appMenuTriggerFor]="addMenu"
       >
-        <svg lucidePlus aria-hidden="true"></svg>
-        <span class="sidebar-footer-action-label">{{ t('add') }}</span>
+        <svg lucidePlus [class]="footerActionIconClass" aria-hidden="true"></svg>
+        <span [class]="footerActionLabelClass">{{ t('add') }}</span>
       </button>
 
       @if (canUploadBooks()) {
         <button
           type="button"
-          class="sidebar-action-link sidebar-footer-action hover:bg-surface-hover"
+          [class]="footerActionClass"
           [attr.aria-label]="t('uploadBook')"
-          [pTooltip]="t('uploadBook')"
-          [tooltipDisabled]="!layoutService.isDesktop()"
-          tooltipPosition="top"
+          [appTooltip]="t('uploadBook')"
+          [appTooltipDisabled]="!layoutService.isDesktop()"
+          appTooltipPosition="top"
           (click)="openUploadDialog()"
         >
-          <svg lucideUpload aria-hidden="true"></svg>
-          <span class="sidebar-footer-action-label">{{ t('uploadBook') }}</span>
+          <svg lucideUpload [class]="footerActionIconClass" aria-hidden="true"></svg>
+          <span [class]="footerActionLabelClass">{{ t('uploadBook') }}</span>
         </button>
       }
 
@@ -211,100 +266,96 @@
         type="button"
         cdkOverlayOrigin
         #notificationsFooterOrigin="cdkOverlayOrigin"
-        class="sidebar-action-link sidebar-footer-action sidebar-notification-button hover:bg-surface-hover"
+        [class]="footerActionClass"
         [attr.aria-label]="t('notifications')"
-        [pTooltip]="t('notifications')"
-        [tooltipDisabled]="!layoutService.isDesktop()"
-        tooltipPosition="top"
+        [appTooltip]="t('notifications')"
+        [appTooltipDisabled]="!layoutService.isDesktop()"
+        appTooltipPosition="top"
         aria-haspopup="dialog"
         [attr.aria-expanded]="notificationsOpen() ? 'true' : 'false'"
         (click)="toggleFooterNotificationsPopover(notificationsFooterOrigin)"
       >
-        <span class="sidebar-notification-button-content">
-          <svg lucideBell aria-hidden="true"></svg>
+        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
+          <svg lucideBell [class]="footerActionIconClass" aria-hidden="true"></svg>
           @if (shouldShowNotificationBadge()) {
-            <span class="sidebar-notification-badge">{{ completedTaskCount() }}</span>
+            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
           }
         </span>
-        <span class="sidebar-footer-action-label">{{ t('notifications') }}</span>
+        <span [class]="footerActionLabelClass">{{ t('notifications') }}</span>
       </button>
 
       <a
-        class="sidebar-action-link sidebar-footer-action hover:bg-surface-hover"
-        [class.active-route]="isSettingsActive()"
+        [class]="footerActionClass"
         [attr.aria-current]="isSettingsActive() ? 'page' : null"
         [routerLink]="['/settings']"
         [attr.aria-label]="t('settings')"
-        [pTooltip]="t('settings')"
-        [tooltipDisabled]="!layoutService.isDesktop()"
-        tooltipPosition="top"
+        [appTooltip]="t('settings')"
+        [appTooltipDisabled]="!layoutService.isDesktop()"
+        appTooltipPosition="top"
       >
-        <svg lucideSettings aria-hidden="true"></svg>
-        <span class="sidebar-footer-action-label">{{ t('settings') }}</span>
+        <svg lucideSettings [class]="footerActionIconClass" aria-hidden="true"></svg>
+        <span [class]="footerActionLabelClass">{{ t('settings') }}</span>
       </a>
-
     </div>
-    @if (currentUser(); as user) {
-      <div class="sidebar-footer-bottom">
+
+    <div
+      class="flex items-center gap-2 group-data-[collapsed]/sidebar:flex-col group-data-[collapsed]/sidebar:items-center mobile-shell:landscape:hidden"
+    >
+      @if (currentUser(); as user) {
         <button
           type="button"
           cdkOverlayOrigin
           #userFooterOrigin="cdkOverlayOrigin"
-          class="sidebar-user-trigger"
+          class="flex h-9 min-h-9 w-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border-0
+            bg-transparent py-0 pr-1 pl-2 text-left text-text transition-colors duration-150
+            hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:inset-ring
+            focus-visible:inset-ring-primary/50 focus-visible:outline-none
+            group-data-[collapsed]/sidebar:flex-none group-data-[collapsed]/sidebar:self-stretch
+            group-data-[collapsed]/sidebar:pr-1.5 motion-reduce:transition-none
+            mobile-shell:gap-3 mobile-shell:rounded-lg mobile-shell:px-3"
           [attr.aria-label]="t('profile')"
-          [pTooltip]="user.name || user.username"
-          [tooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-          tooltipPosition="right"
+          [appTooltip]="user.name || user.username"
+          [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+          appTooltipPosition="right"
           aria-haspopup="dialog"
           [attr.aria-expanded]="userPopoverOpen() ? 'true' : 'false'"
           (click)="toggleUserPopover(userFooterOrigin)"
         >
-          <span class="sidebar-user-avatar" aria-hidden="true">{{ userInitials() }}</span>
-          <span class="sidebar-user-meta">
-            <span class="sidebar-user-name">{{ user.name || user.username }}</span>
+          <span
+            class="-ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/18 text-app-xs leading-none font-semibold tracking-wide text-primary uppercase mobile-shell:-ml-0.5"
+            aria-hidden="true"
+          >{{ userInitials() }}</span>
+          <span class="flex min-w-0 flex-1 flex-col leading-tight group-data-[collapsed]/sidebar:hidden">
+            <span class="truncate text-app-base font-medium">{{ user.name || user.username }}</span>
             @if (user.name) {
-              <span class="sidebar-user-handle">&#64;{{ user.username }}</span>
+              <span class="truncate text-app-xs text-text-secondary">&#64;{{ user.username }}</span>
             }
           </span>
         </button>
+      }
 
-        <button
-          type="button"
-          class="sidebar-icon-button sidebar-collapse-button"
-          [attr.aria-label]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-          [attr.aria-expanded]="!layoutService.sidebarCollapsed()"
-          [pTooltip]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-          [tooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-          tooltipPosition="right"
-          (click)="layoutService.toggleSidebarCollapsed()"
-        >
-          @if (layoutService.sidebarCollapsed()) {
-            <svg lucidePanelLeftOpen aria-hidden="true"></svg>
-          } @else {
-            <svg lucidePanelLeftClose aria-hidden="true"></svg>
-          }
-        </button>
-      </div>
-    } @else {
-      <div class="sidebar-footer-bottom">
-        <button
-          type="button"
-          class="sidebar-icon-button sidebar-collapse-button"
-          [attr.aria-label]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-          [attr.aria-expanded]="!layoutService.sidebarCollapsed()"
-          [pTooltip]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
-          [tooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-          tooltipPosition="right"
-          (click)="layoutService.toggleSidebarCollapsed()"
-        >
-          @if (layoutService.sidebarCollapsed()) {
-            <svg lucidePanelLeftOpen aria-hidden="true"></svg>
-          } @else {
-            <svg lucidePanelLeftClose aria-hidden="true"></svg>
-          }
-        </button>
-      </div>
-    }
+      <button
+        type="button"
+        class="ml-auto inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border-0
+          bg-transparent p-0 text-text-secondary no-underline transition-colors duration-150
+          hover:bg-surface-hover hover:text-text focus-visible:bg-surface-hover focus-visible:inset-ring
+          focus-visible:inset-ring-primary/50 focus-visible:outline-none
+          group-data-[collapsed]/sidebar:ml-0 group-data-[collapsed]/sidebar:self-center
+          motion-reduce:transition-none mobile-shell:hidden"
+        [attr.aria-label]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
+        [attr.aria-expanded]="!layoutService.sidebarCollapsed()"
+        [appTooltip]="layoutService.sidebarCollapsed() ? t('expandSidebar') : t('collapseSidebar')"
+        [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+        appTooltipPosition="right"
+        (click)="layoutService.toggleSidebarCollapsed()"
+      >
+        @if (layoutService.sidebarCollapsed()) {
+          <svg lucidePanelLeftOpen class="size-3.5" aria-hidden="true"></svg>
+        } @else {
+          <svg lucidePanelLeftClose class="size-3.5" aria-hidden="true"></svg>
+        }
+      </button>
+    </div>
   </div>
 
   @if (notificationPopoverOrigin(); as notificationsOrigin) {
@@ -318,12 +369,12 @@
       [cdkConnectedOverlayFlexibleDimensions]="true"
       [cdkConnectedOverlayHasBackdrop]="true"
       cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-      cdkConnectedOverlayPanelClass="sidebar-notification-popover-pane"
+      cdkConnectedOverlayPanelClass="pointer-events-auto"
       (backdropClick)="closeNotificationsPopover()"
       (detach)="closeNotificationsPopover()"
     >
       <section
-        class="sidebar-notification-popover surface-page"
+        class="block max-w-[calc(100vw-0.875rem)] overflow-hidden rounded-md border border-border bg-page text-text shadow-float"
         role="dialog"
         aria-modal="true"
         tabindex="-1"
@@ -349,25 +400,31 @@
         [cdkConnectedOverlayFlexibleDimensions]="true"
         [cdkConnectedOverlayHasBackdrop]="true"
         cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-        cdkConnectedOverlayPanelClass="user-account-popover-pane"
+        cdkConnectedOverlayPanelClass="pointer-events-auto"
         (backdropClick)="closeUserPopover()"
         (detach)="closeUserPopover()"
         (overlayKeydown)="onUserPopoverKeydown($event)"
       >
         <section
-          class="user-account-popover surface-page"
+          class="flex w-61 max-w-[calc(100vw-0.875rem)] flex-col overflow-hidden rounded-md border border-border bg-page text-text shadow-float"
           role="dialog"
           aria-modal="true"
           cdkTrapFocus
           cdkTrapFocusAutoCapture
           [attr.aria-label]="'settingsProfile.title' | transloco"
         >
-          <header class="user-account-popover-header surface-card">
-            <div class="user-account-popover-title-row">
-              <h2>Grimmory <span>{{ appVersionLabel() }}</span></h2>
+          <header class="flex w-full flex-col gap-2 border-b border-border bg-card p-2.5 inset-ring inset-ring-card-outline">
+            <div class="flex w-full items-center justify-between gap-2">
+              <h2 class="m-0 flex min-w-0 items-baseline gap-2 text-app-lg leading-tight font-semibold whitespace-nowrap text-text-strong">
+                Grimmory
+                <span class="min-w-0 truncate text-app-xs font-medium text-text-secondary">{{ appVersionLabel() }}</span>
+              </h2>
               <button
                 type="button"
-                class="user-account-popover-icon-button"
+                class="inline-flex size-7 flex-none cursor-pointer items-center justify-center rounded-md border-0
+                  bg-transparent p-0 text-app-base text-text-muted transition-colors duration-150
+                  hover:bg-surface-hover hover:text-text focus-visible:bg-surface-hover
+                  focus-visible:text-text focus-visible:outline-none motion-reduce:transition-none"
                 cdkFocusInitial
                 [attr.aria-label]="t('documentation')"
                 (click)="openDocumentation()"
@@ -377,7 +434,7 @@
             </div>
 
             @if (updateAvailable()) {
-              <div class="user-account-popover-header-actions">
+              <div class="flex flex-wrap items-center gap-2">
                 <button
                   appButton
                   variant="primary"
@@ -391,58 +448,51 @@
             }
           </header>
 
-          <div class="user-account-popover-body">
+          <div class="flex flex-col gap-1 p-1.5">
             @if (!user.permissions.demoUser) {
-              <button type="button" class="menu-item user-account-popover-action" (click)="openAccountSettings()">
+              <button type="button" [class]="userMenuActionClass" (click)="openAccountSettings()">
                 <svg lucideUserPen aria-hidden="true"></svg>
                 <span>{{ 'settingsProfile.title' | transloco }}</span>
-              </button>
-            }
-
-            @if (canAccessReadingStats()) {
-              <button
-                type="button"
-                class="menu-item user-account-popover-action"
-                (click)="openReadingStats()"
-              >
-                <svg lucideChartColumn aria-hidden="true"></svg>
-                <span>{{ t('readingStats') }}</span>
               </button>
             }
 
             <div class="flex flex-col-reverse">
               <button
                 type="button"
-                class="menu-item user-account-popover-action"
+                class="group/appearance"
+                [class]="userMenuActionClass"
                 aria-controls="user-account-appearance-menu"
                 [attr.aria-expanded]="appearanceMenuOpen()"
                 (click)="toggleAppearanceMenu()"
               >
                 <svg lucidePalette aria-hidden="true"></svg>
                 <span>{{ 'layout.theme.appearance' | transloco }}</span>
-                <span class="ml-auto mr-1.5 min-w-0 max-w-[4.75rem] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-text-secondary">{{ selectedAppearanceLabel() }}</span>
+                <span class="mr-1.5 ml-auto max-w-19 min-w-0 truncate text-xs text-text-secondary">{{ selectedAppearanceLabel() }}</span>
                 <svg
                   lucideChevronDown
-                  class="size-2.5 shrink-0 text-text-secondary! transition-transform duration-150"
-                  [class.rotate-180]="appearanceMenuOpen()"
+                  class="size-2.5 shrink-0 text-text-secondary! transition-transform duration-150 group-aria-expanded/appearance:rotate-180 motion-reduce:transition-none"
                   aria-hidden="true">
                 </svg>
               </button>
 
               <div
                 id="user-account-appearance-menu"
-                class="pointer-events-none grid origin-bottom grid-rows-[0fr] translate-y-0.5 opacity-0 transition-[grid-template-rows,opacity,transform] duration-150 ease-out data-[open=true]:pointer-events-auto data-[open=true]:mt-0.5 data-[open=true]:border-t data-[open=true]:border-border data-[open=true]:pt-0.5 data-[open=true]:grid-rows-[1fr] data-[open=true]:translate-y-0 data-[open=true]:opacity-100 motion-reduce:transition-none"
+                class="pointer-events-none grid origin-bottom translate-y-0.5 grid-rows-[0fr] opacity-0
+                  transition-[grid-template-rows,opacity,translate] duration-150 ease-out
+                  data-[open=true]:pointer-events-auto data-[open=true]:mt-0.5 data-[open=true]:translate-y-0
+                  data-[open=true]:grid-rows-[1fr] data-[open=true]:border-t data-[open=true]:border-border
+                  data-[open=true]:pt-0.5 data-[open=true]:opacity-100 motion-reduce:transition-none"
                 [attr.aria-label]="'layout.theme.appearance' | transloco"
                 [attr.aria-hidden]="!appearanceMenuOpen()"
                 [attr.data-open]="appearanceMenuOpen()"
                 [attr.inert]="appearanceMenuOpen() ? null : ''"
               >
                 <div class="min-h-0 overflow-hidden">
-                  <div class="flex flex-col gap-0.5 pb-0.5 pl-[calc(var(--control-icon-size)+var(--menu-item-gap))]">
+                  <div class="flex flex-col gap-0.5 pb-0.5 pl-6">
                     @for (option of appearanceOptions; track option.value) {
                       <button
                         type="button"
-                        class="menu-item user-account-popover-action aria-pressed:bg-active-surface aria-pressed:text-primary! aria-pressed:[&_svg]:text-primary!"
+                        [class]="userMenuAppearanceOptionClass"
                         [attr.aria-pressed]="selectedAppearancePreference() === option.value"
                         (click)="updateAppearancePreference(option.value)"
                       >
@@ -459,8 +509,8 @@
             </div>
           </div>
 
-          <footer class="user-account-popover-footer">
-            <button type="button" class="menu-item user-account-popover-logout" (click)="logout()">
+          <footer class="border-t border-border p-1.5">
+            <button type="button" [class]="userMenuLogoutClass" (click)="logout()">
               <svg lucideLogOut aria-hidden="true"></svg>
               <span>{{ t('logout') }}</span>
             </button>

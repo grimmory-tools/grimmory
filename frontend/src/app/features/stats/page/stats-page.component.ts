@@ -1,5 +1,6 @@
 import {LiveAnnouncer} from '@angular/cdk/a11y';
 import {CdkDrag, type CdkDragDrop, CdkDragHandle, CdkDropList, CdkDropListGroup} from '@angular/cdk/drag-drop';
+import {NgTemplateOutlet} from '@angular/common';
 import {
   afterNextRender,
   ApplicationRef,
@@ -15,6 +16,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router} from '@angular/router';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {LucideEllipsis} from '@lucide/angular';
 
@@ -29,12 +31,13 @@ import {AppMenuSeparatorComponent} from '../../../shared/ui/menu/app-menu-separa
 import {AppMenuTriggerDirective} from '../../../shared/ui/menu/app-menu-trigger.directive';
 import {AppSelectComponent} from '../../../shared/ui/select/app-select.component';
 import {type SelectOption} from '../../../shared/ui/select/app-select.options';
+import {AppTabContentDirective, AppTabPanelDirective, AppTabsDirective} from '../../../shared/ui/tabs/app-tabs.directives';
 import {EMPTY_FACET_SELECTION} from '../../book/data/book-query-params';
 import {LibraryService} from '../../book/service/library.service';
 import {UserService} from '../../settings/user-management/user.service';
 import {StatsCardComponent, type StatsCardEditing} from '../card/stats-card.component';
 import {type StatsChartDefinition} from '../card/stats-chart-definition';
-import {STATS_CONTEXT, STATS_PAGE, type StatsContext, type StatsPageId} from '../card/stats-context';
+import {STATS_CONTEXT, type StatsContext, type StatsPageId} from '../card/stats-context';
 import {type StatsScopeParams} from '../data/stats-query-keys';
 import {LIBRARY_STATS_CHARTS} from '../registry/library-stats.registry';
 import {READING_STATS_CHARTS} from '../registry/reading-stats.registry';
@@ -43,25 +46,25 @@ import {createStatsChartGrid} from './stats-grid';
 interface StatsPageConfig {
   readonly titleKey: string;
   readonly documentTitleKey: string;
+  readonly tabLabelKey: string;
   readonly preferencesKey: string;
   readonly charts: readonly StatsChartDefinition[];
-  readonly libraryPage: boolean;
 }
 
 const STATS_PAGES = {
   library: {
     titleKey: 'statsLibrary.main.title',
     documentTitleKey: 'statsLibrary.main.title',
+    tabLabelKey: 'stats.tabs.library',
     preferencesKey: 'libraryStatsPreferences',
     charts: LIBRARY_STATS_CHARTS,
-    libraryPage: true,
   },
   reading: {
     titleKey: 'statsUser.main.title',
     documentTitleKey: 'statsUser.main.titleBarTitle',
+    tabLabelKey: 'stats.tabs.reading',
     preferencesKey: 'readingStatsPreferences',
     charts: READING_STATS_CHARTS,
-    libraryPage: false,
   },
 } as const satisfies Record<StatsPageId, StatsPageConfig>;
 
@@ -78,11 +81,15 @@ type LibraryChoice = number | 'all';
     AppMenuTriggerDirective,
     AppPageHeaderComponent,
     AppSelectComponent,
+    AppTabContentDirective,
+    AppTabPanelDirective,
+    AppTabsDirective,
     CdkDrag,
     CdkDragHandle,
     CdkDropList,
     CdkDropListGroup,
     LucideEllipsis,
+    NgTemplateOutlet,
     StatsCardComponent,
     TranslocoPipe,
   ],
@@ -94,15 +101,37 @@ export class StatsPageComponent implements StatsContext {
   private readonly applicationRef = inject(ApplicationRef);
   private readonly injector = inject(Injector);
   private readonly liveAnnouncer = inject(LiveAnnouncer);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly currentUser = inject(UserService).currentUser;
   private readonly libraries = inject(LibraryService).libraries;
-  protected readonly config = STATS_PAGES[inject(STATS_PAGE)];
   private readonly cards = viewChildren(StatsCardComponent);
   private readonly configTrigger = viewChild.required<unknown, ElementRef<HTMLElement>>('configTrigger', {read: ElementRef});
   private readonly activeLang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
+  private readonly queryParamMap = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+
+  protected readonly permittedTabs = computed<readonly StatsPageId[]>(() => {
+    const permissions = this.currentUser()?.permissions;
+    const tabs: StatsPageId[] = [];
+    if (permissions?.admin || permissions?.canAccessUserStats) tabs.push('reading');
+    if (permissions?.admin || permissions?.canAccessLibraryStats) tabs.push('library');
+    return tabs;
+  });
+
+  protected readonly hasTabs = computed(() => this.permittedTabs().length > 1);
+
+  protected readonly pageId = computed<StatsPageId>(() => {
+    const permitted = this.permittedTabs();
+    const requested = this.queryParamMap().get('tab');
+    return permitted.find((tab) => tab === requested) ?? permitted.at(0) ?? 'library';
+  });
+
+  protected readonly config = computed(() => STATS_PAGES[this.pageId()]);
 
   private readonly timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   protected readonly selectedLibrary = signal<LibraryChoice>('all');
@@ -122,14 +151,23 @@ export class StatsPageComponent implements StatsContext {
     ];
   });
 
-  protected readonly grid = createStatsChartGrid({
-    preferencesKey: this.config.preferencesKey,
-    defaults: this.config.charts,
-  });
+  protected readonly grids = {
+    library: createStatsChartGrid({
+      preferencesKey: STATS_PAGES.library.preferencesKey,
+      defaults: STATS_PAGES.library.charts,
+    }),
+    reading: createStatsChartGrid({
+      preferencesKey: STATS_PAGES.reading.preferencesKey,
+      defaults: STATS_PAGES.reading.charts,
+    }),
+  };
+
+  protected readonly grid = computed(() => this.grids[this.pageId()]);
 
   protected readonly isEditing = signal(false);
+
   protected readonly editingById = computed(() => {
-    const charts = this.grid.enabledCharts();
+    const charts = this.grid().enabledCharts();
     return new Map<string, StatsCardEditing>(charts.map(({id}, index) => [id, {
       canMoveEarlier: index > 0,
       canMoveLater: index < charts.length - 1,
@@ -138,8 +176,18 @@ export class StatsPageComponent implements StatsContext {
 
   protected readonly pageHeader = computed<PageHeader>(() => {
     this.activeLang();
+    if (this.hasTabs()) {
+      return {
+        title: this.transloco.translate('stats.title'),
+        tabs: this.permittedTabs().map((id) => ({
+          id,
+          label: this.transloco.translate(STATS_PAGES[id].tabLabelKey),
+        })),
+        selectedTabId: this.pageId(),
+      };
+    }
     const user = this.currentUser();
-    return {title: this.transloco.translate(this.config.titleKey, {name: user ? user.name || user.username : ''})};
+    return {title: this.transloco.translate(this.config().titleKey, {name: user ? user.name || user.username : ''})};
   });
 
   protected readonly chartDragStartDelay = {touch: 180, mouse: 0};
@@ -148,19 +196,29 @@ export class StatsPageComponent implements StatsContext {
     const pageTitle = inject(PageTitleService);
     effect(() => {
       this.activeLang();
-      pageTitle.setPageTitle(this.transloco.translate(this.config.documentTitleKey));
+      pageTitle.setPageTitle(this.transloco.translate(this.config().documentTitleKey));
+    });
+  }
+
+  protected selectTab(tabId: string): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {tab: tabId},
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
   protected dropChart(event: CdkDragDrop<unknown, unknown, StatsChartDefinition>): void {
-    this.grid.reorder(event.item.data, event.container.id, event.currentIndex);
+    this.grid().reorder(event.item.data, event.container.id, event.currentIndex);
     // Fixes CDK putting the cards in their old positions before the drag+drop new position is reported and causing flicker
     this.applicationRef.tick();
   }
 
   protected moveChart(chartId: string, delta: -1 | 1): void {
-    this.grid.move(chartId, delta);
-    const charts = this.grid.enabledCharts();
+    const grid = this.grid();
+    grid.move(chartId, delta);
+    const charts = grid.enabledCharts();
     const index = charts.findIndex(({id}) => id === chartId);
     void this.liveAnnouncer.announce(this.transloco.translate('stats.config.chartMoved', {
       name: this.transloco.translate<string>(charts[index].nameKey),
@@ -171,10 +229,11 @@ export class StatsPageComponent implements StatsContext {
   }
 
   protected removeChart(chartId: string): void {
-    const chartIds = this.grid.enabledCharts().map(({id}) => id);
+    const grid = this.grid();
+    const chartIds = grid.enabledCharts().map(({id}) => id);
     const index = chartIds.indexOf(chartId);
     const nextChartId = chartIds[index + 1] ?? chartIds[index - 1];
-    this.grid.remove(chartId);
+    grid.remove(chartId);
 
     if (nextChartId) {
       this.restoreChartFocus(nextChartId);

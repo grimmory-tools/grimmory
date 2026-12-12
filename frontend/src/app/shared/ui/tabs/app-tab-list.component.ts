@@ -3,21 +3,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  contentChildren,
   DestroyRef,
-  Directive,
   ElementRef,
   inject,
   input,
   model,
   signal,
-  TemplateRef,
   untracked,
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { Tab as NgTab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
+import { Tab as NgTab, TabList } from '@angular/aria/tabs';
 import { LucideDynamicIcon, type LucideIconData } from '@lucide/angular';
 import { AppSelectComponent } from '../select/app-select.component';
 import { type SelectOption } from '../select/app-select.options';
@@ -47,25 +43,11 @@ const TAB_ICON_SIZE_CLASS: Record<TabsSize, string> = {
 
 const COLLAPSE_HYSTERESIS = 8;
 
-@Directive({
-  selector: 'ng-template[appTabPanel]',
-  standalone: true,
-})
-export class AppTabPanelDirective {
-  readonly templateRef = inject<TemplateRef<unknown>>(TemplateRef);
-  readonly value = input.required<string>({ alias: 'appTabPanel' });
-}
-
 @Component({
-  selector: 'app-tabs',
-  standalone: true,
+  selector: 'app-tab-list',
   imports: [
-    Tabs,
     TabList,
     NgTab,
-    TabPanel,
-    TabContent,
-    NgTemplateOutlet,
     AppSelectComponent,
     LucideDynamicIcon,
     AppControlTransitionDirective,
@@ -82,51 +64,39 @@ export class AppTabPanelDirective {
           (valueChange)="selectTab($event)"
           [ariaLabel]="ariaLabel()" />
       }
-      <div ngTabs>
-        <div
-          data-tabs-row
-          [class]="rowClass()"
-          [attr.aria-hidden]="collapsed() ? 'true' : null"
-          [attr.inert]="collapsed() ? '' : null">
-          <div [class]="rootClass()">
-            <div
-              #tabList
-              ngTabList
-              [class]="listClass()"
-              [selectedTab]="activeTabId()"
-              (selectedTabChange)="selectTab($event)"
-              [attr.aria-label]="ariaLabel()">
-              <span
-                aria-hidden="true"
-                [class]="indicatorClass()"
-                [style.transform]="'translateX(' + indicatorLeft() + 'px)'"
-                [style.width.px]="indicatorWidth()"></span>
-              @for (tab of tabs(); track tab.id) {
-                <button appControlTransition ngTab type="button" [value]="tab.id" [class]="tabClass()">
-                  @if (tab.icon; as tabIcon) {
-                    <svg [lucideIcon]="tabIcon" [class]="tabIconClass()" aria-hidden="true"></svg>
-                  }
-                  <span class="leading-5">{{ tab.label }}</span>
-                </button>
-              }
-            </div>
+      <div
+        data-tabs-row
+        [class]="rowClass()"
+        [attr.aria-hidden]="collapsed() ? 'true' : null"
+        [attr.inert]="collapsed() ? '' : null">
+        <div [class]="rootClass()">
+          <div
+            #tabList
+            ngTabList
+            [class]="listClass()"
+            [selectedTab]="activeTabId()"
+            (selectedTabChange)="selectTab($event)"
+            [attr.aria-label]="ariaLabel()">
+            <span
+              aria-hidden="true"
+              [class]="indicatorClass()"
+              [style.transform]="'translateX(' + indicatorLeft() + 'px)'"
+              [style.width.px]="indicatorWidth()"></span>
+            @for (tab of tabs(); track tab.id) {
+              <button appControlTransition ngTab type="button" [value]="tab.id" [class]="tabClass()">
+                @if (tab.icon; as tabIcon) {
+                  <svg [lucideIcon]="tabIcon" [class]="tabIconClass()" aria-hidden="true"></svg>
+                }
+                <span class="leading-5">{{ tab.label }}</span>
+              </button>
+            }
           </div>
         </div>
-
-        @for (tab of tabs(); track tab.id) {
-          <div ngTabPanel [value]="tab.id" class="inert:hidden">
-            <ng-template ngTabContent>
-              @if (tabPanelTemplate(tab.id); as template) {
-                <ng-container [ngTemplateOutlet]="template" />
-              }
-            </ng-template>
-          </div>
-        }
       </div>
     }
   `,
 })
-export class AppTabsComponent {
+export class AppTabListComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
   readonly tabs = input.required<readonly TabItem[]>();
@@ -137,7 +107,6 @@ export class AppTabsComponent {
   readonly ariaLabel = input.required<string>();
   readonly selectedTabId = model<string | undefined>(undefined);
 
-  protected readonly tabPanels = contentChildren(AppTabPanelDirective);
   private readonly tabDirectives = viewChildren(NgTab);
   private readonly tabListRef = viewChild<unknown, ElementRef<HTMLElement>>('tabList', { read: ElementRef });
 
@@ -150,13 +119,15 @@ export class AppTabsComponent {
   protected readonly indicatorWidth = signal(0);
   private readonly indicatorReady = signal(false);
 
-  protected readonly rowClass = computed(() =>
-    this.collapsed()
-      ? 'pointer-events-none invisible absolute left-0 top-0 w-max max-w-full overflow-hidden'
-      : this.collapse() === 'scroll'
-        ? 'block overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-        : 'block',
-  );
+  protected readonly rowClass = computed(() => {
+    if (this.collapsed()) {
+      return 'pointer-events-none invisible absolute left-0 top-0 w-max max-w-full overflow-hidden';
+    }
+    if (this.collapse() === 'scroll') {
+      return 'block overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+    }
+    return 'block';
+  });
   protected readonly rootClass = computed(() => appTabsRootVariants({ placement: this.placement() }));
   protected readonly listClass = computed(() => appTabsListVariants({ variant: this.variant(), placement: this.placement() }));
   protected readonly tabClass = computed(() => appTabVariants({ variant: this.variant(), size: this.size() }));
@@ -198,10 +169,6 @@ export class AppTabsComponent {
 
   protected selectTab(value: string | null | undefined): void {
     this.selectedTabId.set(this.resolveTabId(value ?? undefined));
-  }
-
-  protected tabPanelTemplate(value: string): TemplateRef<unknown> | undefined {
-    return this.tabPanels().find((panel) => panel.value() === value)?.templateRef;
   }
 
   private measureLayout(): void {

@@ -4,7 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {Select} from '@openng/optimus-ui/select';
 import {Button} from '@openng/optimus-ui/button';
-import {FileSelectEvent, FileUpload, FileUploadHandlerEvent} from '@openng/optimus-ui/fileupload';
+import {FileSelectEvent, FileUpload} from '@openng/optimus-ui/fileupload';
 import {Badge} from '@openng/optimus-ui/badge';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {Subject} from 'rxjs';
@@ -149,8 +149,7 @@ export class AdditionalFileUploaderComponent implements OnInit, OnDestroy {
     uploadCallback();
   }
 
-  uploadFiles(event: FileUploadHandlerEvent): void {
-    void event;
+  uploadFiles(): void {
     const filesToUpload = this.files.filter(f => f.status === 'Pending');
 
     if (filesToUpload.length === 0) return;

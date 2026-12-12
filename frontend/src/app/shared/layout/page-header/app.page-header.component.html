@@ -63,21 +63,19 @@
         </div>
       }
       <div class="app-page-header-controls flex min-w-0 grow basis-auto items-center justify-end gap-2 empty:hidden">
-        <ng-content select=":not(ng-template[appTabPanel])" />
+        <ng-content />
       </div>
     </div>
 
     @if (hasTabs()) {
-      <app-tabs
+      <app-tab-list
         [tabs]="currentHeader.tabs ?? []"
         [ariaLabel]="'layout.pageHeader.tabsAriaLabel' | transloco"
         [selectedTabId]="activeTabId()"
         (selectedTabIdChange)="onSelectedTabChange($event)"
         size="md"
         placement="below"
-        collapse="scroll">
-        <ng-content select="ng-template[appTabPanel]" />
-      </app-tabs>
+        collapse="scroll" />
     }
   </div>
 }

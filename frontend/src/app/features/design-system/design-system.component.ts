@@ -61,7 +61,8 @@ import { AppSliderComponent } from '../../shared/ui/slider/app-slider.component'
 import { AppSpinnerComponent } from '../../shared/ui/spinner/app-spinner.component';
 import { AppSplitButtonComponent } from '../../shared/ui/split-button/app-split-button.component';
 import { AppSwitchComponent } from '../../shared/ui/switch/app-switch.component';
-import { AppTabsComponent, type TabItem } from '../../shared/ui/tabs/app-tabs.component';
+import { AppTabListComponent, type TabItem } from '../../shared/ui/tabs/app-tab-list.component';
+import { AppTabContentDirective, AppTabPanelDirective, AppTabsDirective } from '../../shared/ui/tabs/app-tabs.directives';
 import { AppTagComponent } from '../../shared/ui/tag/app-tag.component';
 import { AppTextareaComponent } from '../../shared/ui/textarea/app-textarea.component';
 import { AppTooltipDirective } from '../../shared/ui/tooltip/app-tooltip.directive';
@@ -118,7 +119,10 @@ interface ButtonExample {
     AppSpinnerComponent,
     AppSplitButtonComponent,
     AppSwitchComponent,
-    AppTabsComponent,
+    AppTabsDirective,
+    AppTabListComponent,
+    AppTabPanelDirective,
+    AppTabContentDirective,
     AppTagComponent,
     AppTextareaComponent,
     AppTooltipDirective,

@@ -161,8 +161,8 @@
 
     <div class="flex flex-col gap-5">
       <div class="field">
-        <span>Expandable ({{ personalRating }})</span>
-        <app-rating [(value)]="personalRating" expandable ariaLabel="Expandable rating" />
+        <span>Half stars ({{ personalRating }})</span>
+        <app-rating [(value)]="personalRating" allowHalf showValue ariaLabel="Half-star rating" />
       </div>
       <div class="field">
         <span>Editable ({{ ratingValue }})</span>
@@ -624,43 +624,77 @@
     <h2>Tabs</h2>
 
     <div class="flex min-w-0 flex-col gap-6">
-      <app-tabs
-        [tabs]="settingsTabs"
-        variant="underline"
-        ariaLabel="Underline tabs example"
-        [(selectedTabId)]="underlineTab"
-      />
-      <app-tabs
-        [tabs]="settingsTabs"
-        variant="segmented"
-        ariaLabel="Segmented tabs example"
-        [(selectedTabId)]="segmentedTab"
-      />
+      <div appTabs class="flex min-w-0 flex-col gap-3">
+        <app-tab-list
+          [tabs]="settingsTabs"
+          variant="underline"
+          ariaLabel="Underline tabs example"
+          [(selectedTabId)]="underlineTab" />
+        <div appTabPanel="general" class="text-sm text-text-secondary">
+          <ng-template appTabContent>General preferences and workspace defaults.</ng-template>
+        </div>
+        <div appTabPanel="metadata" class="text-sm text-text-secondary">
+          <ng-template appTabContent>Metadata sources, matching rules, and refresh options.</ng-template>
+        </div>
+        <div appTabPanel="formats" class="text-sm text-text-secondary">
+          <ng-template appTabContent>Supported file formats and conversion behavior.</ng-template>
+        </div>
+      </div>
+      <div appTabs class="flex min-w-0 flex-col gap-3">
+        <app-tab-list
+          [tabs]="settingsTabs"
+          variant="segmented"
+          ariaLabel="Segmented tabs example"
+          [(selectedTabId)]="segmentedTab" />
+        @for (tab of settingsTabs; track tab.id) {
+          <div [appTabPanel]="tab.id" class="text-sm text-text-secondary">
+            <ng-template appTabContent>{{ tab.label }} panel content.</ng-template>
+          </div>
+        }
+      </div>
       <div class="flex min-w-0 flex-col items-start gap-3">
-        <app-tabs
-          [tabs]="settingsTabs"
-          variant="segmented"
-          size="sm"
-          collapse="never"
-          ariaLabel="Small segmented tabs"
-          [(selectedTabId)]="segmentedTabSm"
-        />
-        <app-tabs
-          [tabs]="settingsTabs"
-          variant="segmented"
-          size="lg"
-          collapse="never"
-          ariaLabel="Large segmented tabs"
-          [(selectedTabId)]="segmentedTabLg"
-        />
+        <div appTabs class="min-w-0">
+          <app-tab-list
+            [tabs]="settingsTabs"
+            variant="segmented"
+            size="sm"
+            collapse="never"
+            ariaLabel="Small segmented tabs"
+            [(selectedTabId)]="segmentedTabSm" />
+          @for (tab of settingsTabs; track tab.id) {
+            <div [appTabPanel]="tab.id" class="sr-only">
+              <ng-template appTabContent>{{ tab.label }}</ng-template>
+            </div>
+          }
+        </div>
+        <div appTabs class="min-w-0">
+          <app-tab-list
+            [tabs]="settingsTabs"
+            variant="segmented"
+            size="lg"
+            collapse="never"
+            ariaLabel="Large segmented tabs"
+            [(selectedTabId)]="segmentedTabLg" />
+          @for (tab of settingsTabs; track tab.id) {
+            <div [appTabPanel]="tab.id" class="sr-only">
+              <ng-template appTabContent>{{ tab.label }}</ng-template>
+            </div>
+          }
+        </div>
       </div>
 
-      <app-tabs
-        [tabs]="manyTabs"
-        variant="underline"
-        ariaLabel="Many tabs example"
-        [(selectedTabId)]="manyTab"
-      />
+      <div appTabs class="flex min-w-0 flex-col gap-3">
+        <app-tab-list
+          [tabs]="manyTabs"
+          variant="underline"
+          ariaLabel="Many tabs example"
+          [(selectedTabId)]="manyTab" />
+        @for (tab of manyTabs; track tab.id) {
+          <div [appTabPanel]="tab.id" class="text-sm text-text-secondary">
+            <ng-template appTabContent>{{ tab.label }} panel content.</ng-template>
+          </div>
+        }
+      </div>
     </div>
   </section>
 

@@ -276,17 +276,11 @@
 .personal-rating {
   display: flex;
   align-items: center;
-}
-
-.rating-group {
-  display: flex;
-  align-items: center;
   gap: 0.4375rem;
 }
 
-.rating-icon {
-  color: orange;
-  font-size: var(--app-text-base);
+.reset-button {
+  --p-button-text-secondary-color: var(--color-text-secondary);
 }
 
 .reset-button ::ng-deep .p-button {

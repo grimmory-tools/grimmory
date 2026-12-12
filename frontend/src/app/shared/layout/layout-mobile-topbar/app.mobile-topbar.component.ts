@@ -8,8 +8,10 @@ import { PageHeaderService } from '../page-header/page-header.service';
 
 @Component({
   selector: 'app-mobile-topbar',
+  host: {
+    class: 'contents',
+  },
   templateUrl: './app.mobile-topbar.component.html',
-  styleUrl: './app.mobile-topbar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoDirective, TranslocoPipe, LucideArrowLeft, LucideMenu, LucideSearch, LucideX],
 })
@@ -18,6 +20,12 @@ export class AppMobileTopbarComponent {
   protected readonly commandPaletteService = inject(CommandPaletteService);
   private readonly pageHeader = inject(PageHeaderService);
   private readonly router = inject(Router);
+
+  protected readonly topbarButtonClass =
+    'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md ' +
+    'border-0 bg-transparent p-0 transition-colors duration-150 hover:bg-surface-hover ' +
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' +
+    'motion-reduce:transition-none';
 
   protected readonly topbar = this.pageHeader.mobileTopbar;
   protected readonly backTarget = computed(() => this.topbar().backTarget);

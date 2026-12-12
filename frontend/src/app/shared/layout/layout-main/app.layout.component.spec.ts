@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { getTranslocoModule } from '../../../core/testing/transloco-testing';
 import { AppLayoutComponent } from './app.layout.component';
 import { AppSidebarComponent } from '../layout-sidebar/app.sidebar.component';
 import { AppMobileTopbarComponent } from '../layout-mobile-topbar/app.mobile-topbar.component';
@@ -53,7 +53,7 @@ describe('AppLayoutComponent', () => {
     TestBed.configureTestingModule({
       imports: [
         AppLayoutComponent,
-        TranslocoTestingModule.forRoot({ langs: {} }),
+        getTranslocoModule(),
       ],
       providers: [
         provideRouter([
@@ -83,7 +83,7 @@ describe('AppLayoutComponent', () => {
   });
 
   afterEach(() => {
-    document.body.classList.remove('blocked-scroll');
+    document.body.classList.remove('mobile-shell:overflow-hidden', 'cursor-col-resize!', 'select-none');
     fixture?.destroy();
     vi.restoreAllMocks();
   });
@@ -92,7 +92,7 @@ describe('AppLayoutComponent', () => {
     layoutService.mobileDrawerOpen.set(true);
     fixture.detectChanges();
 
-    const mask = fixture.nativeElement.querySelector('.layout-mask') as HTMLDivElement;
+    const mask = fixture.nativeElement.querySelector('button[aria-label="Close navigation"]') as HTMLButtonElement;
     mask.click();
     fixture.detectChanges();
 
@@ -103,12 +103,12 @@ describe('AppLayoutComponent', () => {
     layoutService.mobileDrawerOpen.set(true);
     fixture.detectChanges();
 
-    expect(document.body.classList.contains('blocked-scroll')).toBe(true);
+    expect(document.body.classList.contains('mobile-shell:overflow-hidden')).toBe(true);
 
     layoutService.mobileDrawerOpen.set(false);
     fixture.detectChanges();
 
-    expect(document.body.classList.contains('blocked-scroll')).toBe(false);
+    expect(document.body.classList.contains('mobile-shell:overflow-hidden')).toBe(false);
   });
 
   it('closes the mobile sidebar on navigation', async () => {
@@ -127,9 +127,9 @@ describe('AppLayoutComponent', () => {
     fixture.detectChanges();
 
     const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
-    const sidebar = fixture.nativeElement.querySelector('.layout-sidebar') as HTMLElement;
+    const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
 
-    expect(wrapper.classList.contains('layout-sidebar-hidden')).toBe(true);
+    expect(wrapper.classList.contains('grid-cols-[0px_minmax(0,1fr)]')).toBe(true);
     expect(sidebar.getAttribute('aria-hidden')).toBe('true');
     expect(sidebar.hasAttribute('inert')).toBe(true);
   });
@@ -141,9 +141,10 @@ describe('AppLayoutComponent', () => {
     fixture.detectChanges();
 
     const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
-    const sidebar = fixture.nativeElement.querySelector('.layout-sidebar') as HTMLElement;
+    const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
 
-    expect(wrapper.classList.contains('layout-sidebar-hidden')).toBe(false);
+    expect(wrapper.classList.contains('grid-cols-[0px_minmax(0,1fr)]')).toBe(false);
+    expect(sidebar.classList.contains('mobile-shell:visible')).toBe(true);
     expect(sidebar.getAttribute('aria-hidden')).toBeNull();
     expect(sidebar.hasAttribute('inert')).toBe(false);
   });
@@ -154,12 +155,17 @@ describe('AppLayoutComponent', () => {
     layoutService.sidebarCollapsed.set(false);
     layoutService.isDesktop.set(true);
     component.startResize(new MouseEvent('mousedown', { clientX: 200 }));
-    expect(document.body.classList.contains('layout-resizing-cursor')).toBe(true);
+    fixture.detectChanges();
+    const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
+    expect(document.body.classList.contains('cursor-col-resize!')).toBe(true);
+    expect(document.body.classList.contains('select-none')).toBe(true);
+    expect(wrapper.classList.contains('transition-none')).toBe(true);
 
     fixture.destroy();
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 260 }));
 
-    expect(document.body.classList.contains('layout-resizing-cursor')).toBe(false);
+    expect(document.body.classList.contains('cursor-col-resize!')).toBe(false);
+    expect(document.body.classList.contains('select-none')).toBe(false);
     expect(layoutService.sidebarWidth()).toBe(225);
   });
 
@@ -169,7 +175,7 @@ describe('AppLayoutComponent', () => {
     layoutService.sidebarWidth.set(225);
     fixture.detectChanges();
 
-    const handle = fixture.nativeElement.querySelector('.layout-sidebar-resize-handle') as HTMLDivElement;
+    const handle = fixture.nativeElement.querySelector('[role="slider"]') as HTMLDivElement;
     handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
 
@@ -191,8 +197,15 @@ describe('AppLayoutComponent', () => {
     fixture.detectChanges();
 
     const wrapper = fixture.nativeElement.querySelector('.layout-wrapper') as HTMLDivElement;
+    const sidebar = fixture.nativeElement.querySelector('nav') as HTMLElement;
 
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('var(--sidebar-collapsed-width)');
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('61px');
     expect(wrapper.style.getPropertyValue('--sidebar-stored-width')).toBe('225px');
+    expect(sidebar.hasAttribute('data-collapsed')).toBe(true);
+
+    layoutService.sidebarCollapsed.set(false);
+    fixture.detectChanges();
+
+    expect(sidebar.hasAttribute('data-collapsed')).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import {ChangeDetectorRef, Component, inject, ViewChild, effect, signal} from '@angular/core';
-import {FileSelectEvent, FileUpload, FileUploadHandlerEvent} from '@openng/optimus-ui/fileupload';
+import {FileSelectEvent, FileUpload} from '@openng/optimus-ui/fileupload';
 import {Button} from '@openng/optimus-ui/button';
 import {FormsModule} from '@angular/forms';
 import {MessageService} from '@openng/optimus-ui/api';
@@ -158,8 +158,7 @@ export class BookUploaderComponent {
     }
   }
 
-  onRemoveTemplatingFile(event: Event, file: File, removeFileCallback: FileRemoveCallback, _index?: number): void {
-    void _index;
+  onRemoveTemplatingFile(event: Event, file: File, removeFileCallback: FileRemoveCallback): void {
     // Remove from our tracking array
     this.files = this.files.filter(f => f.file !== file);
 
@@ -174,8 +173,7 @@ export class BookUploaderComponent {
     uploadCallback();
   }
 
-  uploadFiles(_event: FileUploadHandlerEvent): void {
-    void _event;
+  uploadFiles(): void {
     if (this.value === 'library' && (!this.selectedLibrary || !this.selectedPath)) {
       this.messageService.add({
         severity: 'warn',

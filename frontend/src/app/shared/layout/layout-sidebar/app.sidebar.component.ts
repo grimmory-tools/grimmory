@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {injectQuery} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
@@ -7,11 +7,13 @@ import {API_CONFIG} from '../../../core/config/api-config';
 import {QUERY_DEFAULTS} from '../../../core/data/query-transport';
 import {bookQueryKeys} from '../../../features/book/data/book-query-keys';
 import {BookQueryService} from '../../../features/book/data/book-query.service';
-import type {BrowseCollectionFilterParams} from '../../../core/data/browse-query-params';
+import {AuthorQueryService} from '../../../features/author/data/author-query.service';
+import type {AuthorQueryFacetKey, AuthorQuerySortKey} from '../../../features/author/data/author-query-params';
+import type {BrowseCollectionFilterParams, BrowsePageParams} from '../../../core/data/browse-query-params';
 import type {BookQueryFacetKey} from '../../../features/book/data/book-query-params';
 import type {BookBrowseScope} from '../../../features/book/browse/book-browse-scope';
 import {browseFacetEntries} from '../../browse/facets';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
@@ -21,7 +23,6 @@ import { AppButtonDirective } from '../../components/button/app-button.directive
 import {
   LucideArrowUpRight,
   LucideBell,
-  LucideChartColumn,
   LucideCheck,
   LucideChevronDown,
   LucideCircleQuestionMark,
@@ -47,7 +48,6 @@ import { CommandPaletteService } from '../../../features/command-palette/command
 import { AuthService } from '../../service/auth.service';
 import { LayoutService } from '../layout.service';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SidebarSection } from '../navigation/nav-item.model';
 import {
@@ -68,12 +68,33 @@ import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppMenuComponent} from '../../ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
 import {AppMenuTriggerDirective} from '../../ui/menu/app-menu-trigger.directive';
+import {AppTooltipDirective} from '../../ui/tooltip/app-tooltip.directive';
+
+const FOOTER_ACTION_BASE_CLASS =
+  'group/footer-action relative flex h-9 min-h-9 min-w-0 flex-1 basis-0 cursor-pointer ' +
+  'items-center justify-center gap-2 rounded-md border-0 bg-transparent px-0 py-2 ' +
+  'text-left text-app-base no-underline transition-[background-color,padding] duration-200 ' +
+  'ease-in-out hover:bg-surface-hover focus-visible:inset-ring focus-visible:inset-ring-primary/50 ' +
+  'focus-visible:outline-none aria-[current=page]:bg-active-surface! aria-[current=page]:text-primary-text! ' +
+  'group-data-[collapsed]/sidebar:flex-none group-data-[collapsed]/sidebar:justify-start ' +
+  'group-data-[collapsed]/sidebar:py-2 group-data-[collapsed]/sidebar:pr-1.5 ' +
+  'group-data-[collapsed]/sidebar:pl-2 motion-reduce:transition-none ' +
+  'mobile-shell:h-auto mobile-shell:min-h-16 mobile-shell:flex-col mobile-shell:gap-1 ' +
+  'mobile-shell:rounded-lg mobile-shell:bg-card mobile-shell:px-0.5 mobile-shell:py-2 ' +
+  'mobile-shell:hover:bg-surface-hover';
+
+const USER_MENU_ITEM_BASE_CLASS =
+  'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 ' +
+  'bg-transparent px-2.5 py-1 text-left text-app-base no-underline ' +
+  'focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none ' +
+  'aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-text-secondary ' +
+  'mobile-shell:min-h-10 mobile-shell:gap-2.5 mobile-shell:px-3 mobile-shell:py-2';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
-// Keyed under book collections so every book change refreshes these counts.
+// Keyed under book collections so every book change refreshes this count.
 const SERIES_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'series-count'] as const;
-const AUTHOR_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'author-count'] as const;
 const UNFILTERED_BOOKS: BrowseCollectionFilterParams<BookQueryFacetKey> = {facets: {}};
+const ALL_AUTHORS: BrowsePageParams<AuthorQueryFacetKey, AuthorQuerySortKey> = {facets: {}, sort: [], size: 1};
 type SidebarCountFacet = 'file_type' | 'library' | 'shelf' | 'shelf_status';
 const isSidebarCountFacet = (key: string): key is SidebarCountFacet =>
   key === 'file_type' || key === 'library' || key === 'shelf' || key === 'shelf_status';
@@ -145,7 +166,6 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     AppButtonDirective,
     LucideArrowUpRight,
     LucideBell,
-    LucideChartColumn,
     LucideCheck,
     LucideChevronDown,
     LucideCircleQuestionMark,
@@ -163,17 +183,17 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     AppMenuComponent,
     AppMenuItemComponent,
     AppMenuTriggerDirective,
+    AppTooltipDirective,
     UnifiedNotificationBoxComponent,
     RouterLink,
     TranslocoDirective,
     TranslocoPipe,
-    Tooltip,
     CdkTrapFocus,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
   ],
   templateUrl: './app.sidebar.component.html',
-  styleUrl: './app.sidebar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSidebarComponent {
   private readonly libraryService = inject(LibraryService);
@@ -183,18 +203,43 @@ export class AppSidebarComponent {
   private readonly commandPaletteService = inject(CommandPaletteService);
   protected readonly bookDialogHelperService = inject(BookDialogHelperService);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   readonly layoutService = inject(LayoutService);
   private readonly userService = inject(UserService);
   private readonly versionService = inject(VersionService);
   private readonly magicShelfService = inject(MagicShelfService);
   private readonly http = inject(HttpClient);
   private readonly bookQuery = inject(BookQueryService);
+  private readonly authorQuery = inject(AuthorQueryService);
   private readonly t = inject(TranslocoService);
   private readonly metadataProgressService = inject(MetadataProgressService);
   private readonly bookdropFileService = inject(BookdropFileService);
   private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly themeService = inject(AppThemeService);
+
+  protected readonly mobileLandscapeActionClass =
+    'hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0 ' +
+    'bg-transparent p-0 text-text no-underline transition-colors duration-150 ' +
+    'hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:inset-ring ' +
+    'focus-visible:inset-ring-primary/50 focus-visible:outline-none ' +
+    'aria-[current=page]:bg-active-surface aria-[current=page]:text-primary-text ' +
+    'motion-reduce:transition-none mobile-shell:landscape:inline-flex mobile-shell:landscape:size-10';
+  protected readonly notificationBadgeClass =
+    'pointer-events-none absolute -top-1 -right-1 z-1 h-3.5 min-w-3.5 rounded-full ' +
+    'bg-primary px-1 text-center text-app-xs leading-3.5 font-bold text-primary-contrast';
+  protected readonly footerActionClass = `${FOOTER_ACTION_BASE_CLASS} text-text`;
+  protected readonly footerPrimaryActionClass = `${FOOTER_ACTION_BASE_CLASS} text-primary hover:text-primary`;
+  protected readonly footerActionIconClass = 'size-4 shrink-0';
+  protected readonly footerActionLabelClass =
+    'hidden mobile-shell:inline-flex mobile-shell:text-center mobile-shell:text-app-sm ' +
+    'mobile-shell:leading-tight mobile-shell:wrap-anywhere mobile-shell:whitespace-normal ' +
+    'mobile-shell:text-balance mobile-shell:text-text-secondary ' +
+    'mobile-shell:group-aria-[current=page]/footer-action:text-inherit';
+  protected readonly userMenuActionClass =
+    `${USER_MENU_ITEM_BASE_CLASS} text-text hover:bg-surface-hover focus-visible:bg-surface-hover`;
+  protected readonly userMenuAppearanceOptionClass =
+    `${this.userMenuActionClass} aria-pressed:text-primary! aria-pressed:[&_svg]:text-primary!`;
+  protected readonly userMenuLogoutClass =
+    `${USER_MENU_ITEM_BASE_CLASS} text-red-400 hover:bg-danger/12 focus-visible:bg-danger/12`;
 
   readonly currentUser = this.userService.currentUser;
   protected readonly activeLang = toSignal(this.t.langChanges$, { initialValue: this.t.getActiveLang() });
@@ -217,10 +262,6 @@ export class AppSidebarComponent {
     const selectedOption = APPEARANCE_OPTIONS.find(option => option.value === this.selectedAppearancePreference());
     return selectedOption ? this.translate(selectedOption.labelKey) : '';
   });
-  protected readonly canAccessReadingStats = computed(() => {
-    const user = this.currentUser();
-    return !!user && (user.permissions.admin || user.permissions.canAccessUserStats);
-  });
   protected readonly canUploadBooks = computed(() => {
     const user = this.currentUser();
     return !!user && (user.permissions.admin || user.permissions.canUpload);
@@ -233,18 +274,19 @@ export class AppSidebarComponent {
 
   private readonly homeCountsEnabled = computed(() =>
     this.authService.isAuthenticated() && this.layoutService.areSidebarCountsVisible('home'));
-  // Temporary: Using the /app/ endpoints until the new ones are ready. They work for now, easy enough to swap when ready.
+  // Temporary: Using the /app/ endpoint until the new one is ready. It works for now, easy enough to swap when ready.
   private readonly seriesCountQuery = injectQuery(() => ({
     queryKey: SERIES_COUNT_QUERY_KEY,
-    queryFn: () => this.entityCount('series'),
+    queryFn: () => lastValueFrom(this.http
+      .get<{totalElements: number}>(`${API_CONFIG.BASE_URL}/api/v1/app/series`, {params: {page: 0, size: 1}})
+      .pipe(map(response => response.totalElements))),
     enabled: this.homeCountsEnabled(),
     ...QUERY_DEFAULTS,
   }));
   private readonly authorCountQuery = injectQuery(() => ({
-    queryKey: AUTHOR_COUNT_QUERY_KEY,
-    queryFn: () => this.entityCount('authors'),
+    ...this.authorQuery.page(ALL_AUTHORS),
+    select: page => page.page.totalElements,
     enabled: this.homeCountsEnabled(),
-    ...QUERY_DEFAULTS,
   }));
 
   private readonly facetCounts = {
@@ -274,12 +316,6 @@ export class AppSidebarComponent {
     return this.facetCounts[facet].data()?.values
       .filter(value => values === undefined || values.includes(value.value))
       .reduce((total, value) => total + value.count, 0);
-  }
-
-  private entityCount(entity: 'series' | 'authors'): Promise<number> {
-    return lastValueFrom(this.http
-      .get<{totalElements: number}>(`${API_CONFIG.BASE_URL}/api/v1/app/${entity}`, {params: {page: 0, size: 1}})
-      .pipe(map(response => response.totalElements)));
   }
 
   readonly sections = computed<SidebarSection[]>(() => {
@@ -385,11 +421,6 @@ export class AppSidebarComponent {
 
   protected openChangelogDialog(): void {
     void this.dialogLauncherService.openVersionChangelogDialog().catch(() => undefined);
-    this.closeUserPopover();
-  }
-
-  protected openReadingStats(): void {
-    this.router.navigate(['/reading-stats']);
     this.closeUserPopover();
   }
 

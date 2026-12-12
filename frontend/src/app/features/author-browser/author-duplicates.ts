@@ -2,7 +2,8 @@ import {AuthorSummary} from './model/author.model';
 
 function normalizedName(name: string): string {
   return name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).sort().join(' ');
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/)
+    .sort((a, b) => a.localeCompare(b)).join(' ');
 }
 
 export function findAuthorDuplicates(authors: AuthorSummary[]): AuthorSummary[][] {

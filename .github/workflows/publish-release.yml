@@ -27,7 +27,35 @@ jobs:
           cache-image: false
 
       - name: Set Up Docker Buildx
+        id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Cache Docker Gradle Dependencies
+        id: gradle-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/docker-gradle
+          key: docker-gradle-${{ hashFiles('backend/*.gradle.kts', 'backend/gradle.lockfile', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: docker-gradle-
+
+      - name: Cache Docker pnpm Store
+        id: pnpm-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/docker-pnpm
+          key: docker-pnpm-${{ hashFiles('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          restore-keys: docker-pnpm-
+
+      - name: Restore Docker Cache Mounts
+        uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          cache-map: |
+            {
+              "${{ runner.temp }}/docker-gradle": "/home/gradle/.gradle",
+              "${{ runner.temp }}/docker-pnpm": "/var/cache/pnpm"
+            }
+          skip-extraction: ${{ steps.gradle-cache.outputs.cache-hit == 'true' && steps.pnpm-cache.outputs.cache-hit == 'true' }}
 
       - name: Authenticate to Docker Hub
         if: ${{ vars.DOCKERHUB_REGISTRY != '' }}

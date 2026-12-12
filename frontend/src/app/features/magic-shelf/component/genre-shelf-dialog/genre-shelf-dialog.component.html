@@ -8,6 +8,7 @@
     <div class="genre-field">
       <label for="genre-shelf-genre">{{ t('genreLabel') }}</label>
       <p-autoComplete
+        class="genre-autocomplete"
         inputId="genre-shelf-genre"
         [(ngModel)]="genre"
         appFacetSuggestions="genre"

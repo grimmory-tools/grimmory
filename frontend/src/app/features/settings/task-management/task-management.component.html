@@ -112,12 +112,14 @@
                           (onClick)="startEditingCron(taskInfo.taskType)" />
                       } @else {
                         <div class="cron-edit">
-                          <select class="cron-select" [(ngModel)]="cronEditorMode" (ngModelChange)="onCronEditorModeChange()">
+                          <label class="sr-only" for="task-cron-mode">{{ t('cron.modeLabel') }}</label>
+                          <select id="task-cron-mode" class="cron-select" [(ngModel)]="cronEditorMode" (ngModelChange)="onCronEditorModeChange()">
                             <option value="simple">{{ t('cron.simpleMode') }}</option>
                             <option value="advanced">{{ t('cron.advancedMode') }}</option>
                           </select>
                           @if (cronEditorMode === 'simple') {
-                            <select class="cron-select" [(ngModel)]="cronFrequency" (ngModelChange)="onSimpleCronChange()">
+                            <label class="sr-only" for="task-cron-frequency">{{ t('cron.frequencyLabel') }}</label>
+                            <select id="task-cron-frequency" class="cron-select" [(ngModel)]="cronFrequency" (ngModelChange)="onSimpleCronChange()">
                               <option value="minutes">{{ t('cron.minutesFrequency') }}</option>
                               <option value="hourly">{{ t('cron.hourlyFrequency') }}</option>
                               <option value="daily">{{ t('cron.dailyFrequency') }}</option>
@@ -125,27 +127,31 @@
                               <option value="monthly">{{ t('cron.monthlyFrequency') }}</option>
                             </select>
                             @if (cronFrequency === 'minutes') {
-                              <select class="cron-select" [(ngModel)]="cronIntervalMinutes" (ngModelChange)="onSimpleCronChange()">
+                              <label class="sr-only" for="task-cron-interval">{{ t('cron.intervalLabel') }}</label>
+                              <select id="task-cron-interval" class="cron-select" [(ngModel)]="cronIntervalMinutes" (ngModelChange)="onSimpleCronChange()">
                                 <option [ngValue]="5">5 {{ t('cron.minutesUnit') }}</option>
                                 <option [ngValue]="10">10 {{ t('cron.minutesUnit') }}</option>
                                 <option [ngValue]="15">15 {{ t('cron.minutesUnit') }}</option>
                                 <option [ngValue]="30">30 {{ t('cron.minutesUnit') }}</option>
                               </select>
                             } @else if (cronFrequency === 'hourly') {
-                              <label class="cron-field-label">{{ t('cron.atMinute') }}
-                                <select class="cron-select" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
+                              <div class="cron-field-label">
+                                <label for="task-cron-minute">{{ t('cron.atMinute') }}</label>
+                                <select id="task-cron-minute" class="cron-select" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
                                   <option value="00:00">00</option>
                                   <option value="00:15">15</option>
                                   <option value="00:30">30</option>
                                   <option value="00:45">45</option>
                                 </select>
-                              </label>
+                              </div>
                             } @else {
-                              <label class="cron-field-label">{{ t('cron.atTime') }}
-                                <input type="time" class="cron-input" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
-                              </label>
+                              <div class="cron-field-label">
+                                <label for="task-cron-time">{{ t('cron.atTime') }}</label>
+                                <input id="task-cron-time" type="time" class="cron-input" [(ngModel)]="cronTime" (ngModelChange)="onSimpleCronChange()">
+                              </div>
                               @if (cronFrequency === 'weekly') {
-                                <select class="cron-select" [(ngModel)]="cronWeekday" (ngModelChange)="onSimpleCronChange()">
+                                <label class="sr-only" for="task-cron-weekday">{{ t('cron.weekdayLabel') }}</label>
+                                <select id="task-cron-weekday" class="cron-select" [(ngModel)]="cronWeekday" (ngModelChange)="onSimpleCronChange()">
                                   <option [ngValue]="1">{{ t('cron.weekdays.monday') }}</option>
                                   <option [ngValue]="2">{{ t('cron.weekdays.tuesday') }}</option>
                                   <option [ngValue]="3">{{ t('cron.weekdays.wednesday') }}</option>
@@ -155,14 +161,17 @@
                                   <option [ngValue]="0">{{ t('cron.weekdays.sunday') }}</option>
                                 </select>
                               } @else if (cronFrequency === 'monthly') {
-                                <label class="cron-field-label">{{ t('cron.dayOfMonth') }}
-                                  <input type="number" min="1" max="31" class="cron-input cron-day-input" [(ngModel)]="cronMonthDay" (ngModelChange)="onSimpleCronChange()">
-                                </label>
+                                <div class="cron-field-label">
+                                  <label for="task-cron-month-day">{{ t('cron.dayOfMonth') }}</label>
+                                  <input id="task-cron-month-day" type="number" min="1" max="31" class="cron-input cron-day-input" [(ngModel)]="cronMonthDay" (ngModelChange)="onSimpleCronChange()">
+                                </div>
                               }
                             }
                             <span class="cron-preview">{{ describeCronExpression(editingCronExpression) }}</span>
                           } @else {
+                            <label class="sr-only" for="task-cron-expression">{{ t('cron.advancedMode') }}</label>
                             <input
+                              id="task-cron-expression"
                               type="text"
                               class="cron-input cron-advanced-input"
                               [class.has-error]="!!cronValidationError"

@@ -362,7 +362,7 @@ export class BulkMetadataUpdateComponent implements OnInit {
   }
 
   private toCsvCell(value: string | number): string {
-    let text = String(value).replace(/"/g, '""');
+    let text = String(value).replaceAll('"', '""');
     if (/^[=+\-@]/.test(text)) {
       text = `'${text}`;
     }

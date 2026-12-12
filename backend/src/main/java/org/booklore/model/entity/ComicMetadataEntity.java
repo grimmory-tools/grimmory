@@ -101,7 +101,7 @@ public class ComicMetadataEntity {
     @Builder.Default
     private Set<ComicLocationEntity> locations = new HashSet<>();
 
-    @OneToMany(mappedBy = "comicMetadata", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "comicMetadata", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true, fetch = FetchType.LAZY)
     @BatchSize(size = 20)
     @Builder.Default
     private Set<ComicCreatorMappingEntity> creatorMappings = new HashSet<>();

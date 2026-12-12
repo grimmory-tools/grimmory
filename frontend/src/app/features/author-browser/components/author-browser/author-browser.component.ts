@@ -228,7 +228,7 @@ export class AuthorBrowserComponent implements OnInit {
 
     return [
       {label: allLabel, value: 'all'},
-      ...[...librarySet].sort().map(library => ({label: library, value: library}))
+      ...[...librarySet].sort((a, b) => a.localeCompare(b)).map(library => ({label: library, value: library}))
     ];
   });
   readonly genreOptions = computed<FilterOption[]>(() => {
@@ -243,7 +243,7 @@ export class AuthorBrowserComponent implements OnInit {
 
     return [
       {label: allLabel, value: 'all'},
-      ...[...genreSet].sort().map(category => ({label: category, value: category}))
+      ...[...genreSet].sort((a, b) => a.localeCompare(b)).map(category => ({label: category, value: category}))
     ];
   });
   readonly activeFilterCount = computed(() => {
@@ -737,7 +737,7 @@ export class AuthorBrowserComponent implements OnInit {
         this.mergeTargetAuthorId.set(null);
         this.activeDuplicateGroupKey = null;
         if (returnToDuplicates) {
-          this.refreshDuplicateResults(mergedIds);
+          void this.refreshDuplicateResults(mergedIds);
         } else {
           this.authorService.invalidateAuthors();
         }
@@ -1069,8 +1069,8 @@ export class AuthorBrowserComponent implements OnInit {
       return {
         ...author,
         libraryIds,
-        libraryNames: [...libraryNameSet].sort(),
-        categories: [...categorySet].sort(),
+        libraryNames: [...libraryNameSet].sort((a, b) => a.localeCompare(b)),
+        categories: [...categorySet].sort((a, b) => a.localeCompare(b)),
         readStatus,
         hasSeries: seriesSet.size > 0,
         seriesCount: seriesSet.size,

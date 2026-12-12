@@ -42,7 +42,7 @@ export class BookMetadataManageService {
   }
 
   refreshAllBookCaches(): void {
-    invalidateAllBookCaches(this.queryClient);
+    void invalidateAllBookCaches(this.queryClient);
   }
 
   toggleAllLock(bookIds: Set<number>, lock: 'LOCK' | 'UNLOCK'): Observable<void> {

@@ -13,7 +13,7 @@ import {
   UNSHELVED_BROWSE_SCOPE,
 } from '../../../features/book/browse/book-browse-scope';
 import { SidebarLeaf, SidebarSection } from '../navigation/nav-item.model';
-import { buildHomeNavItems, findPageNavItem, ShellNavPermissions } from '../navigation/nav-catalog';
+import { buildHomeNavItems, buildStatsNavItem, findPageNavItem, ShellNavPermissions } from '../navigation/nav-catalog';
 
 export interface HomeCounts {
   series: number;
@@ -67,7 +67,7 @@ export function buildToolsSection(
   permissions: ShellNavPermissions,
 ): SidebarSection[] {
   const items = [
-    findPageNavItem('libraryStats', translate, permissions),
+    buildStatsNavItem(translate, permissions),
     findPageNavItem('metadataManager', translate, permissions),
     findPageNavItem('bookdrop', translate, permissions),
   ].filter((item): item is SidebarLeaf => !!item);
