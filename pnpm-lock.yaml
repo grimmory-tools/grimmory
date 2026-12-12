@@ -251,8 +251,8 @@ importers:
         specifier: 9.3.2
         version: 9.3.2(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
       '@tanstack/angular-virtual':
-        specifier: ^6.1.12
-        version: 6.1.12(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
+        specifier: ^6.1.18
+        version: 6.1.18(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
       '@tanstack/charts':
         specifier: 1.5.0
         version: 1.5.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(preact@10.29.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.55.9(@typescript-eslint/types@8.73.0))(vue@3.5.34(typescript@6.0.3))
@@ -2524,8 +2524,8 @@ packages:
     peerDependencies:
       '@angular/core': '>=19'
 
-  '@tanstack/angular-virtual@6.1.12':
-    resolution: {integrity: sha512-Udga32sGZ9lSlAesEmvf7V5F4XTtS40f5aZosiK1y06qVEL9dc6VkmqQhU5HngTVSCZaadPFEygBKqaTxzZUqA==}
+  '@tanstack/angular-virtual@6.1.18':
+    resolution: {integrity: sha512-ijeys/Pj4g5429V3ZIUYWQIEL9OZ3TBqaJXikepFL5Nx+Xb5LREMwwh0mAwzpaQVBobN2toqKPgOkHDOVMYgTw==}
     peerDependencies:
       '@angular/core': '>=20.0.0'
 
@@ -2583,8 +2583,8 @@ packages:
     resolution: {integrity: sha512-zQvlxSNi2qGM3L4jh85Z6hqMfdIR5qOfD9KHOU32nuKFJGN0RlJ7UvV1lsPb1fPVhpFYI0VP3jJGxLdLDpTKjQ==}
     engines: {node: '>=20'}
 
-  '@tanstack/virtual-core@3.19.11':
-    resolution: {integrity: sha512-/5iHb0RHBvj8Di59FDs4ESNm45jls33aZAi4zccVXZjc/6ZvwQP6nzEYeT6weXjTf9E6/vrp2JhYWRyO+ZP13A==}
+  '@tanstack/virtual-core@3.19.17':
+    resolution: {integrity: sha512-oPqgWxdEaEVPdksi76yQ0IuLWA/mPv/ThES3pbTVicrnHOhDAYJMWOrigfPwgTZO0LrebMM/TEW8/VqZWpNCrw==}
 
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
@@ -6379,10 +6379,10 @@ snapshots:
     transitivePeerDependencies:
       - '@angular/common'
 
-  '@tanstack/angular-virtual@6.1.12(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))':
+  '@tanstack/angular-virtual@6.1.18(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))':
     dependencies:
       '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
-      '@tanstack/virtual-core': 3.19.11
+      '@tanstack/virtual-core': 3.19.17
 
   '@tanstack/charts@1.5.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(preact@10.29.8)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)(svelte@5.55.9(@typescript-eslint/types@8.73.0))(vue@3.5.34(typescript@6.0.3))':
     dependencies:
@@ -6422,7 +6422,7 @@ snapshots:
     dependencies:
       '@tanstack/store': 0.11.2
 
-  '@tanstack/virtual-core@3.19.11': {}
+  '@tanstack/virtual-core@3.19.17': {}
 
   '@tybys/wasm-util@0.10.4':
     dependencies:
