@@ -13,7 +13,7 @@ import type {BrowseCollectionFilterParams, BrowsePageParams} from '../../../core
 import type {BookQueryFacetKey} from '../../../features/book/data/book-query-params';
 import type {BookBrowseScope} from '../../../features/book/browse/book-browse-scope';
 import {browseFacetEntries} from '../../browse/facets';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
@@ -23,7 +23,6 @@ import { AppButtonDirective } from '../../components/button/app-button.directive
 import {
   LucideArrowUpRight,
   LucideBell,
-  LucideChartColumn,
   LucideCheck,
   LucideChevronDown,
   LucideCircleQuestionMark,
@@ -167,7 +166,6 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     AppButtonDirective,
     LucideArrowUpRight,
     LucideBell,
-    LucideChartColumn,
     LucideCheck,
     LucideChevronDown,
     LucideCircleQuestionMark,
@@ -205,7 +203,6 @@ export class AppSidebarComponent {
   private readonly commandPaletteService = inject(CommandPaletteService);
   protected readonly bookDialogHelperService = inject(BookDialogHelperService);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   readonly layoutService = inject(LayoutService);
   private readonly userService = inject(UserService);
   private readonly versionService = inject(VersionService);
@@ -264,10 +261,6 @@ export class AppSidebarComponent {
     this.activeLang();
     const selectedOption = APPEARANCE_OPTIONS.find(option => option.value === this.selectedAppearancePreference());
     return selectedOption ? this.translate(selectedOption.labelKey) : '';
-  });
-  protected readonly canAccessReadingStats = computed(() => {
-    const user = this.currentUser();
-    return !!user && (user.permissions.admin || user.permissions.canAccessUserStats);
   });
   protected readonly canUploadBooks = computed(() => {
     const user = this.currentUser();
@@ -427,11 +420,6 @@ export class AppSidebarComponent {
 
   protected openChangelogDialog(): void {
     void this.dialogLauncherService.openVersionChangelogDialog().catch(() => undefined);
-    this.closeUserPopover();
-  }
-
-  protected openReadingStats(): void {
-    this.router.navigate(['/reading-stats']);
     this.closeUserPopover();
   }
 

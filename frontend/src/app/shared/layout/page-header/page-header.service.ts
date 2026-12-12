@@ -1,6 +1,6 @@
 import {computed, Service, type Signal, signal} from '@angular/core';
 import {type QueryParamsHandling} from '@angular/router';
-import {type TabItem} from '../../ui/tabs/app-tabs.component';
+import {type TabItem} from '../../ui/tabs/app-tab-list.component';
 
 export interface PageHeaderBreadcrumb {
   label: string;

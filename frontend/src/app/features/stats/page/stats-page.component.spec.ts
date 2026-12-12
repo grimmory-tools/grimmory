@@ -1,10 +1,13 @@
 import {LiveAnnouncer} from '@angular/cdk/a11y';
 import {HttpTestingController} from '@angular/common/http/testing';
 import {signal} from '@angular/core';
-import {type ComponentFixture, TestBed} from '@angular/core/testing';
+import {TestBed} from '@angular/core/testing';
+import {provideRouter, Router} from '@angular/router';
+import {RouterTestingHarness} from '@angular/router/testing';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {API_CONFIG} from '../../../core/config/api-config';
+import {StatsGuard} from '../../../core/security/guards/stats.guard';
 import {
   createAuthServiceStub,
   createQueryClientHarness,
@@ -14,38 +17,51 @@ import {getTranslocoModule} from '../../../core/testing/transloco-testing';
 import {AuthService} from '../../../shared/service/auth.service';
 import {LibraryService} from '../../book/service/library.service';
 import {UserService} from '../../settings/user-management/user.service';
-import {STATS_PAGE, type StatsPageId} from '../card/stats-context';
 import {LIBRARY_STATS_CHARTS} from '../registry/library-stats.registry';
 import {READING_STATS_CHARTS} from '../registry/reading-stats.registry';
 import {StatsPageComponent} from './stats-page.component';
 
 const STATS_URL = `${API_CONFIG.BASE_URL}/api/v1/stats/`;
 
+interface StatsTestPermissions {
+  admin?: boolean;
+  canAccessLibraryStats?: boolean;
+  canAccessUserStats?: boolean;
+}
+
 describe('StatsPageComponent', () => {
   let http: HttpTestingController;
-  let fixture: ComponentFixture<StatsPageComponent>;
+  let harness: RouterTestingHarness;
   const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone).replace(/%2F/g, '/');
 
-  async function render(page: StatsPageId): Promise<ComponentFixture<StatsPageComponent>> {
-    const harness = createQueryClientHarness();
-    harness.queryClient.setDefaultOptions({queries: {retry: false}});
+  async function render(
+    url: string,
+    permissions: StatsTestPermissions = {canAccessLibraryStats: true, canAccessUserStats: true},
+  ): Promise<RouterTestingHarness> {
+    const queryHarness = createQueryClientHarness();
+    queryHarness.queryClient.setDefaultOptions({queries: {retry: false}});
 
     TestBed.configureTestingModule({
       imports: [getTranslocoModule({preloadLangs: true})],
       providers: [
-        ...harness.providers,
+        provideRouter([{
+          path: 'stats',
+          component: StatsPageComponent,
+          canActivate: [StatsGuard],
+          runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+        }]),
+        ...queryHarness.providers,
         {provide: AuthService, useValue: createAuthServiceStub()},
-        {provide: UserService, useValue: {currentUser: signal({name: 'Ada', username: 'ada'})}},
+        {provide: UserService, useValue: {currentUser: signal({name: 'Ada', username: 'ada', permissions})}},
         {provide: LibraryService, useValue: {libraries: signal([{id: 2, name: 'Comics'}, {id: 1, name: 'Fiction'}])}},
-        {provide: STATS_PAGE, useValue: page},
         {provide: LiveAnnouncer, useValue: {announce: vi.fn()}},
       ],
     });
     http = TestBed.inject(HttpTestingController);
 
-    fixture = TestBed.createComponent(StatsPageComponent);
+    harness = await RouterTestingHarness.create(url);
     await flushQueryAsync();
-    return fixture;
+    return harness;
   }
 
   function statsRequests() {
@@ -53,7 +69,7 @@ describe('StatsPageComponent', () => {
   }
 
   function host(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
+    return harness.routeNativeElement as HTMLElement;
   }
 
   function moveButton(chartName: string, direction: 'up' | 'down'): HTMLButtonElement {
@@ -75,12 +91,12 @@ describe('StatsPageComponent', () => {
   });
 
   afterEach(() => {
-    fixture?.destroy();
+    harness?.fixture.destroy();
     localStorage.clear();
   });
 
   it('narrows every request to the library picked from the app library list', async () => {
-    await render('library');
+    await render('/stats?tab=library');
     const initialUrls = statsRequests().map(request => request.urlWithParams);
     expect(initialUrls).toHaveLength(LIBRARY_STATS_CHARTS.length);
     for (const url of initialUrls) {
@@ -97,10 +113,20 @@ describe('StatsPageComponent', () => {
     const urls = statsRequests().map(request => request.urlWithParams);
     expect(urls).toHaveLength(LIBRARY_STATS_CHARTS.length);
     expect(urls.every(url => url.includes('?facet=library:2&'))).toBe(true);
+
+    const tabs = [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    tabs[0].click();
+    await flushQueryAsync();
+
+    expect(host().querySelector('#stats-page-library')).not.toBeNull();
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(READING_STATS_CHARTS.length);
+    const readingUrls = statsRequests().map(request => request.urlWithParams);
+    expect(readingUrls.length).toBeGreaterThan(0);
+    expect(readingUrls.every(url => url.includes('?facet=library:2&'))).toBe(true);
   });
 
   it('restores move button focus after reordering and removal, and remembers the layout', async () => {
-    await render('reading');
+    await render('/stats?tab=reading');
     statsRequests();
     await startEditing();
 
@@ -118,5 +144,50 @@ describe('StatsPageComponent', () => {
     expect(host().querySelector('app-stats-card h2')?.textContent?.trim()).toBe('Reading Session Activity');
     expect(document.activeElement).toBe(moveButton('Reading Session Activity', 'down'));
     expect(JSON.parse(localStorage.getItem('readingStatsPreferences') ?? '{}').hidden).toEqual(['reading.personalRating']);
+  });
+
+  it('shows the tab named in the address, switches tabs via query params, and keeps edit mode across tab changes', async () => {
+    await render('/stats?tab=reading&view=compact');
+    const instance = harness.routeDebugElement?.componentInstance;
+
+    expect(host().querySelector('h1')?.textContent?.trim()).toBe('Stats');
+    const tabs = () => [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs().map(tab => tab.textContent?.trim())).toEqual(['Reading', 'Library']);
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(READING_STATS_CHARTS.length);
+    statsRequests();
+
+    await startEditing();
+    expect([...host().querySelectorAll('app-button')].some(btn => btn.textContent?.trim() === 'Done')).toBe(true);
+
+    tabs()[1].click();
+    await flushQueryAsync();
+
+    expect(TestBed.inject(Router).url).toBe('/stats?tab=library&view=compact');
+    expect(harness.routeDebugElement?.componentInstance).toBe(instance);
+    expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(LIBRARY_STATS_CHARTS.length);
+    expect(statsRequests()).toHaveLength(LIBRARY_STATS_CHARTS.length);
+    expect([...host().querySelectorAll('app-button')].some(btn => btn.textContent?.trim() === 'Done')).toBe(true);
+    expect(host().querySelector('#stats-page-library')).toBeNull();
+  });
+
+  it('opens the Reading tab when the address names no tab', async () => {
+    await render('/stats');
+
+    const tabs = [...host().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs[0].textContent?.trim()).toBe('Reading');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(READING_STATS_CHARTS.length);
+  });
+
+  it('falls back to the permitted tab, cleans the URL, and hides the tab strip when only one tab is permitted', async () => {
+    await render('/stats?tab=reading', {canAccessLibraryStats: true, canAccessUserStats: false});
+
+    expect(TestBed.inject(Router).url).toBe('/stats');
+    expect(host().querySelector('h1')?.textContent?.trim()).toBe('Library Statistics');
+    expect(host().querySelector('[role="tablist"]')).toBeNull();
+    expect(host().querySelector('[role="tabpanel"]')).toBeNull();
+    expect(host().querySelectorAll('app-stats-card')).toHaveLength(LIBRARY_STATS_CHARTS.length);
   });
 });

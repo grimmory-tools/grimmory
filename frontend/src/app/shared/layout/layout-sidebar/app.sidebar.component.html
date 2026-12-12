@@ -453,17 +453,6 @@
               </button>
             }
 
-            @if (canAccessReadingStats()) {
-              <button
-                type="button"
-                [class]="userMenuActionClass"
-                (click)="openReadingStats()"
-              >
-                <svg lucideChartColumn aria-hidden="true"></svg>
-                <span>{{ t('readingStats') }}</span>
-              </button>
-            }
-
             <div class="flex flex-col-reverse">
               <button
                 type="button"
