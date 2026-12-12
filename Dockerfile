@@ -10,12 +10,12 @@ RUN PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')
     ENV="/root/.shrc" SHELL="/bin/sh" npx --yes get-pnpm "$PNPM_VERSION"
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm fetch
+RUN --mount=type=cache,target=/var/cache/pnpm \
+    pnpm fetch --store-dir /var/cache/pnpm
 
 COPY frontend/package.json ./frontend/
-RUN --mount=type=cache,target=/pnpm/store \
-    pnpm install --offline --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,target=/var/cache/pnpm \
+    pnpm install --offline --frozen-lockfile --ignore-scripts --store-dir /var/cache/pnpm
 
 COPY frontend/ ./frontend/
 RUN --mount=type=cache,target=/workspace/frontend/.angular/cache \
@@ -23,24 +23,17 @@ RUN --mount=type=cache,target=/workspace/frontend/.angular/cache \
 
 FROM --platform=$BUILDPLATFORM gradle:9.5.1-jdk25-alpine AS backend-build
 
-ARG TARGETARCH
-ARG APP_VERSION=development
-ARG APP_REVISION=unknown
-
 WORKDIR /workspace/backend
-
-COPY backend/gradlew backend/gradlew.bat backend/build.gradle.kts backend/settings.gradle.kts backend/gradle.lockfile ./
-COPY backend/gradle ./gradle
-RUN chmod +x ./gradlew
-
-RUN --mount=type=cache,target=/home/gradle/.gradle \
-    ./gradlew --no-daemon dependencies
 
 COPY LICENSE NOTICE /workspace/
 COPY backend/ ./
+RUN chmod +x ./gradlew
 COPY --from=frontend-build /workspace/frontend/dist/grimmory/browser /tmp/frontend-dist
 
-RUN --mount=type=cache,target=/home/gradle/.gradle \
+ARG TARGETARCH
+ARG APP_VERSION=development
+
+RUN --mount=type=cache,target=/home/gradle/.gradle,sharing=locked \
     TARGETARCH=${TARGETARCH} ./gradlew --no-daemon -PfrontendDistDir=/tmp/frontend-dist bootJar
 
 RUN set -eux; \

@@ -43,10 +43,10 @@ import java.util.regex.Pattern;
 public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
     private static final TypeReference<List<GoodreadsAutocompleteEntry>> AUTOCOMPLETE_RESPONSE_TYPE = new TypeReference<>() {};
 
-    // Located in Goodreads _app JS chunk, visible in DevTools → Network → GraphQL requests
+    private static final String USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:154.0) Gecko/20100101 Firefox/154.0";
     private static final String EXTERNAL_URL_TEMPLATE = "https://www.goodreads.com/book/show/{id}";
     private static final String GRAPHQL_ENDPOINT = "https://kxbwmqov6jgg3daaamb744ycu4.appsync-api.us-east-1.amazonaws.com/graphql";
-    private static final String API_KEY = "da2-d2fyuybwsbf3poyquvbp2mbiwu";
+    private static final String API_KEY = "da2-qadjawzt4vafhfci5we3sf65pe";
     private static final String GRAPHQL_QUERY = """
             query getBookPageData($legacyBookId: Int!) {
                 getBookByLegacyId(legacyId: $legacyBookId) {
@@ -219,6 +219,7 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
     private String resolveIsbn(String isbn) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(BASE_ISBN_URL + isbn))
+                .header("user-agent", USER_AGENT)
                 .GET()
                 .build();
         HttpResponse<Void> response = httpClient.send(request, HttpResponse.BodyHandlers.discarding());
@@ -246,6 +247,7 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
                     .uri(URI.create(GRAPHQL_ENDPOINT))
                     .header("x-api-key", API_KEY)
                     .header("Content-Type", "application/json")
+                    .header("user-agent", USER_AGENT)
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                     .build();
 
@@ -597,6 +599,7 @@ return;
     private <T> T fetchJson(String url, TypeReference<T> typeReference) throws InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
+                .header("user-agent", USER_AGENT)
                 .GET()
                 .build();
 

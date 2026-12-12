@@ -4,6 +4,11 @@
 @import "@openng/optimus-ui-tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant mobile-shell {
+  @media (width <= 599px), ((width <= 959px) and (height <= 500px) and (pointer: coarse) and (hover: none)) {
+    @slot;
+  }
+}
 
 @keyframes enter {
   from {

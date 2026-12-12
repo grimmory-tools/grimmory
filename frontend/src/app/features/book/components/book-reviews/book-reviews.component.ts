@@ -5,22 +5,21 @@ import {finalize} from 'rxjs';
 
 import {BookReview, BookReviewService} from './book-review-service';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
-import {Rating} from '@openng/optimus-ui/rating';
 import {Tag} from '@openng/optimus-ui/tag';
 import {Button} from '@openng/optimus-ui/button';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {UserService} from '../../../settings/user-management/user.service';
-import {FormsModule} from '@angular/forms';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {BookMetadataManageService} from '../../service/book-metadata-manage.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {MetadataCatalogService} from '../../../../shared/metadata/metadata-catalog.service';
+import {AppRatingComponent} from '../../../../shared/ui/rating/app-rating.component';
 
 @Component({
   selector: 'app-book-reviews',
   standalone: true,
-  imports: [ProgressSpinner, Rating, Tag, Button, FormsModule, Tooltip, TranslocoDirective, TranslocoPipe],
+  imports: [ProgressSpinner, AppRatingComponent, Tag, Button, Tooltip, TranslocoDirective, TranslocoPipe],
   templateUrl: './book-reviews.component.html',
   styleUrl: './book-reviews.component.scss'
 })

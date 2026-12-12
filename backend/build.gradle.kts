@@ -9,7 +9,7 @@ plugins {
     java
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
-    id("org.hibernate.orm") version "7.4.17.Final"
+    id("org.hibernate.orm") version "7.4.18.Final"
     id("com.github.ben-manes.versions") version "0.67.0"
     jacoco
 }
@@ -112,7 +112,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("org.springframework.boot:spring-boot-http-client")
-    implementation("com.nimbusds:nimbus-jose-jwt:10.10")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
 
     // --- Reactive Streams ---
     implementation("io.projectreactor:reactor-core")
@@ -166,7 +166,7 @@ dependencies {
     implementation("org.apache.tika:tika-core:4.2.0")
 
     // --- XML Support (JAXB) ---
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9")
 
     // --- Template Engine ---

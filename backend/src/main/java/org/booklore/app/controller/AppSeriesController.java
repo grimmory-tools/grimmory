@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/series")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Series", description = "Endpoints for browsing series in the app experience")
 public class AppSeriesController {
 

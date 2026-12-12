@@ -159,19 +159,17 @@
           <div class="ratings-section">
 
             <div class="personal-rating">
-              <div class="rating-group">
-                <i class="pi pi-thumbs-up-fill rating-icon" [pTooltip]="t('personalRating')" tooltipPosition="top"></i>
-                <p-rating
-                  [ngModel]="book?.personalRating"
-                  (onRate)="onPersonalRatingChange(book, $event)"
-                  stars="10"
-                  [style.--p-rating-icon-active-color]="getStarColorScaled(book?.personalRating, 10)" />
-              </div>
+              <app-rating
+                allowHalf
+                showValue
+                [value]="(book.personalRating ?? 0) / 2"
+                (valueChange)="onPersonalRatingChange(book, $event)"
+                [ariaLabel]="t('personalRating')" />
               <p-button
                 text
                 size="small"
                 icon="pi pi-undo"
-                severity="warn"
+                severity="secondary"
                 (onClick)="resetPersonalRating(book)"
                 [pTooltip]="t('resetRating')"
                 tooltipPosition="top"

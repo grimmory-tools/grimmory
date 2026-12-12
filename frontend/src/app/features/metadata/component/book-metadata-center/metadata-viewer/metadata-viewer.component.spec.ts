@@ -18,7 +18,8 @@ import {EmailService} from '../../../../settings/email-v2/email.service';
 import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
 import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
-import {AuthorService} from '../../../../author-browser/service/author.service';
+import {QueryClient} from '@tanstack/angular-query';
+import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import {Router} from '@angular/router';
 import {BookNavigationService} from '../../../../book/service/book-navigation.service';
 import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
@@ -77,7 +78,6 @@ describe('MetadataViewerComponent', () => {
 
   const emailBookQuick = vi.fn(() => of(void 0));
   const refreshMetadataTask = vi.fn(() => of(void 0));
-  const getAuthorByName = vi.fn(() => of({id: 41}));
 
   const findLibraryById = vi.fn(() => ({allowedFormats: ['PDF', 'EPUB']}));
   const switchBook = vi.fn();
@@ -186,7 +186,6 @@ describe('MetadataViewerComponent', () => {
 
     emailBookQuick.mockClear();
     refreshMetadataTask.mockClear();
-    getAuthorByName.mockClear();
 
     findLibraryById.mockClear();
     switchBook.mockClear();
@@ -234,7 +233,8 @@ describe('MetadataViewerComponent', () => {
         },
         {provide: BookFileService, useValue: {downloadFile, downloadAdditionalFile, downloadAllFiles, deleteAdditionalFile, deleteBookFile, detachBookFile}},
         {provide: TaskHelperService, useValue: {refreshMetadataTask}},
-        {provide: AuthorService, useValue: {getAuthorByName}},
+        {provide: AuthorQueryService, useValue: {byName: vi.fn()}},
+        {provide: QueryClient, useValue: {query: vi.fn()}},
         {provide: UrlHelperService, useValue: {getCoverUrl, getAudiobookCoverUrl, getThumbnailUrl}},
         {provide: UserService, useValue: {currentUser}},
         {provide: AppSettingsService, useValue: {appSettings}},
@@ -451,8 +451,6 @@ describe('MetadataViewerComponent', () => {
     expect(component.getFileIcon('pdf')).toBe('pi pi-file-pdf');
     expect(component.getFileIcon('audiobook')).toBe('pi pi-headphones');
     expect(component.getFileTypeBgColor('PDF')).toBe('var(--book-type-pdf-color, var(--p-gray-500))');
-    expect(component.getStarColorScaled(null)).toBe('rgb(203, 213, 225)');
-    expect(component.getStarColorScaled(5)).toBe('rgb(34, 197, 94)');
     expect(component.getRatingPercent(4.5)).toBe(90);
     expect(component.getStatusLabel(ReadStatus.READING)).toBe('book.filter.readStatus.reading');
     expect(component.getStatusLabel(ReadStatus.UNSET)).toBe('book.filter.readStatus.unset');
