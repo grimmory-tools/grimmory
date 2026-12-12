@@ -89,8 +89,8 @@ const STAR_SIZES_COARSE: Record<RatingSize, string> = { sm: '18px', md: '22px', 
           class="stars"
           aria-hidden="true"
           [class.cursor-pointer]="!disabled()"
-          (pointerleave)="hoverValue.set(null)"
-          (pointercancel)="hoverValue.set(null)">
+          (pointerleave)="onStarsLeave()"
+          (pointercancel)="onStarsLeave()">
           @for (fill of starFills(); track $index; let i = $index) {
             <span class="star" [style.--fill]="fill + '%'">
               <svg class="star-base" viewBox="0 0 24 24"><path [attr.d]="path" /></svg>
@@ -224,6 +224,7 @@ export class AppRatingComponent implements FormValueControl<number> {
   protected readonly step = computed(() => (this.allowHalf() ? 0.5 : 1));
 
   protected readonly hoverValue = signal<number | null>(null);
+  private pressing = false;
   protected readonly preview = computed(() => this.hoverValue() ?? this.value());
   protected readonly resolvedInputId = computed(() => this.inputId() || this.fieldContext?.controlId() || null);
   protected readonly resolvedDescribedBy = computed(
@@ -263,6 +264,8 @@ export class AppRatingComponent implements FormValueControl<number> {
   }
 
   protected onTargetDown(event: PointerEvent, target: HTMLElement, value: number): void {
+    if (event.button !== 0) return;
+    this.pressing = true;
     target.releasePointerCapture(event.pointerId);
     this.onTargetEnter(value);
   }
@@ -271,8 +274,14 @@ export class AppRatingComponent implements FormValueControl<number> {
     if (!this.disabled()) this.hoverValue.set(value);
   }
 
+  protected onStarsLeave(): void {
+    this.pressing = false;
+    this.hoverValue.set(null);
+  }
+
   protected onTargetUp(event: PointerEvent, value: number): void {
-    if (this.disabled() || event.button !== 0) return;
+    if (!this.pressing || this.disabled() || event.button !== 0) return;
+    this.pressing = false;
 
     const nextValue = this.value() === value ? 0 : value;
     this.value.set(nextValue);
