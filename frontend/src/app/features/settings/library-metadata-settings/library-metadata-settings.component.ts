@@ -61,7 +61,7 @@ export class LibraryMetadataSettingsComponent {
       this.defaultMetadataOptions = appSettings.defaultMetadataRefreshOptions;
       this.cachedDefaultOptions = {};
       this.initializeLibraryOptions(appSettings);
-      this.updateLibraryOptionsFromSettings(appSettings);
+      this.updateLibraryOptionsFromSettings();
     }
   });
 
@@ -172,8 +172,7 @@ export class LibraryMetadataSettingsComponent {
     }
   }
 
-  private updateLibraryOptionsFromSettings(appSettings: AppSettings) {
-    void appSettings;
+  private updateLibraryOptionsFromSettings() {
     Object.keys(this.libraryMetadataOptions).forEach(libraryIdStr => {
       const libraryId = parseInt(libraryIdStr, 10);
       if (!this.hasLibrarySpecificOptions(libraryId)) {

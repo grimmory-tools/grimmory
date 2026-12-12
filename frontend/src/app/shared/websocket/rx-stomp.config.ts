@@ -16,9 +16,6 @@ export function createRxStompConfig(authService: AuthService): RxStompConfig {
         };
       }
     },
-    debug: (msg: string): void => {
-      void msg;
-      // console.log(new Date(), msg);
-    },
+    debug: () => undefined,
   };
 }

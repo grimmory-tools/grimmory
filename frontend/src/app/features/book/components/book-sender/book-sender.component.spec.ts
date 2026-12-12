@@ -31,8 +31,7 @@ describe('BookSenderComponent', () => {
     getRecipients: vi.fn(() => of(emailRecipients)),
   };
   const emailService = {
-    emailBook: vi.fn((request: EmailBookRequest) => {
-      void request;
+    emailBook: vi.fn((_request: EmailBookRequest) => {
       return emailBookError
         ? throwError(() => emailBookError)
         : of(void 0);

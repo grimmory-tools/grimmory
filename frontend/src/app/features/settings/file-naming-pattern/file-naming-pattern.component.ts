@@ -101,11 +101,6 @@ export class FileNamingPatternComponent {
     this.defaultErrorMessage = this.getDefaultPatternError(pattern);
   }
 
-  onLibraryPatternChange(_library: Library): void {
-    void _library;
-    // Optionally add per-library validation here
-  }
-
   clearLibraryPattern(library: Library): void {
     library.fileNamingPattern = '';
   }
