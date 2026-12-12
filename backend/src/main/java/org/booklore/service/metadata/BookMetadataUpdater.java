@@ -50,6 +50,8 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 public class BookMetadataUpdater {
 
+    private static final int MAX_AUTHOR_NAME_LENGTH = 255;
+
     private final AuthorRepository authorRepository;
     private final CategoryRepository categoryRepository;
     private final MoodRepository moodRepository;
@@ -443,7 +445,7 @@ public class BookMetadataUpdater {
         }
 
         List<AuthorEntity> newAuthors = authorNames.stream()
-                .filter(name -> name != null && !name.isBlank())
+                .filter(name -> isPersistableAuthorName(name, e.getBookId()))
                 .map(name -> authorRepository.findByName(name)
                         .orElseGet(() -> authorRepository.save(AuthorEntity.builder().name(name).build())))
                 .toList();
@@ -470,6 +472,19 @@ public class BookMetadataUpdater {
             }
             e.updateSearchText();
         }
+    }
+
+    private boolean isPersistableAuthorName(String name, Long bookId) {
+        if (name == null || name.isBlank()) return false;
+
+        int length = name.codePointCount(0, name.length());
+        if (length > MAX_AUTHOR_NAME_LENGTH) {
+            log.warn("Skipping author name with {} characters for book ID {} (maximum {})",
+                    length, bookId, MAX_AUTHOR_NAME_LENGTH);
+            return false;
+        }
+
+        return true;
     }
 
     private void updateCategoriesIfNeeded(BookMetadata m, BookMetadataEntity e, MetadataClearFlags clear, boolean merge, MetadataReplaceMode replaceMode, boolean userEdit) {

@@ -74,9 +74,9 @@ const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
 const SERIES_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'series-count'] as const;
 const AUTHOR_COUNT_QUERY_KEY = [...bookQueryKeys.collections(), 'author-count'] as const;
 const UNFILTERED_BOOKS: BrowseCollectionFilterParams<BookQueryFacetKey> = {facets: {}};
-type SidebarCountFacet = 'library' | 'shelf' | 'shelf_status';
+type SidebarCountFacet = 'file_type' | 'library' | 'shelf' | 'shelf_status';
 const isSidebarCountFacet = (key: string): key is SidebarCountFacet =>
-  key === 'library' || key === 'shelf' || key === 'shelf_status';
+  key === 'file_type' || key === 'library' || key === 'shelf' || key === 'shelf_status';
 const ABOVE_ALIGN_LEFT: ConnectedPosition[] = [
   { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -8 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
@@ -248,6 +248,7 @@ export class AppSidebarComponent {
   }));
 
   private readonly facetCounts = {
+    file_type: this.facetCountsQuery('file_type', ['home']),
     library: this.facetCountsQuery('library', ['library']),
     shelf: this.facetCountsQuery('shelf', ['shelf', 'magicShelf']),
     shelf_status: this.facetCountsQuery('shelf_status', ['home', 'shelf']),

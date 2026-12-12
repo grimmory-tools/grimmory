@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, Input, OnInit, output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, Input, OnInit, output, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Button} from '@openng/optimus-ui/button';
 import {InputText} from '@openng/optimus-ui/inputtext';
@@ -6,9 +6,14 @@ import {Select} from '@openng/optimus-ui/select';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {MessageService} from '@openng/optimus-ui/api';
-import {AuthorService} from '../../service/author.service';
-import {AuthorDetails, AuthorMatchRequest, AuthorSearchResult} from '../../model/author.model';
+import {injectMutation, injectQuery, QueryClient} from '@tanstack/angular-query';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
+import {AuthorCommandService} from '../../data/author-command.service';
+import {type AuthorMetadataSearchParams} from '../../data/author-query-params';
+import {AuthorQueryService} from '../../data/author-query.service';
+import {type AuthorSearchResult} from '../../data/author-query.models';
+
+const NO_SEARCH: AuthorMetadataSearchParams = {region: 'us', query: ''};
 
 interface RegionOption {
   label: string;
@@ -31,22 +36,28 @@ interface RegionOption {
   ]
 })
 export class AuthorMatchComponent implements OnInit {
-  private readonly authorService = inject(AuthorService);
+  private readonly appSettings = inject(AppSettingsService);
+  private readonly authorQueries = inject(AuthorQueryService);
+  private readonly authorCommands = inject(AuthorCommandService);
+  private readonly queryClient = inject(QueryClient);
   private readonly messageService = inject(MessageService);
   private readonly t = inject(TranslocoService);
-  private readonly appSettingsService = inject(AppSettingsService);
 
   @Input({required: true}) authorId!: number;
   @Input({required: true}) authorName!: string;
-  readonly authorMatched = output<AuthorDetails>();
+  readonly authorMatched = output<void>();
 
   readonly searchQuery = signal('');
   readonly asinQuery = signal('');
   readonly selectedRegion = signal('us');
-  readonly searching = signal(false);
-  readonly matching = signal(false);
-  readonly results = signal<AuthorSearchResult[]>([]);
-  readonly hasSearched = signal(false);
+  private readonly submitted = signal<AuthorMetadataSearchParams | null>(null);
+  protected readonly searchResults = injectQuery(() => ({
+    ...this.authorQueries.metadataSearch(this.authorId, this.submitted() ?? NO_SEARCH),
+    enabled: this.submitted() !== null,
+  }));
+  protected readonly matchMutation = injectMutation(() => this.authorCommands.match());
+  readonly results = computed(() => this.searchResults.data() ?? []);
+  readonly hasSearched = computed(() => this.submitted() !== null);
 
   readonly canSearch = computed(() => !!this.searchQuery().trim() || !!this.asinQuery().trim());
 
@@ -72,67 +83,52 @@ export class AuthorMatchComponent implements OnInit {
     {label: 'TR', value: 'tr'}
   ];
 
+  constructor() {
+    effect(() => {
+      if (this.searchResults.isError()) {
+        this.messageService.add({
+          severity: 'error',
+          summary: this.t.translate('authorBrowser.match.toast.searchFailedSummary'),
+          detail: this.t.translate('authorBrowser.match.toast.searchFailedDetail'),
+          life: 3000
+        });
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.searchQuery.set(this.authorName);
-    const domain = this.appSettingsService.appSettings()?.metadataProviderSettings?.amazon?.domain;
+    const domain = this.appSettings.appSettings()?.metadataProviderSettings?.amazon?.domain;
     this.selectedRegion.set(authorRegionForAmazonDomain(domain));
   }
 
   search(): void {
-    const asin = this.asinQuery().trim();
-    const query = this.searchQuery().trim();
-    if (!query && !asin) return;
-    this.searching.set(true);
-    this.results.set([]);
-    this.hasSearched.set(true);
-
-    this.authorService.searchAuthorMetadata(this.authorId, query, this.selectedRegion(), asin || undefined)
-      .subscribe({
-        next: (results: AuthorSearchResult[]) => {
-          this.results.set(results);
-          this.searching.set(false);
-        },
-        error: () => {
-          this.searching.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.translate('authorBrowser.match.toast.searchFailedSummary'),
-            detail: this.t.translate('authorBrowser.match.toast.searchFailedDetail'),
-            life: 3000
-          });
-        }
-      });
+    if (!this.canSearch()) return;
+    const region = this.selectedRegion();
+    const asin = this.asinQuery();
+    const params: AuthorMetadataSearchParams = asin.trim() ? {region, asin} : {region, query: this.searchQuery()};
+    void this.queryClient.resetQueries({queryKey: this.authorQueries.metadataSearch(this.authorId, params).queryKey, exact: true});
+    this.submitted.set(params);
   }
 
   matchAuthor(result: AuthorSearchResult): void {
-    this.matching.set(true);
-    const request: AuthorMatchRequest = {
-      source: result.source,
-      providerId: result.providerId ?? result.asin,
-      asin: result.asin,
-      region: this.selectedRegion()
-    };
-
-    this.authorService.matchAuthor(this.authorId, request).subscribe({
-      next: (updatedAuthor: AuthorDetails) => {
-        this.matching.set(false);
+    const request = {source: result.source, providerId: result.providerId ?? result.asin, asin: result.asin, region: this.selectedRegion()};
+    this.matchMutation.mutate({authorId: this.authorId, request}, {
+      onSuccess: () => {
         this.messageService.add({
           severity: 'success',
           summary: this.t.translate('authorBrowser.match.toast.matchSuccessSummary'),
           detail: this.t.translate('authorBrowser.match.toast.matchSuccessDetail'),
           life: 3000
         });
-        this.authorMatched.emit(updatedAuthor);
+        this.authorMatched.emit();
       },
-      error: () => {
-        this.matching.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('authorBrowser.match.toast.matchFailedSummary'),
-          detail: this.t.translate('authorBrowser.match.toast.matchFailedDetail'),
-          life: 3000
-        });
-      }
+      onError: () => this.messageService.add({
+        severity: 'error',
+        summary: this.t.translate('authorBrowser.match.toast.matchFailedSummary'),
+        detail: this.t.translate('authorBrowser.match.toast.matchFailedDetail'),
+        life: 3000,
+      }),
     });
   }
 }
@@ -159,6 +155,6 @@ const AMAZON_DOMAIN_REGION_MAP: Record<string, string> = {
   tr: 'tr',
 };
 
-export function authorRegionForAmazonDomain(domain: string | null | undefined): string {
+function authorRegionForAmazonDomain(domain: string | null | undefined): string {
   return AMAZON_DOMAIN_REGION_MAP[domain ?? 'com'] ?? 'us';
 }

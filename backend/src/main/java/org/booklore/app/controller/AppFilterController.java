@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Filters", description = "Endpoints for retrieving app filter options")
 public class AppFilterController {
 

@@ -21,6 +21,7 @@ import java.util.List;
 @AllArgsConstructor
 @RestController
 @RequestMapping("/api/v1/app/libraries")
+@Deprecated(since="3.6.0", forRemoval = true)
 @Tag(name = "App Libraries", description = "Endpoints for retrieving libraries in the app experience")
 public class AppLibraryController {
 

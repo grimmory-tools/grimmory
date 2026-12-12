@@ -33,7 +33,11 @@
     "on": "",
     "off": "",
     "moreActionsFor": "",
-    "dialogLoadError": ""
+    "dialogLoadError": "",
+    "commandFailed": "",
+    "serverUnreachable": "",
+    "metadata": "",
+    "openInNewTab": ""
   },
   "auth": {
     "oidc": {
@@ -490,22 +494,6 @@
         "shelf": "",
         "magicShelf": "",
         "default": ""
-      },
-      "sortFields": {
-        "title": "",
-        "addedOn": "",
-        "author": "",
-        "authorSurnameVorname": "",
-        "seriesName": "",
-        "seriesNumber": "",
-        "personalRating": "",
-        "publisher": "",
-        "publishedDate": "",
-        "lastReadTime": "",
-        "readStatus": "",
-        "dateFinished": "",
-        "readingProgress": "",
-        "pageCount": ""
       },
       "sortDirections": {
         "asc": "",
@@ -2247,8 +2235,6 @@
         "metadataUpdated": "",
         "errorSummary": "",
         "metadataUpdateFailed": "",
-        "actionBlockedSummary": "",
-        "fieldLockedDetail": "",
         "metadataLocked": "",
         "allFieldsLocked": "",
         "metadataUnlocked": "",
@@ -2391,15 +2377,6 @@
       "ratingTooltip": "",
       "ratingTooltipNoReviews": "",
       "loadingBookDetails": "",
-      "readStatusUnread": "",
-      "readStatusPaused": "",
-      "readStatusReading": "",
-      "readStatusReReading": "",
-      "readStatusRead": "",
-      "readStatusPartiallyRead": "",
-      "readStatusAbandoned": "",
-      "readStatusWontRead": "",
-      "readStatusUnset": "",
       "menuStreamingReader": "",
       "menuStandardReader": "",
       "menuShelf": "",
@@ -2581,6 +2558,13 @@
       "deleteCannotUndo": "",
       "totalBooksAffected": "",
       "deleting": "",
+      "previousPage": "",
+      "allValues": "",
+      "allValuesExcept": "",
+      "allMatching": "",
+      "allMatchingExcept": "",
+      "mergeSplitAllDescription": "",
+      "deleteAllWarning": "",
       "tabs": {
         "author": "",
         "authors": "",
@@ -2692,13 +2676,6 @@
       "ranobedb": "",
       "audible": "",
       "appleBooks": ""
-    },
-    "providerFields": {
-      "id": "",
-      "rating": "",
-      "reviewCount": "",
-      "asin": "",
-      "hardcoverBookId": ""
     }
   },
   "notebook": {
@@ -2733,98 +2710,31 @@
         "regenCoverMessage": "",
         "regenCoverHeader": "",
         "customCoverMessage": "",
-        "customCoverHeader": ""
-      },
-      "toast": {
-        "regenCoverStartedSummary": "",
-        "regenCoverStartedDetail": "",
-        "customCoverStartedSummary": "",
-        "customCoverStartedDetail": "",
-        "failedSummary": "",
-        "regenCoverFailedDetail": "",
-        "customCoverFailedDetail": ""
-      },
-      "loading": {
-        "deleting": ""
+        "customCoverHeader": "",
+        "resetGrimmoryMessage": "",
+        "resetKOReaderMessage": "",
+        "resetHeader": ""
       },
       "labels": {
         "allBooks": "",
+        "collapseSeries": "",
         "unshelvedBooks": ""
       }
     },
     "card": {
       "book": {
         "physical": "",
+        "seriesBookCount": "",
+        "seriesBooksCount": "",
         "unknownTitle": ""
       },
       "aria": {
         "bookMenu": "",
         "coverAlt": ""
       },
-      "menu": {
-        "assignShelf": "",
-        "viewDetails": "",
-        "download": "",
-        "delete": "",
-        "emailBook": "",
-        "quickSend": "",
-        "customSend": "",
-        "metadata": "",
-        "searchMetadata": "",
-        "autoFetch": "",
-        "customFetch": "",
-        "regenerateCover": "",
-        "generateCustomCover": "",
-        "moreActions": "",
-        "organizeFile": "",
-        "readStatus": "",
-        "resetGrimmoryProgress": "",
-        "resetKOReaderProgress": "",
-        "book": "",
-        "loading": ""
-      },
-      "confirm": {
-        "deleteBookMessage": "",
-        "deleteBookHeader": "",
-        "deleteFileMessage": "",
-        "deleteFileHeader": "",
-        "largeFileMessage": "",
-        "largeFileHeader": "",
-        "sendAnyway": ""
-      },
       "toast": {
-        "quickSendSuccessDetail": "",
-        "quickSendErrorDetail": "",
-        "deleteFileSuccessDetail": "",
-        "deleteFileErrorDetail": "",
-        "readStatusUpdatedSummary": "",
-        "readStatusUpdatedDetail": "",
-        "readStatusFailedSummary": "",
-        "readStatusFailedDetail": "",
-        "progressResetSummary": "",
-        "progressResetGrimmoryDetail": "",
-        "progressResetKOReaderDetail": "",
-        "progressResetFailedSummary": "",
-        "progressResetGrimmoryFailedDetail": "",
-        "progressResetKOReaderFailedDetail": "",
         "coverRegenSuccessSummary": "",
-        "coverRegenSuccessDetail": "",
-        "coverRegenFailedDetail": "",
-        "customCoverSuccessSummary": "",
-        "customCoverSuccessDetail": "",
-        "customCoverFailedDetail": ""
-      },
-      "alt": {
-        "cover": "",
-        "titleTooltip": "",
-        "seriesCollapsed": "",
-        "viewSeriesInfo": "",
-        "viewDetails": "",
-        "readBook": "",
-        "playAudiobook": "",
-        "bookMenu": "",
-        "continueReading": "",
-        "readStatusMenu": ""
+        "customCoverSuccessSummary": ""
       }
     },
     "row": {
@@ -2833,14 +2743,12 @@
     },
     "menu": {
       "label": "",
-      "openInNewTab": "",
       "addToShelf": "",
       "markAs": "",
       "send": "",
       "quickSend": "",
       "customSend": "",
       "download": "",
-      "metadata": "",
       "editMetadata": "",
       "fetchMetadata": "",
       "fetchMetadataWithOptions": "",
@@ -2886,6 +2794,10 @@
       "grid": "",
       "table": ""
     },
+    "cardDetail": {
+      "label": "",
+      "none": ""
+    },
     "notes": {
       "confirm": {
         "deleteMessage": "",
@@ -2925,82 +2837,7 @@
         "uploadFailedSummary": "",
         "uploadFailedDetail": "",
         "fieldLockFailedSummary": "",
-        "fieldLockFailedDetail": "",
-        "filesAttachedSummary": "",
-        "filesAttachedDetail": "",
-        "attachmentFailedSummary": "",
-        "attachmentFailedDetail": ""
-      }
-    },
-    "menuService": {
-      "menu": {
-        "autoFetchMetadata": "",
-        "customFetchMetadata": "",
-        "bulkMetadataEditor": "",
-        "multiBookMetadataEditor": "",
-        "regenerateCovers": "",
-        "generateCustomCovers": "",
-        "updateReadStatus": "",
-        "setAgeRating": "",
-        "clearAgeRating": "",
-        "setContentRating": "",
-        "clearContentRating": "",
-        "removeFromAllShelves": "",
-        "resetGrimmoryProgress": "",
-        "resetKOReaderProgress": ""
-      },
-      "confirm": {
-        "readStatusMessage": "",
-        "readStatusHeader": "",
-        "ageRatingMessage": "",
-        "ageRatingHeader": "",
-        "clearAgeRatingMessage": "",
-        "clearAgeRatingHeader": "",
-        "contentRatingMessage": "",
-        "contentRatingHeader": "",
-        "clearContentRatingMessage": "",
-        "clearContentRatingHeader": "",
-        "unshelveMessage": "",
-        "unshelveHeader": "",
-        "resetGrimmoryMessage": "",
-        "resetKOReaderMessage": "",
-        "resetHeader": ""
-      },
-      "toast": {
-        "readStatusUpdatedSummary": "",
-        "readStatusUpdatedDetail": "",
-        "updateFailedSummary": "",
-        "readStatusFailedDetail": "",
-        "ageRatingUpdatedSummary": "",
-        "ageRatingUpdatedDetail": "",
-        "ageRatingFailedDetail": "",
-        "ageRatingClearedSummary": "",
-        "ageRatingClearedDetail": "",
-        "clearAgeRatingFailedDetail": "",
-        "contentRatingUpdatedSummary": "",
-        "contentRatingUpdatedDetail": "",
-        "contentRatingFailedDetail": "",
-        "contentRatingClearedSummary": "",
-        "contentRatingClearedDetail": "",
-        "clearContentRatingFailedDetail": "",
-        "noBooksOnShelvesDetail": "",
-        "unshelveSuccessDetail": "",
-        "unshelveFailedDetail": "",
-        "progressResetSummary": "",
-        "grimmoryProgressResetDetail": "",
-        "koreaderProgressResetDetail": "",
-        "failedSummary": "",
-        "progressResetFailedDetail": ""
-      },
-      "loading": {
-        "updatingReadStatus": "",
-        "settingAgeRating": "",
-        "clearingAgeRating": "",
-        "settingContentRating": "",
-        "clearingContentRating": "",
-        "removingFromShelves": "",
-        "resettingGrimmoryProgress": "",
-        "resettingKOReaderProgress": ""
+        "fieldLockFailedDetail": ""
       }
     },
     "shelfMenuService": {
@@ -3263,7 +3100,13 @@
         "1000plus": ""
       },
       "ageRating": {
-        "allAges": ""
+        "allAges": "",
+        "6plus": "",
+        "10plus": "",
+        "13plus": "",
+        "16plus": "",
+        "18plus": "",
+        "21plus": ""
       },
       "contentRating": {
         "everyone": "",
@@ -3356,9 +3199,6 @@
         "failedDetail": ""
       }
     },
-    "sorting": {
-      "saveAsDefault": ""
-    },
     "fileAttacher": {
       "title": "",
       "titleBulk": "",
@@ -3384,7 +3224,6 @@
     },
     "searcher": {
       "placeholder": "",
-      "clearSearch": "",
       "bookCoverAlt": "",
       "byPrefix": "",
       "noResults": "",
@@ -3431,7 +3270,6 @@
       "showMore": "",
       "noBooksFound": "",
       "booksInSeries": "",
-      "selected": "",
       "loadingSeriesDetails": "",
       "completionOwned": "",
       "missingBooks": "",
@@ -3451,27 +3289,6 @@
         "formats": "",
         "totalAudioDuration": "",
         "owned": ""
-      },
-      "status": {
-        "unread": "",
-        "reading": "",
-        "reReading": "",
-        "read": "",
-        "partiallyRead": "",
-        "paused": "",
-        "abandoned": "",
-        "wontRead": "",
-        "unset": ""
-      },
-      "tooltip": {
-        "metadataActions": "",
-        "assignToShelf": "",
-        "lockUnlockMetadata": "",
-        "organizeFiles": "",
-        "moreActions": "",
-        "selectAll": "",
-        "deselectAll": "",
-        "deleteSelected": ""
       }
     },
     "duplicateMerger": {
@@ -3501,6 +3318,7 @@
       "helpText": "",
       "groupLabel": "",
       "fileCount": "",
+      "currentPath": "",
       "reason": {
         "ISBN": "",
         "EXTERNAL_ID": "",
@@ -3515,8 +3333,6 @@
       "toast": {
         "scanFailedSummary": "",
         "scanFailedDetail": "",
-        "mergeSuccessSummary": "",
-        "mergeSuccessDetail": "",
         "mergeFailedSummary": "",
         "mergeFailedDetail": "",
         "mergePartialDetail": ""
@@ -3525,6 +3341,7 @@
     "fields": {
       "random": "",
       "title": "",
+      "subtitle": "",
       "author": "",
       "authorSurname": "",
       "genre": "",
@@ -3567,7 +3384,63 @@
       "comicCreator": "",
       "lubimyczytacRating": "",
       "audibleReviewCount": "",
-      "audibleRating": ""
+      "audibleRating": "",
+      "applebooksRating": "",
+      "applebooksReviewCount": "",
+      "openlibraryId": "",
+      "asin": "",
+      "goodreadsId": "",
+      "googleId": "",
+      "hardcoverId": "",
+      "hardcoverBookId": "",
+      "comicvineId": "",
+      "doubanId": "",
+      "doubanRating": "",
+      "doubanReviewCount": "",
+      "lubimyczytacId": "",
+      "ranobedbId": "",
+      "audibleId": "",
+      "applebooksId": "",
+      "seriesTotal": "",
+      "isbn10": "",
+      "isbn13": "",
+      "description": "",
+      "abridged": "",
+      "cover": "",
+      "audiobookCover": "",
+      "reviews": "",
+      "comicIssueNumber": "",
+      "comicVolume": "",
+      "comicVolumeNumber": "",
+      "comicStoryArc": "",
+      "comicStoryArcNumber": "",
+      "comicAlternateSeries": "",
+      "comicAlternateIssue": "",
+      "comicImprint": "",
+      "comicFormat": "",
+      "comicReadingDirection": "",
+      "comicWebLink": "",
+      "comicBlackAndWhite": "",
+      "comicManga": "",
+      "comicPenciller": "",
+      "comicInker": "",
+      "comicColorist": "",
+      "comicLetterer": "",
+      "comicCoverArtist": "",
+      "comicEditor": "",
+      "comicNotes": ""
+    },
+    "fieldGroups": {
+      "core": "",
+      "series": "",
+      "publishing": "",
+      "categorization": "",
+      "audiobook": "",
+      "comicDetails": "",
+      "comicCreators": "",
+      "comicUniverse": "",
+      "providers": "",
+      "reviews": ""
     }
   },
   "readerAudiobook": {
@@ -4058,6 +3931,52 @@
       "saveFailed": ""
     }
   },
+  "stats": {
+    "card": {
+      "loading": "",
+      "noData": "",
+      "loadError": ""
+    },
+    "sizeKey": "",
+    "heatmapLess": "",
+    "heatmapMore": "",
+    "config": {
+      "title": "",
+      "resetOrder": "",
+      "addChart": "",
+      "moveChartEarlier": "",
+      "moveChartLater": "",
+      "removeChart": "",
+      "chartMoved": "",
+      "done": ""
+    },
+    "filter": {
+      "allYears": "",
+      "selectYear": "",
+      "allMonths": "",
+      "selectMonth": "",
+      "allDays": "",
+      "selectDay": "",
+      "week": "",
+      "previousWeek": "",
+      "nextWeek": "",
+      "kindSelectorLabel": "",
+      "measureSelectorLabel": "",
+      "dataTypes": {
+        "authors": "",
+        "genres": "",
+        "series": "",
+        "publishers": "",
+        "tags": "",
+        "moods": ""
+      },
+      "measures": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
+    }
+  },
   "statsLibrary": {
     "main": {
       "title": "",
@@ -4068,31 +3987,62 @@
       "bookFormats": "",
       "languages": "",
       "metadataScore": "",
-      "publicationTimeline": ""
+      "pageCount": "",
+      "publicationTimeline": "",
+      "topItems": ""
     },
     "bookFormats": {
-      "title": ""
+      "title": "",
+      "unknown": ""
     },
     "languages": {
-      "title": ""
+      "title": "",
+      "other": "",
+      "unknown": ""
     },
     "metadataScore": {
-      "title": ""
+      "title": "",
+      "excellent": "",
+      "good": "",
+      "fair": "",
+      "poor": "",
+      "veryPoor": "",
+      "averageLabel": ""
     },
     "pageCount": {
+      "title": "",
       "tooltipTitle": "",
       "axisPageCount": "",
       "axisBooks": ""
     },
     "publicationTimeline": {
       "title": "",
+      "chartLabel": "",
       "axisNumberOfBooks": "",
       "insightOldest": "",
       "insightNewest": "",
-      "booksCount": ""
+      "insightMostBooks": "",
+      "booksCount": "",
+      "bookCount": "",
+      "insightNoYear": "",
+      "insightNoYearDetail": "",
+      "decadeLabel": "",
+      "decadePre1900": "",
+      "axisDecade": ""
     },
     "topItems": {
-      "axisNumberOfBooks": ""
+      "axisNumberOfBooks": "",
+      "axisAverageRating": "",
+      "averageRating": "",
+      "readStatus": {
+        "other": ""
+      },
+      "title": "",
+      "chartLabels": {
+        "books": "",
+        "read": "",
+        "rating": ""
+      }
     },
     "libraryFilter": {
       "allLibraries": ""
@@ -4104,39 +4054,70 @@
       "titleBarTitle": ""
     },
     "chartNames": {
+      "sessionActivity": "",
       "favoriteDays": "",
       "sessionTimeline": "",
+      "booksFinished": "",
+      "personalRating": "",
+      "readStatus": "",
+      "readingByGenre": "",
       "readingClock": "",
-      "bookFlow": ""
+      "daysToFinish": "",
+      "readingDropOff": "",
+      "ratingsByLength": "",
+      "ratingComparison": "",
+      "seriesProgress": "",
+      "readingDna": "",
+      "readingHabits": "",
+      "bookFlow": "",
+      "ratingsByDecade": "",
+      "booksAddedVsFinished": ""
     },
     "sessionActivity": {
       "title": "",
       "currentStreak": "",
       "longestStreak": "",
       "totalDays": "",
-      "readingSessions": ""
+      "readingSessions": "",
+      "dayCount": "",
+      "daysCount": ""
     },
     "sessionTimeline": {
       "title": "",
-      "readingSession": ""
+      "readingSession": "",
+      "tooltipTime": "",
+      "tooltipDuration": "",
+      "tooltipFormat": "",
+      "truncated": ""
     },
     "readingByGenre": {
       "title": "",
       "axisGenres": "",
-      "readingTime": ""
+      "readingTime": "",
+      "pageInfo": ""
     },
     "favoriteDays": {
       "title": "",
-      "axisDayOfWeek": ""
+      "chartLabel": "",
+      "allTime": "",
+      "axisDayOfWeek": "",
+      "averagePerDay": "",
+      "daysCounted": ""
     },
     "personalRating": {
+      "title": "",
+      "chartLabel": "",
       "axisPersonalRating": "",
       "axisNumberOfBooks": "",
       "tooltipTitle": ""
     },
-    "readStatus": {},
+    "readStatus": {
+      "title": ""
+    },
     "readingDna": {
+      "title": "",
       "tooltipPersonality": "",
+      "tooltipScore": "",
       "traits": {
         "adventurous": "",
         "perfectionist": "",
@@ -4191,7 +4172,9 @@
       }
     },
     "readingHabits": {
+      "title": "",
       "tooltipHabit": "",
+      "tooltipScore": "",
       "habits": {
         "consistency": "",
         "multitasking": "",
@@ -4237,25 +4220,71 @@
           "low": "",
           "mid": "",
           "high": ""
+        },
+        "momentum": {
+          "low": "",
+          "mid": "",
+          "high": ""
         }
       }
     },
-    "booksFinished": {},
+    "booksFinished": {
+      "title": "",
+      "chartLabel": "",
+      "booksFinished": "",
+      "pagesFinished": "",
+      "thisYear": "",
+      "thisYearDetail": "",
+      "bestMonth": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "booksAddedVsFinished": {
+      "title": "",
+      "chartLabel": "",
+      "markerYearAgo": "",
       "axisMonth": "",
       "axisCumulativeBooks": "",
       "legendBooksAdded": "",
       "legendBooksFinished": "",
-      "insightCurrentBacklog": ""
+      "insightCurrentBacklog": "",
+      "legendBacklog": "",
+      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonthsDetail": "",
+      "insightMostAdded": ""
     },
-    "ratingComparison": {},
+    "ratingComparison": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
+      "axisOtherReaders": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "rateHigher": "",
+      "rateLower": "",
+      "averageLabel": "",
+      "averageHigher": "",
+      "averageLower": "",
+      "averageSame": "",
+      "averageSameDetail": "",
+      "higher": "",
+      "same": "",
+      "sameDetail": "",
+      "lower": "",
+      "bookCount": "",
+      "booksCount": ""
+    },
     "seriesProgress": {
+      "title": "",
       "seriesBreakdown": "",
       "ofTotal": "",
       "searchSeries": "",
+      "allStatus": "",
       "inProgress": "",
       "completed": "",
       "notStarted": "",
+      "statusFilterLabel": "",
+      "sortLabel": "",
       "sortByProgress": "",
       "sortByRating": "",
       "sortByBooks": "",
@@ -4269,29 +4298,111 @@
       "unread": "",
       "next": "",
       "noMatchingSearch": "",
-      "pageInfo": ""
+      "pageInfo": "",
+      "chartLabel": "",
+      "averageProgress": "",
+      "acrossSeries": "",
+      "axisNumberOfBooks": "",
+      "axisSeries": "",
+      "readOfBooks": "",
+      "personalRating": "",
+      "personalRatingValue": ""
+    },
+    "daysToFinish": {
+      "title": "",
+      "chartLabel": "",
+      "axisTimeToFinish": "",
+      "axisNumberOfBooks": "",
+      "underAWeek": "",
+      "oneToTwoWeeks": "",
+      "twoToFourWeeks": "",
+      "oneToTwoMonths": "",
+      "twoToThreeMonths": "",
+      "threeMonthsOrMore": "",
+      "books": "",
+      "untitled": "",
+      "andMore": "",
+      "booksFinished": "",
+      "withSessions": "",
+      "median": "",
+      "quickest": "",
+      "longest": ""
     },
     "readingDropOff": {
+      "title": "",
+      "description": "",
+      "chartLabel": "",
       "completionRate": "",
+      "stoppedBooks": "",
+      "stoppedBook": "",
+      "booksRemaining": "",
+      "axisProgress": "",
+      "axisBooksRemaining": "",
       "tooltipProgress": ""
     },
     "readingClock": {
       "title": "",
-      "peakHour": ""
+      "chartLabel": "",
+      "everyDay": "",
+      "allTime": "",
+      "peakHour": "",
+      "readingTime": ""
     },
     "ratingsByLength": {
+      "title": "",
+      "chartLabel": "",
+      "bestLength": "",
       "axisPageCount": "",
-      "axisPersonalRating": ""
+      "axisPersonalRating": "",
+      "averageRating": "",
+      "pageCount": "",
+      "books": "",
+      "averageHere": "",
+      "highestAverage": "",
+      "bestLengthDetail": "",
+      "bookCount": "",
+      "booksCount": ""
     },
     "bookFlow": {
       "title": "",
+      "description": "",
+      "chartLabel": "",
       "totalBooks": "",
+      "read": "",
+      "readOfLibrary": "",
+      "readOfLibraryBook": "",
       "colAdded": "",
       "colStatus": "",
-      "colRating": ""
+      "colRating": "",
+      "statusRead": "",
+      "statusReading": "",
+      "statusUnread": "",
+      "statusPaused": "",
+      "statusAbandoned": "",
+      "ratingHigh": "",
+      "ratingMid": "",
+      "ratingLow": "",
+      "ratingUnrated": "",
+      "busiestYear": "",
+      "busiestYearBooks": "",
+      "busiestYearBook": "",
+      "earlierYears": "",
+      "unknownYear": ""
     },
     "ratingsByDecade": {
-      "bestDecade": ""
+      "title": "",
+      "chartLabel": "",
+      "bestDecade": "",
+      "axisDecade": "",
+      "axisPersonalRating": "",
+      "books": "",
+      "averageHere": "",
+      "averageRating": "",
+      "highestAverage": "",
+      "bestDecadeDetail": "",
+      "decadeLabel": "",
+      "bookCount": "",
+      "booksCount": ""
     }
   },
   "magicShelf": {
@@ -4437,24 +4548,6 @@
       "yes": "",
       "no": ""
     },
-    "contentRatings": {
-      "everyone": "",
-      "teen": "",
-      "mature": "",
-      "adult": "",
-      "explicit": ""
-    },
-    "readStatuses": {
-      "unread": "",
-      "reading": "",
-      "reReading": "",
-      "read": "",
-      "partiallyRead": "",
-      "paused": "",
-      "wontRead": "",
-      "abandoned": "",
-      "unset": ""
-    },
     "seriesStatuses": {
       "reading": "",
       "completed": "",
@@ -4576,74 +4669,6 @@
     }
   },
   "authorBrowser": {
-    "pageTitle": "",
-    "browseAllAuthors": "",
-    "searchPlaceholder": "",
-    "noAuthorsFound": "",
-    "sort": {
-      "name": "",
-      "bookCount": "",
-      "matched": "",
-      "recentlyAdded": "",
-      "recentlyRead": "",
-      "readingProgress": "",
-      "avgRating": "",
-      "photo": "",
-      "seriesCount": ""
-    },
-    "filters": {
-      "all": "",
-      "matchStatus": "",
-      "matched": "",
-      "unmatched": "",
-      "photoStatus": "",
-      "hasPhoto": "",
-      "noPhoto": "",
-      "readStatus": "",
-      "allRead": "",
-      "someRead": "",
-      "inProgress": "",
-      "unread": "",
-      "bookCount": "",
-      "library": "",
-      "genre": "",
-      "reset": ""
-    },
-    "footer": {
-      "selected": "",
-      "autoMatch": "",
-      "deleteSelected": "",
-      "selectAll": "",
-      "deselectAll": ""
-    },
-    "toast": {
-      "deleteSuccessSummary": "",
-      "deleteSuccessDetail": "",
-      "deleteFailedSummary": "",
-      "deleteFailedDetail": "",
-      "autoMatchSuccessSummary": "",
-      "autoMatchSuccessDetail": "",
-      "autoMatchFailedSummary": "",
-      "autoMatchFailedDetail": "",
-      "quickMatchSuccessSummary": "",
-      "quickMatchSuccessDetail": "",
-      "quickMatchFailedSummary": "",
-      "quickMatchFailedDetail": "",
-      "deleteSelectedSuccessSummary": "",
-      "deleteSelectedSuccessDetail": ""
-    },
-    "card": {
-      "matched": "",
-      "quickMatch": "",
-      "book": "",
-      "books": "",
-      "menu": {
-        "viewAuthor": "",
-        "editAuthor": "",
-        "quickMatch": "",
-        "deleteAuthor": ""
-      }
-    },
     "editor": {
       "nameLabel": "",
       "asinLabel": "",
@@ -4660,11 +4685,8 @@
       "toast": {
         "successSummary": "",
         "successDetail": "",
-        "errorSummary": "",
-        "errorDetail": "",
         "photoUploadedSummary": "",
-        "photoUploadedDetail": "",
-        "photoUploadErrorDetail": ""
+        "photoUploadedDetail": ""
       }
     },
     "detail": {
@@ -4710,33 +4732,138 @@
         "searchFailedSummary": "",
         "searchFailedDetail": "",
         "matchSuccessSummary": "",
-        "matchSuccessDetail": "",
-        "matchFailedSummary": "",
-        "matchFailedDetail": ""
+        "matchSuccessDetail": ""
       }
     }
   },
-  "browse": {},
-  "stats": {
-    "config": {
-      "title": "",
-      "resetOrder": ""
+  "browse": {
+    "showAll": "",
+    "showMore": "",
+    "showFewer": "",
+    "clearFilters": "",
+    "filter": "",
+    "moreActions": "",
+    "sort": {
+      "multiSort": "",
+      "addField": "",
+      "apply": "",
+      "moveUp": "",
+      "moveDown": "",
+      "flipDirection": "",
+      "saveAsDefault": ""
     },
-    "filter": {
-      "allYears": "",
-      "selectYear": "",
-      "allMonths": "",
-      "selectMonth": "",
-      "week": "",
-      "previousWeek": "",
-      "nextWeek": "",
-      "dataTypes": {
+    "chips": {
+      "removeSearch": "",
+      "removeExcluded": ""
+    },
+    "rail": {
+      "searchValues": "",
+      "searchFields": "",
+      "searchAuthors": "",
+      "clearSearch": "",
+      "searchScope": {
+        "allBooks": "",
+        "library": "",
+        "shelf": "",
+        "magicShelf": "",
+        "unshelved": "",
         "authors": "",
-        "series": "",
-        "publishers": "",
-        "tags": "",
-        "moods": ""
-      }
+        "dashboardRow": ""
+      },
+      "noMatches": "",
+      "minUnit": "",
+      "maxUnit": "",
+      "min": "",
+      "max": "",
+      "excluded": "",
+      "exclude": "",
+      "excludeValue": "",
+      "matchOptions": "",
+      "matchAny": "",
+      "matchAll": "",
+      "all": ""
+    },
+    "book": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
+    },
+    "table": {
+      "moreValues": ""
+    },
+    "toolbar": {
+      "columnGroups": {
+        "reading": "",
+        "publishing": "",
+        "file": "",
+        "categorization": "",
+        "ratings": ""
+      },
+      "sort": "",
+      "sortAria": "",
+      "sortAscending": "",
+      "sortDescending": "",
+      "shuffleAgain": "",
+      "viewMode": "",
+      "density": "",
+      "smallerCards": "",
+      "largerCards": "",
+      "columns": "",
+      "resetColumns": ""
+    },
+    "bulk": {
+      "markAsMessage": "",
+      "editAll": "",
+      "editOneByOne": "",
+      "selectionEmpty": "",
+      "selectionLoadError": "",
+      "organizeFiles": "",
+      "updateReadStatus": "",
+      "lockUnlockMetadata": ""
+    },
+    "filterPage": {
+      "show": "",
+      "showAuthors": ""
+    },
+    "author": {
+      "empty": "",
+      "filteredEmpty": "",
+      "loadError": "",
+      "pageError": ""
+    }
+  },
+  "author": {
+    "card": {
+      "book": "",
+      "books": "",
+      "select": "",
+      "photoAlt": "",
+      "menu": ""
+    },
+    "bulk": {
+      "autoMatch": "",
+      "autoMatchResult": "",
+      "deleteHeader": "",
+      "deleteMessage": ""
+    },
+    "menu": {
+      "label": "",
+      "quickMatch": "",
+      "deleteMessage": ""
+    },
+    "fields": {
+      "name": "",
+      "surname": "",
+      "bookCount": "",
+      "seriesCount": "",
+      "hasPhoto": "",
+      "hasAsin": "",
+      "hasDescription": ""
+    },
+    "quickMatch": {
+      "successSummary": "",
+      "successDetail": ""
     }
   }
 }

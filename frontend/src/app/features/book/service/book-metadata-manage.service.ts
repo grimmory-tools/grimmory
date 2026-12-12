@@ -93,7 +93,7 @@ export class BookMetadataManageService {
     const selection = Array.isArray(valuesToMerge) ? {valuesToMerge} : valuesToMerge;
     return this.http.post(`${this.url}/metadata/manage/consolidate`, {metadataType, targetValues, ...selection}).pipe(
       tap(() => {
-        invalidateAllBookCaches(this.queryClient);
+        void invalidateAllBookCaches(this.queryClient);
       })
     );
   }
@@ -108,7 +108,7 @@ export class BookMetadataManageService {
     const selection = Array.isArray(valuesToDelete) ? {valuesToDelete} : valuesToDelete;
     return this.http.post(`${this.url}/metadata/manage/delete`, {metadataType, ...selection}).pipe(
       tap(() => {
-        invalidateAllBookCaches(this.queryClient);
+        void invalidateAllBookCaches(this.queryClient);
       })
     );
   }
@@ -128,7 +128,7 @@ export class BookMetadataManageService {
   regenerateCovers(missingOnly = false): Observable<void> {
     return this.http.post<void>(`${this.url}/regenerate-covers?missingOnly=${missingOnly}`, {}).pipe(
       tap(() => {
-        invalidateAllBookCaches(this.queryClient);
+        void invalidateAllBookCaches(this.queryClient);
       })
     );
   }

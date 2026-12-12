@@ -2,9 +2,8 @@ import {HttpClient} from '@angular/common/http';
 import {HttpTestingController, TestRequest} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {QueryClient} from '@tanstack/angular-query';
-import {SseClient} from 'ngx-sse-client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {of} from 'rxjs';
+import {firstValueFrom, of} from 'rxjs';
 
 import {API_CONFIG} from '../../../core/config/api-config';
 import {AuthService} from '../../../shared/service/auth.service';
@@ -37,7 +36,6 @@ describe('AuthorService refreshAuthors', () => {
         ...harness.providers,
         AuthorService,
         {provide: AuthService, useValue: createAuthServiceStub()},
-        {provide: SseClient, useValue: {}},
       ],
     });
     const service = TestBed.inject(AuthorService);
@@ -73,13 +71,11 @@ describe('AuthorService', () => {
     getInternalAccessToken: vi.fn(),
   };
 
-  const sseClient = {
-    stream: vi.fn(),
-  };
-
   const queryClient = {
     removeQueries: vi.fn(),
     invalidateQueries: vi.fn(),
+    cancelQueries: vi.fn(),
+    fetchQuery: vi.fn(),
   };
 
   let service: AuthorService;
@@ -91,9 +87,10 @@ describe('AuthorService', () => {
     httpClient.delete.mockReset();
     authService.token.mockReset();
     authService.getInternalAccessToken.mockReset();
-    sseClient.stream.mockReset();
     queryClient.removeQueries.mockReset();
     queryClient.invalidateQueries.mockReset();
+    queryClient.cancelQueries.mockReset();
+    queryClient.fetchQuery.mockReset();
 
     authService.token.mockReturnValue('token-123');
     authService.getInternalAccessToken.mockReturnValue('token-123');
@@ -101,14 +98,12 @@ describe('AuthorService', () => {
     httpClient.post.mockReturnValue(of({}));
     httpClient.put.mockReturnValue(of({}));
     httpClient.delete.mockReturnValue(of(undefined));
-    sseClient.stream.mockReturnValue(of({type: 'message', data: '{"id":7,"name":"Ada"}'}));
 
     TestBed.configureTestingModule({
       providers: [
         AuthorService,
         {provide: HttpClient, useValue: httpClient},
         {provide: AuthService, useValue: authService},
-        {provide: SseClient, useValue: sseClient},
         {provide: QueryClient, useValue: queryClient},
       ],
     });
@@ -315,35 +310,6 @@ describe('AuthorService', () => {
     expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
   });
 
-  it('maps SSE auto-match responses and throws on error events', () => {
-    sseClient.stream.mockReturnValueOnce(of({type: 'message', data: '{"id":3,"name":"Grace"}'}));
-
-    const results: unknown[] = [];
-    service.autoMatchAuthors([1, 2]).subscribe(value => results.push(value));
-
-    expect(sseClient.stream).toHaveBeenCalledWith(
-      `${API_CONFIG.BASE_URL}/api/v1/authors/auto-match`,
-      expect.objectContaining({keepAlive: false, reconnectionDelay: 1000, responseType: 'event'}),
-      expect.objectContaining({
-        body: [1, 2],
-        withCredentials: true,
-      }),
-      'POST',
-    );
-    expect(results).toEqual([{id: 3, name: 'Grace'}]);
-
-    sseClient.stream.mockReturnValueOnce(of({type: 'error', message: 'boom'}));
-
-    const errors: Error[] = [];
-    service.autoMatchAuthors([7]).subscribe({
-      next: () => undefined,
-      error: error => errors.push(error),
-    });
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toEqual(new Error('boom'));
-  });
-
   it('refreshes embedded book author data after an author rename', () => {
     service.updateAuthor(7, {name: 'Augusta Ada King'}).subscribe();
 
@@ -366,15 +332,16 @@ describe('AuthorService', () => {
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({queryKey: bookQueryKeys.all()});
   });
 
-  it('deletes authors without books and refreshes the author list', () => {
+  it('deletes authors without books and refreshes the author list', async () => {
     httpClient.delete.mockReturnValue(of(3));
+    queryClient.fetchQuery.mockResolvedValue([]);
 
-    let deletedCount: number | undefined;
-    service.deleteAuthorsWithoutBooks().subscribe(count => deletedCount = count);
+    const deletedCount = await firstValueFrom(service.deleteAuthorsWithoutBooks());
 
     expect(httpClient.delete).toHaveBeenCalledWith(`${API_CONFIG.BASE_URL}/api/v1/authors/without-books`);
     expect(deletedCount).toBe(3);
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({queryKey: AUTHORS_QUERY_KEY, exact: true});
+    expect(queryClient.fetchQuery).toHaveBeenCalledWith(expect.objectContaining({queryKey: AUTHORS_QUERY_KEY, staleTime: 0}));
     expect(queryClient.invalidateQueries).not.toHaveBeenCalledWith({queryKey: bookQueryKeys.all()});
   });
 

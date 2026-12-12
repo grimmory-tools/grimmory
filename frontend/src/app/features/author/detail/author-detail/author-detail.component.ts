@@ -1,4 +1,4 @@
-import { AfterViewChecked, ChangeDetectorRef, Component, computed, effect, ElementRef, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { AfterViewChecked, Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@openng/optimus-ui/tabs';
 import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
@@ -7,9 +7,9 @@ import { Tag } from '@openng/optimus-ui/tag';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { MessageService } from '@openng/optimus-ui/api';
 import { Tooltip } from '@openng/optimus-ui/tooltip';
-import { AuthorService } from '../../service/author.service';
-import { AuthorDetails, AuthorSearchResult } from '../../model/author.model';
+import { AuthorQueryService } from '../../data/author-query.service';
 import { CoverScalePreferenceService } from '../../../../shared/service/cover-scale-preference.service';
+import { UrlHelperService } from '../../../../shared/service/url-helper.service';
 import { UserService } from '../../../settings/user-management/user.service';
 import { AuthorMatchComponent } from '../author-match/author-match.component';
 import { AuthorEditorComponent } from '../author-editor/author-editor.component';
@@ -18,12 +18,18 @@ import { createVirtualGrid } from '../../../../shared/util/virtual-grid.util';
 import { createBrowseResults } from '../../../../shared/browse/results';
 import { BookQueryService } from '../../../book/data/book-query.service';
 import { DEFAULT_BOOK_SORT_TERMS } from '../../../book/data/book-query-params';
-import { injectInfiniteQuery } from '@tanstack/angular-query';
+import { injectInfiniteQuery, injectQuery, QueryClient } from '@tanstack/angular-query';
+import { firstValueFrom } from 'rxjs';
 import { BookCardComponent } from '../../../book/components/cards/book-card.component';
 import { bookCardHeightForWidth } from '../../../book/components/cards/book-card.layout';
 import { BookNavigationService } from '../../../book/service/book-navigation.service';
 import { BookMenuComponent } from '../../../book/components/book-menu/book-menu.component';
-import { AuthorMatchValidationDialogComponent } from '../author-match-validation-dialog/author-match-validation-dialog.component';
+import { AuthorMatchValidationDialogComponent } from '../../../author-browser/components/author-match-validation-dialog/author-match-validation-dialog.component';
+import { AuthorSearchResult } from '../../../author-browser/model/author.model';
+import { AuthorMatchingService } from '../../data/author-matching.service';
+import { invalidateAuthors } from '../../data/author-query-cache';
+import { authorQueryKeys } from '../../data/author-query-keys';
+import { AuthorDetail } from '../../data/author-query.models';
 
 @Component({
   selector: 'app-author-detail',
@@ -49,19 +55,21 @@ import { AuthorMatchValidationDialogComponent } from '../author-match-validation
   ]
 })
 export class AuthorDetailComponent implements OnInit, AfterViewChecked {
+  private readonly urlHelper = inject(UrlHelperService);
+  private readonly authorQueries = inject(AuthorQueryService);
+  private readonly matching = inject(AuthorMatchingService);
+  private readonly queryClient = inject(QueryClient);
+  private readonly messageService = inject(MessageService);
+  private readonly t = inject(TranslocoService);
 
   private static readonly GRID_GAP = 16;
 
   private readonly route = inject(ActivatedRoute);
-  private readonly authorService = inject(AuthorService);
   protected readonly bookNavigation = inject(BookNavigationService);
   private readonly bookQueryService = inject(BookQueryService);
-  private readonly messageService = inject(MessageService);
   private readonly coverScalePreferenceService = inject(CoverScalePreferenceService);
   protected userService = inject(UserService);
   private readonly pageTitle = inject(PageTitleService);
-  private readonly t = inject(TranslocoService);
-  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly descriptionContentRef = viewChild<ElementRef<HTMLElement>>('descriptionContent');
   private readonly tabPanels = viewChild<TabPanels, ElementRef<HTMLElement>>(TabPanels, {read: ElementRef});
@@ -70,17 +78,18 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   private readonly gridOffset = signal(0);
   protected readonly bookMenu = viewChild(BookMenuComponent);
 
-  readonly loading = signal(true);
+  private readonly authorId = Number(this.route.snapshot.paramMap.get('authorId'));
+  protected readonly authorQuery = injectQuery(() => this.authorQueries.detail(this.authorId));
   tab = 'books';
   isExpanded = false;
   isOverflowing = false;
-  hasPhoto = true;
-  photoTimestamp = Date.now();
-  quickMatching = false;
-  showMatchValidation = false;
-  matchCandidates: AuthorSearchResult[] = [];
-  private readonly authorState = signal<AuthorDetails | null>(null);
-  author = this.authorState.asReadonly();
+  readonly photoTimestamp = signal(Date.now());
+  readonly hasPhoto = linkedSignal({
+    source: () => ({timestamp: this.photoTimestamp(), hasPhoto: this.authorQuery.data()?.hasPhoto}),
+    computation: ({hasPhoto}) => hasPhoto ?? true,
+  });
+  protected readonly quickMatching = signal(false);
+  protected readonly matchCandidates = signal<AuthorSearchResult[]>([]);
 
   readonly menuOpenBookId = computed(() => this.bookMenu()?.openBookId() ?? null);
 
@@ -89,15 +98,15 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
       size: 30,
       sort: DEFAULT_BOOK_SORT_TERMS,
       facets: {
-        author: {include: [this.author()?.name ?? ''], exclude: []}
+        author: {include: [this.authorQuery.data()?.name ?? ''], exclude: []}
       },
     }),
-    enabled: this.author() != null,
+    enabled: this.authorQuery.data() != null,
   }));
 
   readonly results = createBrowseResults({
     query: this.booksQuery,
-    listKey: computed(() => this.author()?.name ?? ''),
+    listKey: computed(() => this.authorQuery.data()?.name ?? ''),
     artworkUrls: () => [],
     scrollToTop: () => undefined,
   });
@@ -136,9 +145,9 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   });
 
   get photoUrl(): string {
-    const author = this.author();
+    const author = this.authorQuery.data();
     if (!author) return '';
-    return this.authorService.getAuthorPhotoUrl(author.id, this.photoTimestamp);
+    return this.urlHelper.getAuthorPhotoUrl(author.id, this.photoTimestamp());
   }
 
   get canEditMetadata(): boolean {
@@ -146,13 +155,20 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
     return !!user?.permissions?.admin || !!user?.permissions?.canEditMetadata;
   }
 
+  constructor() {
+    effect(() => {
+      const author = this.authorQuery.data();
+      if (author) {
+        this.pageTitle.setPageTitle(author.name);
+      }
+    });
+  }
+
   ngOnInit(): void {
-    const authorId = Number(this.route.snapshot.paramMap.get('authorId'));
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
     if (tabParam) {
       this.tab = tabParam;
     }
-    this.loadAuthor(authorId);
   }
 
   ngAfterViewChecked(): void {
@@ -171,81 +187,59 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
   }
 
   onPhotoError(): void {
-    this.hasPhoto = false;
+    this.hasPhoto.set(false);
   }
 
-  onAuthorUpdated(updatedAuthor: AuthorDetails): void {
-    this.authorState.set(updatedAuthor);
-    this.hasPhoto = updatedAuthor.hasPhoto ?? true;
-    this.photoTimestamp = Date.now();
-    this.authorService.patchAuthorInCache(updatedAuthor.id, {
-      name: updatedAuthor.name,
-      asin: updatedAuthor.asin,
-      isni: updatedAuthor.isni,
-      hasPhoto: this.hasPhoto,
-    });
+  onAuthorUpdated(): void {
+    this.photoTimestamp.set(Date.now());
   }
 
-  quickMatch(): void {
-    const author = this.author();
-    if (!author || this.quickMatching || this.showMatchValidation) return;
-    this.quickMatching = true;
-    this.authorService.resolveAuthorMatch(author.id, author.name, undefined, author.asin).subscribe({
-      next: resolution => {
-        this.quickMatching = false;
-        if (resolution.status === 'matched') {
-          this.finishQuickMatch(resolution.author);
-        } else if (resolution.status === 'ambiguous') {
-          this.matchCandidates = resolution.candidates;
-          this.showMatchValidation = true;
-        } else {
-          this.showQuickMatchError();
-        }
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.quickMatching = false;
+  async quickMatch(): Promise<void> {
+    const author = this.authorQuery.data();
+    if (!author || this.quickMatching() || this.matchCandidates().length) return;
+    this.quickMatching.set(true);
+    try {
+      const resolution = await firstValueFrom(this.matching.resolveAuthorMatch(author.id, author.name, undefined, author.asin));
+      if (resolution.status === 'ambiguous') {
+        this.matchCandidates.set(resolution.candidates);
+      } else if (resolution.status === 'matched') {
+        this.finishQuickMatch(resolution.author);
+      } else {
         this.showQuickMatchError();
-        this.cdr.markForCheck();
       }
-    });
+    } catch {
+      this.showQuickMatchError();
+    } finally {
+      this.quickMatching.set(false);
+    }
   }
 
-  selectMatchCandidate(candidate: AuthorSearchResult): void {
-    const author = this.author();
-    if (!author || this.quickMatching) return;
-    this.quickMatching = true;
-    this.showMatchValidation = false;
-    this.authorService.matchAuthor(author.id, {
-      source: candidate.source,
-      providerId: candidate.providerId ?? candidate.asin,
-      asin: candidate.asin,
-    }).subscribe({
-      next: updated => {
-        this.quickMatching = false;
-        this.finishQuickMatch(updated);
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.quickMatching = false;
-        this.showQuickMatchError();
-        this.cdr.markForCheck();
-      }
-    });
+  async selectMatchCandidate(candidate: AuthorSearchResult): Promise<void> {
+    if (this.quickMatching()) return;
+    this.matchCandidates.set([]);
+    this.quickMatching.set(true);
+    try {
+      const author = await firstValueFrom(this.matching.matchAuthor(this.authorId, {
+        source: candidate.source,
+        providerId: candidate.providerId ?? candidate.asin,
+        asin: candidate.asin,
+      }));
+      this.finishQuickMatch(author);
+    } catch {
+      this.showQuickMatchError();
+    } finally {
+      this.quickMatching.set(false);
+    }
   }
 
-  dismissMatchValidation(): void {
-    this.showMatchValidation = false;
-    this.matchCandidates = [];
-  }
-
-  private finishQuickMatch(updated: AuthorDetails): void {
-    this.onAuthorUpdated(updated);
-    this.matchCandidates = [];
+  private finishQuickMatch(author: AuthorDetail): void {
+    this.queryClient.setQueryData(authorQueryKeys.detail(author.id), author);
+    void invalidateAuthors(this.queryClient);
+    this.onAuthorUpdated();
     this.messageService.add({
       severity: 'success',
       summary: this.t.translate('authorBrowser.toast.quickMatchSuccessSummary'),
-      detail: this.t.translate('authorBrowser.toast.quickMatchSuccessDetail')
+      detail: this.t.translate('authorBrowser.toast.quickMatchSuccessDetail'),
     });
   }
 
@@ -253,21 +247,7 @@ export class AuthorDetailComponent implements OnInit, AfterViewChecked {
     this.messageService.add({
       severity: 'error',
       summary: this.t.translate('authorBrowser.toast.quickMatchFailedSummary'),
-      detail: this.t.translate('authorBrowser.toast.quickMatchFailedDetail')
-    });
-  }
-
-  private loadAuthor(authorId: number): void {
-    this.authorService.getAuthorDetails(authorId).subscribe({
-      next: (author) => {
-        this.authorState.set(author);
-        this.hasPhoto = author.hasPhoto ?? true;
-        this.loading.set(false);
-        this.pageTitle.setPageTitle(author.name);
-      },
-      error: () => {
-        this.loading.set(false);
-      }
+      detail: this.t.translate('authorBrowser.toast.quickMatchFailedDetail'),
     });
   }
 }

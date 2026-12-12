@@ -43,6 +43,7 @@ import java.util.List;
 @Slf4j
 @RestController
 @RequestMapping(value = "/komga/api", produces = "application/json")
+@Deprecated(since="3.6.0", forRemoval = true)
 @RequiredArgsConstructor
 public class KomgaController {
 
