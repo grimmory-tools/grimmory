@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {injectQuery} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
@@ -49,7 +49,6 @@ import { CommandPaletteService } from '../../../features/command-palette/command
 import { AuthService } from '../../service/auth.service';
 import { LayoutService } from '../layout.service';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Tooltip } from '@openng/optimus-ui/tooltip';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SidebarSection } from '../navigation/nav-item.model';
 import {
@@ -70,6 +69,27 @@ import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppMenuComponent} from '../../ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
 import {AppMenuTriggerDirective} from '../../ui/menu/app-menu-trigger.directive';
+import {AppTooltipDirective} from '../../ui/tooltip/app-tooltip.directive';
+
+const FOOTER_ACTION_BASE_CLASS =
+  'group/footer-action relative flex h-9 min-h-9 min-w-0 flex-1 basis-0 cursor-pointer ' +
+  'items-center justify-center gap-2 rounded-md border-0 bg-transparent px-0 py-2 ' +
+  'text-left text-app-base no-underline transition-[background-color,padding] duration-200 ' +
+  'ease-in-out hover:bg-surface-hover focus-visible:inset-ring focus-visible:inset-ring-primary/50 ' +
+  'focus-visible:outline-none aria-[current=page]:bg-active-surface! aria-[current=page]:text-primary-text! ' +
+  'group-data-[collapsed]/sidebar:flex-none group-data-[collapsed]/sidebar:justify-start ' +
+  'group-data-[collapsed]/sidebar:py-2 group-data-[collapsed]/sidebar:pr-1.5 ' +
+  'group-data-[collapsed]/sidebar:pl-2 motion-reduce:transition-none ' +
+  'mobile-shell:h-auto mobile-shell:min-h-16 mobile-shell:flex-col mobile-shell:gap-1 ' +
+  'mobile-shell:rounded-lg mobile-shell:bg-card mobile-shell:px-0.5 mobile-shell:py-2 ' +
+  'mobile-shell:hover:bg-surface-hover';
+
+const USER_MENU_ITEM_BASE_CLASS =
+  'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 ' +
+  'bg-transparent px-2.5 py-1 text-left text-app-base no-underline ' +
+  'focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none ' +
+  'aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-text-secondary ' +
+  'mobile-shell:min-h-10 mobile-shell:gap-2.5 mobile-shell:px-3 mobile-shell:py-2';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
 // Keyed under book collections so every book change refreshes this count.
@@ -165,17 +185,17 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     AppMenuComponent,
     AppMenuItemComponent,
     AppMenuTriggerDirective,
+    AppTooltipDirective,
     UnifiedNotificationBoxComponent,
     RouterLink,
     TranslocoDirective,
     TranslocoPipe,
-    Tooltip,
     CdkTrapFocus,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
   ],
   templateUrl: './app.sidebar.component.html',
-  styleUrl: './app.sidebar.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSidebarComponent {
   private readonly libraryService = inject(LibraryService);
@@ -198,6 +218,31 @@ export class AppSidebarComponent {
   private readonly bookdropFileService = inject(BookdropFileService);
   private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly themeService = inject(AppThemeService);
+
+  protected readonly mobileLandscapeActionClass =
+    'hidden shrink-0 cursor-pointer items-center justify-center rounded-full border-0 ' +
+    'bg-transparent p-0 text-text no-underline transition-colors duration-150 ' +
+    'hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:inset-ring ' +
+    'focus-visible:inset-ring-primary/50 focus-visible:outline-none ' +
+    'aria-[current=page]:bg-active-surface aria-[current=page]:text-primary-text ' +
+    'motion-reduce:transition-none mobile-shell:landscape:inline-flex mobile-shell:landscape:size-10';
+  protected readonly notificationBadgeClass =
+    'pointer-events-none absolute -top-1 -right-1 z-1 h-3.5 min-w-3.5 rounded-full ' +
+    'bg-primary px-1 text-center text-app-xs leading-3.5 font-bold text-primary-contrast';
+  protected readonly footerActionClass = `${FOOTER_ACTION_BASE_CLASS} text-text`;
+  protected readonly footerPrimaryActionClass = `${FOOTER_ACTION_BASE_CLASS} text-primary hover:text-primary`;
+  protected readonly footerActionIconClass = 'size-4 shrink-0';
+  protected readonly footerActionLabelClass =
+    'hidden mobile-shell:inline-flex mobile-shell:text-center mobile-shell:text-app-sm ' +
+    'mobile-shell:leading-tight mobile-shell:wrap-anywhere mobile-shell:whitespace-normal ' +
+    'mobile-shell:text-balance mobile-shell:text-text-secondary ' +
+    'mobile-shell:group-aria-[current=page]/footer-action:text-inherit';
+  protected readonly userMenuActionClass =
+    `${USER_MENU_ITEM_BASE_CLASS} text-text hover:bg-surface-hover focus-visible:bg-surface-hover`;
+  protected readonly userMenuAppearanceOptionClass =
+    `${this.userMenuActionClass} aria-pressed:text-primary! aria-pressed:[&_svg]:text-primary!`;
+  protected readonly userMenuLogoutClass =
+    `${USER_MENU_ITEM_BASE_CLASS} text-red-400 hover:bg-danger/12 focus-visible:bg-danger/12`;
 
   readonly currentUser = this.userService.currentUser;
   protected readonly activeLang = toSignal(this.t.langChanges$, { initialValue: this.t.getActiveLang() });

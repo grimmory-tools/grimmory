@@ -11,7 +11,6 @@ import {
   input,
   numberAttribute,
   type ComponentRef,
-  ViewContainerRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -29,12 +28,12 @@ let nextId = 0;
     '(mouseleave)': 'hide()',
     '(keydown.escape)': 'hide()',
     '(pointerdown)': 'onHostPointerDown($event)',
+    '(click)': 'onHostClick()',
   },
 })
 export class AppTooltipDirective {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly overlay = inject(Overlay);
-  private readonly vcr = inject(ViewContainerRef);
   private readonly focusMonitor = inject(FocusMonitor);
 
   readonly text = input('', { alias: 'appTooltip' });
@@ -44,7 +43,7 @@ export class AppTooltipDirective {
   readonly hideDelay = input(0, { alias: 'appTooltipHideDelay', transform: numberAttribute });
 
   private readonly id = `app-tooltip-${nextId++}`;
-  private readonly portal = new ComponentPortal(AppTooltipContainerComponent, this.vcr);
+  private readonly portal = new ComponentPortal(AppTooltipContainerComponent);
 
   private overlayRef: OverlayRef | null = null;
   private containerRef: ComponentRef<AppTooltipContainerComponent> | null = null;
@@ -79,9 +78,19 @@ export class AppTooltipDirective {
   }
 
   protected onHostPointerDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse' || this.disabled() || !this.text().trim()) return;
+    if (event.pointerType === 'mouse') {
+      this.dismiss();
+      return;
+    }
+    if (this.disabled() || !this.text().trim()) return;
     this.show();
     document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
+  }
+
+  protected onHostClick(): void {
+    if (this.host.nativeElement.closest('a, button')) {
+      this.dismiss();
+    }
   }
 
   private readonly onDocumentPointerDown = (event: PointerEvent): void => {
@@ -149,6 +158,12 @@ export class AppTooltipDirective {
       panelClass: 'app-tooltip-overlay',
     });
     return this.overlayRef;
+  }
+
+  private dismiss(): void {
+    this.clearShowTimer();
+    this.clearHideTimer();
+    this.detach();
   }
 
   private detach(): void {

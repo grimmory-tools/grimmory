@@ -1,45 +1,46 @@
 @let currentItem = item();
 
-@if (isExpandable) {
+@if (isExpandable()) {
   <button
     type="button"
-    class="layout-sidebar-root-text root-item-with-dropdown"
+    [class]="sectionHeadingButtonClass"
     [attr.aria-label]="currentItem.label"
-    [attr.aria-expanded]="expanded"
+    [attr.aria-expanded]="expanded()"
     (click)="toggleExpand()"
   >
-    <span class="root-item-label-container">
-      <span>{{ currentItem.label }}</span>
+    <span class="flex min-w-0 flex-1 items-center justify-between gap-2 mobile-shell:gap-3">
+      <span class="truncate">{{ currentItem.label }}</span>
     </span>
-    <span class="expand-icon-button" aria-hidden="true">
-      @if (expanded) {
-        <svg lucideChevronUp class="expand-icon" aria-hidden="true"></svg>
-      } @else {
-        <svg lucideChevronDown class="expand-icon" aria-hidden="true"></svg>
-      }
+    <span
+      class="inline-flex shrink-0 items-center justify-center p-0 mobile-shell:-mr-1 mobile-shell:size-7"
+      aria-hidden="true"
+    >
+      <svg
+        lucideChevronDown
+        class="text-text-muted transition-transform duration-200 group-hover/heading:text-text
+          group-aria-expanded/heading:rotate-180 motion-reduce:transition-none
+          mobile-shell:size-4 mobile-shell:text-text-secondary"
+        aria-hidden="true"
+      ></svg>
     </span>
   </button>
-  <div class="sidebar-section-divider" aria-hidden="true"></div>
+  <div class="mx-1.5 my-2.5 hidden h-px bg-border group-data-[collapsed]/sidebar:block" aria-hidden="true"></div>
 } @else {
-  <div class="layout-sidebar-root-text root-item">
-    <div>{{ currentItem.label }}</div>
+  <div [class]="sectionHeadingClass">
+    <div class="truncate">{{ currentItem.label }}</div>
   </div>
 }
 
 <div
-  class="submenu-container"
-  [class.expanded]="submenuVisible"
-  [attr.aria-hidden]="!submenuVisible"
-  [attr.inert]="submenuVisible ? null : ''"
+  class="grid grid-rows-[0fr] overflow-hidden transition-[grid-template-rows] duration-200 ease-out
+    aria-[hidden=false]:grid-rows-[1fr] group-data-[collapsed]/sidebar:grid-rows-[1fr]
+    motion-reduce:transition-none"
+  [attr.aria-hidden]="!submenuVisible()"
+  [attr.inert]="submenuVisible() ? null : ''"
 >
-  <ul>
-    @for (child of visibleChildren(); track child.id; let i = $index) {
-      <li
-        appSidebarItemRow
-        [item]="child"
-        [index]="i"
-        [parentKey]="key()"
-      ></li>
+  <ul class="m-0 min-h-0 list-none overflow-hidden p-0">
+    @for (child of currentItem.items; track child.id) {
+      <li appSidebarItemRow [item]="child"></li>
     }
   </ul>
 </div>
