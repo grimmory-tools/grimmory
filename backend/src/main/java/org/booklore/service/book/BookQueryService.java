@@ -271,14 +271,7 @@ public class BookQueryService {
             }
             m.setBookReviews(null);
 
-            // Strip unused ratings
-            m.setDoubanRating(null);
-            m.setDoubanReviewCount(null);
-            m.setAudibleRating(null);
-            m.setAudibleReviewCount(null);
-            m.setLubimyczytacRating(null);
-            m.setApplebooksRating(null);
-            m.setApplebooksReviewCount(null);
+            // Provider ratings are kept: the browse list shows them as columns and detail lines.
 
             // Strip empty metadata collections
             if (m.getMoods() != null && m.getMoods().isEmpty()) m.setMoods(null);
