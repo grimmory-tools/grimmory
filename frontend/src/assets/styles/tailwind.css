@@ -79,7 +79,7 @@
   initial-value: 0px;
 }
 
-@keyframes scroll-fade-x {
+@keyframes scroll-fade {
   0% {
     --scroll-fade-start: 0px;
     --scroll-fade-end: 2rem;
@@ -103,8 +103,20 @@
     #000 calc(100% - var(--scroll-fade-end)),
     transparent 100%
   );
-  animation: scroll-fade-x linear;
+  animation: scroll-fade linear;
   animation-timeline: scroll(self inline);
+}
+
+@utility scroll-fade-y {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-start),
+    #000 calc(100% - var(--scroll-fade-end)),
+    transparent 100%
+  );
+  animation: scroll-fade linear;
+  animation-timeline: scroll(self block);
 }
 
 @keyframes expandable-overflowing {
@@ -222,6 +234,7 @@
   --color-text-strong: var(--color-surface-950);
   --color-danger: var(--color-red-500);
   --color-danger-hover: var(--color-red-400);
+  --color-danger-text: var(--color-red-800);
   --color-warning: var(--color-amber-700);
   --color-info: var(--color-sky-600);
   --color-logo-start: var(--color-primary-400);
@@ -339,6 +352,7 @@
   --color-logo-bookmark: var(--color-white);
   --color-skeleton-base: var(--color-surface-700);
   --color-skeleton-highlight: var(--color-surface-600);
+  --color-danger-text: var(--color-red-400);
   --color-warning: var(--color-amber-400);
   --color-info: var(--color-sky-400);
   --shadow-control: 0 1px 2px -1px rgb(0 0 0 / 50%), 0 2px 4px 0 rgb(0 0 0 / 40%);

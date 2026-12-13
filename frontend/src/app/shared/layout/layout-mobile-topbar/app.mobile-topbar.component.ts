@@ -25,7 +25,7 @@ export class AppMobileTopbarComponent {
     'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md ' +
     'border-0 bg-transparent p-0 transition-colors duration-150 hover:bg-surface-hover ' +
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' +
-    'motion-reduce:transition-none';
+    'motion-reduce:transition-none pointer-coarse:size-10';
 
   protected readonly topbar = this.pageHeader.mobileTopbar;
   protected readonly backTarget = computed(() => this.topbar().backTarget);
