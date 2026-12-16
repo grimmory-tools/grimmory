@@ -152,6 +152,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private isInitializingBookViewer = false;
   private pdfFetchAbortController?: AbortController;
   private suppressProgressSave = false;
+  private trackingEnabled = true;
   private initialPage = 1;
   private pendingDocTargetPage: number | null = null;
   private docProgressReleaseTimer?: ReturnType<typeof setTimeout>;
@@ -362,6 +363,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef),
       switchMap((params) => {
         this.isLoading.set(true);
+        this.trackingEnabled = this.route.snapshot.queryParamMap.get('peek') !== 'true';
         this.bookId = +params.get('bookId')!;
         this.altBookType = this.route.snapshot.queryParamMap.get('bookType') ?? undefined;
 
@@ -541,10 +543,12 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
         takeUntilDestroyed(this.destroyRef)
       ).subscribe(ev => {
         this.totalPages.set(ev.pageCount);
-        const currentPage = this.page();
-        const percentage = ev.pageCount > 0 ? Math.round((currentPage / ev.pageCount) * 1000) / 10 : 0;
-        this.readingSessionService.startSession(this.bookId, "PDF", currentPage.toString(), percentage);
-        this.readingSessionService.updateProgress(currentPage.toString(), percentage);
+        if (this.trackingEnabled) {
+          const currentPage = this.page();
+          const percentage = ev.pageCount > 0 ? Math.round((currentPage / ev.pageCount) * 1000) / 10 : 0;
+          this.readingSessionService.startSession(this.bookId, "PDF", currentPage.toString(), percentage);
+          this.readingSessionService.updateProgress(currentPage.toString(), percentage);
+        }
 
         // Apply saved zoom level
         const currentZoom = this.zoom();
@@ -1202,10 +1206,12 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       return;
     }
     this.page.set(page);
-    this.updateProgress();
-    const total = this.totalPages();
-    const percentage = total > 0 ? Math.round((page / total) * 1000) / 10 : 0;
-    this.readingSessionService.updateProgress(page.toString(), percentage);
+    if (this.trackingEnabled) {
+      this.updateProgress();
+      const total = this.totalPages();
+      const percentage = total > 0 ? Math.round((page / total) * 1000) / 10 : 0;
+      this.readingSessionService.updateProgress(page.toString(), percentage);
+    }
   }
 
 
@@ -1240,7 +1246,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   private persistProgress(force = false): void {
-    if (this.suppressProgressSave && !force) return;
+    if (!this.trackingEnabled || (this.suppressProgressSave && !force)) return;
     const currentPage = this.page();
     const total = this.totalPages();
     const percentage = total > 0 ? Math.round((currentPage / total) * 1000) / 10 : 0;
@@ -1278,7 +1284,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     // Save progress via fetch+keepalive so it survives navigation
     this.saveProgressSync();
 
-    if (this.readingSessionService.isSessionActive()) {
+    if (this.trackingEnabled && this.readingSessionService.isSessionActive()) {
       const currentPage = this.page();
       const total = this.totalPages();
       const percentage = total > 0 ? Math.round((currentPage / total) * 1000) / 10 : 0;
@@ -1511,7 +1517,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       } catch (e) {
         console.error('[PDF Reader] Error saving on close:', e);
       }
-      if (this.readingSessionService.isSessionActive()) {
+      if (this.trackingEnabled && this.readingSessionService.isSessionActive()) {
         const currentPage = this.page();
         const total = this.totalPages();
         const percentage = total > 0 ? Math.round((currentPage / total) * 1000) / 10 : 0;
@@ -1624,6 +1630,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   private saveProgressSync(): void {
+    if (!this.trackingEnabled) return;
     const currentPage = this.page();
     if (!this.bookId || !currentPage) return;
     const total = this.totalPages();

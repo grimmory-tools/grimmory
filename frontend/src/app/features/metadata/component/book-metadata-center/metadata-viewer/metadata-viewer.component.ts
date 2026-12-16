@@ -37,7 +37,7 @@ import {
   CLEAR_BOOK_READ_STATUS,
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
-import {BookNavigationService, type ReadOptions} from '../../../../book/service/book-navigation.service';
+import {BookNavigationService, isPeekableBookType, type ReadOptions} from '../../../../book/service/book-navigation.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
@@ -156,6 +156,14 @@ export class MetadataViewerComponent {
 
     const items: MenuItem[] = [];
     const primaryType = book.primaryFile?.bookType;
+    if (isPeekableBookType(primaryType)) {
+      items.push({
+        label: this.t.translate('book.menu.readIncognito'),
+        icon: 'pi pi-eye-slash',
+        command: () => this.bookNavigationService.readBook(book, {peek: true})
+      });
+    }
+
     if (primaryType === 'EPUB') {
       items.push({
         label: this.t.translate('metadata.viewer.menuStreamingReader'),
