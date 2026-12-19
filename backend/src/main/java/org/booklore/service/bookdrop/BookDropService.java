@@ -110,45 +110,36 @@ public class BookDropService {
         }
     }
 
-    private void assertAllowedLibraries(BookdropFinalizeRequest request) {
+    private boolean isLibraryAccessible(Long libraryId) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
 
         if (user == null) {
-            throw ApiError.FORBIDDEN.createException();
+            return false;
         }
 
         if (user.getPermissions() != null && user.getPermissions().isAdmin()) {
             // Administrators skip this check.
-            return;
+            return true;
         }
 
-        List<Library> assignedLibraries = user.getAssignedLibraries() == null ? List.of() : user.getAssignedLibraries();
+        if (user.getAssignedLibraries() == null || user.getAssignedLibraries().isEmpty()) {
+            // No libraries and there's no chance of a match.
+            return false;
+        }
 
-        Set<Long> allowedLibraryIds = assignedLibraries.stream()
+        if (libraryId == null) {
+            // If the library ID is null there's also no chance of a match.
+            return false;
+        }
+
+        Set<Long> allowedLibraryIds = user.getAssignedLibraries().stream()
                 .map(Library::getId)
                 .collect(Collectors.toSet());
 
-        Stream<BookdropFinalizeRequest.BookdropFinalizeFile> individualFiles = (
-                request.getFiles() == null ? Stream.empty() : request.getFiles().stream()
-        );
-
-        Long missingLibraryId = Stream.concat(
-                Stream.of(request.getDefaultLibraryId()),
-                individualFiles.map(BookdropFinalizeRequest.BookdropFinalizeFile::getLibraryId)
-            )
-                .filter(Objects::nonNull)
-                .filter(id -> !allowedLibraryIds.contains(id))
-                .findFirst()
-                .orElse(null);
-
-        if (missingLibraryId != null) {
-            throw ApiError.LIBRARY_NOT_FOUND.createException(missingLibraryId);
-        }
+        return allowedLibraryIds.contains(libraryId);
     }
 
     public BookdropFinalizeResult finalizeImport(BookdropFinalizeRequest request) {
-        assertAllowedLibraries(request);
-
         try {
             bookdropMonitoringService.pauseMonitoring();
             return processFinalizationRequest(request);
@@ -312,7 +303,10 @@ public class BookDropService {
         for (BookdropFileEntity fileEntity : files) {
             try {
                 FileProcessingContext context = prepareFileProcessingContext(fileEntity, metadataById.get(fileEntity.getId()), defaultLibraryId, defaultPathId);
-                affectedLibraries.add(context.libraryId());
+
+                if (isLibraryAccessible(context.libraryId())) {
+                    affectedLibraries.add(context.libraryId());
+                }
             } catch (Exception e) {
                 log.warn("Failed to determine library for file {}: {}", fileEntity.getId(), e.getMessage());
             }
@@ -367,6 +361,11 @@ public class BookDropService {
                              AtomicInteger failedCount) {
         try {
             FileProcessingContext context = prepareFileProcessingContext(fileEntity, fileReq, defaultLibraryId, defaultPathId);
+
+            if (!isLibraryAccessible(context.libraryId)) {
+                throw new RuntimeException("Library ID is not accessible.");
+            }
+
             BookdropFileResult result = moveFile(context.libraryId, context.pathId, context.metadata, fileEntity);
 
             results.getResults().add(result);

@@ -312,7 +312,6 @@ class BookDropServiceTest {
 
         when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
         when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
-        when(libraryRepository.findByIdWithPaths(999L)).thenReturn(Optional.empty());
 
         BookMetadata metadata = new BookMetadata();
         when(objectMapper.readValue(anyString(), eq(BookMetadata.class))).thenReturn(metadata);
@@ -320,8 +319,15 @@ class BookDropServiceTest {
         try (MockedStatic<Files> filesMock = mockStatic(Files.class, withSettings().lenient())) {
             filesMock.when(() -> Files.exists(any(Path.class))).thenReturn(true);
 
-            assertThrows(APIException.class, () -> bookDropService.finalizeImport(request));
+            BookdropFinalizeResult result = bookDropService.finalizeImport(request);
+
+            assertNotNull(result);
+            assertEquals(1, result.getTotalFiles());
+            assertEquals(0, result.getSuccessfullyImported());
+            assertEquals(1, result.getFailed());
         }
+
+        verify(libraryRepository, never()).findByIdWithPaths(999L);
     }
 
     @Test
