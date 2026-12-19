@@ -6,6 +6,7 @@ import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.util.FileUtils;
 import org.booklore.util.PathPatternResolver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -163,8 +164,8 @@ public class FileMoveHelper {
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return FileUtils.resolvePathWithinBase(libraryPath, newRelativePathStr);
     }
 
     public Path generateNewFilePath(BookEntity book, BookFileEntity bookFile, LibraryPathEntity libraryPathEntity, String pattern) {
@@ -172,8 +173,8 @@ public class FileMoveHelper {
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return FileUtils.resolvePathWithinBase(libraryPath, newRelativePathStr);
     }
 
     public void deleteEmptyParentDirsUpToLibraryFolders(Path currentDir, Set<Path> libraryRoots) {

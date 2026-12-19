@@ -405,6 +405,11 @@ public class PathPatternResolver {
                 }
             }
 
+            // If component is path traversal or empty, skip it.
+            if (component == null || ".".equals(component) || "..".equals(component) || component.isEmpty()) {
+                continue;
+            }
+
             if (!first) result.append("/");
             result.append(component);
             first = false;
