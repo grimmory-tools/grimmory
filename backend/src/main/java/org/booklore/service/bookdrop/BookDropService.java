@@ -134,6 +134,7 @@ public class BookDropService {
 
         Set<Long> allowedLibraryIds = user.getAssignedLibraries().stream()
                 .map(Library::getId)
+                .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
 
         return allowedLibraryIds.contains(libraryId);
