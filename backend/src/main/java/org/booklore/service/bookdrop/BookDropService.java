@@ -117,11 +117,14 @@ public class BookDropService {
             throw ApiError.FORBIDDEN.createException();
         }
 
-        if (user.getAssignedLibraries() == null || user.getAssignedLibraries().isEmpty()) {
+        if (user.getPermissions() != null && user.getPermissions().isAdmin()) {
+            // Administrators skip this check.
             return;
         }
 
-        Set<Long> allowedLibraryIds = user.getAssignedLibraries().stream()
+        List<Library> assignedLibraries = user.getAssignedLibraries() == null ? List.of() : user.getAssignedLibraries();
+
+        Set<Long> allowedLibraryIds = assignedLibraries.stream()
                 .map(Library::getId)
                 .collect(Collectors.toSet());
 
