@@ -331,6 +331,35 @@ class BookDropServiceTest {
     }
 
     @Test
+    void finalizeImport_WhenNoUser_ShouldFail() throws Exception {
+        when(authenticationService.getAuthenticatedUser()).thenReturn(null);
+
+        BookdropFinalizeRequest request = new BookdropFinalizeRequest();
+        request.setSelectAll(true);
+        request.setDefaultLibraryId(999L);
+        request.setDefaultPathId(1L);
+
+        when(bookdropFileRepository.findAllIds()).thenReturn(List.of(1L));
+        when(bookdropFileRepository.findAllById(any())).thenReturn(List.of(bookdropFileEntity));
+
+        BookMetadata metadata = new BookMetadata();
+        when(objectMapper.readValue(anyString(), eq(BookMetadata.class))).thenReturn(metadata);
+
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class, withSettings().lenient())) {
+            filesMock.when(() -> Files.exists(any(Path.class))).thenReturn(true);
+
+            BookdropFinalizeResult result = bookDropService.finalizeImport(request);
+
+            assertNotNull(result);
+            assertEquals(1, result.getTotalFiles());
+            assertEquals(0, result.getSuccessfullyImported());
+            assertEquals(1, result.getFailed());
+        }
+
+        verify(libraryRepository, never()).findByIdWithPaths(999L);
+    }
+
+    @Test
     void finalizeImport_WhenLibraryNotFound_ShouldFail() throws Exception {
         Library library = Library.builder().id(999L).build();
         BookLoreUser user = BookLoreUser.builder().assignedLibraries(List.of(library)).build();
