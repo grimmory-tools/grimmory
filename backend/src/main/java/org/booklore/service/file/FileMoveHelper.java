@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileSystemException;
@@ -22,7 +23,10 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.Set;
 
 @Slf4j
@@ -41,6 +45,9 @@ public class FileMoveHelper {
             FileSystemException.class,
             DirectoryNotEmptyException.class
     );
+    private static final String TEMP_SUFFIX = ".tmp_move";
+    // NAME_MAX on Linux and macOS: the longest file name, in bytes, that most filesystems accept.
+    private static final int MAX_FILE_NAME_BYTES = 255;
     private static final Set<String> IGNORED_FILENAMES = Set.of(".DS_Store", "Thumbs.db");
 
     public boolean waitForFileAccessible(Path path) {
@@ -82,10 +89,29 @@ public class FileMoveHelper {
             throw new NoSuchFileException(source.toString(), null, "Source file not accessible after retries");
         }
 
-        Path tempPath = source.resolveSibling(source.getFileName().toString() + ".tmp_move");
+        Path tempPath = tempPathFor(source);
         log.info("Moving file from {} to temporary location {}", source, tempPath);
         executeWithRetry(() -> Files.move(source, tempPath, StandardCopyOption.REPLACE_EXISTING));
         return tempPath;
+    }
+
+    private static Path tempPathFor(Path source) {
+        String fileName = source.getFileName().toString();
+        String tempName = fileName + TEMP_SUFFIX;
+        if (tempName.getBytes(StandardCharsets.UTF_8).length > MAX_FILE_NAME_BYTES) {
+            // Hashing the name keeps the temp name short and unique; truncating it could give two files the same temp name.
+            tempName = sha256Hex(fileName) + TEMP_SUFFIX;
+        }
+        return source.resolveSibling(tempName);
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     public void commitMove(Path tempPath, Path target) throws IOException {

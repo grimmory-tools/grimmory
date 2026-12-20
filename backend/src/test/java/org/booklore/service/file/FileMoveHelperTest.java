@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -133,6 +134,53 @@ class FileMoveHelperTest {
             assertTrue(Files.exists(tempPath), "Temp file should exist");
             assertTrue(tempPath.getFileName().toString().endsWith(".tmp_move"));
             assertEquals("original content", Files.readString(tempPath));
+        }
+
+        @Test
+        @DisplayName("moveFileWithBackup keeps the temp name within 255 bytes for a long file name")
+        void moveFileWithBackup_longFileName_tempNameFitsLimit() throws Exception {
+            Path source = tempDir.resolve("a".repeat(245) + ".epub");
+            Files.writeString(source, "long name content");
+
+            Path tempPath = fileMoveHelper.moveFileWithBackup(source);
+
+            assertFalse(Files.exists(source), "Original should be moved");
+            assertTrue(Files.exists(tempPath), "Temp file should exist");
+            assertTrue(tempPath.getFileName().toString().endsWith(".tmp_move"));
+            assertTrue(tempPath.getFileName().toString().getBytes(StandardCharsets.UTF_8).length <= 255);
+
+            Path target = tempDir.resolve("moved/" + source.getFileName());
+            fileMoveHelper.commitMove(tempPath, target);
+            assertEquals("long name content", Files.readString(target));
+        }
+
+        @Test
+        @DisplayName("moveFileWithBackup counts bytes, not characters, for multi-byte file names")
+        void moveFileWithBackup_longMultiByteFileName_tempNameFitsLimit() throws Exception {
+            Path source = tempDir.resolve("書".repeat(82) + ".epub");
+            Files.writeString(source, "content");
+
+            Path tempPath = fileMoveHelper.moveFileWithBackup(source);
+
+            assertTrue(Files.exists(tempPath), "Temp file should exist");
+            assertTrue(tempPath.getFileName().toString().getBytes(StandardCharsets.UTF_8).length <= 255);
+        }
+
+        @Test
+        @DisplayName("moveFileWithBackup gives long file names that share a prefix different temp names")
+        void moveFileWithBackup_longFileNamesSharingPrefix_doNotCollide() throws Exception {
+            String stem = "a".repeat(245);
+            Path epub = tempDir.resolve(stem + ".epub");
+            Path pdf = tempDir.resolve(stem + ".pdf");
+            Files.writeString(epub, "epub content");
+            Files.writeString(pdf, "pdf content");
+
+            Path epubTemp = fileMoveHelper.moveFileWithBackup(epub);
+            Path pdfTemp = fileMoveHelper.moveFileWithBackup(pdf);
+
+            assertNotEquals(epubTemp, pdfTemp);
+            assertEquals("epub content", Files.readString(epubTemp));
+            assertEquals("pdf content", Files.readString(pdfTemp));
         }
 
         @Test
