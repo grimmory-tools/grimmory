@@ -17,6 +17,7 @@ import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.service.file.FileMoveHelper;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
+import org.booklore.util.FileUtils;
 import org.booklore.util.PathPatternResolver;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -148,10 +149,13 @@ public class BookFileAttachmentService {
                                           BookFileEntity targetPrimaryFile) {
         String fileNamingPattern = fileMoveHelper.getFileNamingPattern(targetBook.getLibrary());
         String patternResolvedPath = PathPatternResolver.resolvePattern(targetBook, targetPrimaryFile, fileNamingPattern);
-        Path libraryRootPath = Paths.get(targetBook.getLibraryPath().getPath());
-        Path patternFullPath = libraryRootPath.resolve(patternResolvedPath);
+        Path libraryRootPath = Paths.get(targetBook.getLibraryPath().getPath()).toAbsolutePath();
+        Path patternFullPath = FileUtils.resolvePathWithinBase(
+                libraryRootPath,
+                patternResolvedPath
+        );
 
-        Path actualPrimaryFilePath = targetPrimaryFile.getFullFilePath();
+        Path actualPrimaryFilePath = targetPrimaryFile.getFullFilePath().toAbsolutePath();
         boolean primaryFileAtPatternLocation = Files.exists(patternFullPath) &&
                 patternFullPath.normalize().equals(actualPrimaryFilePath.normalize());
 
@@ -233,7 +237,11 @@ public class BookFileAttachmentService {
                     String resolvedPath = PathPatternResolver.resolvePattern(targetBook, existingFile, fileNamingPattern);
                     String newFileName = Paths.get(resolvedPath).getFileName().toString();
                     newFileName = resolveFilenameConflict(targetDirectory, newFileName);
-                    Path destinationPath = targetDirectory.resolve(newFileName);
+                    Path destinationPath = FileUtils.resolvePathWithinBase(
+                            targetDirectory,
+                            newFileName
+                    );
+
 
                     if (!currentPath.normalize().equals(destinationPath.normalize())) {
                         try {
@@ -294,7 +302,11 @@ public class BookFileAttachmentService {
 
                     newFileName = resolveFilenameConflict(targetDirectory, newFileName);
 
-                    Path destinationPath = targetDirectory.resolve(newFileName);
+                    Path destinationPath = FileUtils.resolvePathWithinBase(
+                            targetDirectory,
+                            newFileName
+                    );
+
                     try {
                         Files.move(sourceFilePath, destinationPath);
                         completedMoves.add(new CompletedMove(sourceFilePath, destinationPath));

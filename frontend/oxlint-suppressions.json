@@ -420,7 +420,7 @@
       "count": 3
     },
     "typescript/no-unnecessary-condition": {
-      "count": 11
+      "count": 9
     },
     "typescript/no-unsafe-assignment": {
       "count": 6
@@ -522,9 +522,6 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/book-metadata-center.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 3
-    },
     "typescript/no-unnecessary-condition": {
       "count": 3
     },
@@ -557,7 +554,7 @@
       "count": 16
     },
     "typescript/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "typescript/no-unsafe-assignment": {
       "count": 58
@@ -613,7 +610,7 @@
       "count": 2
     },
     "typescript/no-unnecessary-condition": {
-      "count": 23
+      "count": 22
     },
     "typescript/no-unsafe-assignment": {
       "count": 3
@@ -1212,17 +1209,6 @@
       "count": 5
     }
   },
-  "src/app/features/settings/settings.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 4
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    }
-  },
   "src/app/features/settings/task-management/task-helper.service.ts": {
     "typescript/no-unsafe-member-access": {
       "count": 1
@@ -1461,11 +1447,6 @@
   "src/app/shared/layout/navigation/nav-catalog.ts": {
     "typescript/no-unnecessary-type-parameters": {
       "count": 1
-    }
-  },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
     }
   },
   "src/app/shared/layout/page-header/app.page-header.component.ts": {

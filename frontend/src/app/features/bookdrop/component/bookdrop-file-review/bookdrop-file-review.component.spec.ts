@@ -112,7 +112,7 @@ describe('BookdropFileReviewComponent', () => {
         {provide: UrlHelperService, useValue: {getBookdropCoverUrl: vi.fn((id: number) => `/covers/${id}`)}},
         {provide: ActivatedRoute, useValue: {queryParams: of({}), snapshot: {queryParams: {}}}},
         {provide: PageTitleService, useValue: {setPageTitle}},
-        {provide: TranslocoService, useValue: {translate}},
+        {provide: TranslocoService, useValue: {translate, selectTranslate: (key: string) => of(key)}},
       ],
     });
 
@@ -194,12 +194,12 @@ describe('BookdropFileReviewComponent', () => {
     expect(component.bookdropFileUis.map(file => file.selected)).toEqual([true, true]);
     expect(Object.values(component.fileUiCache).map(file => file.selected)).toEqual([true, true]);
 
-    component.toggleFileSelection(1, false);
+    component.toggleFileSelection(first, 0, false);
     expect(component.excludedFiles.has(1)).toBe(true);
     expect(component.fileUiCache[1].selected).toBe(false);
     expect(component.bookdropFileUis[0].selected).toBe(false);
 
-    component.toggleFileSelection(1, true);
+    component.toggleFileSelection(first, 0, true);
     expect(component.excludedFiles.has(1)).toBe(false);
     expect(component.fileUiCache[1].selected).toBe(true);
 

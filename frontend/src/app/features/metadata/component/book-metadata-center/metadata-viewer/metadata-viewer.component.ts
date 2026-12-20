@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, computed, DestroyRef, ElementRef, inject, Input, OnInit, signal, ViewChild} from '@angular/core';
+import {Component, computed, inject, Input, input, output, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
@@ -14,11 +14,10 @@ import {ConfirmationService, MenuItem, MessageService} from '@openng/optimus-ui/
 import {DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {EmailService} from '../../../../settings/email-v2/email.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
 import {MetadataRefreshType} from '../../../model/request/metadata-refresh-type.enum';
 import {Router} from '@angular/router';
-import {take} from 'rxjs/operators';
 import {Menu} from '@openng/optimus-ui/menu';
 import {ResetProgressType, ResetProgressTypes} from '../../../../../shared/constants/reset-progress-type';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
@@ -39,9 +38,9 @@ import {
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
 import {BookNavigationService, type ReadOptions} from '../../../../book/service/book-navigation.service';
-import {BookMetadataHostService} from '../../../../../shared/service/book-metadata-host.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
+import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
 import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {QueryClient} from '@tanstack/angular-query';
@@ -50,6 +49,7 @@ import {Dialog} from '@openng/optimus-ui/dialog';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
+import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
 import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
@@ -76,9 +76,9 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent]
+  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
-export class MetadataViewerComponent implements OnInit, AfterViewChecked {
+export class MetadataViewerComponent {
   private readonly bookService = inject(BookService);
   private readonly t = inject(TranslocoService);
   private readonly libraryService = inject(LibraryService);
@@ -95,11 +95,9 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
-  private readonly metadataHostService = inject(BookMetadataHostService);
   private readonly currentBook = signal<Book | null>(null);
 
   @Input()
@@ -151,24 +149,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     return reviewCount === null
       ? this.t.translate('metadata.viewer.ratingTooltipNoReviews', {rating}, this.activeLang())
       : this.t.translate('metadata.viewer.ratingTooltip', {rating, reviews: reviewCount.toLocaleString()}, this.activeLang());
-  }
-
-  private navigateAfterDialogClose(navigate: () => void): void {
-    if (this.metadataCenterViewMode !== 'dialog') {
-      navigate();
-      return;
-    }
-
-    const dialogRef = this.dialogRef;
-    if (!dialogRef) {
-      navigate();
-      return;
-    }
-
-    dialogRef.onClose
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(navigate);
-    dialogRef.close();
   }
 
   readonly readMenuItems = computed<MenuItem[]>(() => {
@@ -446,10 +426,10 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
             accept: () => {
               this.bookService.deleteBooks(new Set([book.id])).subscribe({
                 next: () => {
-                  if (this.metadataCenterViewMode === 'route') {
-                    this.router.navigate(['/dashboard']);
+                  if (this.dialogRef) {
+                    this.dialogRef.close();
                   } else {
-                    this.dialogRef?.close();
+                    void this.router.navigate(['/dashboard']);
                   }
                 },
               });
@@ -461,13 +441,14 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
 
     return items;
   });
-  @ViewChild('descriptionContent') descriptionContentRef?: ElementRef<HTMLElement>;
   isExpanded = false;
-  isOverflowing = false;
+  protected readonly tagLimit = 6;
+  protected readonly genresExpanded = signal(false);
+  protected readonly moodsExpanded = signal(false);
+  protected readonly tagsExpanded = signal(false);
   isComicSectionExpanded = true;
   showFilePath = false;
   isAutoFetching = false;
-  private metadataCenterViewMode: 'route' | 'dialog' = 'route';
   selectedReadStatus: ReadStatus = ReadStatus.UNREAD;
   isEditingDateFinished = false;
   editDateFinished: Date | null = null;
@@ -481,33 +462,11 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     value: ReadStatus[status],
     labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
   }));
-  readonly navigationState = this.bookNavigationService.navigationState;
-  readonly canNavigatePrevious = this.bookNavigationService.canNavigatePrevious;
-  readonly canNavigateNext = this.bookNavigationService.canNavigateNext;
-  readonly navigationPosition = computed(() => {
-    const position = this.bookNavigationService.currentPosition();
-    return position
-      ? this.t.translate('metadata.viewer.navigationPosition', { current: position.current, total: position.total })
-      : '';
-  });
+  readonly position = input<{current: number; total: number} | null>(null);
+  readonly previousBookClicked = output<void>();
+  readonly nextBookClicked = output<void>();
+  readonly openBook = output<number>();
 
-  ngOnInit(): void {
-    const user = this.userService.currentUser();
-    if (user) {
-      this.metadataCenterViewMode = user.userSettings.metadataCenterViewMode ?? 'route';
-    }
-  }
-
-  ngAfterViewChecked(): void {
-    if (!this.isExpanded && this.descriptionContentRef) {
-      const el = this.descriptionContentRef.nativeElement;
-      this.isOverflowing = el.scrollHeight > el.clientHeight;
-    }
-  }
-
-  toggleExpand(): void {
-    this.isExpanded = !this.isExpanded;
-  }
 
   sanitizeDescription(html: string | null | undefined): string {
     return html ? DOMPurify.sanitize(html) : '';
@@ -811,25 +770,24 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   goToAuthorBooks(author: string): void {
     this.queryClient.query(this.authorQueries.byName(author)).then(
       (authorDetails) => {
-        const navigate = () => this.router.navigate(['/author', authorDetails.id]);
-        this.navigateAfterDialogClose(() => void navigate());
+        void this.router.navigate(['/author', authorDetails.id]);
       },
       () => {
-        this.handleMetadataClick('author', author);
+        this.navigateToFilteredBooks('author', author);
       }
     );
   }
 
   goToCategory(category: string): void {
-    this.handleMetadataClick('genre', category);
+    this.navigateToFilteredBooks('genre', category);
   }
 
   goToMood(mood: string): void {
-    this.handleMetadataClick('mood', mood);
+    this.navigateToFilteredBooks('mood', mood);
   }
 
   goToTag(tag: string): void {
-    this.handleMetadataClick('tag', tag);
+    this.navigateToFilteredBooks('tag', tag);
   }
 
   goToSeries(seriesName: string): void {
@@ -837,30 +795,26 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToPublisher(publisher: string): void {
-    this.handleMetadataClick('publisher', publisher);
+    this.navigateToFilteredBooks('publisher', publisher);
   }
 
   goToLibrary(libraryId: number): void {
-    this.navigateAfterDialogClose(() => {
-      void this.router.navigate(['/library', libraryId, 'books']);
-    });
+    void this.router.navigate(['/library', libraryId, 'books']);
   }
 
   goToShelf(shelfId: number): void {
-    this.navigateAfterDialogClose(() => {
-      void this.router.navigate(['/shelf', shelfId, 'books']);
-    });
+    void this.router.navigate(['/shelf', shelfId, 'books']);
   }
 
   goToPublishedYear(publishedDate: string): void {
     const year = this.extractYear(publishedDate);
     if (year) {
-      this.handleMetadataClick('published_year', year);
+      this.navigateToFilteredBooks('published_year', year);
     }
   }
 
   goToLanguage(language: string): void {
-    this.handleMetadataClick('language', language);
+    this.navigateToFilteredBooks('language', language);
   }
 
   goToFileType(filePath: string | undefined): void {
@@ -873,19 +827,19 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       if (["MP3", "M4A", "M4B", "OPUS"].includes(filterValue)) {
         filterValue = 'AUDIOBOOK';
       }
-      this.handleMetadataClick('file_type', filterValue);
+      this.navigateToFilteredBooks('file_type', filterValue);
     }
   }
 
   goToReadStatus(status: ReadStatus): void {
-    this.handleMetadataClick('read_status', status);
+    this.navigateToFilteredBooks('read_status', status);
   }
 
   goToPageCountRange(pageCount: number): void {
     const range = PAGE_COUNT_RANGES.find(r => pageCount >= r.min && (r.max == null || pageCount < r.max));
     const token = range && formatRangeToken(range);
     if (token) {
-      this.handleMetadataClick('page_count', token);
+      this.navigateToFilteredBooks('page_count', token);
     }
   }
 
@@ -893,16 +847,16 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
     const band = findBookMatchScoreBand(score);
     const token = band && formatRangeToken(band);
     if (token) {
-      this.handleMetadataClick('match_score', token);
+      this.navigateToFilteredBooks('match_score', token);
     }
   }
 
   goToAgeRating(ageRating: number): void {
-    this.handleMetadataClick('age_rating', ageRating.toString());
+    this.navigateToFilteredBooks('age_rating', ageRating.toString());
   }
 
   goToContentRating(contentRating: string): void {
-    this.handleMetadataClick('content_rating', contentRating);
+    this.navigateToFilteredBooks('content_rating', contentRating);
   }
 
   getAgeRatingLabel(ageRating: number): string {
@@ -926,12 +880,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
       queryParams: {
         facet: `${filterKey}:${filterValue}`,
       }
-    });
-  }
-
-  private handleMetadataClick(filterKey: string, filterValue: string): void {
-    this.navigateAfterDialogClose(() => {
-      this.navigateToFilteredBooks(filterKey, filterValue);
     });
   }
 
@@ -1198,31 +1146,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   protected readonly ResetProgressTypes = ResetProgressTypes;
   protected readonly ReadStatus = ReadStatus;
 
-  navigatePrevious(): void {
-    const prevBookId = this.bookNavigationService.previousBookId();
-    if (prevBookId) {
-      this.navigateToBook(prevBookId);
-    }
-  }
-
-  navigateNext(): void {
-    const nextBookId = this.bookNavigationService.nextBookId();
-    if (nextBookId) {
-      this.navigateToBook(nextBookId);
-    }
-  }
-
-  protected navigateToBook(bookId: number): void {
-    this.bookNavigationService.updateCurrentBook(bookId);
-    if (this.metadataCenterViewMode === 'route') {
-      this.router.navigate(['/book', bookId], {
-        queryParams: {tab: 'view'}
-      });
-    } else {
-      this.metadataHostService.switchBook(bookId);
-    }
-  }
-
   hasDigitalFile(book: Book): boolean {
     return !!book?.primaryFile;
   }
@@ -1295,19 +1218,19 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToCharacter(character: string): void {
-    this.handleMetadataClick('comic_character', character);
+    this.navigateToFilteredBooks('comic_character', character);
   }
 
   goToTeam(team: string): void {
-    this.handleMetadataClick('comic_team', team);
+    this.navigateToFilteredBooks('comic_team', team);
   }
 
   goToLocation(location: string): void {
-    this.handleMetadataClick('comic_location', location);
+    this.navigateToFilteredBooks('comic_location', location);
   }
 
   goToCreator(name: string, role: string): void {
-    this.handleMetadataClick('comic_creator', `${name}:${role}`);
+    this.navigateToFilteredBooks('comic_creator', `${name}:${role}`);
   }
 
   // Audiobook metadata helpers
@@ -1357,6 +1280,6 @@ export class MetadataViewerComponent implements OnInit, AfterViewChecked {
   }
 
   goToNarrator(narrator: string): void {
-    this.handleMetadataClick('narrator', narrator);
+    this.navigateToFilteredBooks('narrator', narrator);
   }
 }

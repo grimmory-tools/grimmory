@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "View documentation",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -25,11 +26,6 @@
     "discard": "Discard",
     "review": "Review",
     "libraryPathInaccessible": "Library path inaccessible",
-    "displaySettings": "Display settings",
-    "cardSize": "Card size",
-    "decreaseCardSize": "Decrease card size",
-    "increaseCardSize": "Increase card size",
-    "cardSizeControls": "Card size controls",
     "on": "On",
     "off": "Off",
     "moreActionsFor": "More actions for {{label}}",
@@ -1925,8 +1921,6 @@
     },
     "fileReview": {
       "title": "Review Bookdrop Files",
-      "viewDocumentationTooltip": "View documentation",
-      "description": "These files were uploaded to the <strong>Bookdrop Folder</strong>. Review their fetched metadata, assign a library and subpath, and finalize where they belong in your collection.",
       "rescan": "Rescan",
       "rescanTooltip": "Manually trigger a rescan of the Bookdrop folder",
       "loadingMessage": "Loading Bookdrop files. Please wait...",
@@ -2085,7 +2079,6 @@
   "metadata": {
     "center": {
       "title": "Book Details",
-      "description": "View and edit book metadata",
       "tabView": "Book Details",
       "tabEdit": "Edit Metadata",
       "tabSearch": "Search Metadata",
@@ -2140,9 +2133,6 @@
       "audiobookDetails": "Audiobook Details",
       "comicBookDetails": "Comic Book Details",
       "providerMetadata": "Provider Metadata",
-      "closeBtn": "Close",
-      "previousBookBtn": "Previous Book",
-      "nextBookBtn": "Next Book",
       "autoFetchBtn": "Auto Fetch",
       "fetchingBtn": "Fetching...",
       "unlockAllBtn": "Unlock All",
@@ -2151,12 +2141,9 @@
       "fetchFromFileBtn": "From File",
       "fetchFromFileTooltip": "Load metadata embedded in the book file",
       "writtenToFileTooltip": "This field is written to the physical file",
-      "previousBookTooltip": "Go to previous book",
-      "nextBookTooltip": "Go to next book",
       "autoFetchTooltip": "Automatically fetch metadata using default sources",
       "unlockAllTooltip": "Unlock all metadata fields",
       "lockAllTooltip": "Lock all metadata fields",
-      "navigationPosition": "{{ current }} of {{ total }}",
       "booleanUnknown": "Unknown",
       "booleanYes": "Yes",
       "booleanNo": "No",
@@ -2331,6 +2318,7 @@
       "synopsisTitle": "Synopsis",
       "showLess": "Show less",
       "showMore": "Show more",
+      "showMoreCount": "Show {{count}} more",
       "comicDetailsTitle": "Comic Details",
       "creatorsTitle": "Creators",
       "universeTitle": "Universe",
@@ -2680,7 +2668,6 @@
   },
   "notebook": {
     "pageTitle": "Notebook",
-    "pageDescription": "All your highlights, notes, and bookmarks across your library in one place.",
     "searchPlaceholder": "Search annotations...",
     "filterAll": "All",
     "filterHighlights": "Highlights",
@@ -3268,6 +3255,7 @@
       "noDescription": "No description available.",
       "showLess": "Show less",
       "showMore": "Show more",
+      "showMoreCount": "Show {{count}} more",
       "noBooksFound": "No books found for this series.",
       "booksInSeries": "Books in Series",
       "loadingSeriesDetails": "Loading series details...",
@@ -4651,8 +4639,7 @@
   },
   "seriesBrowser": {
     "pageTitle": "Series",
-    "browseAllSeries": "Browse All Series",
-    "searchPlaceholder": "Search by series name or author...",
+    "searchPlaceholder": "Search Series",
     "readNext": "Read Next",
     "booksRead": "books read",
     "noSeriesFound": "No series match your search or filters.",
@@ -4763,8 +4750,6 @@
     },
     "rail": {
       "searchValues": "Search…",
-      "searchFields": "Title, author, genre…",
-      "searchAuthors": "Name or ASIN…",
       "clearSearch": "Clear search",
       "searchScope": {
         "allBooks": "Search All Books",

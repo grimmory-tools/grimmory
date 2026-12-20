@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject, OnInit, QueryList, signal, ViewChildren} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {startWith, take, tap} from 'rxjs/operators';
 import {PageTitleService} from "../../../../shared/service/page-title.service";
@@ -22,7 +22,7 @@ import {AppSettingsService} from '../../../../shared/service/app-settings.servic
 import {BookMetadata} from '../../../book/model/book.model';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
-import {Checkbox} from '@openng/optimus-ui/checkbox';
+import {AppCheckboxComponent} from '../../../../shared/ui/checkbox/app-checkbox.component';
 import {NgClass} from '@angular/common';
 import {Paginator} from '@openng/optimus-ui/paginator';
 import {ActivatedRoute} from '@angular/router';
@@ -30,7 +30,16 @@ import {BookdropFileMetadataPickerComponent} from '../bookdrop-file-metadata-pic
 import {BookdropBulkEditDialogComponent, BulkEditResult} from '../bookdrop-bulk-edit-dialog/bookdrop-bulk-edit-dialog.component';
 import {BookdropPatternExtractDialogComponent} from '../bookdrop-pattern-extract-dialog/bookdrop-pattern-extract-dialog.component';
 import {DialogLauncherService} from '../../../../shared/services/dialog-launcher.service';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {translateSignal, TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
+import {HeaderToolbarComponent} from '../../../../shared/layout/page-header/header-toolbar.component';
+import {type PageHeader} from '../../../../shared/layout/page-header/page-header.service';
+import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
+import {buttonVariants} from '../../../../shared/ui/button/app-button.variants';
+import {cn} from '../../../../shared/ui/cn';
+import {AppControlTransitionDirective} from '../../../../shared/ui/control.styles';
+import {AppTooltipDirective} from '../../../../shared/ui/tooltip/app-tooltip.directive';
+import {LucideExternalLink, LucideRefreshCw} from '@lucide/angular';
 
 export interface BookdropFileUI {
   file: BookdropFile;
@@ -57,12 +66,20 @@ export interface BookdropFileUI {
     BookdropFileMetadataPickerComponent,
     Tooltip,
     Divider,
-    Checkbox,
+    AppCheckboxComponent,
     NgClass,
     Paginator,
     InputGroup,
     InputGroupAddon,
     TranslocoDirective,
+    TranslocoPipe,
+    AppPageHeaderComponent,
+    HeaderToolbarComponent,
+    AppButtonComponent,
+    AppControlTransitionDirective,
+    AppTooltipDirective,
+    LucideExternalLink,
+    LucideRefreshCw,
   ],
 })
 export class BookdropFileReviewComponent implements OnInit {
@@ -77,6 +94,10 @@ export class BookdropFileReviewComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly pageTitle = inject(PageTitleService);
   private readonly t = inject(TranslocoService);
+  private readonly title = translateSignal('bookdrop.fileReview.title');
+  protected readonly docsLinkClass = cn(buttonVariants({variant: 'ghost', iconOnly: true}));
+
+  protected readonly pageHeader = computed<PageHeader>(() => ({title: this.title()}));
 
   @ViewChildren('metadataPicker') metadataPickers!: QueryList<BookdropFileMetadataPickerComponent>;
 
@@ -97,10 +118,14 @@ export class BookdropFileReviewComponent implements OnInit {
 
   selectAllAcrossPages = false;
   excludedFiles = new Set<number>();
+  private lastSelectedIndex: number | null = null;
+  private selectionShiftKey = false;
+
+  constructor() {
+    effect(() => this.pageTitle.setPageTitle(this.title()));
+  }
 
   ngOnInit(): void {
-    this.pageTitle.setPageTitle(this.t.translate('bookdrop.fileReview.title'));
-
     this.activatedRoute.queryParams
       .pipe(startWith({}), tap(() => {
         this.loading.set(true);
@@ -199,6 +224,7 @@ export class BookdropFileReviewComponent implements OnInit {
           });
           this.totalRecords = response.page.totalElements;
           this.currentPage = page;
+          this.lastSelectedIndex = null;
           this.loading.set(false);
           this.syncCurrentPageSelection();
         },
@@ -323,6 +349,7 @@ export class BookdropFileReviewComponent implements OnInit {
   }
 
   selectAll(selected: boolean): void {
+    this.lastSelectedIndex = null;
     if (selected) {
       this.selectAllAcrossPages = true;
       this.excludedFiles.clear();
@@ -336,20 +363,31 @@ export class BookdropFileReviewComponent implements OnInit {
     }
   }
 
-  toggleFileSelection(fileId: number, selected: boolean): void {
-    if (this.selectAllAcrossPages) {
-      if (!selected) {
-        this.excludedFiles.add(fileId);
-      } else {
-        this.excludedFiles.delete(fileId);
-      }
-      const cachedFile = this.fileUiCache[fileId];
-      if (cachedFile) cachedFile.selected = selected;
-    } else {
-      const cachedFile = this.fileUiCache[fileId];
-      if (cachedFile) cachedFile.selected = selected;
+  rememberSelectionClick(event: MouseEvent): void {
+    this.selectionShiftKey = event.shiftKey;
+  }
+
+  toggleFileSelection(file: BookdropFileUI, index: number, selected: boolean): void {
+    const shiftKey = this.selectionShiftKey;
+    this.selectionShiftKey = false;
+
+    if (shiftKey && this.lastSelectedIndex !== null) {
+      const start = Math.min(this.lastSelectedIndex, index);
+      const end = Math.max(this.lastSelectedIndex, index);
+      this.bookdropFileUis.slice(start, end + 1).forEach(item => this.setFileSelected(item, selected));
+      return;
     }
-    this.syncCurrentPageSelection();
+
+    this.setFileSelected(file, selected);
+    this.lastSelectedIndex = index;
+  }
+
+  private setFileSelected(file: BookdropFileUI, selected: boolean): void {
+    if (this.selectAllAcrossPages) {
+      if (selected) this.excludedFiles.delete(file.file.id);
+      else this.excludedFiles.add(file.file.id);
+    }
+    file.selected = selected;
   }
 
   confirmReset(): void {
