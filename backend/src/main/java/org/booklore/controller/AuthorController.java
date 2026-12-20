@@ -19,10 +19,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
@@ -39,6 +41,13 @@ public class AuthorController {
     private final AuthorService authorService;
     private final AuthorMetadataService authorMetadataService;
     private final BrowseService<AuthorEntity, AuthorSummary> authorBrowse;
+
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        // Without this, requests with only one facet where the facet contains
+        // a comma will get split with the comma as a delimiter.
+        binder.registerCustomEditor(List.class, "facet", new CustomCollectionEditor(List.class));
+    }
 
     @Operation(summary = "Get all authors", description = "Retrieve all authors with book counts.")
     @ApiResponse(responseCode = "200", description = "Authors returned successfully")
