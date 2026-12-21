@@ -37,12 +37,13 @@ export class LockUnlockMetadataDialogComponent implements OnInit {
 
   lockableFields: string[] = [
     'titleLocked', 'subtitleLocked', 'publisherLocked', 'publishedDateLocked', 'descriptionLocked',
-    'isbn13Locked', 'isbn10Locked', 'pageCountLocked', 'languageLocked', 'coverLocked',
+    'isbn13Locked', 'isbn10Locked', 'pageCountLocked', 'thumbnailLocked', 'languageLocked', 'coverLocked',
     'seriesNameLocked', 'seriesNumberLocked', 'seriesTotalLocked', 'authorsLocked', 'categoriesLocked', 'moodsLocked', 'tagsLocked',
     ...METADATA_PROVIDER_FIELDS.map(field => field.lockName),
   ];
 
   getFieldLabelKey(lockName: string): string | undefined {
+    if (lockName === 'thumbnailLocked') return 'book.lockUnlockDialog.thumbnail';
     return METADATA_FIELDS.find(field => field.lockName === lockName)?.labelKey;
   }
 

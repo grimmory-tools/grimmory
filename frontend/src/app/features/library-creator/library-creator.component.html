@@ -199,7 +199,7 @@
               @for (format of formatPriority(); track format.type; let i = $index) {
                 <div class="format-chip" cdkDrag>
                   <span class="chip-rank">{{ i + 1 }}</span>
-                  <span class="chip-label">{{ format.type === 'AUDIOBOOK' ? format.label : format.type }}</span>
+                  <span class="chip-label">{{ format.type === 'AUDIOBOOK' ? t('audiobook') : format.type }}</span>
                   <i class="pi pi-arrows-alt drag-indicator" cdkDragHandle></i>
                 </div>
               }
@@ -237,7 +237,7 @@
                     (onChange)="onFormatCheckboxChange(format.type, $event.checked)"
                   />
                   <label [for]="'format-' + format.type" class="format-checkbox-label">
-                    {{ format.label }}
+                    {{ format.label ?? t('audiobook') }}
                   </label>
                   @if (getFormatWarning(format.type); as warning) {
                     <i

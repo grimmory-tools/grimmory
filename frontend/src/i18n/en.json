@@ -3407,6 +3407,7 @@
     },
     "lockUnlockDialog": {
       "title": "Lock or Unlock Metadata",
+      "thumbnail": "Thumbnail",
       "reset": "Reset",
       "save": "Save",
       "saving": "Saving...",
