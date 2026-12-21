@@ -10,9 +10,8 @@ import { AuthInitializationService } from "./core/security/auth-initialization-s
 import { RxStompService } from "./shared/websocket/rx-stomp.service";
 import { BookService } from "./features/book/service/book.service";
 import { MetadataSourceCommandService } from "./features/metadata/sources/metadata-source-command.service";
-import { NotificationEventService } from "./shared/websocket/notification-event.service";
 import { AppThemeService } from "./shared/service/app-theme.service";
-import { MetadataProgressService } from "./shared/service/metadata-progress.service";
+import { ActivityService } from "./shared/service/activity.service";
 import { BookdropFileService } from "./features/bookdrop/service/bookdrop-file.service";
 import { TaskService } from "./features/settings/task-management/task.service";
 import { LibraryHealthService } from "./features/book/service/library-health.service";
@@ -20,7 +19,6 @@ import { AuthService } from "./shared/service/auth.service";
 import { ConfirmationService } from "@openng/optimus-ui/api";
 import { MessageService } from "@openng/optimus-ui/api";
 import { CommandPaletteService } from "./features/command-palette/command-palette.service";
-import { LibraryImportProgressService } from "./shared/service/library-import-progress.service";
 
 interface StompMessage {
   body: string;
@@ -45,18 +43,15 @@ describe("AppComponent", () => {
     handleTaskProgress: ReturnType<typeof vi.fn>;
     handleReconnect: ReturnType<typeof vi.fn>;
   };
-  let notificationEventService: {
-    handleNewNotification: ReturnType<typeof vi.fn>;
-  };
-  let metadataProgressService: {
-    handleIncomingProgress: ReturnType<typeof vi.fn>;
+  let activityService: {
+    handleMetadataProgress: ReturnType<typeof vi.fn>;
+    recordImportedBook: ReturnType<typeof vi.fn>;
   };
   let bookdropFileService: { handleIncomingFile: ReturnType<typeof vi.fn> };
   let taskService: { handleTaskProgress: ReturnType<typeof vi.fn> };
   let metadataSourceCommandService: { handleBatchProgress: ReturnType<typeof vi.fn> };
   let libraryHealthService: { initWebsocket: ReturnType<typeof vi.fn>, fetchHealth: ReturnType<typeof vi.fn> };
   let authService: { forceLogout: ReturnType<typeof vi.fn>, isAuthenticated: ReturnType<typeof signal> };
-  let libraryImportProgressService: { recordBookAdded: ReturnType<typeof vi.fn> };
   let commandPaletteService: {
     toggle: ReturnType<typeof vi.fn>;
     open: ReturnType<typeof vi.fn>;
@@ -93,14 +88,12 @@ describe("AppComponent", () => {
       handleTaskProgress: vi.fn(),
       handleReconnect: vi.fn(),
     };
-    notificationEventService = { handleNewNotification: vi.fn() };
-    metadataProgressService = { handleIncomingProgress: vi.fn() };
+    activityService = { handleMetadataProgress: vi.fn(), recordImportedBook: vi.fn() };
     bookdropFileService = { handleIncomingFile: vi.fn() };
     taskService = { handleTaskProgress: vi.fn() };
     metadataSourceCommandService = { handleBatchProgress: vi.fn() };
     libraryHealthService = { initWebsocket: vi.fn(), fetchHealth: vi.fn() };
     authService = { forceLogout: vi.fn(), isAuthenticated: signal(auth.authenticated) };
-    libraryImportProgressService = { recordBookAdded: vi.fn() };
     commandPaletteService = {
       toggle: vi.fn(),
       open: vi.fn(),
@@ -121,18 +114,13 @@ describe("AppComponent", () => {
         },
         { provide: RxStompService, useValue: rxStompService },
         { provide: BookService, useValue: bookService },
-        {
-          provide: NotificationEventService,
-          useValue: notificationEventService,
-        },
         { provide: AppThemeService, useValue: {} },
-        { provide: MetadataProgressService, useValue: metadataProgressService },
+        { provide: ActivityService, useValue: activityService },
         { provide: BookdropFileService, useValue: bookdropFileService },
         { provide: TaskService, useValue: taskService },
         { provide: MetadataSourceCommandService, useValue: metadataSourceCommandService },
         { provide: LibraryHealthService, useValue: libraryHealthService },
         { provide: AuthService, useValue: authService },
-        { provide: LibraryImportProgressService, useValue: libraryImportProgressService },
         { provide: CommandPaletteService, useValue: commandPaletteService },
         ConfirmationService,
         MessageService],
@@ -181,7 +169,7 @@ describe("AppComponent", () => {
       ?.next({ body: JSON.stringify({ metadata: { title: "First" } }) });
 
     expect(bookService.handleNewlyCreatedBook).toHaveBeenCalledWith({ metadata: { title: "First" } });
-    expect(libraryImportProgressService.recordBookAdded).toHaveBeenCalledWith("First");
+    expect(activityService.recordImportedBook).toHaveBeenCalled();
   });
 
   it("forwards websocket updates to the matching root services", () => {
@@ -203,9 +191,6 @@ describe("AppComponent", () => {
       .get("/user/queue/book-metadata-batch-progress")
       ?.next({ body: JSON.stringify({ taskId: "task-1" }) });
     topics
-      .get("/user/queue/log")
-      ?.next({ body: JSON.stringify({ message: "info", severity: "INFO" }) });
-    topics
       .get("/user/queue/bookdrop-file")
       ?.next({ body: JSON.stringify({ pendingCount: 1, totalCount: 2 }) });
     topics
@@ -221,17 +206,11 @@ describe("AppComponent", () => {
     expect(bookService.handleMultipleBookCoverPatches).toHaveBeenCalledWith([
       { id: 1 }]);
     expect(bookService.handleRemovedBookIds).toHaveBeenCalledWith([1, 2]);
-    expect(metadataProgressService.handleIncomingProgress).toHaveBeenCalledWith(
+    expect(activityService.handleMetadataProgress).toHaveBeenCalledWith(
       { taskId: "task-1" },
     );
     expect(metadataSourceCommandService.handleBatchProgress).toHaveBeenCalledWith(
       { taskId: "task-1" },
-    );
-    expect(notificationEventService.handleNewNotification).toHaveBeenCalledWith(
-      {
-        message: "info",
-        severity: "INFO",
-      },
     );
     expect(bookdropFileService.handleIncomingFile).toHaveBeenCalledWith({
       pendingCount: 1,

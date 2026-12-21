@@ -7,11 +7,11 @@ import {Button} from '@openng/optimus-ui/button';
 import {Divider} from '@openng/optimus-ui/divider';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {MetadataProgressService} from '../../../../shared/service/metadata-progress.service';
+import {metadataSourceQueryKeys} from '../../sources/metadata-source-query-keys';
 import {MetadataPickerComponent} from '../book-metadata-center/metadata-picker/metadata-picker.component';
 import {DecimalPipe} from '@angular/common';
 import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
-import {injectQuery} from '@tanstack/angular-query';
+import {injectQuery, QueryClient} from '@tanstack/angular-query';
 import {retryTransientQueryError} from '../../../../core/data/query-transport';
 
 @Component({
@@ -27,7 +27,7 @@ export class MetadataReviewDialogComponent implements OnInit {
   private readonly dialogRef = inject(DynamicDialogRef);
   private readonly metadataTaskService = inject(MetadataTaskService);
   private readonly bookService = inject(BookService);
-  private readonly progressService = inject(MetadataProgressService);
+  private readonly queryClient = inject(QueryClient);
 
   @ViewChild(MetadataPickerComponent)
   pickerComponent!: MetadataPickerComponent;
@@ -81,12 +81,16 @@ export class MetadataReviewDialogComponent implements OnInit {
     this.metadataTaskService.updateProposalStatus(currentProposal.taskId, currentProposal.proposalId, 'ACCEPTED').subscribe({
       next: () => {
         if (this.isLast) {
-          this.metadataTaskService.deleteTask(currentProposal.taskId).subscribe(() => {
-            this.progressService.clearTask(currentProposal.taskId);
-          });
+          this.metadataTaskService.deleteTask(currentProposal.taskId).subscribe(() => this.refreshActiveReviews());
+        } else {
+          this.refreshActiveReviews();
         }
       }
     });
+  }
+
+  private refreshActiveReviews(): void {
+    void this.queryClient.invalidateQueries({queryKey: metadataSourceQueryKeys.activeReviewTasks()});
   }
 
   onNext(): void {

@@ -429,11 +429,6 @@
       "count": 1
     }
   },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/accordion/app-accordion.component.ts": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1

@@ -1,0 +1,219 @@
+<ng-container *transloco="let t; prefix: 'layout.activity'">
+  @let items = tasks();
+  @let top = items.at(0);
+  @let statusText = top ? t(`${top.kind}.${top.status}`) : '';
+
+  @if (placement() === 'header') {
+    <span class="sr-only" role="status">{{ statusText }}</span>
+  }
+
+  <ng-template #statusIcon let-task>
+    @if (task.kind === 'review') {
+      <svg lucideListChecks class="size-4 shrink-0 text-primary pointer-coarse:size-5" aria-hidden="true"></svg>
+    } @else {
+      @switch (task.status) {
+        @case ('IN_PROGRESS') {
+          <app-spinner size="sm" class="shrink-0" styleClass="pointer-coarse:size-5" aria-hidden="true" />
+        }
+        @case ('ERROR') {
+          <svg lucideCircleExclamationPoint class="size-4 shrink-0 text-danger pointer-coarse:size-5" aria-hidden="true"></svg>
+        }
+        @case ('COMPLETED') {
+          <svg lucideCircleCheck class="size-4 shrink-0 text-primary pointer-coarse:size-5" aria-hidden="true"></svg>
+        }
+        @default {
+          <svg lucideCircleX class="size-4 shrink-0 text-text-muted pointer-coarse:size-5" aria-hidden="true"></svg>
+        }
+      }
+    }
+  </ng-template>
+
+  <ng-template #countBadge>
+    <span
+      class="pointer-events-none absolute -top-1 -right-1 h-4 min-w-4 rounded-full bg-text-secondary px-1 text-center
+        text-xs leading-4 font-semibold tabular-nums text-app ring-2 ring-app
+        data-[failed]:bg-red-700 data-[failed]:text-white dark:data-[failed]:bg-danger dark:data-[failed]:text-app"
+      [class]="badgePlacementClass()"
+      [attr.data-failed]="hasFailure() ? '' : null"
+      aria-hidden="true"
+    >{{ items.length > 9 ? '9+' : items.length }}</span>
+  </ng-template>
+
+  @if (top) {
+    @let percent = taskPercent(top);
+    @let percentSuffix = percent === null ? '' : ` ${percent}%`;
+    @let buttonLabel = `${t('title')}: ${statusText}${percentSuffix}`;
+
+    @if (placement() === 'footer') {
+      <button
+        type="button"
+        cdkOverlayOrigin
+        class="relative flex h-8 w-full min-w-0 items-center gap-2 overflow-hidden rounded-md bg-text/5 px-2
+          text-left text-xs text-text hover:bg-text/10 focus-visible:outline-2
+          focus-visible:-outline-offset-2 focus-visible:outline-primary
+          data-[status=ERROR]:bg-danger/10 data-[status=ERROR]:hover:bg-danger/15
+          data-[status=review]:bg-primary/10 data-[status=review]:hover:bg-primary/15
+          dark:bg-text/10 dark:hover:bg-text/15
+          group-data-[collapsed]/sidebar:size-8
+          group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:overflow-visible
+          group-data-[collapsed]/sidebar:px-0 pointer-coarse:h-10 pointer-coarse:group-data-[collapsed]/sidebar:size-10
+          mobile-shell:gap-3 mobile-shell:rounded-lg mobile-shell:px-3 mobile-shell:landscape:hidden
+          inert:opacity-50"
+        [attr.data-status]="top.kind === 'review' ? 'review' : top.status"
+        [attr.aria-label]="buttonLabel"
+        [appTooltip]="buttonLabel"
+        [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
+        appTooltipPosition="right"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="open()"
+        (click)="toggle()"
+      >
+        <ng-container [ngTemplateOutlet]="statusIcon" [ngTemplateOutletContext]="{ $implicit: top }" />
+        <span class="min-w-0 flex-1 truncate group-data-[collapsed]/sidebar:hidden">{{ statusText }}</span>
+        @if (percent !== null) {
+          <span class="shrink-0 tabular-nums text-text-secondary group-data-[collapsed]/sidebar:hidden">
+            {{ percent }}%
+          </span>
+          <span
+            class="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary group-data-[collapsed]/sidebar:hidden"
+            [style.width.%]="percent"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (items.length > 1) {
+          <span
+            class="shrink-0 rounded-sm bg-text/10 px-1.5 text-xs leading-4.5 tabular-nums text-text-secondary
+              group-data-[collapsed]/sidebar:hidden"
+          >+{{ items.length - 1 | number }}</span>
+          <ng-container [ngTemplateOutlet]="countBadge" />
+        }
+      </button>
+    } @else {
+      <app-button
+        class="hidden! mobile-shell:landscape:inline-block! inert:opacity-50"
+        cdkOverlayOrigin
+        variant="ghost"
+        size="sm"
+        iconOnly
+        rounded
+        [styleClass]="headerButtonClass"
+        [ariaLabel]="buttonLabel"
+        ariaHasPopup="dialog"
+        [ariaExpanded]="open()"
+        (clicked)="toggle()"
+      >
+        <ng-container [ngTemplateOutlet]="statusIcon" [ngTemplateOutletContext]="{ $implicit: top }" />
+        @if (items.length > 1) {
+          <ng-container [ngTemplateOutlet]="countBadge" />
+        }
+      </app-button>
+    }
+
+    @if (origin(); as origin) {
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayOpen]="open()"
+        [cdkConnectedOverlayPositions]="positions()"
+        [cdkConnectedOverlayViewportMargin]="8"
+        [cdkConnectedOverlayPush]="true"
+        [cdkConnectedOverlayFlexibleDimensions]="true"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+        (backdropClick)="close()"
+        (detach)="close()"
+      >
+        <section
+          [class]="popoverClass"
+          role="dialog"
+          aria-modal="true"
+          cdkTrapFocus
+          cdkTrapFocusAutoCapture
+          [attr.aria-label]="t('title')"
+        >
+          <ul
+            #taskList
+            class="flex max-h-[min(28rem,70dvh)] flex-col overflow-y-auto overscroll-contain rounded-md px-1
+              focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            tabindex="0"
+          >
+            @for (task of items; track task.taskId) {
+              <li
+                class="grid grid-cols-[auto_minmax(7rem,1fr)_auto] gap-x-2 p-2 not-first:border-t
+                  not-first:border-border/60"
+              >
+                <span class="flex h-8 items-center pointer-coarse:h-10">
+                  @if (task.status !== 'IN_PROGRESS') {
+                    <ng-container [ngTemplateOutlet]="statusIcon" [ngTemplateOutletContext]="{ $implicit: task }" />
+                  } @else if (task.kind === 'import') {
+                    <svg lucideLibraryBig class="size-4 shrink-0 text-text-secondary pointer-coarse:size-5" aria-hidden="true"></svg>
+                  } @else {
+                    <svg lucideTags class="size-4 shrink-0 text-text-secondary pointer-coarse:size-5" aria-hidden="true"></svg>
+                  }
+                </span>
+                <p
+                  class="m-0 min-w-0 py-1.5 text-sm leading-5 font-medium text-text pointer-coarse:py-2.5"
+                  [id]="`activity-task-${task.taskId}`"
+                >
+                  {{ t(`${task.kind}.${task.status}`) }}
+                </p>
+                <span
+                  class="flex min-h-8 flex-wrap items-center justify-end gap-1 self-start pointer-coarse:min-h-10"
+                  role="group"
+                  [attr.aria-labelledby]="`activity-task-${task.taskId}`"
+                >
+                  @switch (task.kind) {
+                    @case ('review') {
+                      <app-button size="sm" tone="primary" variant="solid" [label]="t('openReview')" (clicked)="review(task.taskId)" />
+                      <app-button size="sm" variant="ghost" [label]="t('discard')" (clicked)="dismiss(task)" />
+                    }
+                    @case ('import') {
+                      @if (task.status === 'COMPLETED') {
+                        <app-button size="sm" variant="ghost" [label]="t('openLibrary')" (clicked)="openLibrary(task)" />
+                      }
+                      <app-button size="sm" variant="ghost" [label]="t('dismiss')" (clicked)="dismiss(task)" />
+                    }
+                    @case ('fetch') {
+                      @if (task.status === 'IN_PROGRESS') {
+                        <app-button size="sm" variant="ghost" [label]="t('cancel')" (clicked)="cancel(task)" />
+                      } @else if (task.status === 'ERROR') {
+                        <app-button size="sm" variant="ghost" [label]="t('dismiss')" (clicked)="dismiss(task)" />
+                      }
+                    }
+                    @default never;
+                  }
+                </span>
+                @if (task.kind === 'review') {
+                  <p class="col-span-2 col-start-2 m-0 pb-1 text-xs leading-4 text-text-secondary">
+                    {{ t('booksToReview', { count: task.total - task.completed | number }) }}
+                  </p>
+                } @else if (task.status === 'IN_PROGRESS') {
+                  <div class="col-span-2 col-start-2 flex min-w-0 flex-col gap-2 pt-0.5 pb-1">
+                    <span class="relative h-1 overflow-hidden rounded-full bg-text/10" aria-hidden="true">
+                      <span
+                        class="absolute inset-y-0 left-0 rounded-full bg-primary"
+                        [style.width.%]="taskPercent(task)"
+                      ></span>
+                    </span>
+                    <p class="m-0 truncate text-xs leading-4 text-text-secondary" [attr.title]="task.message">
+                      <span class="tabular-nums">{{ t('progress', { done: task.completed | number, total: task.total | number }) }}</span>
+                      <span aria-hidden="true"> · </span>
+                      {{ task.message }}
+                    </p>
+                  </div>
+                } @else if (task.status === 'ERROR') {
+                  <div class="col-span-2 col-start-2 min-w-0 pt-0.5 pb-1">
+                    <p
+                      class="m-0 line-clamp-2 text-xs leading-4 text-text-secondary wrap-anywhere"
+                      [attr.title]="task.message"
+                    >{{ task.message }}</p>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      </ng-template>
+    }
+  }
+</ng-container>

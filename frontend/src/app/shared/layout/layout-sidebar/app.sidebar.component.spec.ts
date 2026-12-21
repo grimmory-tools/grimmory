@@ -1,5 +1,4 @@
 import { Component, computed, Signal, signal, WritableSignal } from '@angular/core';
-import { CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
@@ -18,9 +17,7 @@ import { SAVE_USER_SETTINGS_KEY } from '../../../features/settings/user-manageme
 import { CommandPaletteService } from '../../../features/command-palette/command-palette.service';
 import { BookdropFileService } from '../../../features/bookdrop/service/bookdrop-file.service';
 import { AuthService } from '../../service/auth.service';
-import { MetadataBatchProgressNotification, MetadataBatchStatus } from '../../model/metadata-batch-progress.model';
-import { MetadataProgressService } from '../../service/metadata-progress.service';
-import { LibraryImportProgressService } from '../../service/library-import-progress.service';
+import { ActivityService } from '../../service/activity.service';
 import { AppVersion, VersionService } from '../../service/version.service';
 import { DialogLauncherService } from '../../services/dialog-launcher.service';
 import { LayoutService } from '../layout.service';
@@ -48,10 +45,6 @@ describe('AppSidebarComponent', () => {
   let currentUser: WritableSignal<TestUser | null>;
   let saveUserSettings: ReturnType<typeof vi.fn<(variables: SaveUserSettingsVariables) => Promise<void>>>;
   let versionInfo: BehaviorSubject<AppVersion>;
-  let activeTasks$: BehaviorSubject<Record<string, MetadataBatchProgressNotification>>;
-  let progressUpdates$: BehaviorSubject<MetadataBatchProgressNotification>;
-  let pendingCount: WritableSignal<number>;
-  let hasActiveImport: WritableSignal<boolean>;
   let setAppearancePreference: ReturnType<typeof vi.fn>;
   let appState: WritableSignal<{ appearancePreference: AppearancePreference }>;
   let dialogLauncher: Record<string, ReturnType<typeof vi.fn>>;
@@ -75,17 +68,6 @@ describe('AppSidebarComponent', () => {
     currentUser = signal<TestUser | null>(null);
     saveUserSettings = vi.fn((_variables: SaveUserSettingsVariables) => Promise.resolve());
     versionInfo = new BehaviorSubject<AppVersion>({ current: '1.2.3', latest: '1.2.3' });
-    activeTasks$ = new BehaviorSubject<Record<string, MetadataBatchProgressNotification>>({});
-    progressUpdates$ = new BehaviorSubject<MetadataBatchProgressNotification>({
-      taskId: 'initial',
-      completed: 0,
-      total: 1,
-      message: 'idle',
-      status: MetadataBatchStatus.COMPLETED,
-      review: false,
-    });
-    pendingCount = signal(0);
-    hasActiveImport = signal(false);
     appState = signal({ appearancePreference: 'system' });
     setAppearancePreference = vi.fn((appearancePreference: AppearancePreference) => {
       appState.update(state => ({...state, appearancePreference}));
@@ -109,9 +91,8 @@ describe('AppSidebarComponent', () => {
         { provide: CommandPaletteService, useValue: commandPaletteService },
         { provide: BookDialogHelperService, useValue: shelfCreator },
         { provide: AuthService, useValue: { logout: vi.fn(), isAuthenticated: () => false, token: signal(null) } },
-        { provide: MetadataProgressService, useValue: { activeTasks$, progressUpdates$ } },
-        { provide: BookdropFileService, useValue: { pendingCount, hasPendingFiles: computed(() => pendingCount() > 0) } },
-        { provide: LibraryImportProgressService, useValue: { hasActiveImport } },
+        { provide: ActivityService, useValue: { tasks: signal([]) } },
+        { provide: BookdropFileService, useValue: { pendingCount: signal(0) } },
         { provide: VersionService, useValue: { getVersion: vi.fn(() => versionInfo) } },
         { provide: LayoutService, useValue: layoutService },
         { provide: UserService, useValue: {
@@ -271,35 +252,6 @@ describe('AppSidebarComponent', () => {
       expect(layoutService.closeMobileSidebar).toHaveBeenCalled();
     });
 
-    it('opens the notifications overlay from the selected origin', () => {
-      const origin = {} as CdkOverlayOrigin;
-      const sidebar = component as unknown as {
-        notificationsOpen: () => boolean;
-        notificationPopoverOrigin: () => CdkOverlayOrigin | null;
-        toggleFooterNotificationsPopover(origin: CdkOverlayOrigin): void;
-      };
-
-      sidebar.toggleFooterNotificationsPopover(origin);
-
-      expect(sidebar.notificationsOpen()).toBe(true);
-      expect(sidebar.notificationPopoverOrigin()).toBe(origin);
-    });
-
-    it('closes the notifications overlay when the same origin is toggled again', () => {
-      const origin = {} as CdkOverlayOrigin;
-      const sidebar = component as unknown as {
-        notificationsOpen: () => boolean;
-        notificationPopoverOrigin: () => CdkOverlayOrigin | null;
-        toggleFooterNotificationsPopover(origin: CdkOverlayOrigin): void;
-      };
-
-      sidebar.toggleFooterNotificationsPopover(origin);
-      sidebar.toggleFooterNotificationsPopover(origin);
-
-      expect(sidebar.notificationsOpen()).toBe(false);
-      expect(sidebar.notificationPopoverOrigin()).toBeNull();
-    });
-
     it('derives user initials from a multi-part display name', () => {
       currentUser.set({ name: 'Alex Bilbie', username: 'alex', permissions: {} });
 
@@ -363,100 +315,6 @@ describe('AppSidebarComponent', () => {
 
       versionInfo.next({ current: '1.2.3', latest: 'v1.2.4' });
       expect(sidebar.updateAvailable()).toBe(true);
-    });
-
-    it('moves the notifications overlay when another origin is selected', () => {
-      const firstOrigin = {} as CdkOverlayOrigin;
-      const secondOrigin = {} as CdkOverlayOrigin;
-      const sidebar = component as unknown as {
-        notificationsOpen: () => boolean;
-        notificationPopoverOrigin: () => CdkOverlayOrigin | null;
-        toggleFooterNotificationsPopover(origin: CdkOverlayOrigin): void;
-        toggleHeaderNotificationsPopover(origin: CdkOverlayOrigin): void;
-      };
-
-      sidebar.toggleFooterNotificationsPopover(firstOrigin);
-      sidebar.toggleHeaderNotificationsPopover(secondOrigin);
-
-      expect(sidebar.notificationsOpen()).toBe(true);
-      expect(sidebar.notificationPopoverOrigin()).toBe(secondOrigin);
-    });
-
-    it('closes the notifications overlay when Escape is pressed inside the dialog', () => {
-      const origin = {} as CdkOverlayOrigin;
-      const event = new KeyboardEvent('keydown', { key: 'Escape' });
-      const preventDefault = vi.spyOn(event, 'preventDefault');
-      const sidebar = component as unknown as {
-        notificationsOpen: () => boolean;
-        notificationPopoverOrigin: () => CdkOverlayOrigin | null;
-        toggleFooterNotificationsPopover(origin: CdkOverlayOrigin): void;
-        onNotificationsPopoverKeydown(event: KeyboardEvent): void;
-      };
-
-      sidebar.toggleFooterNotificationsPopover(origin);
-      sidebar.onNotificationsPopoverKeydown(event);
-
-      expect(preventDefault).toHaveBeenCalled();
-      expect(sidebar.notificationsOpen()).toBe(false);
-      expect(sidebar.notificationPopoverOrigin()).toBeNull();
-    });
-
-    it('aggregates metadata tasks, library imports, and pending bookdrop files into the sidebar badge count', () => {
-      const sidebar = component as unknown as {
-        completedTaskCount: Signal<number>;
-        shouldShowNotificationBadge: Signal<boolean>;
-      };
-
-      activeTasks$.next({
-        taskA: {
-          taskId: 'taskA',
-          completed: 1,
-          total: 2,
-          message: 'Scanning',
-          status: MetadataBatchStatus.COMPLETED,
-          review: false,
-        },
-        taskB: {
-          taskId: 'taskB',
-          completed: 2,
-          total: 2,
-          message: 'Importing',
-          status: MetadataBatchStatus.ERROR,
-          review: true,
-        },
-      });
-      pendingCount.set(1);
-      hasActiveImport.set(true);
-
-      expect(sidebar.completedTaskCount()).toBe(4);
-      expect(sidebar.shouldShowNotificationBadge()).toBe(true);
-    });
-
-    it('hides the badge while metadata progress is actively running', () => {
-      const sidebar = component as unknown as {
-        shouldShowNotificationBadge: Signal<boolean>;
-      };
-
-      activeTasks$.next({
-        taskA: {
-          taskId: 'taskA',
-          completed: 1,
-          total: 3,
-          message: 'Updating metadata',
-          status: MetadataBatchStatus.IN_PROGRESS,
-          review: false,
-        },
-      });
-      progressUpdates$.next({
-        taskId: 'taskA',
-        completed: 1,
-        total: 3,
-        message: 'Updating metadata',
-        status: MetadataBatchStatus.IN_PROGRESS,
-        review: false,
-      });
-
-      expect(sidebar.shouldShowNotificationBadge()).toBe(false);
     });
 
     it('shows hidden items while editing, discards edits on cancel, and ends editing once saved', async () => {

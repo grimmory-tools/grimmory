@@ -19,7 +19,6 @@ describe('BookdropFileService', () => {
   const summary: BookdropFileNotification = {
     pendingCount: 2,
     totalCount: 6,
-    lastUpdatedAt: '2026-03-26T00:00:00Z',
   };
 
   beforeEach(() => {
@@ -75,11 +74,9 @@ describe('BookdropFileService', () => {
     service.handleIncomingFile(summary);
     expect(service.summary()).toEqual(summary);
     expect(service.pendingCount()).toBe(2);
-    expect(service.hasPendingFiles()).toBe(true);
 
     service.handleIncomingFile({...summary, pendingCount: 0});
     expect(service.pendingCount()).toBe(0);
-    expect(service.hasPendingFiles()).toBe(false);
   });
 
   it('warns when manual refresh fails', () => {
