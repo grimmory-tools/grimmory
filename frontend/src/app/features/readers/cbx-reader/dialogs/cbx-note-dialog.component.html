@@ -33,7 +33,7 @@
               class="color-btn"
               [style.--color]="color.value"
               [class.selected]="selectedColor === color.value"
-              [title]="color.label"
+              [title]="'shared.reader.annotationColors.' + color.name | transloco"
               (click)="selectColor(color.value)">
             </button>
           }

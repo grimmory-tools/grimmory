@@ -12,16 +12,16 @@ import {
   MetadataReplaceMode
 } from '../../../model/request/metadata-refresh-options.model';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
-import {METADATA_PROVIDER_FIELDS} from '../../../../../shared/metadata';
+import {METADATA_FIELDS, METADATA_PROVIDER_FIELDS} from '../../../../../shared/metadata';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 
 @Component({
   selector: 'app-metadata-advanced-fetch-options',
   templateUrl: './metadata-advanced-fetch-options.component.html',
-  imports: [Select, FormsModule, Checkbox, Button, Tooltip, TranslocoDirective],
+  imports: [Select, FormsModule, Checkbox, Button, Tooltip, TranslocoDirective, TranslocoPipe],
   styleUrl: './metadata-advanced-fetch-options.component.scss',
   standalone: true
 })
@@ -54,7 +54,7 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     label: this.t.translate(provider.labelKey, {}, this.activeLang()),
   })));
   readonly providerOptionsWithClear = computed(() => [
-    {value: 'Clear All', label: 'Clear All'},
+    {value: 'Clear All', label: this.t.translate('common.clearAll', {}, this.activeLang())},
     ...this.providerOptions(),
   ]);
 
@@ -228,35 +228,8 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     this.bulkP4 = null;
   }
 
-  formatLabel(field: string): string {
-    const fieldLabels: Record<string, string> = {
-      'title': 'Title',
-      'subtitle': 'Subtitle',
-      'description': 'Description',
-      'authors': 'Authors',
-      'publisher': 'Publisher',
-      'publishedDate': 'Published Date',
-      'seriesName': 'Series Name',
-      'seriesNumber': 'Series Number',
-      'seriesTotal': 'Series Total',
-      'isbn13': 'ISBN-13',
-      'isbn10': 'ISBN-10',
-      'language': 'Language',
-      'categories': 'Genres',
-      'cover': 'Cover Image',
-      'pageCount': 'Page Count',
-      'rating': 'Rating',
-      'reviewCount': 'Review Count',
-      'moods': 'Moods (Hardcover)',
-      'tags': 'Tags (Hardcover)'
-    };
-
-    if (fieldLabels[field]) return fieldLabels[field];
-
-    const providerField = METADATA_PROVIDER_FIELDS.find(providerField => providerField.name === field);
-    return providerField
-      ? this.t.translate(providerField.labelKey)
-      : field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).trim();
+  getFieldLabelKey(field: string): string | undefined {
+    return METADATA_FIELDS.find(({name}) => name === field)?.labelKey;
   }
 
   isProviderSpecificField(field: keyof FieldOptions): boolean {

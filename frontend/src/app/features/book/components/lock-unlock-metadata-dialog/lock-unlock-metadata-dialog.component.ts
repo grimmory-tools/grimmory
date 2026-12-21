@@ -8,8 +8,8 @@ import {BookMetadataManageService} from '../../service/book-metadata-manage.serv
 import {Divider} from '@openng/optimus-ui/divider';
 import {LoadingService} from '../../../../core/services/loading.service';
 import {finalize} from 'rxjs';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
-import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {METADATA_FIELDS, METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
 
 @Component({
   selector: 'app-lock-unlock-metadata-dialog',
@@ -18,7 +18,8 @@ import {METADATA_PROVIDER_FIELDS} from '../../../../shared/metadata';
     Button,
     FormsModule,
     Divider,
-    TranslocoDirective
+    TranslocoDirective,
+    TranslocoPipe
 ],
   templateUrl: './lock-unlock-metadata-dialog.component.html',
   styleUrl: './lock-unlock-metadata-dialog.component.scss'
@@ -36,35 +37,13 @@ export class LockUnlockMetadataDialogComponent implements OnInit {
 
   lockableFields: string[] = [
     'titleLocked', 'subtitleLocked', 'publisherLocked', 'publishedDateLocked', 'descriptionLocked',
-    'isbn13Locked', 'isbn10Locked', 'pageCountLocked', 'thumbnailLocked', 'languageLocked', 'coverLocked',
+    'isbn13Locked', 'isbn10Locked', 'pageCountLocked', 'languageLocked', 'coverLocked',
     'seriesNameLocked', 'seriesNumberLocked', 'seriesTotalLocked', 'authorsLocked', 'categoriesLocked', 'moodsLocked', 'tagsLocked',
     ...METADATA_PROVIDER_FIELDS.map(field => field.lockName),
   ];
 
-  fieldLabels: Record<string, string> = {
-    titleLocked: 'Title',
-    subtitleLocked: 'Subtitle',
-    publisherLocked: 'Publisher',
-    publishedDateLocked: 'Date',
-    descriptionLocked: 'Description',
-    isbn13Locked: 'ISBN-13',
-    isbn10Locked: 'ISBN-10',
-    pageCountLocked: 'Page Count',
-    thumbnailLocked: 'Thumbnail',
-    languageLocked: 'Language',
-    coverLocked: 'Cover',
-    seriesNameLocked: 'Series',
-    seriesNumberLocked: 'Series #',
-    seriesTotalLocked: 'Series Total #',
-    authorsLocked: 'Authors',
-    categoriesLocked: 'Genres',
-    moodsLocked: 'Moods',
-    tagsLocked: 'Tags',
-  };
-
-  getFieldLabel(lockName: string): string {
-    const providerField = METADATA_PROVIDER_FIELDS.find(field => field.lockName === lockName);
-    return providerField ? this.t.translate(providerField.labelKey) : this.fieldLabels[lockName] ?? lockName;
+  getFieldLabelKey(lockName: string): string | undefined {
+    return METADATA_FIELDS.find(field => field.lockName === lockName)?.labelKey;
   }
 
   isSaving = false;

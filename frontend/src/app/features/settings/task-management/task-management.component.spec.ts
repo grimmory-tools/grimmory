@@ -400,7 +400,7 @@ describe('TaskManagementComponent', () => {
     expect(component.getTaskIcon(TaskType.CLEAR_PDF_CACHE)).toBe('pi-database');
     expect(component.getMetadataIcon(TaskType.CLEAR_PDF_CACHE)).toBe('pi-database');
     expect(component.hasMetadata(TaskType.CLEAR_PDF_CACHE)).toBe(true);
-    expect(component.getLastRunMessage(TaskType.CLEAR_PDF_CACHE)).toBe('settingsTasks.status.justNow');
+    expect(component.getLastRunMessage(TaskType.CLEAR_PDF_CACHE)).toBe('now');
     expect(component.getLastRunInfoClass(TaskType.CLEAR_PDF_CACHE)).toBe('success');
     expect(component.getTaskButtonIcon(TaskType.CLEAR_PDF_CACHE)).toBe('pi pi-database');
     expect(component.getCancelButtonIcon(TaskType.CLEAR_PDF_CACHE)).toBe('pi pi-times');

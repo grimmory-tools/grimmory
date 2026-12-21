@@ -73,7 +73,7 @@ export class BookDialogHelperService {
         showHeader: false,
         styleClass: `${DialogSize.LG} ${DialogStyle.MINIMAL}`,
         data: {
-          bookIds: Array.from(bookIds),
+          bookIds,
         },
       });
     });

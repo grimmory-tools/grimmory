@@ -127,16 +127,11 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   });
 
   // Zoom presets
-  readonly zoomPresets: { label: string; value: string }[] = [
-    { label: 'Fit Page', value: 'fit-page' },
-    { label: 'Fit Width', value: 'fit-width' },
-    { label: '50%', value: '50%' },
-    { label: '75%', value: '75%' },
-    { label: '100%', value: '100%' },
-    { label: '125%', value: '125%' },
-    { label: '150%', value: '150%' },
-    { label: '200%', value: '200%' },
-  ];
+  readonly zoomPresets = ['fit-page', 'fit-width', '50%', '75%', '100%', '125%', '150%', '200%'];
+
+  zoomLabel(zoom: string): string {
+    return zoom.startsWith('fit-') ? this.t.translate(`readerPdf.toolbar.${zoom}`, {}, this.t.activeLang()) : zoom;
+  }
 
   // --- Internal state (not template-bound) ---
   canPrint = false;
@@ -738,10 +733,10 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
   private getAnnotationTypeName(type: number): string {
     switch (type) {
-      case 9: return 'Highlight';
-      case 15: return 'Ink';
-      case 3: return 'Text';
-      default: return 'Annotation';
+      case 9: return 'highlight';
+      case 15: return 'ink';
+      case 3: return 'text';
+      default: return 'annotation';
     }
   }
 
@@ -1030,7 +1025,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       this.messageService.add({
         severity: 'error',
         summary: this.t.translate('common.error'),
-        detail: 'Failed to load Document Viewer. Check browser console for details.'
+        detail: this.t.translate('readerPdf.docViewer.loadFailed')
       });
     }
   }

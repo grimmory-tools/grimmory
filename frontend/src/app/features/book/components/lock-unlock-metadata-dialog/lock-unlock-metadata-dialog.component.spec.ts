@@ -79,6 +79,14 @@ describe('LockUnlockMetadataDialogComponent', () => {
     expect(component.lockableFields.every(field => component.fieldLocks[field] === false)).toBe(true);
   });
 
+  it('labels every lockable field from the shared book field names', () => {
+    const component = createComponent();
+
+    for (const field of component.lockableFields) {
+      expect(component.getFieldLabelKey(field)).toMatch(/^book\.fields\./);
+    }
+  });
+
   it('returns translated labels and icons for unselected, locked, and unlocked states', () => {
     const component = createComponent();
 

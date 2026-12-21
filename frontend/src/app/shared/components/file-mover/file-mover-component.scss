@@ -83,10 +83,6 @@
   font-size: var(--app-text-sm);
   color: var(--text-secondary-color);
   line-height: 1.4;
-
-  strong {
-    color: var(--text-color);
-  }
 }
 
 .banner-warning {
@@ -147,10 +143,6 @@
     margin-top: 0.1094rem;
     color: var(--p-green-400);
     flex-shrink: 0;
-  }
-
-  strong {
-    color: var(--text-color);
   }
 
   &.warning {

@@ -1,6 +1,6 @@
-import {Component, inject, Input, output, OnChanges, SimpleChanges} from '@angular/core';
+import {Component, Input, output, OnChanges, SimpleChanges} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {TranslocoService, TranslocoPipe} from '@jsverse/transloco';
+import {TranslocoPipe} from '@jsverse/transloco';
 import {ReaderIconComponent} from '../../ebook-reader/shared/icon.component';
 
 export interface CbxNoteDialogData {
@@ -23,8 +23,6 @@ export interface CbxNoteDialogResult {
   styleUrls: ['./cbx-note-dialog.component.scss']
 })
 export class CbxNoteDialogComponent implements OnChanges {
-  private readonly t = inject(TranslocoService);
-
   @Input() data: CbxNoteDialogData | null = null;
   readonly saved = output<CbxNoteDialogResult>();
   readonly cancelled = output<void>();
@@ -43,16 +41,14 @@ export class CbxNoteDialogComponent implements OnChanges {
     }
   }
 
-  get noteColors() {
-    return [
-      {value: '#FFC107', label: this.t.translate('readerCbx.noteDialog.colorAmber')},
-      {value: '#4CAF50', label: this.t.translate('readerCbx.noteDialog.colorGreen')},
-      {value: '#2196F3', label: this.t.translate('readerCbx.noteDialog.colorBlue')},
-      {value: '#E91E63', label: this.t.translate('readerCbx.noteDialog.colorPink')},
-      {value: '#9C27B0', label: this.t.translate('readerCbx.noteDialog.colorPurple')},
-      {value: '#FF5722', label: this.t.translate('readerCbx.noteDialog.colorDeepOrange')}
-    ];
-  }
+  noteColors = [
+    {name: 'amber', value: '#FFC107'},
+    {name: 'green', value: '#4CAF50'},
+    {name: 'blue', value: '#2196F3'},
+    {name: 'pink', value: '#E91E63'},
+    {name: 'purple', value: '#9C27B0'},
+    {name: 'deepOrange', value: '#FF5722'}
+  ];
 
   onSave(): void {
     if (this.noteContent.trim()) {

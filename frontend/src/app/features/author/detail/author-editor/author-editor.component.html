@@ -111,8 +111,8 @@
     <div class="app-page-footer">
       <p-divider />
       <div class="footer-actions">
-        <p-button [label]="t('unlockAllBtn')" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="unlockAll()" />
-        <p-button [label]="t('lockAllBtn')" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="lockAll()" />
+        <p-button [label]="'common.unlockAll' | transloco" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="unlockAll()" />
+        <p-button [label]="'common.lockAll' | transloco" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="lockAll()" />
         <p-divider layout="vertical"/>
         <p-button
           type="submit"

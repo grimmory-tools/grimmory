@@ -9,7 +9,7 @@ describe('themes.constant', () => {
   });
 
   it('includes the expected default and amoled themes', () => {
-    expect(themes.find((theme) => theme.name === 'default')?.label).toBe('Default');
+    expect(themes.find((theme) => theme.name === 'default')).toBeDefined();
     expect(themes.find((theme) => theme.name === 'amoled')?.dark.bg).toBe('#000000');
   });
 

@@ -60,7 +60,7 @@ export class LibraryCreatorComponent {
     { type: 'MOBI', label: 'MOBI' },
     { type: 'AZW3', label: 'AZW3' },
     { type: 'FB2', label: 'FB2' },
-    { type: 'AUDIOBOOK', label: 'Audiobook' },
+    { type: 'AUDIOBOOK', label: this.t.translate('libraryCreator.creator.audiobook') },
   ];
 
   readonly chosenLibraryName = signal<string>('');

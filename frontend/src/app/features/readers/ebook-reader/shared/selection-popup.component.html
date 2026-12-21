@@ -43,7 +43,7 @@
                 [class.underline-style]="style.value === 'underline'"
                 [class.squiggly-style]="style.value === 'squiggly'"
                 [class.strikethrough-style]="style.value === 'strikethrough'"
-                [title]="style.label"
+                [title]="t('styles.' + style.value)"
                 (click)="selectStyle(style.value)">
                 <span class="style-text">{{ style.icon }}</span>
               </button>
@@ -55,7 +55,7 @@
                 class="color-btn"
                 [style.--color]="color.value"
                 [class.selected]="selectedColor === color.value"
-                [title]="color.label"
+                [title]="'shared.reader.annotationColors.' + color.name | transloco"
                 (click)="selectColor(color.value)">
               </button>
             }

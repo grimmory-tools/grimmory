@@ -33,7 +33,10 @@
     "commandFailed": "Something went wrong",
     "serverUnreachable": "Couldn't reach the server.",
     "metadata": "Metadata",
-    "openInNewTab": "Open Details in New Tab"
+    "openInNewTab": "Open Details in New Tab",
+    "clearAll": "Clear All",
+    "lockAll": "Lock All",
+    "unlockAll": "Unlock All"
   },
   "auth": {
     "oidc": {
@@ -373,6 +376,29 @@
     "toast": {
       "preferencesUpdated": "Preferences Updated",
       "preferencesUpdatedDetail": "Your preferences have been saved successfully."
+    },
+    "localSettings": {
+      "title": "Local Settings",
+      "description": "Browser level settings that only affect the current device. These settings are stored in the browser's local storage and will not be synced across devices.",
+      "cacheTitle": "Cache Storage Settings",
+      "cacheDescription": "Configure Cache Storage to improve performance and reduce server requests.",
+      "enableCache": "Enable Cache Storage",
+      "enableCacheDescription": "Store data locally in your browser for faster access",
+      "cacheUsage": "Cache Storage Usage (MB)",
+      "cacheUsageDescription": "Current size occupied by Cache Storage",
+      "refresh": "Refresh",
+      "clearCache": "Clear Cache",
+      "clearCacheDescription": "Remove all data stored in Cache Storage",
+      "confirm": {
+        "clearHeader": "Clear Cache Storage",
+        "clearMessage": "Are you sure you want to clear all Cache Storage data? This action cannot be undone."
+      },
+      "toast": {
+        "clearedSummary": "Storage Cache cleared",
+        "clearedDetail": "All Cache Storage data has been cleared successfully.",
+        "clearFailedSummary": "Clear cache failed",
+        "clearFailedDetail": "Unable to clear Cache Storage. Please try again."
+      }
     },
     "fonts": {
       "sectionTitle": "Custom Font Library",
@@ -1113,8 +1139,7 @@
     "status": {
       "running": "Running",
       "stale": "Stale",
-      "neverRun": "Never run",
-      "justNow": "Just now"
+      "neverRun": "Never run"
     },
     "cron": {
       "noSchedule": "No schedule",
@@ -1123,7 +1148,15 @@
       "validationPrefix": "Cron expression must have exactly 6 fields (seconds, minutes, hours, day, month, weekday)",
       "invalidField": "Invalid {{name}} field: {{value}}",
       "updateSuccess": "Scheduled task configuration has been updated successfully.",
-      "updateError": "Failed to update scheduled task configuration."
+      "updateError": "Failed to update scheduled task configuration.",
+      "fields": {
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "dayOfMonth": "Day of Month",
+        "month": "Month",
+        "dayOfWeek": "Day of Week"
+      }
     },
     "buttons": {
       "run": "Run",
@@ -1187,6 +1220,58 @@
       "action": "Action",
       "description": "Description",
       "ip": "IP Address"
+    },
+    "allUsers": "All Users",
+    "allActions": "All Actions",
+    "actions": {
+      "LOGIN_SUCCESS": "Login Success",
+      "LOGIN_FAILED": "Login Failed",
+      "USER_CREATED": "User Created",
+      "USER_UPDATED": "User Updated",
+      "USER_DELETED": "User Deleted",
+      "PASSWORD_CHANGED": "Password Changed",
+      "LIBRARY_CREATED": "Library Created",
+      "LIBRARY_UPDATED": "Library Updated",
+      "LIBRARY_DELETED": "Library Deleted",
+      "LIBRARY_SCANNED": "Library Scanned",
+      "BOOK_UPLOADED": "Book Uploaded",
+      "BOOK_DELETED": "Book Deleted",
+      "PERMISSIONS_CHANGED": "Permissions Changed",
+      "METADATA_UPDATED": "Metadata Updated",
+      "SETTINGS_UPDATED": "Settings Updated",
+      "OIDC_CONFIG_CHANGED": "OIDC Config Changed",
+      "TASK_EXECUTED": "Task Executed",
+      "BOOK_SENT": "Book Sent",
+      "SHELF_CREATED": "Shelf Created",
+      "SHELF_UPDATED": "Shelf Updated",
+      "SHELF_DELETED": "Shelf Deleted",
+      "MAGIC_SHELF_CREATED": "Magic Shelf Created",
+      "MAGIC_SHELF_UPDATED": "Magic Shelf Updated",
+      "MAGIC_SHELF_DELETED": "Magic Shelf Deleted",
+      "EMAIL_PROVIDER_CREATED": "Email Provider Created",
+      "EMAIL_PROVIDER_UPDATED": "Email Provider Updated",
+      "EMAIL_PROVIDER_DELETED": "Email Provider Deleted",
+      "OPDS_USER_CREATED": "OPDS User Created",
+      "OPDS_USER_DELETED": "OPDS User Deleted",
+      "OPDS_USER_UPDATED": "OPDS User Updated",
+      "NAMING_PATTERN_CHANGED": "Naming Pattern Changed",
+      "LOGIN_RATE_LIMITED": "Login Rate Limited",
+      "REFRESH_RATE_LIMITED": "Refresh Rate Limited",
+      "DUPLICATE_BOOKS_MERGED": "Duplicate Books Merged",
+      "BOOK_FILE_DETACHED": "Book File Detached",
+      "AUTHOR_METADATA_UPDATED": "Author Metadata Updated",
+      "AUTHOR_DELETED": "Author Deleted",
+      "LOGOUT": "Logout",
+      "BACKCHANNEL_LOGOUT": "Backchannel Logout",
+      "OIDC_GROUP_MAPPING_CREATED": "OIDC Group Mapping Created",
+      "OIDC_GROUP_MAPPING_UPDATED": "OIDC Group Mapping Updated",
+      "OIDC_GROUP_MAPPING_DELETED": "OIDC Group Mapping Deleted",
+      "OIDC_CONNECTION_TEST": "OIDC Connection Test",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "OIDC-Only Mode Changed",
+      "OIDC_LOGIN_SUCCESS": "OIDC Login Success",
+      "OIDC_LOGIN_FAILED": "OIDC Login Failed",
+      "OIDC_USER_PROVISIONED": "OIDC User Provisioned",
+      "OIDC_ACCOUNT_LINKED": "OIDC Account Linked"
     }
   },
   "settingsAuth": {
@@ -1281,7 +1366,12 @@
       "descriptionPlaceholder": "Optional description",
       "adminLabel": "Grant Admin",
       "permissionsLabel": "Permissions",
-      "librariesLabel": "Library Access"
+      "librariesLabel": "Library Access",
+      "syncModes": {
+        "disabled": "Disabled",
+        "onLoginReplace": "On Login (Replace)",
+        "onLoginAdditive": "On Login (Additive)"
+      }
     },
     "infoPanel": {
       "sectionTitle": "Provider Configuration Reference",
@@ -1616,7 +1706,105 @@
     },
     "reader": {
       "failedToLoadPages": "Failed to load pages",
-      "failedToLoadBook": "Failed to load the book"
+      "failedToLoadBook": "Failed to load the book",
+      "annotationColors": {
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "pink": "Pink",
+        "orange": "Orange",
+        "amber": "Amber",
+        "purple": "Purple",
+        "deepOrange": "Deep Orange",
+        "darkGold": "Dark Gold",
+        "forestGreen": "Forest Green",
+        "dodgerBlue": "Dodger Blue",
+        "crimson": "Crimson",
+        "darkOrange": "Dark Orange"
+      }
+    },
+    "fileMover": {
+      "title": "Move & Organize Files",
+      "previewFile": "Preview and organize <strong>{{ count }} file</strong>. Files will be renamed based on metadata and naming patterns.",
+      "previewFiles": "Preview and organize <strong>{{ count }} files</strong>. Files will be renamed based on metadata and naming patterns.",
+      "metadataWarning": "Requires good metadata quality.",
+      "learnMore": "Learn more",
+      "hide": "Hide",
+      "infoOrganize": "Your files will be automatically renamed, organized, and can be moved between libraries based on your preferences. Check the preview below to see how your files will look.",
+      "infoNaming": "Want to change how files are named? Go to <strong>Settings → File Naming Pattern</strong>. Each library can have its own naming pattern!",
+      "infoMove": "This will actually move and rename files on your computer across different library folders. Make sure you're happy with the preview first!",
+      "infoMetadata": "This feature relies entirely on your books' metadata. If your metadata is missing or inconsistent, the resulting file names will be incorrect. Only recommended for well-curated libraries.",
+      "namingRules": "Naming Rules",
+      "bookCount": "{{ count }} book",
+      "booksCount": "{{ count }} books",
+      "noPattern": "No pattern configured",
+      "librarySetting": "Library Setting",
+      "appDefault": "App Default",
+      "unknownLibrary": "Unknown Library",
+      "bulkAssignment": "Bulk Assignment",
+      "setAllFiles": "Set all files to:",
+      "libraryPlaceholder": "Select library",
+      "pathPlaceholder": "Select path",
+      "filePreview": "File Preview",
+      "columns": {
+        "id": "ID",
+        "currentPath": "Current Path",
+        "targetLibrary": "Target Library",
+        "libraryPath": "Library Path",
+        "newPath": "New Path"
+      },
+      "noPaths": "No paths",
+      "previous": "Previous",
+      "pageInfo": "Page {{ current }} of {{ total }}",
+      "fileMoved": "{{ count }} file successfully moved",
+      "filesMoved": "{{ count }} files successfully moved",
+      "moveFiles": "Move Files",
+      "moving": "Moving..."
+    },
+    "iconPicker": {
+      "title": "Choose an Icon",
+      "description": "Select from library or add custom SVGs",
+      "tabDefault": "Default",
+      "tabSvgLibrary": "SVG Library",
+      "tabAddCustom": "Add Custom",
+      "searchPlaceholder": "Search icons",
+      "svgSearchPlaceholder": "Search SVG icons...",
+      "loading": "Loading icons...",
+      "dropToDelete": "Drop here to delete",
+      "svgInput": "SVG Input",
+      "iconName": "Icon Name",
+      "iconNamePlaceholder": "e.g., my-custom-icon",
+      "svgCode": "SVG Code",
+      "preview": "Preview",
+      "addToQueue": "Add to Queue",
+      "queue": "Queue",
+      "saveAll": "Save All Icons",
+      "errors": {
+        "noContent": "Please paste SVG content",
+        "noName": "Please provide a name for the icon",
+        "invalidName": "Icon name can only contain alphanumeric characters and hyphens",
+        "nameTooLong": "Icon name must not exceed {{ max }} characters",
+        "missingSvgTag": "Content must include <svg> tag",
+        "svgTooLarge": "SVG content must not exceed 1MB",
+        "parseFailed": "Failed to parse SVG content",
+        "loadFailed": "Failed to load SVG icons. Please try again.",
+        "deleteFailed": "Failed to delete icon. Please try again.",
+        "saveFailed": "Failed to save SVG icons. Please try again."
+      },
+      "toast": {
+        "savedSummary": "Icons Saved",
+        "iconSavedDetail": "{{ count }} SVG icon saved successfully.",
+        "iconsSavedDetail": "{{ count }} SVG icons saved successfully.",
+        "partialSummary": "Partial Success",
+        "iconPartialDetail": "{{ count }} SVG icon saved, {{ failed }} failed.",
+        "iconsPartialDetail": "{{ count }} SVG icons saved, {{ failed }} failed.",
+        "saveFailedSummary": "Save Failed",
+        "iconFailedDetail": "Failed to save {{ count }} SVG icon.",
+        "iconsFailedDetail": "Failed to save {{ count }} SVG icons.",
+        "deletedSummary": "Icon Deleted",
+        "deletedDetail": "SVG icon deleted successfully.",
+        "deleteFailedSummary": "Delete Failed"
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Settings Saved",
@@ -1843,6 +2031,7 @@
       "metadataSourcePreferSidecar": "Prefer Sidecar",
       "metadataSourcePreferEmbedded": "Prefer Embedded",
       "metadataSourceNone": "None",
+      "audiobook": "Audiobook",
       "organizationMode": "Organization mode",
       "organizationModeTooltip": "How files are grouped into books during scanning",
       "organizationModeLockedTooltip": "Organization mode cannot be changed after library creation. To use a different mode, create a new library.",
@@ -2135,8 +2324,6 @@
       "providerMetadata": "Provider Metadata",
       "autoFetchBtn": "Auto Fetch",
       "fetchingBtn": "Fetching...",
-      "unlockAllBtn": "Unlock All",
-      "lockAllBtn": "Lock All",
       "saveBtn": "Save",
       "fetchFromFileBtn": "From File",
       "fetchFromFileTooltip": "Load metadata embedded in the book file",
@@ -2650,7 +2837,44 @@
       "inactiveProvider": "{{provider}} (disabled)"
     },
     "fetchOptions": {
+      "title": "Metadata Refresh Options",
+      "libraryDescription": "Library-level custom metadata fetch",
       "startRefresh": "Start Refresh"
+    },
+    "reviewDialog": {
+      "title": "Review Metadata Proposal",
+      "description": "Review and accept fetched metadata",
+      "progress": "Book {{ current }} / {{ total }}",
+      "progressTooltip": "{{ current }} of {{ total }} processed ({{ percent }}%)",
+      "acceptAndSave": "Accept & Save",
+      "finishAndClose": "Finish & Close"
+    },
+    "bulkUpdate": {
+      "title": "Bulk Edit Metadata",
+      "clearWarning": "Checking <strong>Clear</strong> will remove that field's metadata from <strong>all selected books</strong>.",
+      "authorsTooltip": "Enter multiple authors. Press Enter after typing each name.",
+      "genresTooltip": "Enter multiple genres. Press Enter after typing each genre.",
+      "moodsTooltip": "Enter multiple moods. Press Enter after typing each mood.",
+      "tagsTooltip": "Enter multiple tags. Press Enter after typing each tag.",
+      "seriesTotalTooltip": "Total number of books in the series.",
+      "unchangedPlaceholder": "Leave unchanged",
+      "mergeGenres": "Keep existing genres and add new ones (uncheck to remove all existing genres)",
+      "mergeMoods": "Keep existing moods and add new ones (uncheck to remove all existing moods)",
+      "mergeTags": "Keep existing tags and add new ones (uncheck to remove all existing tags)",
+      "coverDescription": "Upload an image to set as the cover for all selected books.",
+      "removeFile": "Remove file",
+      "selectImage": "Select Image",
+      "applyToSelected": "Apply to Selected",
+      "toast": {
+        "updatedSummary": "Metadata Updated",
+        "updatedDetail": "Books updated successfully",
+        "coverUpdatedSummary": "Metadata & Cover Updated",
+        "coverUpdatedDetail": "Books updated and cover upload started. Refresh the page when complete.",
+        "coverFailedSummary": "Partial Success",
+        "coverFailedDetail": "Metadata updated but cover upload failed",
+        "updateFailedSummary": "Update Failed",
+        "updateFailedDetail": "An error occurred while updating book metadata"
+      }
     },
     "providers": {
       "openLibrary": "Open Library",
@@ -2786,6 +3010,20 @@
       "none": "None"
     },
     "notes": {
+      "loading": "Loading notes...",
+      "emptyTitle": "No notes yet for this book",
+      "emptyDescription": "Click \"Add Note\" to create your first note and start capturing your thoughts",
+      "updatedAt": "Updated {{ date }}",
+      "createdAt": "Created {{ date }}",
+      "addNote": "Add New Note",
+      "editNote": "Edit Note",
+      "deleteNote": "Delete Note",
+      "noteTitle": "Title",
+      "noteTitlePlaceholder": "Enter note title",
+      "noteContent": "Content",
+      "noteContentPlaceholder": "Enter your note content...",
+      "saveNote": "Save Note",
+      "updateNote": "Update Note",
       "confirm": {
         "deleteMessage": "Are you sure you want to delete the note \"{{ title }}\"?",
         "deleteHeader": "Confirm Deletion"
@@ -3169,10 +3407,7 @@
     },
     "lockUnlockDialog": {
       "title": "Lock or Unlock Metadata",
-      "selectedCount": "{{ count }} book(s) selected",
       "reset": "Reset",
-      "lockAll": "Lock All",
-      "unlockAll": "Unlock All",
       "save": "Save",
       "saving": "Saving...",
       "locked": "Locked",
@@ -3511,13 +3746,7 @@
       "placeholder": "Write your note here...",
       "noteColor": "Note Color",
       "updateNote": "Update Note",
-      "saveNote": "Save Note",
-      "colorAmber": "Amber",
-      "colorGreen": "Green",
-      "colorBlue": "Blue",
-      "colorPink": "Pink",
-      "colorPurple": "Purple",
-      "colorDeepOrange": "Deep Orange"
+      "saveNote": "Save Note"
     },
     "shortcutsHelp": {
       "title": "Keyboard Shortcuts",
@@ -3784,7 +4013,36 @@
       "addNote": "Add Note",
       "goToLink": "Go to Link",
       "removeLink": "Remove Link",
-      "deleteAnnotation": "Delete Annotation"
+      "deleteAnnotation": "Delete Annotation",
+      "styles": {
+        "highlight": "Highlight",
+        "underline": "Underline",
+        "squiggly": "Squiggly",
+        "strikethrough": "Strikethrough"
+      }
+    },
+    "themes": {
+      "default": "Default",
+      "gray": "Gray",
+      "sepia": "Sepia",
+      "crimson": "Crimson",
+      "meadow": "Meadow",
+      "rosewood": "Rosewood",
+      "azure": "Azure",
+      "dawnlight": "Dawnlight",
+      "ember": "Ember",
+      "aurora": "Aurora",
+      "ocean": "Ocean",
+      "mist": "Mist",
+      "amoled": "AMOLED"
+    },
+    "fonts": {
+      "default": "Book Default",
+      "serif": "Serif",
+      "sans-serif": "Sans Serif",
+      "roboto": "Roboto",
+      "monospace": "Monospace",
+      "cursive": "Cursive"
     },
     "shortcutsHelp": {
       "title": "Keyboard Shortcuts",
@@ -3874,7 +4132,9 @@
       "deselectTool": "Deselect Tool",
       "pan": "Pan Mode",
       "moreOptions": "More options",
-      "closeSearch": "Close search"
+      "closeSearch": "Close search",
+      "fit-page": "Fit Page",
+      "fit-width": "Fit Width"
     },
     "footer": {
       "firstPage": "First Page",
@@ -3901,7 +4161,13 @@
       "annotationHint": "Use the highlight tool to annotate text",
       "deleteBookmark": "Delete bookmark",
       "deleteAnnotation": "Delete annotation",
-      "page": "Page"
+      "page": "Page",
+      "annotationTypes": {
+        "highlight": "Highlight",
+        "ink": "Ink",
+        "text": "Text",
+        "annotation": "Annotation"
+      }
     },
     "toast": {
       "failedToLoadBook": "Failed to load the book",
@@ -3916,7 +4182,8 @@
       "dismiss": "Dismiss",
       "saveDocument": "Save Changes",
       "changesSaved": "Changes saved successfully.",
-      "saveFailed": "Failed to save changes."
+      "saveFailed": "Failed to save changes.",
+      "loadFailed": "Failed to load Document Viewer. Check browser console for details."
     }
   },
   "stats": {
@@ -4670,8 +4937,6 @@
       "uploadPhotoTooltip": "Upload photo",
       "lockField": "Lock field",
       "unlockField": "Unlock field",
-      "lockAllBtn": "Lock All",
-      "unlockAllBtn": "Unlock All",
       "searchPhotoTooltip": "Search photo",
       "searchPhotoTitle": "Search Author Photo",
       "toast": {

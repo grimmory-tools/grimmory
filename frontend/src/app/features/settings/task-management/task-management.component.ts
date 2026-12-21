@@ -1,4 +1,4 @@
-import {Component, DestroyRef, inject, OnInit, signal} from '@angular/core';
+import {Component, computed, DestroyRef, inject, OnInit, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Button} from '@openng/optimus-ui/button';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
@@ -23,6 +23,7 @@ import {finalize, forkJoin} from 'rxjs';
 import {ExternalDocLinkComponent} from '../../../shared/components/external-doc-link/external-doc-link.component';
 import {ToggleSwitch} from '@openng/optimus-ui/toggleswitch';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
+import {formatRelativeTime} from '../../../shared/util/date-format';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 @Component({
@@ -56,20 +57,16 @@ export class TaskManagementComponent implements OnInit {
   private readonly executingTaskTypes = signal(new Set<string>());
 
   // Metadata Replace Options
-  metadataReplaceOptions = [
+  readonly metadataReplaceOptions = computed(() => [
     {
-      label: 'Update Missing Metadata Only (Recommended)',
-      value: MetadataReplaceMode.REPLACE_MISSING,
-      translationKey: 'settingsTasks.metadataReplace.replaceMissing',
-      descriptionKey: 'settingsTasks.metadataReplace.replaceMissingDesc'
+      label: this.t.translate('settingsTasks.metadataReplace.replaceMissing', {}, this.t.activeLang()),
+      value: MetadataReplaceMode.REPLACE_MISSING
     },
     {
-      label: 'Replace All Metadata (Overwrite Existing)',
-      value: MetadataReplaceMode.REPLACE_ALL,
-      translationKey: 'settingsTasks.metadataReplace.replaceAll',
-      descriptionKey: 'settingsTasks.metadataReplace.replaceAllDesc'
+      label: this.t.translate('settingsTasks.metadataReplace.replaceAll', {}, this.t.activeLang()),
+      value: MetadataReplaceMode.REPLACE_ALL
     }
-  ];
+  ]);
   selectedMetadataReplaceMode: MetadataReplaceMode = MetadataReplaceMode.REPLACE_MISSING;
 
   // Cron Editing State
@@ -391,17 +388,18 @@ export class TaskManagementComponent implements OnInit {
     }
 
     const validations = [
-      {field: parts[0], name: 'Seconds', range: [0, 59]},
-      {field: parts[1], name: 'Minutes', range: [0, 59]},
-      {field: parts[2], name: 'Hours', range: [0, 23]},
-      {field: parts[3], name: 'Day of Month', range: [1, 31]},
-      {field: parts[4], name: 'Month', range: [1, 12]},
-      {field: parts[5], name: 'Day of Week', range: [0, 7]}
+      {field: parts[0], name: 'seconds', range: [0, 59]},
+      {field: parts[1], name: 'minutes', range: [0, 59]},
+      {field: parts[2], name: 'hours', range: [0, 23]},
+      {field: parts[3], name: 'dayOfMonth', range: [1, 31]},
+      {field: parts[4], name: 'month', range: [1, 12]},
+      {field: parts[5], name: 'dayOfWeek', range: [0, 7]}
     ];
 
     for (const validation of validations) {
       if (!this.isValidCronField(validation.field, validation.range[0], validation.range[1])) {
-        this.cronValidationError = this.t.translate('settingsTasks.cron.invalidField', {name: validation.name, value: validation.field});
+        const name = this.t.translate(`settingsTasks.cron.fields.${validation.name}`);
+        this.cronValidationError = this.t.translate('settingsTasks.cron.invalidField', {name, value: validation.field});
         return;
       }
     }
@@ -529,16 +527,9 @@ export class TaskManagementComponent implements OnInit {
     if (!dateStr) return this.t.translate('settingsTasks.status.neverRun');
 
     const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
+    const diffDays = Math.floor((Date.now() - date.getTime()) / 86400000);
 
-    if (diffMins < 1) return this.t.translate('settingsTasks.status.justNow');
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays < 7) return formatRelativeTime(date, this.t.activeLang());
 
     return date.toLocaleDateString();
   }

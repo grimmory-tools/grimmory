@@ -1,9 +1,9 @@
-<div class="book-notes-container">
+<div class="book-notes-container" *transloco="let t; prefix: 'book.notes'">
   <div class="notes-content">
     @if (loading()) {
       <div class="loading-state">
         <p-progressSpinner/>
-        <span class="loading-text">Loading notes...</span>
+        <span class="loading-text">{{ t('loading') }}</span>
       </div>
     } @else if (notes.length === 0) {
       <div class="empty-state">
@@ -14,13 +14,13 @@
             icon="pi pi-plus"
             severity="primary"
             (click)="openCreateDialog()"
-            pTooltip="Add New Note"
+            [pTooltip]="t('addNote')"
             tooltipPosition="top"
             class="action-btn floating-btn" />
         </div>
-        <p class="empty-state-title">No notes yet for this book</p>
+        <p class="empty-state-title">{{ t('emptyTitle') }}</p>
         <p class="empty-state-subtitle">
-          Click "Add Note" to create your first note and start capturing your thoughts
+          {{ t('emptyDescription') }}
         </p>
         <div class="empty-state-decoration"></div>
       </div>
@@ -37,9 +37,9 @@
                       <i class="pi pi-clock note-meta-icon"></i>
                       <span class="note-meta-text">
                         @if (note.createdAt !== note.updatedAt) {
-                          Updated {{ formatDate(note.updatedAt) }}
+                          {{ t('updatedAt', { date: formatDate(note.updatedAt) }) }}
                         } @else {
-                          Created {{ formatDate(note.createdAt) }}
+                          {{ t('createdAt', { date: formatDate(note.createdAt) }) }}
                         }
                       </span>
                     </div>
@@ -52,7 +52,7 @@
                       severity="secondary"
                       text
                       (onClick)="openEditDialog(note)"
-                      pTooltip="Edit note"
+                      [pTooltip]="t('editNote')"
                       tooltipPosition="top"
                       class="action-btn-hover" />
                     <p-button
@@ -61,7 +61,7 @@
                       severity="danger"
                       text
                       (onClick)="deleteNote(note)"
-                      pTooltip="Delete note"
+                      [pTooltip]="t('deleteNote')"
                       tooltipPosition="top"
                       class="action-btn-hover" />
                   </div>
@@ -87,13 +87,13 @@
         icon="pi pi-plus"
         severity="success"
         (click)="openCreateDialog()"
-        pTooltip="Add New Note"
+        [pTooltip]="t('addNote')"
         tooltipPosition="left" />
     </div>
   }
 
   <p-dialog
-    header="Add New Note"
+    [header]="t('addNote')"
     [(visible)]="showCreateDialog"
     [modal]="true"
     [style]="{width: '500px'}"
@@ -102,23 +102,23 @@
 
     <div class="dialog-form">
       <div class="field">
-        <label for="create-title" class="field-label">Title</label>
+        <label for="create-title" class="field-label">{{ t('noteTitle') }}</label>
         <input
           id="create-title"
           pInputText
           [(ngModel)]="newNote.title"
-          placeholder="Enter note title"
+          [placeholder]="t('noteTitlePlaceholder')"
           class="field-input"
           maxlength="255"/>
       </div>
 
       <div class="field">
-        <label for="create-content" class="field-label">Content</label>
+        <label for="create-content" class="field-label">{{ t('noteContent') }}</label>
         <textarea
           id="create-content"
           pTextarea
           [(ngModel)]="newNote.content"
-          placeholder="Enter your note content..."
+          [placeholder]="t('noteContentPlaceholder')"
           [rows]="8"
           class="field-input"
           [autoResize]="true">
@@ -129,14 +129,14 @@
     <ng-template #footer>
       <div class="dialog-actions">
         <p-button
-          label="Cancel"
+          [label]="'common.cancel' | transloco"
           severity="secondary"
           outlined
           (onClick)="cancelCreate()" />
         <p-button
           outlined
           severity="success"
-          label="Save Note"
+          [label]="t('saveNote')"
           icon="pi pi-save"
           (onClick)="createNote()" />
       </div>
@@ -144,7 +144,7 @@
   </p-dialog>
 
   <p-dialog
-    header="Edit Note"
+    [header]="t('editNote')"
     [(visible)]="showEditDialog"
     [modal]="true"
     [style]="{width: '500px'}"
@@ -153,23 +153,23 @@
 
     <div class="dialog-form">
       <div class="field">
-        <label for="edit-title" class="field-label">Title</label>
+        <label for="edit-title" class="field-label">{{ t('noteTitle') }}</label>
         <input
           id="edit-title"
           pInputText
           [(ngModel)]="editNote.title"
-          placeholder="Enter note title"
+          [placeholder]="t('noteTitlePlaceholder')"
           class="field-input"
           maxlength="255"/>
       </div>
 
       <div class="field">
-        <label for="edit-content" class="field-label">Content</label>
+        <label for="edit-content" class="field-label">{{ t('noteContent') }}</label>
         <textarea
           id="edit-content"
           pTextarea
           [(ngModel)]="editNote.content"
-          placeholder="Enter your note content..."
+          [placeholder]="t('noteContentPlaceholder')"
           [rows]="8"
           class="field-input"
           [autoResize]="true">
@@ -180,14 +180,14 @@
     <ng-template #footer>
       <div class="dialog-actions">
         <p-button
-          label="Cancel"
+          [label]="'common.cancel' | transloco"
           severity="secondary"
           outlined
           (onClick)="cancelEdit()" />
         <p-button
           outlined
           severity="success"
-          label="Update Note"
+          [label]="t('updateNote')"
           icon="pi pi-save"
           (onClick)="updateNote()" />
       </div>

@@ -16,7 +16,7 @@
         </h3>
         <div class="filter-controls">
           <p-select
-            [options]="actionOptions"
+            [options]="actionOptions()"
             [(ngModel)]="selectedAction"
             optionLabel="label"
             optionValue="value"
@@ -90,7 +90,7 @@
               <td>{{ log.username }}</td>
               <td>
                 <app-tag [color]="getActionColor(log.action)" size="2xs" [rounded]="true">
-                  {{ formatAction(log.action) }}
+                  {{ t('actions.' + log.action) }}
                 </app-tag>
               </td>
               <td class="description-cell"

@@ -76,6 +76,14 @@ describe('MetadataAdvancedFetchOptionsComponent', () => {
     expect(component.enabledFields.goodreadsId).toBe(false);
   });
 
+  it('labels every field from the shared book field names', () => {
+    const component = createComponent();
+
+    for (const field of component.fields) {
+      expect(component.getFieldLabelKey(field)).toMatch(/^book\.fields\./);
+    }
+  });
+
   it('emits metadata options when all enabled non-provider fields have a provider', () => {
     const component = createComponent();
     const emit = vi.spyOn(component.metadataOptionsSubmitted, 'emit');
