@@ -181,7 +181,7 @@
       "count": 1
     },
     "typescript/no-unnecessary-condition": {
-      "count": 6
+      "count": 5
     }
   },
   "src/app/features/book/components/book-sender/book-sender.component.ts": {
