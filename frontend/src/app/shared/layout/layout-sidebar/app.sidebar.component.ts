@@ -218,6 +218,7 @@ export class AppSidebarComponent {
   private readonly themeService = inject(AppThemeService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly iconButtonClass = SIDEBAR_ICON_BUTTON_CLASS;
   protected readonly closeButtonClass = cn(
@@ -413,7 +414,7 @@ export class AppSidebarComponent {
   );
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.layoutService.sidebarEditing.set(false);
     });
   }
@@ -476,7 +477,7 @@ export class AppSidebarComponent {
       },
       () => {
         this.savingSidebar.set(false);
-        if (this.layoutService.sidebarEditing()) {
+        if (!this.destroyRef.destroyed && this.layoutService.sidebarEditing()) {
           this.endSidebarEdit();
         }
       },

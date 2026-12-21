@@ -98,7 +98,7 @@ export class LayoutService {
   areSidebarCountsVisible(sectionKey: string): boolean {
     return (this.isDesktop()
       ? !this.sidebarCollapsed()
-      : this.mobileDrawerOpen()) && this.isSidebarExpanded(sectionKey, true);
+      : this.mobileDrawerOpen()) && (this.sidebarEditing() || this.isSidebarExpanded(sectionKey, true));
   }
 
   setSidebarExpanded(key: string, expanded: boolean): void {

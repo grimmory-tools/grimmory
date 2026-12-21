@@ -30,11 +30,3 @@ WHERE setting_key IN ('sidebarLibrarySorting', 'sidebarShelfSorting', 'sidebarMa
     AND COALESCE(LOWER(JSON_VALUE(setting_value, '$.order')), '') <> 'desc')
 GROUP BY user_id
 ON DUPLICATE KEY UPDATE setting_value = JSON_MERGE_PATCH(VALUES(setting_value), setting_value);
-
-DELETE
-FROM user_settings
-WHERE setting_key IN ('sidebarLibrarySorting', 'sidebarShelfSorting', 'sidebarMagicShelfSorting');
-
-DELETE
-FROM app_settings
-WHERE name IN ('sidebar_library_sorting', 'sidebar_shelf_sorting');

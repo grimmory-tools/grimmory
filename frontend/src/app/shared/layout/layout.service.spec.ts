@@ -81,6 +81,17 @@ describe('LayoutService', () => {
     expect(service.sidebarCollapsed()).toBe(true);
   });
 
+  it('counts books in collapsed mobile groups while the sidebar is being edited', () => {
+    mobileShellActive = true;
+    resizeListener?.();
+    service.openMobileSidebar();
+    service.setSidebarExpanded('library', false);
+    expect(service.areSidebarCountsVisible('library')).toBe(false);
+
+    service.sidebarEditing.set(true);
+    expect(service.areSidebarCountsVisible('library')).toBe(true);
+  });
+
   it('derives desktop state from the mobile shell CSS state', () => {
     expect(service.isDesktop()).toBe(true);
 

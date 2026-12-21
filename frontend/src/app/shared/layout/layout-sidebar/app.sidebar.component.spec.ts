@@ -498,6 +498,30 @@ describe('AppSidebarComponent', () => {
       expect(layoutService.sidebarEditing()).toBe(false);
     });
 
+    it('keeps a replacement sidebar in edit mode when an earlier sidebar finishes saving', () => {
+      currentUser.set({
+        id: 1,
+        name: 'Admin',
+        username: 'admin',
+        permissions: {},
+        userSettings: {},
+      });
+      interface SidebarEditor {
+        startEditingSidebar(): void;
+        saveSidebar(): void;
+      }
+      const sidebar = component as unknown as SidebarEditor;
+
+      sidebar.startEditingSidebar();
+      sidebar.saveSidebar();
+      fixture.destroy();
+      const replacement = TestBed.createComponent(AppSidebarComponent).componentInstance as unknown as SidebarEditor;
+      replacement.startEditingSidebar();
+
+      updateUserSetting.mock.calls[0][4]();
+      expect(layoutService.sidebarEditing()).toBe(true);
+    });
+
     it('blocks re-entering edit mode or starting a second save while a save is in flight', () => {
       currentUser.set({
         id: 1,
