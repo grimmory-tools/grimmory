@@ -25,7 +25,7 @@
 
     <div class="warning-text">
       <i class="pi pi-exclamation-triangle warning-icon"></i>
-      <span [innerHTML]="t('clearWarning')"></span>
+      {{ t('clearWarning') }}
     </div>
 
     <form [formGroup]="metadataForm" (ngSubmit)="onSubmit()" (keydown)="onFormKeydown($event)" class="bulk-form">

@@ -24,7 +24,7 @@
           <i class="pi pi-info-circle"></i>
         </div>
         <div class="banner-content">
-          <span class="banner-text" [innerHTML]="t(bookIds.length === 1 ? 'previewFile' : 'previewFiles', { count: bookIds.length })"></span>
+          <span class="banner-text">{{ t(bookIds.length === 1 ? 'previewFile' : 'previewFiles', { count: bookIds.length }) }}</span>
           <span class="banner-warning">
             <i class="pi pi-exclamation-triangle"></i>
             {{ t('metadataWarning') }}
@@ -44,7 +44,7 @@
           </div>
           <div class="detail-item">
             <i class="pi pi-cog"></i>
-            <span [innerHTML]="t('infoNaming')"></span>
+            <span>{{ t('infoNaming') }}</span>
           </div>
           <div class="detail-item warning">
             <i class="pi pi-exclamation-triangle"></i>
