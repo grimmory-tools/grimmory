@@ -10,6 +10,7 @@ import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {MetadataProgressService} from '../../../../shared/service/metadata-progress.service';
 import {MetadataPickerComponent} from '../book-metadata-center/metadata-picker/metadata-picker.component';
 import {DecimalPipe} from '@angular/common';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {injectQuery} from '@tanstack/angular-query';
 import {retryTransientQueryError} from '../../../../core/data/query-transport';
 
@@ -19,7 +20,7 @@ import {retryTransientQueryError} from '../../../../core/data/query-transport';
   templateUrl: './metadata-review-dialog-component.html',
   styleUrls: ['./metadata-review-dialog-component.scss'],
   imports: [
-    DecimalPipe,MetadataPickerComponent, ProgressSpinner, Button, Divider, ProgressBar, Tooltip],
+    DecimalPipe,MetadataPickerComponent, ProgressSpinner, Button, Divider, ProgressBar, Tooltip, TranslocoDirective, TranslocoPipe],
 })
 export class MetadataReviewDialogComponent implements OnInit {
   private readonly config = inject(DynamicDialogConfig);

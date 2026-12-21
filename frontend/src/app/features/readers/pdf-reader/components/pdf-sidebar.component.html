@@ -113,7 +113,7 @@
                     }
                     <div class="item-content">
                       <div class="item-header">
-                        <span class="item-meta">{{ t('page') }} {{ annotation.pageIndex + 1 }} · {{ annotation.type }}</span>
+                        <span class="item-meta">{{ t('page') }} {{ annotation.pageIndex + 1 }} · {{ t('annotationTypes.' + annotation.type) }}</span>
                       </div>
                       @if (annotation.text) {
                         <p class="highlight-text">"{{ annotation.text }}"</p>

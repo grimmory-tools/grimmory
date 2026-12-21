@@ -705,8 +705,8 @@
               [pTooltip]="t('autoFetchTooltip')"
               tooltipPosition="top" />
             <p-divider layout="vertical"/>
-            <p-button [label]="t('unlockAllBtn')" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="unlockAll()" [pTooltip]="t('unlockAllTooltip')" tooltipPosition="top" />
-            <p-button [label]="t('lockAllBtn')" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="lockAll()" [pTooltip]="t('lockAllTooltip')" tooltipPosition="top" />
+            <p-button [label]="'common.unlockAll' | transloco" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="unlockAll()" [pTooltip]="t('unlockAllTooltip')" tooltipPosition="top" />
+            <p-button [label]="'common.lockAll' | transloco" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="lockAll()" [pTooltip]="t('lockAllTooltip')" tooltipPosition="top" />
             <p-divider layout="vertical"/>
             <p-button [label]="t('saveBtn')" icon="pi pi-check" [loading]="isSaving" [disabled]="isSaving" (onClick)="onSave()" />
           </div>
@@ -743,7 +743,7 @@
                 [outlined]="true"
                 severity="success"
                 (onClick)="unlockAll()"
-                [pTooltip]="t('unlockAllBtn')"
+                [pTooltip]="'common.unlockAll' | transloco"
                 tooltipPosition="top" />
 
               <p-button
@@ -751,7 +751,7 @@
                 [outlined]="true"
                 severity="warn"
                 (onClick)="lockAll()"
-                [pTooltip]="t('lockAllBtn')"
+                [pTooltip]="'common.lockAll' | transloco"
                 tooltipPosition="top" />
             </div>
 

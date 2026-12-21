@@ -78,13 +78,13 @@
         <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'zoomOut' }" />
         <div class="zoom-menu-wrapper">
           <button type="button" class="icon-btn zoom-label-btn" [attr.aria-label]="'readerPdf.toolbar.zoomPreset' | transloco" (click)="toggleZoomMenu()">
-            <span class="zoom-label">{{ zoom() }}</span>
+            <span class="zoom-label">{{ zoomLabel(zoom()) }}</span>
           </button>
           @if (isZoomMenuOpen()) {
           <div class="zoom-dropdown">
-            @for (preset of zoomPresets; track preset.value) {
-            <button type="button" class="zoom-option" [class.active]="zoom() === preset.value" (click)="setZoomPreset(preset.value)">
-              {{ preset.label }}
+            @for (preset of zoomPresets; track preset) {
+            <button type="button" class="zoom-option" [class.active]="zoom() === preset" (click)="setZoomPreset(preset)">
+              {{ zoomLabel(preset) }}
             </button>
             }
           </div>
@@ -132,10 +132,10 @@
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'bookmark', isOverflow: true }" />
     <ng-container *ngTemplateOutlet="actionBtn; context: { id: 'spreadMode', isOverflow: true }" />
     <div class="overflow-divider"></div>
-    @for (preset of zoomPresets; track preset.value) {
-    <button type="button" class="overflow-item" [class.active]="zoom() === preset.value" (click)="setZoomPreset(preset.value); closeToolbarOverflow()">
+    @for (preset of zoomPresets; track preset) {
+    <button type="button" class="overflow-item" [class.active]="zoom() === preset" (click)="setZoomPreset(preset); closeToolbarOverflow()">
       <app-reader-icon name="magnifier" [size]="18" />
-      <span>{{ preset.label }}</span>
+      <span>{{ zoomLabel(preset) }}</span>
     </button>
     }
     <div class="overflow-divider"></div>

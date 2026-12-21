@@ -5,6 +5,7 @@ import {TableModule} from '@openng/optimus-ui/table';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {Button} from '@openng/optimus-ui/button';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
+import {LanguageResolverService} from '../../../../shared/service/language-resolver.service';
 import {MessageService} from '@openng/optimus-ui/api';
 import {AppSettingKey, type MetadataProviderSettings} from '../../../../shared/model/app-settings.model';
 import {MetadataCatalogService} from '../../../../shared/metadata/metadata-catalog.service';
@@ -39,6 +40,7 @@ export class MetadataProviderSettingsComponent {
   private readonly messageService = inject(MessageService);
   private readonly t = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly languageResolver = inject(LanguageResolverService);
   readonly configurableProviders = computed(() => this.catalog.providers().filter(provider => provider.hasOptions));
   readonly simpleProviders = computed(() => this.catalog.providers().filter(provider => !provider.hasOptions));
   readonly enabled: Partial<Record<MetadataProviderId, boolean>> = {};
@@ -67,18 +69,8 @@ export class MetadataProviderSettingsComponent {
 
   selectedAmazonDomain = 'com';
 
-  googleLanguages = [
-    {label: 'Dutch', value: 'nl'},
-    {label: 'English', value: 'en'},
-    {label: 'French', value: 'fr'},
-    {label: 'German', value: 'de'},
-    {label: 'Italian', value: 'it'},
-    {label: 'Japanese', value: 'ja'},
-    {label: 'Polish', value: 'pl'},
-    {label: 'Portuguese', value: 'pt'},
-    {label: 'Spanish', value: 'es'},
-    {label: 'Swedish', value: 'sv'}
-  ];
+  readonly googleLanguages = computed(() => ['nl', 'en', 'fr', 'de', 'it', 'ja', 'pl', 'pt', 'es', 'sv']
+    .map(value => ({label: this.languageResolver.displayName(value), value})));
 
   selectedGoogleLanguage = '';
 

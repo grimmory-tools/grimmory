@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http';
-import {Component, effect, inject, signal, WritableSignal} from '@angular/core';
+import {Component, computed, effect, inject, signal, WritableSignal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {Button} from '@openng/optimus-ui/button';
@@ -110,11 +110,11 @@ export class AuthenticationSettingsComponent {
 
   // Group mapping
   readonly groupSyncMode = signal('DISABLED');
-  groupSyncModeOptions = [
-    {label: 'Disabled', value: 'DISABLED'},
-    {label: 'On Login (Replace)', value: 'ON_LOGIN'},
-    {label: 'On Login (Additive)', value: 'ON_LOGIN_ADDITIVE'}
-  ];
+  readonly groupSyncModeOptions = computed(() => [
+    {label: this.t.translate('settingsAuth.groupMapping.syncModes.disabled', {}, this.t.activeLang()), value: 'DISABLED'},
+    {label: this.t.translate('settingsAuth.groupMapping.syncModes.onLoginReplace', {}, this.t.activeLang()), value: 'ON_LOGIN'},
+    {label: this.t.translate('settingsAuth.groupMapping.syncModes.onLoginAdditive', {}, this.t.activeLang()), value: 'ON_LOGIN_ADDITIVE'}
+  ]);
   readonly groupMappings = signal<OidcGroupMapping[]>([]);
   readonly groupMappingDraft = signal<OidcGroupMapping | null>(null);
 

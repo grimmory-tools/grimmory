@@ -2,7 +2,7 @@ import {DecimalPipe} from '@angular/common';
 import {Component, computed, effect, untracked, inject, input} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {FormsModule} from '@angular/forms';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {ReaderPreferencesService} from '../reader-preferences.service';
 import {UserSettings} from '../../user-management/user.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
@@ -18,6 +18,7 @@ import {themes} from '../../../readers/ebook-reader/state/themes.constant';
     DecimalPipe,
     FormsModule,
     TranslocoDirective,
+    TranslocoPipe,
     Tooltip,
     Skeleton
   ],
@@ -27,17 +28,11 @@ import {themes} from '../../../readers/ebook-reader/state/themes.constant';
 export class EpubReaderPreferencesComponent {
   private readonly readerPreferencesService = inject(ReaderPreferencesService);
   private readonly customFontService = inject(CustomFontService);
+  private readonly t = inject(TranslocoService);
 
   readonly userSettings = input.required<UserSettings>();
 
-  private static readonly baseFonts: FontPreferenceItem[] = [
-    {name: 'Book Default', displayName: 'Default', key: null},
-    {name: 'Serif', displayName: 'Serif', key: 'serif'},
-    {name: 'Sans Serif', displayName: 'Sans Serif', key: 'sans-serif'},
-    {name: 'Roboto', displayName: 'Roboto', key: 'roboto'},
-    {name: 'Cursive', displayName: 'Cursive', key: 'cursive'},
-    {name: 'Monospace', displayName: 'Monospace', key: 'monospace'}
-  ];
+  private static readonly baseFonts = [null, 'serif', 'sans-serif', 'roboto', 'cursive', 'monospace'];
 
   readonly themes = themes;
 
@@ -46,7 +41,10 @@ export class EpubReaderPreferencesComponent {
   });
 
   readonly fonts = computed<FontPreferenceItem[]>(() => {
-    const base: FontPreferenceItem[] = [...EpubReaderPreferencesComponent.baseFonts];
+    const base: FontPreferenceItem[] = EpubReaderPreferencesComponent.baseFonts.map(key => {
+      const name = this.t.translate(`readerEbook.fonts.${key ?? 'default'}`, {}, this.t.activeLang());
+      return {name, displayName: name, key};
+    });
     addCustomFontsToDropdown(this.customFontService.fonts(), base, 'preference');
     return base;
   });

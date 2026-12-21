@@ -72,7 +72,7 @@
                           [pTooltip]="t('enableFieldTooltip')"
                           tooltipPosition="top" />
             </td>
-            <td class="metadata-table-cell-sm field-label" style="max-width: 127px; width: 127px;">{{ formatLabel(field) }}</td>
+            <td class="metadata-table-cell-sm field-label" style="max-width: 127px; width: 127px;">{{ getFieldLabelKey(field) | transloco }}</td>
             <td class="metadata-table-cell-sm">
               <p-select [options]="providerOptionsFor(fieldOptions[field].p1)" [(ngModel)]="fieldOptions[field].p1"
                         optionDisabled="disabled"
@@ -120,7 +120,7 @@
           <p-checkbox [(ngModel)]="enabledFields[field]" [binary]="true"
                       [pTooltip]="t('enableFieldTooltip')"
                       tooltipPosition="top" />
-          <span class="field-card-label">{{ formatLabel(field) }}</span>
+          <span class="field-card-label">{{ getFieldLabelKey(field) | transloco }}</span>
         </div>
       }
     </div>

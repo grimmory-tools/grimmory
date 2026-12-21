@@ -22,7 +22,7 @@ import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/tr
 import { LibraryImportProgressService } from '../../shared/service/library-import-progress.service';
 import { IconSelection, toIconSelection } from '../../shared/icons/icon-selection';
 
-interface FormatEntry { type: BookType; label: string }
+interface FormatEntry { type: BookType; label?: string }
 
 interface LibraryCreatorDialogData {
   mode: 'create' | 'edit';
@@ -60,7 +60,7 @@ export class LibraryCreatorComponent {
     { type: 'MOBI', label: 'MOBI' },
     { type: 'AZW3', label: 'AZW3' },
     { type: 'FB2', label: 'FB2' },
-    { type: 'AUDIOBOOK', label: 'Audiobook' },
+    { type: 'AUDIOBOOK' },
   ];
 
   readonly chosenLibraryName = signal<string>('');

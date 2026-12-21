@@ -7,6 +7,7 @@ import {MetadataEditorComponent} from '../book-metadata-center/metadata-editor/m
 import {MetadataSearcherComponent} from '../book-metadata-center/metadata-searcher/metadata-searcher.component';
 import {Button} from '@openng/optimus-ui/button';
 import {injectQuery} from '@tanstack/angular-query';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 
 @Component({
   selector: 'app-multi-book-metadata-editor-component',
@@ -18,7 +19,9 @@ import {injectQuery} from '@tanstack/angular-query';
     TabPanel,
     TabPanels,
     Tabs,
-    Button
+    Button,
+    TranslocoDirective,
+    TranslocoPipe
   ],
   templateUrl: './multi-book-metadata-editor-component.html',
   standalone: true,

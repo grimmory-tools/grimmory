@@ -1,6 +1,6 @@
 import {Component, inject, Input, OnInit, output, Renderer2} from '@angular/core';
 import {DecimalPipe, DOCUMENT} from '@angular/common';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {ReaderStateService} from '../state/reader-state.service';
 import {ReaderViewManagerService} from '../core/view-manager.service';
 import {BookService} from '../../../book/service/book.service';
@@ -10,13 +10,12 @@ import {EpubCustomFontService} from '../features/fonts/custom-font.service';
 interface AnnotationColor {
   name: string;
   value: string;
-  label: string;
 }
 
 @Component({
   selector: 'app-settings-dialog',
   standalone: true,
-  imports: [DecimalPipe, TranslocoDirective],
+  imports: [DecimalPipe, TranslocoDirective, TranslocoPipe],
   templateUrl: './settings-dialog.component.html',
   styleUrls: ['./settings-dialog.component.scss']
 })
@@ -36,11 +35,11 @@ export class ReaderSettingsDialogComponent implements OnInit {
   selectedAnnotationColor: string = '#FFFF00';
 
   annotationColors: AnnotationColor[] = [
-    {name: 'yellow', value: '#FFFF00', label: 'Yellow'},
-    {name: 'green', value: '#90EE90', label: 'Green'},
-    {name: 'blue', value: '#87CEEB', label: 'Blue'},
-    {name: 'pink', value: '#FFB6C1', label: 'Pink'},
-    {name: 'orange', value: '#FFD580', label: 'Orange'}
+    {name: 'yellow', value: '#FFFF00'},
+    {name: 'green', value: '#90EE90'},
+    {name: 'blue', value: '#87CEEB'},
+    {name: 'pink', value: '#FFB6C1'},
+    {name: 'orange', value: '#FFD580'}
   ];
 
   ngOnInit() {

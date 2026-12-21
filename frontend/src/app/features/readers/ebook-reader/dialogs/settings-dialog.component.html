@@ -54,7 +54,7 @@
                     <span class="color-swatch" [style.background-color]="state.isDark ? theme.dark.bg : theme.light.bg"></span>
                     <span class="color-swatch" [style.background-color]="state.isDark ? theme.dark.fg : theme.light.fg"></span>
                   </div>
-                  <span class="theme-name">{{ theme.label }}</span>
+                  <span class="theme-name">{{ 'readerEbook.themes.' + theme.name | transloco }}</span>
                 </div>
               </label>
             }
@@ -67,7 +67,7 @@
                 class="color-picker-btn"
                 [class.active]="selectedAnnotationColor === color.value"
                 [style.background-color]="color.value"
-                [attr.aria-label]="color.label"
+                [attr.aria-label]="'shared.reader.annotationColors.' + color.name | transloco"
                 (click)="setAnnotationColor(color.value)">
                 @if (selectedAnnotationColor === color.value) {
                   <span class="check-icon">&#10003;</span>
@@ -112,7 +112,7 @@
                 [style.font-family]="font.value ? getFontFamilyForPreview(font.value) : 'inherit'"
                 (click)="setFontFamily(font.value)">
                 <span class="font-preview">Aa</span>
-                <span class="font-name">{{ font.name }}</span>
+                <span class="font-name">{{ font.name ?? ('readerEbook.fonts.' + (font.value ?? 'default') | transloco) }}</span>
               </button>
             }
           </div>

@@ -162,19 +162,12 @@
                 <div class="task-options">
                   <span class="option-label">{{ t('metadataReplace.label') }}</span>
                   <p-select
-                    [options]="metadataReplaceOptions"
+                    [options]="metadataReplaceOptions()"
                     [(ngModel)]="selectedMetadataReplaceMode"
                     size="small"
                     optionValue="value"
                     [placeholder]="t('metadataReplace.selectMode')"
-                    class="mode-select">
-                    <ng-template let-option pTemplate="item">
-                      {{ option.translationKey | transloco }}
-                    </ng-template>
-                    <ng-template let-option pTemplate="selectedItem">
-                      {{ option.translationKey | transloco }}
-                    </ng-template>
-                  </p-select>
+                    class="mode-select" />
                   <span class="option-hint">{{ getMetadataReplaceDescription(selectedMetadataReplaceMode) }}</span>
                 </div>
               }

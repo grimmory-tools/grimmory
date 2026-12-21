@@ -2,6 +2,7 @@ import {Component, Input, output, OnChanges, SimpleChanges} from '@angular/core'
 import {FormsModule} from '@angular/forms';
 import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {ReaderIconComponent} from '../shared/icon.component';
+import {NOTE_COLORS} from '../../shared/note-colors';
 
 export interface NoteDialogData {
   cfi: string;
@@ -43,14 +44,7 @@ export class ReaderNoteDialogComponent implements OnChanges {
     }
   }
 
-  noteColors = [
-    {value: '#FFC107', label: 'Amber'},
-    {value: '#4CAF50', label: 'Green'},
-    {value: '#2196F3', label: 'Blue'},
-    {value: '#E91E63', label: 'Pink'},
-    {value: '#9C27B0', label: 'Purple'},
-    {value: '#FF5722', label: 'Deep Orange'}
-  ];
+  noteColors = NOTE_COLORS;
 
   onSave(): void {
     if (this.noteContent.trim()) {
