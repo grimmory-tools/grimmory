@@ -29,6 +29,7 @@
     "on": "On",
     "off": "Off",
     "moreActionsFor": "More actions for {{label}}",
+    "loadError": "Failed to load",
     "dialogLoadError": "An error occurred while loading the dialog. Please try again.",
     "commandFailed": "Something went wrong",
     "serverUnreachable": "Couldn't reach the server.",

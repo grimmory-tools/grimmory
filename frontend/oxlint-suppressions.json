@@ -532,11 +532,6 @@
       "count": 1
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/book-reading-sessions/book-reading-sessions.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
     "anti-slop/no-unknown-parameters": {
       "count": 1

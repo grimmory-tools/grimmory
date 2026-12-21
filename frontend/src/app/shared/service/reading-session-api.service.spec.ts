@@ -58,27 +58,6 @@ describe('ReadingSessionApiService', () => {
     request.flush(null);
   });
 
-  it('loads paged sessions for a book', () => {
-    service.getSessionsByBookId(3, 2, 20).subscribe();
-
-    const request = httpTestingController.expectOne(
-      requestMatch => requestMatch.url === `${baseUrl}/book/3`
-        && requestMatch.params.get('page') === '2'
-        && requestMatch.params.get('size') === '20'
-    );
-
-    expect(request.request.method).toBe('GET');
-    request.flush({
-      content: [],
-      page: {
-        totalElements: 0,
-        totalPages: 0,
-        number: 2,
-        size: 20,
-      }
-    });
-  });
-
   it('uses sendBeacon when the browser supports it and returns false when it throws', () => {
     const session = {
       bookId: 3,

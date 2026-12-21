@@ -118,11 +118,6 @@
       "count": 1
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/book-reading-sessions/book-reading-sessions.component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 1
-    }
-  },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
       "count": 27
