@@ -34,11 +34,6 @@
       "count": 1
     }
   },
-  "src/app/features/book/components/book-notes/book-notes-component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 1
-    }
-  },
   "src/app/features/book/components/book-reviews/book-reviews.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
       "count": 5

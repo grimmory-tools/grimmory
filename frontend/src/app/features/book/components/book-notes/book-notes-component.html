@@ -1,11 +1,16 @@
 <div class="book-notes-container" *transloco="let t; prefix: 'book.notes'">
   <div class="notes-content">
-    @if (loading()) {
+    @if (notesQuery.isPending()) {
       <div class="loading-state">
         <p-progressSpinner/>
         <span class="loading-text">{{ t('loading') }}</span>
       </div>
-    } @else if (notes.length === 0) {
+    } @else if (notesQuery.isLoadingError()) {
+      <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
+        <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
+        <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="notesQuery.refetch()" />
+      </div>
+    } @else if (notes().length === 0) {
       <div class="empty-state">
         <div class="empty-state-icon">
           <p-button
@@ -27,7 +32,7 @@
     } @else {
       <div class="notes-scroll-container">
         <div class="notes-horizontal-list">
-          @for (note of notes; track note.id + '-' + note.createdAt + '-' + $index) {
+          @for (note of notes(); track note.id + '-' + note.createdAt + '-' + $index) {
             <div class="note-card">
               <div class="note-header">
                 <div class="note-header-inner">
@@ -80,7 +85,7 @@
     }
   </div>
 
-  @if (notes.length > 0) {
+  @if (notes().length > 0) {
     <div class="action-bar">
       <p-button
         outlined
@@ -138,6 +143,7 @@
           severity="success"
           [label]="t('saveNote')"
           icon="pi pi-save"
+          [loading]="createMutation.isPending()"
           (onClick)="createNote()" />
       </div>
     </ng-template>
@@ -189,6 +195,7 @@
           severity="success"
           [label]="t('updateNote')"
           icon="pi pi-save"
+          [loading]="updateMutation.isPending()"
           (onClick)="updateNote()" />
       </div>
     </ng-template>

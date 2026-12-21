@@ -1,6 +1,6 @@
-import {Component, DestroyRef, inject, Input, OnChanges, OnInit, signal, SimpleChanges} from '@angular/core';
+import {Component, computed, inject, input, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {injectMutation, injectQuery} from '@tanstack/angular-query';
 import {Button} from '@openng/optimus-ui/button';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {InputText} from '@openng/optimus-ui/inputtext';
@@ -10,7 +10,10 @@ import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import {BookNote, BookNoteService, CreateBookNoteRequest} from '../../../../shared/service/book-note.service';
+import {AppButtonComponent} from '../../../../shared/ui/button/app-button.component';
+import {ReadingCommandService} from '../../../reading/data/reading-command.service';
+import type {BookNote} from '../../../reading/data/reading-query.models';
+import {ReadingQueryService} from '../../../reading/data/reading-query.service';
 
 @Component({
   selector: 'app-book-notes-component',
@@ -18,6 +21,7 @@ import {BookNote, BookNoteService, CreateBookNoteRequest} from '../../../../shar
   imports: [
     FormsModule,
     Button,
+    AppButtonComponent,
     Dialog,
     InputText,
     Textarea,
@@ -30,87 +34,36 @@ import {BookNote, BookNoteService, CreateBookNoteRequest} from '../../../../shar
   templateUrl: './book-notes-component.html',
   styleUrl: './book-notes-component.scss'
 })
-export class BookNotesComponent implements OnInit, OnChanges {
-  private readonly bookNoteService = inject(BookNoteService);
+export class BookNotesComponent {
+  private readonly readingQueries = inject(ReadingQueryService);
+  private readonly readingCommands = inject(ReadingCommandService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly t = inject(TranslocoService);
-  @Input() bookId!: number;
+  readonly bookId = input.required<number>();
 
-  notes: BookNote[] = [];
-  readonly loading = signal(false);
-  showCreateDialog = false;
-  showEditDialog = false;
-  selectedNote: BookNote | null = null;
+  protected readonly notesQuery = injectQuery(() => this.readingQueries.bookNotes(this.bookId()));
+  protected readonly createMutation = injectMutation(() => this.readingCommands.createBookNote());
+  protected readonly updateMutation = injectMutation(() => this.readingCommands.updateBookNote());
+  private readonly deleteMutation = injectMutation(() => this.readingCommands.deleteBookNote());
 
-  newNote: CreateBookNoteRequest = {
-    bookId: 0,
-    title: '',
-    content: ''
-  };
+  protected readonly notes = computed(() => this.notesQuery.data() ?? []);
+  readonly showCreateDialog = signal(false);
+  readonly showEditDialog = signal(false);
+  private selectedNote: BookNote | null = null;
 
-  editNote: CreateBookNoteRequest = {
-    bookId: 0,
-    title: '',
-    content: ''
-  };
-
-  ngOnInit(): void {
-    if (this.bookId) {
-      this.loadNotes();
-    }
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['bookId']?.currentValue) {
-      this.loadNotes();
-    }
-  }
-
-  loadNotes(): void {
-    if (!this.bookId) return;
-
-    this.loading.set(true);
-    this.bookNoteService.getNotesForBook(this.bookId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (notes) => {
-          this.notes = notes.sort((a, b) =>
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-          );
-          this.loading.set(false);
-        },
-        error: (error) => {
-          console.error('Failed to load notes:', error);
-          this.loading.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.translate('common.error'),
-            detail: this.t.translate('book.notes.toast.loadFailedDetail')
-          });
-        }
-      });
-  }
+  newNote = {title: '', content: ''};
+  editNote = {title: '', content: ''};
 
   openCreateDialog(): void {
-    this.newNote = {
-      bookId: this.bookId,
-      title: '',
-      content: ''
-    };
-    this.showCreateDialog = true;
+    this.newNote = {title: '', content: ''};
+    this.showCreateDialog.set(true);
   }
 
   openEditDialog(note: BookNote): void {
     this.selectedNote = note;
-    this.editNote = {
-      id: note.id,
-      bookId: note.bookId,
-      title: note.title,
-      content: note.content
-    };
-    this.showEditDialog = true;
+    this.editNote = {title: note.title ?? '', content: note.content};
+    this.showEditDialog.set(true);
   }
 
   createNote(): void {
@@ -123,31 +76,14 @@ export class BookNotesComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.bookNoteService.createOrUpdateNote(this.newNote)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (note) => {
-          this.notes.unshift(note);
-          this.showCreateDialog = false;
-          this.messageService.add({
-            severity: 'success',
-            summary: this.t.translate('common.success'),
-            detail: this.t.translate('book.notes.toast.createSuccessDetail')
-          });
-        },
-        error: (error) => {
-          console.error('Failed to create note:', error);
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.translate('common.error'),
-            detail: this.t.translate('book.notes.toast.createFailedDetail')
-          });
-        }
-      });
+    this.createMutation.mutate({bookId: this.bookId(), ...this.newNote}, {
+      onSuccess: () => this.showCreateDialog.set(false),
+    });
   }
 
   updateNote(): void {
-    if (!this.editNote.title?.trim() || !this.editNote.content?.trim()) {
+    if (!this.selectedNote) return;
+    if (!this.editNote.title.trim() || !this.editNote.content.trim()) {
       this.messageService.add({
         severity: 'warn',
         summary: this.t.translate('book.notes.toast.validationSummary'),
@@ -156,40 +92,16 @@ export class BookNotesComponent implements OnInit, OnChanges {
       return;
     }
 
-    this.bookNoteService.createOrUpdateNote(this.editNote)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updatedNote) => {
-          const index = this.notes.findIndex(n => n.id === this.selectedNote?.id);
-          if (index !== -1) {
-            this.notes[index] = updatedNote;
-            this.notes.sort((a, b) =>
-              new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-            );
-          }
-          this.showEditDialog = false;
-          this.selectedNote = null;
-          this.messageService.add({
-            severity: 'success',
-            summary: this.t.translate('common.success'),
-            detail: this.t.translate('book.notes.toast.updateSuccessDetail')
-          });
-        },
-        error: (error) => {
-          console.error('Failed to update note:', error);
-          this.messageService.add({
-            severity: 'error',
-            summary: this.t.translate('common.error'),
-            detail: this.t.translate('book.notes.toast.updateFailedDetail')
-          });
-        }
-      });
+    const {id: bookNoteId, bookId} = this.selectedNote;
+    this.updateMutation.mutate({bookNoteId, bookId, ...this.editNote}, {
+      onSuccess: () => this.cancelEdit(),
+    });
   }
 
   deleteNote(note: BookNote): void {
     this.confirmationService.confirm({
       key: 'deleteNote',
-      message: this.t.translate('book.notes.confirm.deleteMessage', {title: note.title}),
+      message: this.t.translate('book.notes.confirm.deleteMessage', {title: note.title ?? ''}),
       header: this.t.translate('book.notes.confirm.deleteHeader'),
       icon: 'pi pi-exclamation-triangle',
       acceptIcon: 'pi pi-trash',
@@ -197,49 +109,20 @@ export class BookNotesComponent implements OnInit, OnChanges {
       acceptButtonStyleClass: 'p-button-danger, p-button-outlined p-button-danger',
       rejectButtonStyleClass: 'p-button-danger, p-button-outlined p-button-info',
       accept: () => {
-        this.performDelete(note.id);
-      }
-    });
-  }
-
-  private performDelete(noteId: number): void {
-    this.bookNoteService.deleteNote(noteId).subscribe({
-      next: () => {
-        this.notes = this.notes.filter(n => n.id !== noteId);
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('common.success'),
-          detail: this.t.translate('book.notes.toast.deleteSuccessDetail')
-        });
-      },
-      error: (error) => {
-        console.error('Failed to delete note:', error);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('common.error'),
-          detail: this.t.translate('book.notes.toast.deleteFailedDetail')
-        });
+        this.deleteMutation.mutate({bookId: note.bookId, bookNoteId: note.id});
       }
     });
   }
 
   cancelCreate(): void {
-    this.showCreateDialog = false;
-    this.newNote = {
-      bookId: this.bookId,
-      title: '',
-      content: ''
-    };
+    this.showCreateDialog.set(false);
+    this.newNote = {title: '', content: ''};
   }
 
   cancelEdit(): void {
-    this.showEditDialog = false;
+    this.showEditDialog.set(false);
     this.selectedNote = null;
-    this.editNote = {
-      bookId: this.bookId,
-      title: '',
-      content: ''
-    };
+    this.editNote = {title: '', content: ''};
   }
 
   formatDate(dateString: string): string {

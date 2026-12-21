@@ -171,11 +171,6 @@
       "count": 18
     }
   },
-  "src/app/features/book/components/book-notes/book-notes-component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/features/book/components/book-reviews/book-reviews.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1

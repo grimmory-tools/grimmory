@@ -3023,15 +3023,8 @@
         "deleteHeader": "Confirm Deletion"
       },
       "toast": {
-        "loadFailedDetail": "Failed to load notes for this book.",
         "validationSummary": "Validation Error",
-        "validationDetail": "Both title and content are required.",
-        "createSuccessDetail": "Note created successfully.",
-        "createFailedDetail": "Failed to create note.",
-        "updateSuccessDetail": "Note updated successfully.",
-        "updateFailedDetail": "Failed to update note.",
-        "deleteSuccessDetail": "Note deleted successfully.",
-        "deleteFailedDetail": "Failed to delete note."
+        "validationDetail": "Both title and content are required."
       }
     },
     "bookService": {
