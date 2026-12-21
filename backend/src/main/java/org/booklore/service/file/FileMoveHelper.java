@@ -82,14 +82,7 @@ public class FileMoveHelper {
             throw new NoSuchFileException(source.toString(), null, "Source file not accessible after retries");
         }
 
-        String extension = FileUtils.getExtension(source.getFileName().toString());
-        if (extension.isBlank() || extension.length() > 8) {
-            extension = ".tmp";
-        } else {
-            extension = "." + extension;
-        }
-
-        Path tempPath = Files.createTempFile(source.getParent(), ".grimmory-", extension);
+        Path tempPath = Files.createTempFile(source.getParent(), ".grimmory-", ".tmp");
         log.info("Moving file from {} to temporary location {}", source, tempPath);
         executeWithRetry(() -> Files.move(source, tempPath, StandardCopyOption.REPLACE_EXISTING));
         return tempPath;
