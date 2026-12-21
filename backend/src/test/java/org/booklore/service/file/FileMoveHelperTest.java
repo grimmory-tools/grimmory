@@ -131,7 +131,9 @@ class FileMoveHelperTest {
 
             assertFalse(Files.exists(source), "Original should be moved");
             assertTrue(Files.exists(tempPath), "Temp file should exist");
-            assertTrue(tempPath.getFileName().toString().endsWith(".tmp_move"));
+            assertTrue(tempPath.startsWith(tempDir), "Should be in the original directory");
+            assertTrue(tempPath.getFileName().toString().startsWith(".grimmory-"));
+            assertTrue(tempPath.getFileName().toString().endsWith(".txt"));
             assertEquals("original content", Files.readString(tempPath));
         }
 
