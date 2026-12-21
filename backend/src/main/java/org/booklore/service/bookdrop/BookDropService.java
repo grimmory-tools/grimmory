@@ -27,6 +27,7 @@ import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.enums.BookFileExtension;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MetadataReplaceMode;
+import org.booklore.model.websocket.LogNotification;
 import org.booklore.model.websocket.Topic;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.BookdropFileRepository;
@@ -381,7 +382,7 @@ public class BookDropService {
             failedCount.incrementAndGet();
             String msg = String.format("Error finalizing file [id=%s, name=%s]: %s", fileEntity.getId(), fileEntity.getFileName(), e.getMessage());
             log.error(msg, e);
-            notificationService.sendMessage(Topic.LOG, msg);
+            notificationService.sendMessage(Topic.LOG, LogNotification.error(msg));
         }
     }
 
