@@ -137,12 +137,12 @@
           <ng-template pTemplate="header">
             <tr>
               <th style="width: 50px;"></th>
-              <th style="width: 60px;">{{ t('columns.id') }}</th>
-              <th>{{ t('columns.currentPath') }}</th>
-              <th style="width: 160px;">{{ t('columns.targetLibrary') }}</th>
-              <th style="width: 160px;">{{ t('columns.libraryPath') }}</th>
+              <th scope="col" style="width: 60px;">{{ t('columns.id') }}</th>
+              <th scope="col">{{ t('columns.currentPath') }}</th>
+              <th scope="col" style="width: 160px;">{{ t('columns.targetLibrary') }}</th>
+              <th scope="col" style="width: 160px;">{{ t('columns.libraryPath') }}</th>
               <th style="width: 40px;"></th>
-              <th>{{ t('columns.newPath') }}</th>
+              <th scope="col">{{ t('columns.newPath') }}</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-preview>
