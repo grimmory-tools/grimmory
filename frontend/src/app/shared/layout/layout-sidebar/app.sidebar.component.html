@@ -184,6 +184,7 @@
           [item]="section"
           (toggleItemHidden)="onToggleSectionItemHidden(section.id, $event)"
           (sortChange)="onSortSection(section.id, $event)"
+          (orderChange)="onReorderSection(section.id, $event)"
         ></li>
       }
     </ul>
@@ -406,7 +407,12 @@
               </button>
             }
 
-            <button type="button" [class]="userMenuActionClass" (click)="startEditingSidebar()">
+            <button
+              type="button"
+              [class]="userMenuActionClass"
+              [disabled]="savingSidebar()"
+              (click)="startEditingSidebar()"
+            >
               <svg lucidePencil aria-hidden="true"></svg>
               <span>{{ t('editSidebar') }}</span>
             </button>

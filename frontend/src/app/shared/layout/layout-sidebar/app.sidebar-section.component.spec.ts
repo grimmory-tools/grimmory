@@ -62,6 +62,7 @@ describe('AppSidebarSectionComponent', () => {
   it('treats sections as default-expanded', async () => {
     fixture.componentRef.setInput('item', {
       id: 'library',
+      sort: null,
       more: [],
       label: 'Libraries',
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
@@ -81,6 +82,7 @@ describe('AppSidebarSectionComponent', () => {
   it('persists expanded state and updates submenu accessibility when toggled', async () => {
     fixture.componentRef.setInput('item', {
       id: 'library',
+      sort: null,
       more: [],
       label: 'Libraries',
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
@@ -101,6 +103,7 @@ describe('AppSidebarSectionComponent', () => {
   it('keeps children available while the sidebar is collapsed even if the saved section state is closed', async () => {
     fixture.componentRef.setInput('item', {
       id: 'library',
+      sort: null,
       more: [],
       label: 'Libraries',
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
@@ -119,7 +122,7 @@ describe('AppSidebarSectionComponent', () => {
   });
 
   it('shows an empty section as a plain heading and marks it so the collapsed rail can leave it out', async () => {
-    fixture.componentRef.setInput('item', { id: 'magicShelf', label: 'Magic Shelves', items: [], more: [] });
+    fixture.componentRef.setInput('item', { id: 'magicShelf', label: 'Magic Shelves', items: [], more: [], sort: null });
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
 
@@ -130,6 +133,7 @@ describe('AppSidebarSectionComponent', () => {
     fixture.componentRef.setInput('item', {
       id: 'magicShelf',
       label: 'Magic Shelves',
+      sort: null,
       items: [],
       more: [{ id: 'magicShelf:1', label: 'Unread', routerLink: ['/magic-shelf/1/books'], hidden: true }],
     });
@@ -143,7 +147,7 @@ describe('AppSidebarSectionComponent', () => {
     fixture.componentRef.setInput('item', {
       id: 'library',
       label: 'Libraries',
-      sort: 'creationAsc',
+      sort: { field: 'id', order: 'asc' },
       items: [{ id: 'library:1', label: 'Alpha', hidden: false }],
       more: [],
     });
@@ -159,6 +163,7 @@ describe('AppSidebarSectionComponent', () => {
     fixture.componentRef.setInput('item', {
       id: 'library',
       label: 'Libraries',
+      sort: null,
       items: [{ id: 'library:1', label: 'Alpha', hidden: false, routerLink: ['/library/1/books'] }],
       more: [{ id: 'library:2', label: 'Bravo', hidden: true, routerLink: ['/library/2/books'] }],
     });
@@ -186,24 +191,25 @@ describe('AppSidebarSectionComponent', () => {
       { id: 'library:2', label: 'Bravo', hidden: false },
       { id: 'library:3', label: 'Charlie', hidden: false },
     ];
-    const section = (order: string[]) => ({
+    const section = (order: string[], sort: { field: string; order: string } | null) => ({
       id: 'library',
       more: [],
       label: 'Libraries',
-      sort: 'nameAsc',
+      sort,
       items: order.map((id) => items.find((item) => item.id === id)),
     });
-    fixture.componentRef.setInput('item', section(['library:1', 'library:2', 'library:3']));
+    fixture.componentRef.setInput('item', section(['library:1', 'library:2', 'library:3'], { field: 'name', order: 'asc' }));
     layoutService.sidebarEditing.set(true);
-    const changes: { sort: string; order: string[] }[] = [];
-    component.sortChange.subscribe((change) => {
-      changes.push(change);
-      fixture.componentRef.setInput('item', section(change.order));
+    const changes: string[][] = [];
+    component.orderChange.subscribe((order) => {
+      changes.push(order);
+      fixture.componentRef.setInput('item', section(order, null));
     });
     await fixture.whenStable();
 
     const button = (label: string) =>
       (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(button('Sort Libraries: A to Z')).not.toBeNull();
     expect(button('Move Alpha up')?.disabled).toBe(true);
     expect(button('Move Charlie down')?.disabled).toBe(true);
 
@@ -211,7 +217,8 @@ describe('AppSidebarSectionComponent', () => {
     button('Move Charlie up')?.click();
     await fixture.whenStable();
 
-    expect(changes).toEqual([{ sort: 'manual', order: ['library:1', 'library:3', 'library:2'] }]);
+    expect(changes).toEqual([['library:1', 'library:3', 'library:2']]);
+    expect(button('Sort Libraries: Manual')).not.toBeNull();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Charlie up');
   });
 });

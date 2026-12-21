@@ -34,8 +34,8 @@
       }
     </h2>
     @if (layoutService.sidebarEditing()) {
-      @let sort = currentItem.sort;
-      @let sortLabel = 'layout.menu.sortSidebarGroup' | transloco: { label, sort: (sortOptions[sort].labelKey | transloco) };
+      @let selected = selectedSort();
+      @let sortLabel = 'layout.menu.sortSidebarGroup' | transloco: { label, sort: (selected.labelKey | transloco) };
       <app-button
         class="pointer-coarse:-mr-2"
         variant="ghost"
@@ -46,14 +46,14 @@
         [title]="sortLabel"
         [appMenuTriggerFor]="sortMenu"
       >
-        <svg [lucideIcon]="sortOptions[sort].icon" aria-hidden="true"></svg>
+        <svg [lucideIcon]="selected.icon" aria-hidden="true"></svg>
       </app-button>
       <app-menu #sortMenu [ariaLabel]="'layout.menu.sortBy' | transloco">
         <ng-template appMenuContent>
           <app-menu-section>{{ 'layout.menu.sortBy' | transloco }}</app-menu-section>
-          <app-menu-radio-group [value]="sort" (valueSelected)="changeSort($event)">
-            @for (choice of sortChoices; track choice) {
-              <app-menu-radio [value]="choice">{{ sortOptions[choice].labelKey | transloco }}</app-menu-radio>
+          <app-menu-radio-group [value]="selected" (valueSelected)="changeSort($event)">
+            @for (option of sortOptions; track option.labelKey) {
+              <app-menu-radio [value]="option">{{ option.labelKey | transloco }}</app-menu-radio>
             }
           </app-menu-radio-group>
         </ng-template>

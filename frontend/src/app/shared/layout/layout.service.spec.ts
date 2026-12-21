@@ -122,7 +122,6 @@ describe('LayoutService', () => {
     expect(localStorageService.set).toHaveBeenCalledWith('sidebarCollapsed', true);
   });
 
-
   it('seeds currentPath from the router URL without query string', () => {
     expect(service.currentPath()).toBe('/dashboard');
   });

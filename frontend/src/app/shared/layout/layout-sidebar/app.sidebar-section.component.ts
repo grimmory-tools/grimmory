@@ -18,18 +18,27 @@ import { AppMenuRadioComponent } from '../../ui/menu/app-menu-radio.component';
 import { AppMenuRadioGroupComponent } from '../../ui/menu/app-menu-radio-group.component';
 import { AppMenuSectionComponent } from '../../ui/menu/app-menu-section.component';
 import { AppMenuTriggerDirective } from '../../ui/menu/app-menu-trigger.directive';
+import type { SidebarSort } from '../../../features/settings/user-management/user.service';
 import { LayoutService } from '../layout.service';
 import { AppSidebarItemRowComponent } from './app.sidebar-item-row.component';
-import { SIDEBAR_GROUP_SORTS, SidebarGroupSort, type SidebarNavSection } from './sidebar-layout';
+import type { SidebarNavSection } from './sidebar-layout';
 import { SIDEBAR_SMALL_ICON_BUTTON_CLASS } from './sidebar-styles';
 
-const SORT_OPTIONS: Record<SidebarGroupSort, { labelKey: string; icon: LucideIconData }> = {
-  nameAsc: { labelKey: 'layout.menu.sortNameAsc', icon: browseSortDirectionIcon('alphabetical', 'asc') },
-  nameDesc: { labelKey: 'layout.menu.sortNameDesc', icon: browseSortDirectionIcon('alphabetical', 'desc') },
-  creationAsc: { labelKey: 'layout.menu.sortCreationAsc', icon: browseSortDirectionIcon('calendar', 'asc') },
-  creationDesc: { labelKey: 'layout.menu.sortCreationDesc', icon: browseSortDirectionIcon('calendar', 'desc') },
-  manual: { labelKey: 'layout.menu.sortManual', icon: LucideListOrdered.icon },
-};
+interface SortOption {
+  sort: SidebarSort | null;
+  labelKey: string;
+  icon: LucideIconData;
+}
+
+const MANUAL_SORT_OPTION: SortOption = { sort: null, labelKey: 'layout.menu.sortManual', icon: LucideListOrdered.icon };
+
+const SORT_OPTIONS: SortOption[] = [
+  { sort: { field: 'name', order: 'asc' }, labelKey: 'layout.menu.sortNameAsc', icon: browseSortDirectionIcon('alphabetical', 'asc') },
+  { sort: { field: 'name', order: 'desc' }, labelKey: 'layout.menu.sortNameDesc', icon: browseSortDirectionIcon('alphabetical', 'desc') },
+  { sort: { field: 'id', order: 'asc' }, labelKey: 'layout.menu.sortCreationAsc', icon: browseSortDirectionIcon('calendar', 'asc') },
+  { sort: { field: 'id', order: 'desc' }, labelKey: 'layout.menu.sortCreationDesc', icon: browseSortDirectionIcon('calendar', 'desc') },
+  MANUAL_SORT_OPTION,
+];
 
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector -- SAFETY: attribute selector so the section renders into its host <li> inside a <ul>.
@@ -67,11 +76,17 @@ export class AppSidebarSectionComponent {
 
   readonly item = input.required<SidebarNavSection>();
   readonly toggleItemHidden = output<string>();
-  readonly sortChange = output<{ sort: SidebarGroupSort; order: string[] }>();
+  readonly sortChange = output<SidebarSort>();
+  readonly orderChange = output<string[]>();
 
-  protected readonly sortChoices = SIDEBAR_GROUP_SORTS;
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly iconButtonClass = SIDEBAR_SMALL_ICON_BUTTON_CLASS;
+
+  protected readonly selectedSort = computed(() => {
+    const current = this.item().sort;
+    return SORT_OPTIONS.find(({ sort }) => sort?.field === current?.field && sort?.order === current?.order)
+      ?? MANUAL_SORT_OPTION;
+  });
 
   protected readonly hasItems = computed(() => this.item().items.length > 0);
   protected readonly collapsible = computed(() => this.hasItems() || this.item().more.length > 0);
@@ -94,8 +109,12 @@ export class AppSidebarSectionComponent {
     this.layoutService.setSidebarExpanded(`${this.item().id}:more`, !this.moreExpanded());
   }
 
-  protected changeSort(sort: SidebarGroupSort): void {
-    this.sortChange.emit({ sort, order: this.item().items.map((child) => child.id) });
+  protected changeSort({ sort }: SortOption): void {
+    if (sort) {
+      this.sortChange.emit(sort);
+    } else {
+      this.orderChange.emit(this.item().items.map((child) => child.id));
+    }
   }
 
   protected onDrop(event: CdkDragDrop<unknown>): void {
@@ -110,6 +129,6 @@ export class AppSidebarSectionComponent {
     }
     const order = this.item().items.map((child) => child.id);
     moveItemInArray(order, from, to);
-    this.sortChange.emit({ sort: 'manual', order });
+    this.orderChange.emit(order);
   }
 }

@@ -1746,7 +1746,6 @@
       "less": "Less",
       "showItem": "Show {{label}}",
       "resetSidebar": "Reset",
-      "saveSidebarFailed": "Unable to save your sidebar layout. Try again.",
       "moveItemUp": "Move {{label}} up",
       "moveItemDown": "Move {{label}} down",
       "sortBy": "Sort by",

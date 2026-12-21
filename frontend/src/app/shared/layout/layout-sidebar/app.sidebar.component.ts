@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {injectQuery} from '@tanstack/angular-query';
+import {injectIsMutating, injectMutation, injectQuery} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {API_CONFIG} from '../../../core/config/api-config';
@@ -27,7 +27,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { MessageService } from '@openng/optimus-ui/api';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { BookDialogHelperService } from '../../../features/book/service/book-dialog-helper.service';
 import { UnifiedNotificationBoxComponent } from '../../components/unified-notification-popover/unified-notification-popover-component';
@@ -55,7 +54,8 @@ import {
 import { LibraryService } from '../../../features/book/service/library.service';
 import { LibraryHealthService } from '../../../features/book/service/library-health.service';
 import { ShelfService } from '../../../features/book/service/shelf.service';
-import { UserService } from '../../../features/settings/user-management/user.service';
+import { type SidebarSort, UserService } from '../../../features/settings/user-management/user.service';
+import { SAVE_USER_SETTINGS_KEY } from '../../../features/settings/user-management/user-query-keys';
 import { MagicShelfService } from '../../../features/magic-shelf/service/magic-shelf.service';
 import { DialogLauncherService } from '../../services/dialog-launcher.service';
 import { CommandPaletteService } from '../../../features/command-palette/command-palette.service';
@@ -67,9 +67,10 @@ import { findQuickActionNavItem, ShellActionHandlers } from '../navigation/nav-c
 import { buildLibrarySection, buildMagicShelfSection, buildMainSection, buildShelfSection } from './sidebar-sections';
 import {
   arrangeSidebarSections,
+  DEFAULT_SIDEBAR_SETTINGS,
+  setSidebarGroupOrder,
   setSidebarGroupSort,
-  type SidebarGroupSort,
-  type SidebarLayout,
+  type SidebarSettings,
   toggleSidebarItemHidden,
 } from './sidebar-layout';
 import { VersionService } from '../../service/version.service';
@@ -91,7 +92,7 @@ const USER_MENU_ITEM_BASE_CLASS =
   'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 ' +
   'bg-transparent px-2.5 py-1 text-left text-app-base no-underline ' +
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ' +
-  'aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-text-secondary ' +
+  'disabled:pointer-events-none disabled:text-text-secondary ' +
   'pointer-coarse:min-h-11 pointer-coarse:px-3';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
@@ -205,7 +206,6 @@ export class AppSidebarComponent {
   private readonly authService = inject(AuthService);
   readonly layoutService = inject(LayoutService);
   private readonly userService = inject(UserService);
-  private readonly messageService = inject(MessageService);
   private readonly versionService = inject(VersionService);
   private readonly magicShelfService = inject(MagicShelfService);
   private readonly http = inject(HttpClient);
@@ -218,7 +218,6 @@ export class AppSidebarComponent {
   private readonly themeService = inject(AppThemeService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly iconButtonClass = SIDEBAR_ICON_BUTTON_CLASS;
   protected readonly closeButtonClass = cn(
@@ -252,12 +251,14 @@ export class AppSidebarComponent {
     `${USER_MENU_ITEM_BASE_CLASS} text-red-400 hover:bg-danger/12 focus-visible:bg-danger/12`;
 
   readonly currentUser = this.userService.currentUser;
-  private readonly savedSidebarLayout = computed(() => this.currentUser()?.userSettings.sidebarLayout ?? {});
-  private readonly sidebarDraft = signal<SidebarLayout>({});
-  protected readonly savingSidebar = signal(false);
-  private readonly sidebarLayout = computed(
-    () => (this.layoutService.sidebarEditing() ? this.sidebarDraft() : this.savedSidebarLayout()),
-  );
+  private readonly sidebarDraft = signal<SidebarSettings>({});
+  private readonly saveSettingsMutation = injectMutation(() => this.userService.saveUserSettings());
+  private readonly pendingSettingsSaves = injectIsMutating(() => ({ mutationKey: SAVE_USER_SETTINGS_KEY }));
+  protected readonly savingSidebar = computed(() => this.pendingSettingsSaves() > 0);
+  private readonly sidebarSettings = computed<SidebarSettings>(() => ({
+    ...this.currentUser()?.userSettings,
+    ...(this.layoutService.sidebarEditing() && this.sidebarDraft()),
+  }));
   protected readonly activeLang = toSignal(this.t.langChanges$, { initialValue: this.t.getActiveLang() });
   protected readonly versionInfo = toSignal(this.versionService.getVersion(), { initialValue: null });
   protected readonly appVersionLabel = computed(() => formatVersionLabel(this.versionInfo()?.current ?? '...'));
@@ -377,7 +378,7 @@ export class AppSidebarComponent {
 
   readonly sections = computed(() => arrangeSidebarSections(
     this.builtSections(),
-    this.sidebarLayout(),
+    this.sidebarSettings(),
     this.layoutService.sidebarEditing(),
   ));
 
@@ -414,7 +415,7 @@ export class AppSidebarComponent {
   );
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
+    inject(DestroyRef).onDestroy(() => {
       this.layoutService.sidebarEditing.set(false);
     });
   }
@@ -428,8 +429,7 @@ export class AppSidebarComponent {
   }
 
   protected startEditingSidebar(): void {
-    if (this.savingSidebar()) return;
-    this.sidebarDraft.set(this.savedSidebarLayout());
+    this.sidebarDraft.set({});
     this.layoutService.sidebarEditing.set(true);
     this.closeUserPopover();
     afterNextRender(
@@ -439,15 +439,23 @@ export class AppSidebarComponent {
   }
 
   protected onToggleSectionItemHidden(sectionId: string, itemId: string): void {
-    this.sidebarDraft.update(layout => toggleSidebarItemHidden(layout, sectionId, itemId));
+    this.updateSidebarDraft(toggleSidebarItemHidden(this.sidebarSettings(), sectionId, itemId));
   }
 
-  protected onSortSection(sectionId: string, { sort, order }: { sort: SidebarGroupSort; order: string[] }): void {
-    this.sidebarDraft.update(layout => setSidebarGroupSort(layout, sectionId, sort, order));
+  protected onSortSection(sectionId: string, sort: SidebarSort): void {
+    this.updateSidebarDraft(setSidebarGroupSort(this.sidebarSettings(), sectionId, sort));
+  }
+
+  protected onReorderSection(sectionId: string, order: string[]): void {
+    this.updateSidebarDraft(setSidebarGroupOrder(this.sidebarSettings(), sectionId, order));
+  }
+
+  private updateSidebarDraft(changes: SidebarSettings): void {
+    this.sidebarDraft.update(draft => ({ ...draft, ...changes }));
   }
 
   protected resetSidebarDraft(): void {
-    this.sidebarDraft.set({});
+    this.sidebarDraft.set(DEFAULT_SIDEBAR_SETTINGS);
   }
 
   protected endSidebarEdit(): void {
@@ -460,28 +468,13 @@ export class AppSidebarComponent {
 
   protected saveSidebar(): void {
     const user = this.currentUser();
-    if (!user || this.savingSidebar()) return;
+    if (!user) return;
 
-    this.savingSidebar.set(true);
-    this.userService.updateUserSetting(
-      user.id,
-      'sidebarLayout',
-      this.sidebarDraft(),
-      () => {
-        this.savingSidebar.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('common.error'),
-          detail: this.t.translate('layout.menu.saveSidebarFailed'),
-        });
+    this.saveSettingsMutation.mutate({ userId: user.id, settings: this.sidebarDraft() }, {
+      onSuccess: () => {
+        if (this.layoutService.sidebarEditing()) this.endSidebarEdit();
       },
-      () => {
-        this.savingSidebar.set(false);
-        if (!this.destroyRef.destroyed && this.layoutService.sidebarEditing()) {
-          this.endSidebarEdit();
-        }
-      },
-    );
+    });
   }
 
   protected toggleUserPopover(origin: CdkOverlayOrigin): void {

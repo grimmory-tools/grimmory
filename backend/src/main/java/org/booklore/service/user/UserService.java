@@ -22,14 +22,11 @@ import org.booklore.service.audit.AuditService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -44,9 +41,6 @@ public class UserService {
             "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose"
     );
     private static final Set<String> SUPPORTED_UI_FONTS = Set.of("default", "atkinson");
-    private static final Set<String> SUPPORTED_SIDEBAR_SORTS = Set.of(
-            "nameAsc", "nameDesc", "creationAsc", "creationDesc", "manual"
-    );
 
     private final UserRepository userRepository;
     private final LibraryRepository libraryRepository;
@@ -217,10 +211,6 @@ public class UserService {
             throw ApiError.INVALID_INPUT.createException("Unknown setting key: " + key);
         }
 
-        Object valueToSerialize = settingKey == UserSettingKey.SIDEBAR_LAYOUT
-                ? validateSidebarLayout(value)
-                : value;
-
         UserSettingEntity setting = user.getSettings().stream()
                 .filter(s -> s.getSettingKey().equals(key))
                 .findFirst()
@@ -235,9 +225,9 @@ public class UserService {
         try {
             String serializedValue;
             if (settingKey.isJson()) {
-                serializedValue = objectMapper.writeValueAsString(valueToSerialize);
+                serializedValue = objectMapper.writeValueAsString(value);
             } else {
-                serializedValue = valueToSerialize.toString();
+                serializedValue = value.toString();
             }
             setting.setSettingValue(serializedValue);
         } catch (Exception e) {
@@ -245,34 +235,6 @@ public class UserService {
         }
 
         userRepository.save(user);
-    }
-
-    private Map<String, BookLoreUser.UserSettings.SidebarGroupLayout> validateSidebarLayout(Object value) {
-        if (value == null) {
-            throw ApiError.INVALID_INPUT.createException("Invalid sidebar layout.");
-        }
-        Map<String, BookLoreUser.UserSettings.SidebarGroupLayout> layout;
-        try {
-            layout = objectMapper.convertValue(value, new TypeReference<>() {
-            });
-        } catch (IllegalArgumentException | JacksonException e) {
-            throw ApiError.INVALID_INPUT.createException("Invalid sidebar layout.");
-        }
-        for (BookLoreUser.UserSettings.SidebarGroupLayout group : layout.values()) {
-            if (group == null) {
-                throw ApiError.INVALID_INPUT.createException("Invalid sidebar layout group.");
-            }
-            if (group.getSort() != null && !SUPPORTED_SIDEBAR_SORTS.contains(group.getSort())) {
-                throw ApiError.INVALID_INPUT.createException("Unsupported sidebar sort: " + group.getSort());
-            }
-            if (group.getOrder() == null) {
-                group.setOrder(List.of());
-            }
-            if (group.getHidden() == null) {
-                group.setHidden(List.of());
-            }
-        }
-        return layout;
     }
 
     private boolean meetsMinimumPasswordRequirements(String password) {

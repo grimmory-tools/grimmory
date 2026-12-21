@@ -4,7 +4,7 @@ import {lastValueFrom, Observable} from 'rxjs';
 import {tap} from 'rxjs/operators';
 import {injectQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 
-import {isKoboShelf, Shelf} from '../model/shelf.model';
+import {Shelf} from '../model/shelf.model';
 import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
 import {invalidateAllBookCaches} from './legacy-book-cache';
 import {SHELVES_QUERY_KEY} from './shelf-query-keys';
@@ -52,7 +52,7 @@ export class ShelfService {
   private getShelvesQueryOptions() {
     return queryOptions({
       queryKey: SHELVES_QUERY_KEY,
-      queryFn: async () => this.decorateShelves(await lastValueFrom(this.http.get<Shelf[]>(this.url)))
+      queryFn: () => lastValueFrom(this.http.get<Shelf[]>(this.url))
     });
   }
 
@@ -92,16 +92,4 @@ export class ShelfService {
   getBooksOnShelf(shelfId: number): Observable<Book[]> {
     return this.http.get<Book[]>(`${this.url}/${shelfId}/books`);
   }
-
-  private decorateShelves(shelves: Shelf[]): Shelf[] {
-    return shelves.map((shelf) => ({
-      ...shelf,
-      systemKey: this.getSystemKey(shelf),
-    }));
-  }
-
-  private getSystemKey(shelf: Shelf): Shelf['systemKey'] {
-    return isKoboShelf(shelf) ? 'kobo' : null;
-  }
-
 }

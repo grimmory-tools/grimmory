@@ -8,7 +8,7 @@ import {getTranslocoModule} from '../../../core/testing/transloco-testing';
 import {type BrowseSelection, type BrowseSelectionState} from '../../../shared/browse/selection';
 import {AppSettingsService} from '../../../shared/service/app-settings.service';
 import {UserService} from '../../settings/user-management/user.service';
-import type {SidebarLayout} from '../../../shared/layout/layout-sidebar/sidebar-layout';
+import type {SidebarSettings} from '../../../shared/layout/layout-sidebar/sidebar-layout';
 import {type BookSummary} from '../data/book-response.models';
 import {ShelfQueryService} from '../../shelf/data/shelf-query.service';
 import {BookDialogHelperService} from '../service/book-dialog-helper.service';
@@ -34,8 +34,8 @@ function book(id: number, libraryId = 1): BookSummary {
   return {id, libraryId, libraryName: `Library ${libraryId}`};
 }
 
-function user(permissions: Record<string, boolean>, id = 1, sidebarLayout?: SidebarLayout) {
-  return {id, permissions, userSettings: {sidebarLayout}};
+function user(permissions: Record<string, boolean>, id = 1, userSettings: SidebarSettings = {}) {
+  return {id, permissions, userSettings};
 }
 
 describe('BookBrowseBulkBarComponent', () => {
@@ -138,7 +138,7 @@ describe('BookBrowseBulkBarComponent', () => {
   });
 
   it('offers only the current user shelves for bulk assignment, ordered by sidebar layout', async () => {
-    currentUser.set(user({}, 7, {shelf: {sort: 'manual', order: ['shelf:8', 'shelf:5'], hidden: []}}));
+    currentUser.set(user({}, 7, {sidebarLayout: {shelf: {order: ['shelf:8', 'shelf:5'], hidden: []}}}));
     shelves = [
       {id: 5, userId: 7, name: 'Mine'},
       {id: 8, userId: 7, name: 'Second'},

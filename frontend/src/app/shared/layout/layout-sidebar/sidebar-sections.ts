@@ -1,5 +1,5 @@
 import { Library } from '../../../features/book/model/library.model';
-import { Shelf } from '../../../features/book/model/shelf.model';
+import { KOBO_SHELF_NAME, Shelf } from '../../../features/book/model/shelf.model';
 import { MagicShelf } from '../../../features/magic-shelf/service/magic-shelf.service';
 import { LibraryHealthService } from '../../../features/book/service/library-health.service';
 
@@ -116,7 +116,7 @@ export function buildShelfSection(
         iconType: shelf.iconType ?? undefined,
         routerLink: [`/shelf/${shelf.id}/books`],
         bookScope: shelfBrowseScope(shelf.id),
-        pinned: shelf.systemKey === 'kobo',
+        pinned: shelf.name === KOBO_SHELF_NAME,
       })),
     ],
   };

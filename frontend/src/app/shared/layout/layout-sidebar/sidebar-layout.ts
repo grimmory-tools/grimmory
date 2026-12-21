@@ -1,17 +1,10 @@
-import { isKoboShelf, type ShelfSystemKey } from '../../../features/book/model/shelf.model';
+import { KOBO_SHELF_NAME } from '../../../features/book/model/shelf.model';
+import type { SidebarGroupLayout, SidebarSort, UserSettings } from '../../../features/settings/user-management/user.service';
 import { SidebarLeaf, SidebarSection } from '../navigation/nav-item.model';
 
-export const SIDEBAR_GROUP_SORTS = ['nameAsc', 'nameDesc', 'creationAsc', 'creationDesc', 'manual'] as const;
+type SidebarSortKey = 'sidebarLibrarySorting' | 'sidebarShelfSorting' | 'sidebarMagicShelfSorting';
 
-export type SidebarGroupSort = (typeof SIDEBAR_GROUP_SORTS)[number];
-
-interface SidebarGroupLayout {
-  sort?: SidebarGroupSort | null;
-  order: string[];
-  hidden: string[];
-}
-
-export type SidebarLayout = Partial<Record<string, SidebarGroupLayout>>;
+export type SidebarSettings = Partial<Pick<UserSettings, SidebarSortKey | 'sidebarLayout'>>;
 
 export interface SidebarNavLeaf extends SidebarLeaf {
   hidden: boolean;
@@ -20,13 +13,38 @@ export interface SidebarNavLeaf extends SidebarLeaf {
 export interface SidebarNavSection extends Omit<SidebarSection, 'items'> {
   items: SidebarNavLeaf[];
   more: SidebarNavLeaf[];
-  sort: SidebarGroupSort;
+  sort: SidebarSort | null;
 }
 
 interface SortableSidebarItem {
   readonly id: string;
   readonly label: string;
   readonly pinned?: boolean;
+}
+
+const SORT_SETTING_KEYS: Partial<Record<string, SidebarSortKey>> = {
+  library: 'sidebarLibrarySorting',
+  shelf: 'sidebarShelfSorting',
+  magicShelf: 'sidebarMagicShelfSorting',
+};
+
+const DEFAULT_SORT: SidebarSort = { field: 'id', order: 'asc' };
+
+export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettings = {
+  sidebarLibrarySorting: DEFAULT_SORT,
+  sidebarShelfSorting: DEFAULT_SORT,
+  sidebarMagicShelfSorting: DEFAULT_SORT,
+  sidebarLayout: {},
+};
+
+function groupLayout(settings: SidebarSettings, groupId: string): SidebarGroupLayout {
+  return settings.sidebarLayout?.[groupId] ?? { order: [], hidden: [] };
+}
+
+function groupSort(settings: SidebarSettings, groupId: string): SidebarSort | null {
+  const key = SORT_SETTING_KEYS[groupId];
+  if (!key || groupLayout(settings, groupId).order.length > 0) return null;
+  return settings[key] ?? null;
 }
 
 function orderSectionItems<T extends SortableSidebarItem>(items: readonly T[], savedOrder: readonly string[]): T[] {
@@ -42,58 +60,54 @@ function orderSectionItems<T extends SortableSidebarItem>(items: readonly T[], s
   return [...ordered, ...remaining.values()];
 }
 
-function sortSectionItems<T extends SortableSidebarItem>(
-  items: readonly T[],
-  sort: SidebarGroupSort,
-  savedOrder: readonly string[],
-): T[] {
-  if (sort === 'manual') {
-    return orderSectionItems(items, savedOrder);
-  }
+function sortSectionItems<T extends SortableSidebarItem>(items: readonly T[], sort: SidebarSort): T[] {
   const rest = items.filter((item) => !item.pinned);
-  if (sort === 'nameAsc' || sort === 'nameDesc') {
+  if (sort.field === 'name') {
     rest.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   }
-  if (sort === 'nameDesc' || sort === 'creationDesc') {
+  if (sort.order === 'desc') {
     rest.reverse();
   }
   return [...items.filter((item) => item.pinned), ...rest];
 }
 
-export function orderShelvesBySidebarLayout<
-  T extends { id?: number | null; name: string; icon?: string | null; systemKey?: ShelfSystemKey | null },
->(
-  shelves: readonly T[],
-  layout: SidebarLayout | undefined,
+function arrangeGroupItems<T extends SortableSidebarItem>(
+  items: readonly T[],
+  settings: SidebarSettings,
+  groupId: string,
 ): T[] {
-  const group = layout?.['shelf'];
-  const sort = group?.sort ?? 'creationAsc';
+  const sort = groupSort(settings, groupId);
+  return sort ? sortSectionItems(items, sort) : orderSectionItems(items, groupLayout(settings, groupId).order);
+}
+
+export function orderShelvesBySidebarLayout<T extends { id?: number | null; name: string }>(
+  shelves: readonly T[],
+  settings: SidebarSettings,
+): T[] {
   const wrapped = [...shelves]
     .sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
     .map((shelf) => ({
       id: `shelf:${shelf.id}`,
       label: shelf.name,
-      pinned: isKoboShelf(shelf),
+      pinned: shelf.name === KOBO_SHELF_NAME,
       shelf,
     }));
-  return sortSectionItems(wrapped, sort, group?.order ?? []).map((entry) => entry.shelf);
+  return arrangeGroupItems(wrapped, settings, 'shelf').map((entry) => entry.shelf);
 }
 
 export function arrangeSidebarSections(
   sections: readonly SidebarSection[],
-  layout: SidebarLayout,
+  settings: SidebarSettings,
   editing: boolean,
 ): SidebarNavSection[] {
   return sections
     .map((section): SidebarNavSection => {
-      const group = layout[section.id];
-      const sort = group?.sort ?? 'creationAsc';
-      const hiddenIds = new Set(group?.hidden);
-      const items = sortSectionItems(section.items, sort, group?.order ?? [])
+      const hiddenIds = new Set(groupLayout(settings, section.id).hidden);
+      const items = arrangeGroupItems(section.items, settings, section.id)
         .map((item) => ({ ...item, hidden: hiddenIds.has(item.id) }));
       return {
         ...section,
-        sort,
+        sort: groupSort(settings, section.id),
         create: editing ? undefined : section.create,
         items: editing ? items : items.filter((item) => !item.hidden),
         more: editing || section.label === undefined ? [] : items.filter((item) => item.hidden),
@@ -102,36 +116,23 @@ export function arrangeSidebarSections(
     .filter((section) => section.items.length > 0 || section.more.length > 0 || section.create !== undefined);
 }
 
-function withGroup(
-  layout: SidebarLayout,
-  groupId: string,
-  change: (group: SidebarGroupLayout) => SidebarGroupLayout,
-): SidebarLayout {
-  return { ...layout, [groupId]: change(layout[groupId] ?? { order: [], hidden: [] }) };
+export function setSidebarGroupOrder(settings: SidebarSettings, groupId: string, order: string[]): SidebarSettings {
+  return { sidebarLayout: { ...settings.sidebarLayout, [groupId]: { ...groupLayout(settings, groupId), order } } };
 }
 
-export function setSidebarGroupSort(
-  layout: SidebarLayout,
-  groupId: string,
-  sort: SidebarGroupSort,
-  shownOrder: string[],
-): SidebarLayout {
-  return withGroup(layout, groupId, (group) => ({
-    ...group,
-    sort,
-    order: sort === 'manual' ? shownOrder : [],
-  }));
+export function setSidebarGroupSort(settings: SidebarSettings, groupId: string, sort: SidebarSort): SidebarSettings {
+  const key = SORT_SETTING_KEYS[groupId];
+  if (!key) return {};
+  return {
+    [key]: sort,
+    ...(groupLayout(settings, groupId).order.length > 0 && setSidebarGroupOrder(settings, groupId, [])),
+  };
 }
 
-export function toggleSidebarItemHidden(
-  layout: SidebarLayout,
-  groupId: string,
-  itemId: string,
-): SidebarLayout {
-  return withGroup(layout, groupId, (group) => ({
-    ...group,
-    hidden: group.hidden.includes(itemId)
-      ? group.hidden.filter((id) => id !== itemId)
-      : [...group.hidden, itemId],
-  }));
+export function toggleSidebarItemHidden(settings: SidebarSettings, groupId: string, itemId: string): SidebarSettings {
+  const group = groupLayout(settings, groupId);
+  const hidden = group.hidden.includes(itemId)
+    ? group.hidden.filter((id) => id !== itemId)
+    : [...group.hidden, itemId];
+  return { sidebarLayout: { ...settings.sidebarLayout, [groupId]: { ...group, hidden } } };
 }

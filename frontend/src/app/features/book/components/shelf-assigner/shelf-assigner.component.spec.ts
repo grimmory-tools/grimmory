@@ -8,7 +8,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {LoadingService} from '../../../../core/services/loading.service';
 import {UserService} from '../../../settings/user-management/user.service';
-import type {SidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
+import type {SidebarSettings} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {Book} from '../../model/book.model';
 import {Shelf} from '../../model/shelf.model';
 import {BookService} from '../../service/book.service';
@@ -48,11 +48,11 @@ describe('ShelfAssignerComponent', () => {
     bookIds?: Set<number>;
     isMultiBooks?: boolean;
     shelves?: Shelf[];
-    sidebarLayout?: SidebarLayout;
+    userSettings?: SidebarSettings;
     updateResult?: Observable<Book[]>;
   } = {}) {
     const shelves = signal(options.shelves ?? []);
-    const currentUser = signal({id: 7, userSettings: {sidebarLayout: options.sidebarLayout}});
+    const currentUser = signal({id: 7, userSettings: options.userSettings ?? {}});
     const updateBookShelves = vi.fn(() => options.updateResult ?? of([] as Book[]));
     const dialogRef = {close: vi.fn()};
     const messageService = {add: vi.fn()};
@@ -139,8 +139,9 @@ describe('ShelfAssignerComponent', () => {
         createShelf({id: 1, name: 'Alpha'}),
         createShelf({id: 3, name: 'Other user', userId: 42}),
       ],
-      sidebarLayout: {
-        shelf: {sort: 'nameDesc', order: [], hidden: ['shelf:1']},
+      userSettings: {
+        sidebarShelfSorting: {field: 'name', order: 'desc'},
+        sidebarLayout: {shelf: {order: [], hidden: ['shelf:1']}},
       },
     });
 

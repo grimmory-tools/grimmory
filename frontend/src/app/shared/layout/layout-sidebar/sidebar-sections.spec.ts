@@ -131,7 +131,7 @@ describe('buildShelfSection', () => {
   it('pins Unshelved and the Kobo system shelf', () => {
     const shelves = [
       shelf({ id: 1, name: 'Reading' }),
-      shelf({ id: 2, name: 'Kobo', systemKey: 'kobo' }),
+      shelf({ id: 2, name: 'Kobo' }),
     ];
     const section = buildShelfSection(shelves, translate, null);
 

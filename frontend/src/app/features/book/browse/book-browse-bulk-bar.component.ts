@@ -111,7 +111,7 @@ export class BookBrowseBulkBarComponent {
       overlayShelfIds(book, pendingShelfMembership.get(book.id)),
     );
     const userShelves = (this.shelvesQuery.data() ?? []).filter(shelf => shelf.userId === currentUser?.id);
-    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings.sidebarLayout)
+    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings ?? {})
       .map(shelf => {
         let onCount = 0;
         for (const shelfIds of shelfIdsByBook) {

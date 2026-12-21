@@ -6,9 +6,8 @@ import { Library } from '../../book/model/library.model';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AuthService } from '../../../shared/service/auth.service';
 import { DashboardConfig } from '../../dashboard/models/dashboard-config.model';
-import type { SidebarLayout } from '../../../shared/layout/layout-sidebar/sidebar-layout';
-import { injectQuery, queryOptions, QueryClient } from '@tanstack/angular-query';
-import { CURRENT_USER_QUERY_KEY } from './user-query-keys';
+import { injectQuery, mutationOptions, queryOptions, QueryClient } from '@tanstack/angular-query';
+import { CURRENT_USER_QUERY_KEY, SAVE_USER_SETTINGS_KEY } from './user-query-keys';
 import { AppTheme, CustomPrimary } from '../../../shared/model/app-state.model';
 import {DEFAULT_UI_FONT, normalizeUiFont, type UiFontPreference} from '../../../shared/model/ui-font.model';
 import {type BookDetailLineSortKey} from '../../book/browse/book-browse-fields';
@@ -38,6 +37,16 @@ export interface EntityViewPreferenceOverride {
   entityType: 'LIBRARY' | 'SHELF' | 'MAGIC_SHELF';
   entityId: number;
   preferences: EntityViewPreference;
+}
+
+export interface SidebarSort {
+  field: string;
+  order: string;
+}
+
+export interface SidebarGroupLayout {
+  order: string[];
+  hidden: string[];
 }
 
 export interface PerBookSetting {
@@ -218,7 +227,10 @@ export interface UserSettings {
   ebookReaderSetting: EbookReaderSetting;
   cbxReaderSetting: CbxReaderSetting;
   newPdfReaderSetting: NewPdfReaderSetting;
-  sidebarLayout?: SidebarLayout;
+  sidebarLibrarySorting: SidebarSort;
+  sidebarShelfSorting: SidebarSort;
+  sidebarMagicShelfSorting: SidebarSort;
+  sidebarLayout?: Partial<Record<string, SidebarGroupLayout>>;
   metadataCenterViewMode: 'route' | 'dialog';
   enableSeriesView: boolean;
   entityViewPreferences: EntityViewPreferences;
@@ -287,6 +299,11 @@ export interface UserUpdateRequest {
   email?: string;
   permissions?: User['permissions'];
   assignedLibraries?: number[];
+}
+
+export interface SaveUserSettingsVariables {
+  readonly userId: number;
+  readonly settings: Partial<UserSettings>;
 }
 
 export interface UserProfileUpdateRequest {
@@ -420,7 +437,20 @@ export class UserService {
     );
   }
 
-  updateUserSetting(userId: number, key: string, value: unknown, onError?: () => void, onSuccess?: () => void): void {
+  saveUserSettings() {
+    return mutationOptions({
+      mutationKey: SAVE_USER_SETTINGS_KEY,
+      mutationFn: async ({userId, settings}: SaveUserSettingsVariables, {client}) => {
+        for (const [key, value] of Object.entries(settings)) {
+          await lastValueFrom(this.http.put<void>(`${this.userUrl}/${userId}/settings`, {key, value}));
+          client.setQueryData<User>(CURRENT_USER_QUERY_KEY, user =>
+            user && {...user, userSettings: {...user.userSettings, [key]: value}});
+        }
+      },
+    });
+  }
+
+  updateUserSetting(userId: number, key: string, value: unknown, onError?: () => void): void {
     const payload = {
       key,
       value
@@ -436,7 +466,6 @@ export class UserService {
           const updatedUser = { ...currentUser, userSettings: updatedSettings };
           this.queryClient.setQueryData(CURRENT_USER_QUERY_KEY, updatedUser);
         }
-        onSuccess?.();
       },
       error: onError,
     });

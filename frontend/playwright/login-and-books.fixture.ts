@@ -69,6 +69,9 @@ export function createLoginAndBooksScenario(): LoginAndBooksScenario {
         demoUser: false,
       },
       userSettings: {
+        sidebarLibrarySorting: {field: 'name', order: 'ASC'},
+        sidebarShelfSorting: {field: 'name', order: 'ASC'},
+        sidebarMagicShelfSorting: {field: 'name', order: 'ASC'},
         entityViewPreferences: {
           global: {
             sortKey: 'title',

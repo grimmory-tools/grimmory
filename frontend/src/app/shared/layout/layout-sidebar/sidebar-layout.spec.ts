@@ -4,7 +4,7 @@ import { SidebarSection } from '../navigation/nav-item.model';
 import {
   arrangeSidebarSections,
   orderShelvesBySidebarLayout,
-  type SidebarGroupSort,
+  setSidebarGroupOrder,
   setSidebarGroupSort,
   toggleSidebarItemHidden,
 } from './sidebar-layout';
@@ -26,31 +26,26 @@ describe('sidebar-layout', () => {
     },
   ];
 
-  it('applies the saved order only under manual sort, and flags hidden items', () => {
-    const saved = { order: ['library:2', 'library:999', 'library:1'], hidden: ['library:1'] };
+  it('uses the saved order when a group has one, and its saved sort otherwise', () => {
+    const sidebarLibrarySorting = { field: 'name', order: 'desc' };
 
-    const manual = arrangeSidebarSections(
-      sections,
-      { library:{ ...saved, sort: 'manual' } },
-      true,
-    );
-    expect(manual[0].sort).toBe('manual');
+    const manual = arrangeSidebarSections(sections, {
+      sidebarLibrarySorting,
+      sidebarLayout: { library: { order: ['library:2', 'library:999', 'library:1'], hidden: ['library:1'] } },
+    }, true);
+    expect(manual[0].sort).toBeNull();
     expect(manual[0].items.map((item) => [item.id, item.hidden])).toEqual([
       ['library:2', false],
       ['library:1', true],
       ['library:3', false],
     ]);
 
-    const sorted = arrangeSidebarSections(
-      sections,
-      { library:{ ...saved, sort: 'nameAsc' } },
-      true,
-    );
-    expect(sorted[0].sort).toBe('nameAsc');
-    expect(sorted[0].items.map((item) => item.id)).toEqual(['library:1', 'library:2', 'library:3']);
+    const sorted = arrangeSidebarSections(sections, { sidebarLibrarySorting }, true);
+    expect(sorted[0].sort).toEqual({ field: 'name', order: 'desc' });
+    expect(sorted[0].items.map((item) => item.id)).toEqual(['library:3', 'library:2', 'library:1']);
   });
 
-  it('sorts by name or creation order with pinned items first, defaulting to creation order', () => {
+  it('sorts by name or creation order with pinned items first', () => {
     const shelves: SidebarSection[] = [{
       id: 'shelf',
       label: 'Shelves',
@@ -61,41 +56,47 @@ describe('sidebar-layout', () => {
         { id: 'shelf:3', label: 'Shelf 9' },
       ],
     }];
-    const ids = (sort?: SidebarGroupSort | null) =>
-      arrangeSidebarSections(shelves, { shelf: { sort, order: [], hidden: [] } }, false)[0].items.map((item) => item.id);
+    const ids = (field: string, order: string) =>
+      arrangeSidebarSections(shelves, { sidebarShelfSorting: { field, order } }, false)[0].items.map((item) => item.id);
 
-    expect(ids('nameAsc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:3', 'shelf:1']);
-    expect(ids('nameDesc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:1', 'shelf:3']);
-    expect(ids('creationDesc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:3', 'shelf:1']);
-    expect(ids(null)).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:1', 'shelf:3']);
-    expect(arrangeSidebarSections(shelves, {}, false)[0].sort).toBe('creationAsc');
+    expect(ids('name', 'asc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:3', 'shelf:1']);
+    expect(ids('name', 'desc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:1', 'shelf:3']);
+    expect(ids('id', 'asc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:1', 'shelf:3']);
+    expect(ids('id', 'desc')).toEqual(['shelfUnshelved', 'shelf:2', 'shelf:3', 'shelf:1']);
   });
 
-  it('switches to manual on reorder, and manual starts from the order currently shown', () => {
-    const dragged = setSidebarGroupSort({}, 'library', 'manual', ['library:2', 'library:1']);
-    const sorted = setSidebarGroupSort(dragged, 'library', 'creationDesc', ['library:2', 'library:1']);
-    const unlocked = setSidebarGroupSort(sorted, 'library', 'manual', ['library:1', 'library:2']);
+  it('changes only the settings an edit touches', () => {
+    const sort = { field: 'id', order: 'desc' };
+    const manual = { sidebarLayout: { library: { order: ['library:2', 'library:1'], hidden: ['library:1'] } } };
 
-    expect(dragged['library']).toEqual({ sort: 'manual', order: ['library:2', 'library:1'], hidden: [] });
-    expect(sorted['library']).toEqual({ sort: 'creationDesc', order: [], hidden: [] });
-    expect(unlocked['library']).toEqual({ sort: 'manual', order: ['library:1', 'library:2'], hidden: [] });
+    expect(setSidebarGroupSort({}, 'library', sort)).toEqual({ sidebarLibrarySorting: sort });
+    expect(setSidebarGroupSort(manual, 'library', sort)).toEqual({
+      sidebarLibrarySorting: sort,
+      sidebarLayout: { library: { order: [], hidden: ['library:1'] } },
+    });
+    expect(setSidebarGroupOrder({}, 'library', ['library:2', 'library:1'])).toEqual({
+      sidebarLayout: { library: { order: ['library:2', 'library:1'], hidden: [] } },
+    });
   });
 
   it('toggles item visibility', () => {
     const hiddenItem = toggleSidebarItemHidden({}, 'library', 'library:1');
 
-    expect(hiddenItem).toEqual({ library:{ order: [], hidden: ['library:1'] } });
-    expect(toggleSidebarItemHidden(hiddenItem, 'library', 'library:1')).toEqual({ library: { order: [], hidden: [] } });
+    expect(hiddenItem).toEqual({ sidebarLayout: { library: { order: [], hidden: ['library:1'] } } });
+    expect(toggleSidebarItemHidden(hiddenItem, 'library', 'library:1'))
+      .toEqual({ sidebarLayout: { library: { order: [], hidden: [] } } });
   });
 
   it('moves hidden group items into More, drops hidden main pages, and keeps full lists while editing', () => {
-    const layout = { library: { order: [], hidden: ['library:2'] }, main: { order: [], hidden: ['bookdrop'] } };
+    const settings = {
+      sidebarLayout: { library: { order: [], hidden: ['library:2'] }, main: { order: [], hidden: ['bookdrop'] } },
+    };
 
-    const shown = arrangeSidebarSections(sections, layout, false);
+    const shown = arrangeSidebarSections(sections, settings, false);
     expect(shown.map((section) => [section.id, section.items.map((item) => item.id), section.more.map((item) => item.id)]))
       .toEqual([['library', ['library:1', 'library:3'], ['library:2']]]);
 
-    const editing = arrangeSidebarSections(sections, layout, true);
+    const editing = arrangeSidebarSections(sections, settings, true);
     expect(editing.map((section) => [section.id, section.items.length, section.more.length]))
       .toEqual([['library', 3, 0], ['main', 1, 0]]);
   });
@@ -107,20 +108,20 @@ describe('sidebar-layout', () => {
     expect(arrangeSidebarSections(empty, {}, true)).toEqual([]);
   });
 
-  it('orders shelves by sidebarLayout.shelf, pinning Kobo on automatic sorts and keeping hidden shelves', () => {
+  it('orders shelves like the sidebar, pinning Kobo on automatic sorts and keeping hidden shelves', () => {
     const shelves = [
       { id: 3, name: 'Shelf 10' },
       { id: 1, name: 'Zulu' },
-      { id: 4, name: 'Kobo', icon: 'pi pi-tablet' },
+      { id: 4, name: 'Kobo' },
       { id: 2, name: 'Shelf 2' },
     ];
 
-    expect(orderShelvesBySidebarLayout(shelves, undefined).map((shelf) => shelf.id)).toEqual([4, 1, 2, 3]);
     expect(orderShelvesBySidebarLayout(shelves, {
-      shelf: { sort: 'nameAsc', order: [], hidden: ['shelf:2'] },
+      sidebarShelfSorting: { field: 'name', order: 'asc' },
+      sidebarLayout: { shelf: { order: [], hidden: ['shelf:2'] } },
     }).map((shelf) => shelf.id)).toEqual([4, 2, 3, 1]);
     expect(orderShelvesBySidebarLayout(shelves, {
-      shelf: { sort: 'manual', order: ['shelfUnshelved', 'shelf:3', 'shelf:1', 'shelf:4'], hidden: ['shelf:1'] },
+      sidebarLayout: { shelf: { order: ['shelfUnshelved', 'shelf:3', 'shelf:1', 'shelf:4'], hidden: ['shelf:1'] } },
     }).map((shelf) => shelf.id)).toEqual([3, 1, 4, 2]);
   });
 });

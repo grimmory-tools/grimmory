@@ -58,7 +58,7 @@ export class ShelfAssignerComponent {
   readonly shelves = computed(() => {
     const user = this.currentUser();
     const userShelves = this.shelfService.shelves().filter(shelf => shelf.userId === user?.id);
-    return orderShelvesBySidebarLayout(userShelves, user?.userSettings.sidebarLayout);
+    return orderShelvesBySidebarLayout(userShelves, user?.userSettings ?? {});
   });
   private hasInitializedSelectedShelves = false;
 

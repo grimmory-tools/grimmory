@@ -192,7 +192,7 @@ export class BookMenuComponent {
     const onShelfIds = overlayShelfIds(book, this.pendingShelfMembership().get(book.id));
     const currentUser = this.userService.currentUser();
     const userShelves = (this.shelvesQuery.data() ?? []).filter(shelf => shelf.userId === currentUser?.id);
-    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings.sidebarLayout)
+    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings ?? {})
       .map(shelf => ({id: shelf.id, name: shelf.name, checked: onShelfIds.has(shelf.id)}));
   });
   private readonly shownFile = computed(() => this.fileSnapshot() ?? this.book()?.primaryFile);
