@@ -2646,17 +2646,7 @@
       "syncStatusConflict": "Conflict",
       "syncStatusMissing": "Missing",
       "syncStatusNA": "N/A",
-      "syncStatusUnknown": "Unknown",
-      "toast": {
-        "exportSuccessSummary": "Export Successful",
-        "exportSuccessDetail": "Sidecar metadata file has been created.",
-        "exportFailedSummary": "Export Failed",
-        "exportFailedDetail": "Failed to create sidecar metadata file.",
-        "importSuccessSummary": "Import Successful",
-        "importSuccessDetail": "Metadata has been imported from sidecar file.",
-        "importFailedSummary": "Import Failed",
-        "importFailedDetail": "Failed to import metadata from sidecar file."
-      }
+      "syncStatusUnknown": "Unknown"
     },
     "coverSearch": {
       "searchAudiobookCover": "Search Audiobook Cover",

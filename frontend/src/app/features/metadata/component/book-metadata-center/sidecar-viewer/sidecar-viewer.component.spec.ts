@@ -1,13 +1,12 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {MessageService} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
 import {provideTanStackQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
-import {BehaviorSubject, of, throwError} from 'rxjs';
+import {BehaviorSubject, of} from 'rxjs';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {Book} from '../../../../book/model/book.model';
-import {SidecarService} from '../../../service/sidecar.service';
 import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
+import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {metadataSourceQueryKeys} from '../../../sources/metadata-source-query-keys';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 import {SidecarViewerComponent} from './sidecar-viewer.component';
@@ -20,9 +19,6 @@ describe('SidecarViewerComponent', () => {
   let queryClient: QueryClient;
   let fixture: ComponentFixture<SidecarViewerComponent>;
   let langChanges: BehaviorSubject<string>;
-  const messageAdd = vi.fn();
-  const exportToSidecar = vi.fn(() => of({message: 'ok'}));
-  const importFromSidecar = vi.fn(() => of({message: 'ok'}));
   const contentQuery = vi.fn(async () => {
     if (contentError) throw contentError;
     return content;
@@ -56,21 +52,15 @@ describe('SidecarViewerComponent', () => {
       metadata: {title: 'Example'},
       cover: {source: 'embedded', path: '/covers/example.jpg'},
     };
-    messageAdd.mockReset();
     sidecarStatus.mockClear();
     sidecar.mockClear();
     contentQuery.mockClear();
-    exportToSidecar.mockReset();
-    exportToSidecar.mockReturnValue(of({message: 'ok'}));
-    importFromSidecar.mockReset();
-    importFromSidecar.mockReturnValue(of({message: 'ok'}));
     queryClient = new QueryClient();
 
     TestBed.configureTestingModule({
       providers: [
         provideTanStackQuery(() => queryClient),
-        {provide: MessageService, useValue: {add: messageAdd}},
-        {provide: SidecarService, useValue: {exportToSidecar, importFromSidecar}},
+        {provide: MetadataSourceCommandService, useValue: {exportSidecar: () => ({}), importSidecar: () => ({})}},
         {provide: MetadataSourceQueryService, useValue: {sidecarStatus, sidecar}},
         {
           provide: TranslocoService,
@@ -177,43 +167,5 @@ describe('SidecarViewerComponent', () => {
     expect(component.failed()).toBe(true);
     expect(component.sidecarContent()).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('metadata.sidecar.readFailed');
-  });
-
-  it('exports with a success toast and invalidates the book sidecar key', async () => {
-    const component = await createComponent(12);
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-
-    component.exportToSidecar();
-
-    expect(messageAdd).toHaveBeenCalledWith(expect.objectContaining({severity: 'success'}));
-    expect(invalidate).toHaveBeenCalledWith({queryKey: metadataSourceQueryKeys.sidecarQueries(12)});
-  });
-
-  it('reports an export error', async () => {
-    exportToSidecar.mockReturnValue(throwError(() => new Error('export failed')));
-    const component = await createComponent(12);
-
-    component.exportToSidecar();
-
-    expect(messageAdd).toHaveBeenCalledWith(expect.objectContaining({severity: 'error'}));
-  });
-
-  it('imports with a success toast and invalidates the book sidecar key', async () => {
-    const component = await createComponent(12);
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-
-    component.importFromSidecar();
-
-    expect(messageAdd).toHaveBeenCalledWith(expect.objectContaining({severity: 'success'}));
-    expect(invalidate).toHaveBeenCalledWith({queryKey: metadataSourceQueryKeys.sidecarQueries(12)});
-  });
-
-  it('reports an import error', async () => {
-    importFromSidecar.mockReturnValue(throwError(() => new Error('import failed')));
-    const component = await createComponent(12);
-
-    component.importFromSidecar();
-
-    expect(messageAdd).toHaveBeenCalledWith(expect.objectContaining({severity: 'error'}));
   });
 });
