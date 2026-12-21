@@ -18,8 +18,6 @@ import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.service.MagicShelfService;
 import org.booklore.service.ShelfService;
 import org.booklore.service.appsettings.AppSettingService;
-import org.booklore.service.book.BookAccessService;
-import org.booklore.service.book.BookQueryService;
 import org.booklore.service.opds.MagicShelfBookService;
 import org.booklore.util.kobo.KoboUrlBuilder;
 import org.springframework.stereotype.Service;
@@ -43,10 +41,7 @@ public class KoboEntitlementService {
     private static final int MAX_MAGIC_SHELF_BOOKS_FOR_KOBO = 250;
     private static final Pattern NON_ALPHANUMERIC_LOWERCASE_PATTERN = Pattern.compile("[^a-z0-9]");
     private final KoboUrlBuilder koboUrlBuilder;
-    private final BookAccessService bookAccessService;
-    private final BookQueryService bookQueryService;
     private final AppSettingService appSettingService;
-    private final KoboCompatibilityService koboCompatibilityService;
     private final UserBookProgressRepository progressRepository;
     private final UserBookFileProgressRepository fileProgressRepository;
     private final KoboReadingStateRepository readingStateRepository;
@@ -61,11 +56,10 @@ public class KoboEntitlementService {
 
     public List<NewEntitlement> generateNewEntitlements(Set<Long> bookIds, String token) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
-        List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(bookIds);
+
+        List<BookEntity> books = koboBookService.getBooks(user, bookIds);
 
         return books.stream()
-                .filter(koboCompatibilityService::isBookSupportedForKobo)
-                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(book -> NewEntitlement.builder()
                         .newEntitlement(BookEntitlementContainer.builder()
                                 .bookEntitlement(buildBookEntitlement(book, false))
@@ -78,11 +72,9 @@ public class KoboEntitlementService {
 
     public List<ChangedProductMetadata> generateChangedEntitlements(Set<Long> bookIds, String token) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
-        List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(bookIds);
+        List<BookEntity> books = koboBookService.getBooks(user, bookIds);
 
         return books.stream()
-                .filter(koboCompatibilityService::isBookSupportedForKobo)
-                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(book -> ChangedProductMetadata.builder()
                         .changedProductMetadata(BookEntitlementContainer.builder()
                                 .bookEntitlement(buildBookEntitlement(book, false))
@@ -361,13 +353,7 @@ public class KoboEntitlementService {
     }
 
     public KoboBookMetadata getMetadataForBook(BookLoreUser user, long bookId, String token) {
-        Optional<BookEntity> book = bookQueryService.findAllWithMetadataByIds(Set.of(bookId))
-                .stream()
-                .filter(koboCompatibilityService::isBookSupportedForKobo)
-                .filter(b -> bookAccessService.isAccessible(user, b))
-                .findFirst();
-
-        return book
+        return koboBookService.getBook(user, bookId)
                 .map(bookEntity -> mapToKoboMetadata(bookEntity, token))
                 .orElse(null);
     }

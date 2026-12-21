@@ -38,7 +38,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class KoboLibrarySnapshotServiceTest {
     @Mock
-    private BookAccessService bookAccessService;
+    private KoboBookService koboBookService;
 
     @Mock
     private KoboLibrarySnapshotRepository koboLibrarySnapshotRepository;
@@ -47,43 +47,27 @@ class KoboLibrarySnapshotServiceTest {
     private KoboSnapshotBookRepository koboSnapshotBookRepository;
 
     @Mock
-    private ShelfRepository shelfRepository;
-
-    @Mock
     private BookEntityToKoboSnapshotBookMapper mapper;
 
     @Mock
     private KoboDeletedBookProgressRepository koboDeletedBookProgressRepository;
-
-    @Mock
-    private KoboCompatibilityService koboCompatibilityService;
-
-    @Mock
-    private AuthenticationService authenticationService;
 
     @InjectMocks
     private KoboLibrarySnapshotService service;
 
     private BookLoreUser ownerUser;
     private BookLoreUserEntity owner;
-    private BookLoreUserEntity otherUser;
     private BookEntity ownersBook;
-    private BookEntity otherUsersBook;
 
     @BeforeEach
     void setUp() {
         owner = BookLoreUserEntity.builder().id(1L).isDefaultPassword(false).build();
-        otherUser = BookLoreUserEntity.builder().id(2L).isDefaultPassword(false).build();
         ownerUser = BookLoreUser.builder()
                 .id(owner.getId())
                 .build();
 
         LibraryEntity ownersLibrary = LibraryEntity.builder()
                 .users(Set.of(owner))
-                .build();
-
-        LibraryEntity othersLibrary = LibraryEntity.builder()
-                .users(Set.of(otherUser))
                 .build();
 
         ownersBook = BookEntity.builder()
@@ -94,36 +78,11 @@ class KoboLibrarySnapshotServiceTest {
         BookFileEntity ownersPrimaryFile = new BookFileEntity();
         ownersPrimaryFile.setBook(ownersBook);
         ownersBook.setBookFiles(Set.of(ownersPrimaryFile));
-
-        otherUsersBook = BookEntity.builder()
-                .id(202L)
-                .library(othersLibrary)
-                .build();
-
-        BookFileEntity otherPrimaryFile = new BookFileEntity();
-        otherPrimaryFile.setBook(otherUsersBook);
-        otherUsersBook.setBookFiles(Set.of(otherPrimaryFile));
-
-        UserPermissions userPermissions = new UserPermissions();
-        userPermissions.setAdmin(false);
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(ownerUser);
     }
 
     @Test
-    void create_shouldIncludeOnlyBooksOwnedBySnapshotUser() {
-        ShelfEntity shelf = ShelfEntity.builder()
-                .name(ShelfType.KOBO.getName())
-                .bookEntities(Set.of(ownersBook, otherUsersBook))
-                .build();
-
-        when(bookAccessService.isAccessible(ownerUser, ownersBook)).thenReturn(true);
-        when(bookAccessService.isAccessible(ownerUser, otherUsersBook)).thenReturn(false);
-
-        when(shelfRepository.findByUserIdAndName(eq(owner.getId()), eq(ShelfType.KOBO.getName())))
-                .thenReturn(Optional.of(shelf));
-
-        when(koboCompatibilityService.isBookSupportedForKobo(any())).thenReturn(true);
+    void create_shouldIncludeBooksOwnedBySnapshotUser() {
+        when(koboBookService.getBooks(ownerUser)).thenReturn(List.of(ownersBook));
 
         doAnswer(invocation -> {
             BookEntity book = invocation.getArgument(0);
@@ -134,7 +93,7 @@ class KoboLibrarySnapshotServiceTest {
         when(koboLibrarySnapshotRepository.save(snapshotCaptor.capture()))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        KoboLibrarySnapshotEntity created = service.create(owner.getId());
+        KoboLibrarySnapshotEntity created = service.create(ownerUser);
 
         assertThat(created.getUserId()).isEqualTo(owner.getId());
         assertThat(created.getBooks()).extracting(KoboSnapshotBookEntity::getBookId)
@@ -144,25 +103,5 @@ class KoboLibrarySnapshotServiceTest {
         KoboLibrarySnapshotEntity saved = snapshotCaptor.getValue();
         assertThat(saved.getBooks()).extracting(KoboSnapshotBookEntity::getBookId)
                 .containsExactly(ownersBook.getId());
-    }
-
-    @Test
-    void create_shouldSkipOwnedBooksThatAreIncompatibleWithKobo() {
-        ShelfEntity shelf = ShelfEntity.builder()
-                .name(ShelfType.KOBO.getName())
-                .bookEntities(Set.of(ownersBook))
-                .build();
-
-        when(shelfRepository.findByUserIdAndName(eq(owner.getId()), eq(ShelfType.KOBO.getName())))
-                .thenReturn(Optional.of(shelf));
-
-        when(koboCompatibilityService.isBookSupportedForKobo(ownersBook)).thenReturn(false);
-
-        when(koboLibrarySnapshotRepository.save(any(KoboLibrarySnapshotEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        KoboLibrarySnapshotEntity created = service.create(owner.getId());
-
-        assertThat(created.getBooks()).isEmpty();
     }
 }

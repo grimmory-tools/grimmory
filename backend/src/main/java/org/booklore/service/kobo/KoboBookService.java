@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -46,6 +45,24 @@ public class KoboBookService {
         }
 
         return bookRepository.findAllWithMetadataByShelfId(shelf.getId())
+                .stream()
+                .filter(book -> isAccessibleToKobo(book, user, shelf))
+                .toList();
+    }
+
+    @Transactional
+    public List<BookEntity> getBooks(BookLoreUser user, Set<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        Shelf shelf = shelfService.getUserKoboShelf();
+
+        if (shelf == null) {
+            return List.of();
+        }
+
+        return bookRepository.findAllByIdsForKobo(ids)
                 .stream()
                 .filter(book -> isAccessibleToKobo(book, user, shelf))
                 .toList();
