@@ -34,16 +34,6 @@
       "count": 1
     }
   },
-  "src/app/features/book/components/book-reviews/book-reviews.component.html": {
-    "@angular-eslint/template/no-non-null-assertion": {
-      "count": 5
-    }
-  },
-  "src/app/features/book/components/book-reviews/book-reviews.component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 4
-    }
-  },
   "src/app/features/book/components/bulk-isbn-import-dialog/bulk-isbn-import-dialog.component.html": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1
