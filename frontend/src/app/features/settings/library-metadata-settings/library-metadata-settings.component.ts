@@ -1,4 +1,4 @@
-import {Component, DestroyRef, effect, inject} from '@angular/core';
+import {Component, computed, DestroyRef, effect, inject} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {Accordion, AccordionPanel, AccordionHeader, AccordionContent} from '@openng/optimus-ui/accordion';
@@ -6,8 +6,11 @@ import {MessageService} from '@openng/optimus-ui/api';
 import {Button} from '@openng/optimus-ui/button';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {injectIsMutating, injectMutation} from '@tanstack/angular-query';
 
 import {Library} from '../../book/model/library.model';
+import {withLegacyBookCache} from '../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../book/service/legacy-book-cache';
 import {LibraryService} from '../../book/service/library.service';
 import {MetadataRefreshOptions} from '../../metadata/model/request/metadata-refresh-options.model';
 import {METADATA_PROVIDER_FIELDS, providerFieldRecord} from '../../../shared/metadata';
@@ -15,7 +18,8 @@ import {AppSettingKey, AppSettings} from '../../../shared/model/app-settings.mod
 import {AppSettingsService} from '../../../shared/service/app-settings.service';
 import {ExternalDocLinkComponent} from '../../../shared/components/external-doc-link/external-doc-link.component';
 import {MetadataAdvancedFetchOptionsComponent} from '../../metadata/component/metadata-options-dialog/metadata-advanced-fetch-options/metadata-advanced-fetch-options.component';
-import {SidecarService} from '../../metadata/service/sidecar.service';
+import {metadataSourceCommandKeys} from '../../metadata/sources/metadata-source-command-keys';
+import {MetadataSourceCommandService} from '../../metadata/sources/metadata-source-command.service';
 
 @Component({
   selector: 'app-library-metadata-settings-component',
@@ -28,15 +32,33 @@ export class LibraryMetadataSettingsComponent {
   private readonly libraryService = inject(LibraryService);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly messageService = inject(MessageService);
-  private readonly sidecarService = inject(SidecarService);
+  private readonly sourceCommands = inject(MetadataSourceCommandService);
   private readonly t = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly exportSidecarsMutation = injectMutation(() => ({
+    ...this.sourceCommands.exportLibrarySidecars(),
+    onSuccess: ({exported}) => this.showMessage(
+      'success',
+      this.t.translate('settingsLibMeta.libraryOverrides.exportComplete'),
+      this.t.translate('settingsLibMeta.libraryOverrides.exportSuccess', {count: exported}),
+    ),
+  }));
+  private readonly importSidecarsMutation = injectMutation(() => withLegacyBookCache({
+    ...this.sourceCommands.importLibrarySidecars(),
+    onSuccess: ({imported}) => this.showMessage(
+      'success',
+      this.t.translate('settingsLibMeta.libraryOverrides.importComplete'),
+      this.t.translate('settingsLibMeta.libraryOverrides.importSuccess', {count: imported}),
+    ),
+  }, invalidateAllLegacyBooks));
+  private readonly runningExports = injectIsMutating(() => ({mutationKey: metadataSourceCommandKeys.exportLibrarySidecars()}));
+  private readonly runningImports = injectIsMutating(() => ({mutationKey: metadataSourceCommandKeys.importLibrarySidecars()}));
+  protected readonly sidecarsBusy = computed(() => this.runningExports() > 0 || this.runningImports() > 0);
 
   defaultMetadataOptions: MetadataRefreshOptions = this.getDefaultMetadataOptions();
   libraryMetadataOptions: Record<number, MetadataRefreshOptions> = {};
   activePanel: number | null = null;
-  sidecarExporting: Record<number, boolean> = {};
-  sidecarImporting: Record<number, boolean> = {};
   isLocalStorage = true;
   private cachedDefaultOptions: Record<number, MetadataRefreshOptions> = {};
 
@@ -233,47 +255,19 @@ export class LibraryMetadataSettingsComponent {
 
   exportSidecarForLibrary(libraryId: number, event: Event): void {
     event.stopPropagation();
-    this.sidecarExporting[libraryId] = true;
-
-    this.sidecarService.bulkExport(libraryId).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: (response) => {
-        this.sidecarExporting[libraryId] = false;
-        this.showMessage('success', this.t.translate('settingsLibMeta.libraryOverrides.exportComplete'), this.t.translate('settingsLibMeta.libraryOverrides.exportSuccess', {count: response.exported}));
-      },
-      error: (error) => {
-        this.sidecarExporting[libraryId] = false;
-        console.error('Bulk sidecar export failed:', error);
-        this.showMessage('error', this.t.translate('settingsLibMeta.libraryOverrides.exportFailed'), this.t.translate('settingsLibMeta.libraryOverrides.exportError'));
-      }
-    });
+    this.exportSidecarsMutation.mutate({libraryId});
   }
 
   importSidecarForLibrary(libraryId: number, event: Event): void {
     event.stopPropagation();
-    this.sidecarImporting[libraryId] = true;
-
-    this.sidecarService.bulkImport(libraryId).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: (response) => {
-        this.sidecarImporting[libraryId] = false;
-        this.showMessage('success', this.t.translate('settingsLibMeta.libraryOverrides.importComplete'), this.t.translate('settingsLibMeta.libraryOverrides.importSuccess', {count: response.imported}));
-      },
-      error: (error) => {
-        this.sidecarImporting[libraryId] = false;
-        console.error('Bulk sidecar import failed:', error);
-        this.showMessage('error', this.t.translate('settingsLibMeta.libraryOverrides.importFailed'), this.t.translate('settingsLibMeta.libraryOverrides.importError'));
-      }
-    });
+    this.importSidecarsMutation.mutate({libraryId});
   }
 
   isSidecarExporting(libraryId: number): boolean {
-    return this.sidecarExporting[libraryId] ?? false;
+    return this.exportSidecarsMutation.isPending() && this.exportSidecarsMutation.variables().libraryId === libraryId;
   }
 
   isSidecarImporting(libraryId: number): boolean {
-    return this.sidecarImporting[libraryId] ?? false;
+    return this.importSidecarsMutation.isPending() && this.importSidecarsMutation.variables().libraryId === libraryId;
   }
 }

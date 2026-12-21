@@ -77,7 +77,6 @@ export class MetadataSourceCommandService {
   exportLibrarySidecars() {
     return mutationOptions({
       mutationKey: metadataSourceCommandKeys.exportLibrarySidecars(),
-      scope: bookCommandScopes.metadata,
       mutationFn: ({libraryId}: {readonly libraryId: number}) =>
         lastValueFrom(this.http.post<{readonly message: string; readonly exported: number}>(`${this.librariesUrl}/${libraryId}/sidecar/export-all`, {})),
       onSettled: (_data, _error, _variables, _onMutateResult, {client}) =>
