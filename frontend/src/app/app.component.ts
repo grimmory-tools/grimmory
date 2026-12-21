@@ -2,7 +2,8 @@ import {Component, DestroyRef, effect, inject, OnDestroy, OnInit, signal} from '
 import {RxStompService} from './shared/websocket/rx-stomp.service';
 import {BookService} from './features/book/service/book.service';
 import {NotificationEventService} from './shared/websocket/notification-event.service';
-import {parseLogNotification} from './shared/websocket/model/log-notification.model';
+import {parseLogNotification, Severity} from './shared/websocket/model/log-notification.model';
+import {MessageService} from '@openng/optimus-ui/api';
 import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
 import {Toast} from '@openng/optimus-ui/toast';
 import {RouterOutlet} from '@angular/router';
@@ -42,6 +43,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly commandPaletteService = inject(CommandPaletteService);
   private readonly libraryImportProgressService = inject(LibraryImportProgressService);
+  private readonly messageService = inject(MessageService);
   private readonly translocoService = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -161,6 +163,13 @@ export class AppComponent implements OnInit, OnDestroy {
       this.rxStompService.watch('/user/queue/log').subscribe(msg => {
         const logNotification = parseLogNotification(msg.body);
         this.notificationEventService.handleNewNotification(logNotification);
+        if (logNotification.severity === Severity.ERROR && logNotification.message) {
+          this.messageService.add({
+            severity: 'error',
+            summary: this.translocoService.translate('common.error'),
+            detail: logNotification.message,
+          });
+        }
       })
     );
     this.subscriptions.push(

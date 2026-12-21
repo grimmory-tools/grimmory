@@ -265,6 +265,17 @@ describe("AppComponent", () => {
     expect(authService.forceLogout).toHaveBeenCalledWith("session_revoked");
   });
 
+  it("shows an error toast only for ERROR log notifications", () => {
+    configureComponent();
+    const addToast = vi.spyOn(TestBed.inject(MessageService), "add");
+
+    topics.get("/user/queue/log")?.next({ body: JSON.stringify({ severity: "INFO", message: "Book added" }) });
+    expect(addToast).not.toHaveBeenCalled();
+
+    topics.get("/user/queue/log")?.next({ body: JSON.stringify({ severity: "ERROR", message: "SMTP failed" }) });
+    expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ severity: "error", detail: "SMTP failed" }));
+  });
+
   it("unsubscribes when destroyed", () => {
     configureComponent();
 
