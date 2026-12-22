@@ -177,6 +177,7 @@ class ShelfServiceTest {
                 .iconType(null)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().name("Updated Shelf").build());
@@ -208,6 +209,7 @@ class ShelfServiceTest {
                 .iconType(IconType.CUSTOM_SVG)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(
@@ -240,6 +242,7 @@ class ShelfServiceTest {
                 .iconType(IconType.LUCIDE)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(koboShelf));
 
         APIException exception = assertThrows(APIException.class, () -> shelfService.updateShelf(1L, request));
@@ -265,6 +268,7 @@ class ShelfServiceTest {
                 .iconType(IconType.LUCIDE)
                 .build();
 
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(shelfRepository.findById(1L)).thenReturn(Optional.of(koboShelf));
         when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().name("Kobo").icon("book").build());
@@ -277,6 +281,117 @@ class ShelfServiceTest {
         ShelfEntity saved = captor.getValue();
         assertEquals("Kobo", saved.getName());
         assertEquals("book", saved.getIcon());
+    }
+
+    @Test
+    void updateShelf_shouldAllowAdminPublicUpdates() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().build());
+
+        shelfService.updateShelf(1L, request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertEquals("Updated Shelf", saved.getName());
+    }
+
+    @Test
+    void updateShelf_shouldAllowAdminMakePublic() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(false)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .publicShelf(true)
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(Shelf.builder().build());
+
+        shelfService.updateShelf(1L, request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertTrue(saved.isPublic());
+    }
+
+    @Test
+    void updateShelf_shouldRejectNonAdminPublicUpdates() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+
+        var ex = assertThrows(APIException.class, () -> shelfService.updateShelf(1L, request));
+
+        assertEquals("'Old Shelf' shelf can't be updated", ex.getMessage());
+        verify(shelfRepository, never()).save(any());
+    }
+
+    @Test
+    void updateShelf_shouldRejectNonAdminSettingPublic() {
+        ShelfEntity existingShelf = ShelfEntity.builder()
+                .id(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .user(userEntity)
+                .isPublic(false)
+                .build();
+
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("Updated Shelf")
+                .publicShelf(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(existingShelf));
+
+        var ex = assertThrows(APIException.class, () -> shelfService.updateShelf(1L, request));
+
+        assertEquals("Only admins can make shelves public", ex.getMessage());
+        verify(shelfRepository, never()).save(any());
     }
 
     @Test
