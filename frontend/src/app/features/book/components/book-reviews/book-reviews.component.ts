@@ -1,7 +1,7 @@
 import {Component, DestroyRef, inject, Input, OnChanges, OnInit, signal, SimpleChanges} from '@angular/core';
 
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {finalize} from 'rxjs';
+import {catchError, finalize, of, switchMap} from 'rxjs';
 
 import {BookReview, BookReviewService} from './book-review-service';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
@@ -73,6 +73,9 @@ export class BookReviewsComponent implements OnInit, OnChanges {
     this.loading.set(true);
     this.reviewService.getByBookId(requestedBookId)
       .pipe(
+        switchMap(reviews => !reviews?.length && this.canAutoDownload()
+          ? this.reviewService.refreshReviews(requestedBookId).pipe(catchError(() => of(reviews)))
+          : of(reviews)),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
           if (this.activeLoadingRequestSeq === requestSeq) {
@@ -85,7 +88,7 @@ export class BookReviewsComponent implements OnInit, OnChanges {
       .subscribe({
         next: (reviews) => {
           if (this.bookId !== requestedBookId || this.activeLoadingRequestSeq !== requestSeq) return;
-          this.reviews = this.sortReviewsByDate(reviews || []);
+          this.reviews = this.sortReviewsByDate(reviews ?? []);
         },
         error: (error) => {
           if (this.bookId !== requestedBookId || this.activeLoadingRequestSeq !== requestSeq) return;
@@ -103,6 +106,11 @@ export class BookReviewsComponent implements OnInit, OnChanges {
       });
   }
 
+
+  private canAutoDownload(): boolean {
+    const settings = this.appSettingsService.appSettings()?.metadataPublicReviewsSettings;
+    return !!settings?.downloadEnabled && settings.autoDownloadEnabled && this.hasPermission && !this.reviewsLocked;
+  }
 
   fetchNewReviews(): void {
     const requestedBookId = this.bookId;

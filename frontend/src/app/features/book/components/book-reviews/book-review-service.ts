@@ -23,8 +23,8 @@ export class BookReviewService {
 
   private readonly url = `${API_CONFIG.BASE_URL}/api/v1/reviews`;
 
-  getByBookId(bookId: number): Observable<BookReview[]> {
-    return this.http.get<BookReview[]>(`${this.url}/book/${bookId}`);
+  getByBookId(bookId: number): Observable<BookReview[] | null> {
+    return this.http.get<BookReview[] | null>(`${this.url}/book/${bookId}`);
   }
 
   refreshReviews(bookId: number): Observable<BookReview[]> {
