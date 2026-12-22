@@ -293,4 +293,29 @@ class BookReviewServiceTest {
         verify(metadataRefreshService, never()).fetchMetadataForBook(anyList(), any(BookEntity.class));
         verify(bookRepository, never()).save(any());
     }
+
+    @Test
+    void refreshReviews_keepsExistingReviews_whenProvidersReturnNoReviews() {
+        Long bookId = 1L;
+        BookReviewEntity existing = createBookReviewEntity(MetadataProvider.Amazon);
+        BookReview dto = createBookReview(MetadataProvider.Amazon);
+        BookMetadataEntity metadata = new BookMetadataEntity();
+        metadata.setReviews(new HashSet<>(List.of(existing)));
+        BookEntity bookEntity = new BookEntity();
+        bookEntity.setMetadata(metadata);
+        AppSettings appSettings = new AppSettings();
+        appSettings.setMetadataPublicReviewsSettings(createReviewSettings(true, MetadataProvider.Amazon));
+
+        when(bookRepository.findByIdWithMetadata(bookId)).thenReturn(Optional.of(bookEntity));
+        when(appSettingService.getAppSettings()).thenReturn(appSettings);
+        when(metadataRefreshService.fetchMetadataForBook(List.of(MetadataProvider.Amazon), bookEntity)).thenReturn(Map.of());
+        when(bookReviewRepository.findByBookMetadataBookId(bookId)).thenReturn(List.of(existing));
+        when(mapper.toDto(existing)).thenReturn(dto);
+
+        List<BookReview> result = service.refreshReviews(bookId);
+
+        assertEquals(List.of(dto), result);
+        assertEquals(1, metadata.getReviews().size());
+        verify(bookReviewRepository, never()).deleteByBookMetadataBookId(anyLong());
+    }
 }

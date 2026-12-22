@@ -86,14 +86,16 @@ public class BookReviewService {
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
 
         if (!Boolean.TRUE.equals(bookEntity.getMetadata().getReviewsLocked())) {
-            bookEntity.getMetadata().getReviews().clear();
-            bookRepository.save(bookEntity);
-
-            bookReviewRepository.deleteByBookMetadataBookId(bookId);
-
             List<BookReview> freshReviews = fetchBookReviews(bookEntity);
-            bookReviewUpdateService.addReviewsToBook(freshReviews, bookEntity.getMetadata());
-            bookRepository.save(bookEntity);
+            if (!freshReviews.isEmpty()) {
+                bookEntity.getMetadata().getReviews().clear();
+                bookRepository.save(bookEntity);
+
+                bookReviewRepository.deleteByBookMetadataBookId(bookId);
+
+                bookReviewUpdateService.addReviewsToBook(freshReviews, bookEntity.getMetadata());
+                bookRepository.save(bookEntity);
+            }
         }
 
         return bookReviewRepository.findByBookMetadataBookId(bookId).stream()

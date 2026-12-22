@@ -1,7 +1,7 @@
 import {Component, DestroyRef, inject, Input, OnChanges, OnInit, signal, SimpleChanges} from '@angular/core';
 
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {finalize, of, switchMap} from 'rxjs';
+import {catchError, finalize, of, switchMap} from 'rxjs';
 
 import {BookReview, BookReviewService} from './book-review-service';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
@@ -74,7 +74,7 @@ export class BookReviewsComponent implements OnInit, OnChanges {
     this.reviewService.getByBookId(requestedBookId)
       .pipe(
         switchMap(reviews => !reviews?.length && this.canAutoDownload()
-          ? this.reviewService.refreshReviews(requestedBookId)
+          ? this.reviewService.refreshReviews(requestedBookId).pipe(catchError(() => of(reviews)))
           : of(reviews)),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => {
