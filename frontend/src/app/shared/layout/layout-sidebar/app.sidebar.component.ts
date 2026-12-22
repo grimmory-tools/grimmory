@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {injectQuery} from '@tanstack/angular-query';
+import {injectIsMutating, injectMutation, injectQuery} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {API_CONFIG} from '../../../core/config/api-config';
@@ -34,7 +44,7 @@ import {
   LucideDynamicIcon,
   LucideLogOut,
   LucidePalette,
-  LucidePlus,
+  LucidePencil,
   LucideSearch,
   LucideSettings,
   LucideUpload,
@@ -44,7 +54,8 @@ import {
 import { LibraryService } from '../../../features/book/service/library.service';
 import { LibraryHealthService } from '../../../features/book/service/library-health.service';
 import { ShelfService } from '../../../features/book/service/shelf.service';
-import { UserService } from '../../../features/settings/user-management/user.service';
+import { type SidebarSort, UserService } from '../../../features/settings/user-management/user.service';
+import { SAVE_USER_SETTINGS_KEY } from '../../../features/settings/user-management/user-query-keys';
 import { MagicShelfService } from '../../../features/magic-shelf/service/magic-shelf.service';
 import { DialogLauncherService } from '../../services/dialog-launcher.service';
 import { CommandPaletteService } from '../../../features/command-palette/command-palette.service';
@@ -52,9 +63,16 @@ import { AuthService } from '../../service/auth.service';
 import { LayoutService } from '../layout.service';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { SidebarSection } from '../navigation/nav-item.model';
 import { findQuickActionNavItem, ShellActionHandlers } from '../navigation/nav-catalog';
 import { buildLibrarySection, buildMagicShelfSection, buildMainSection, buildShelfSection } from './sidebar-sections';
+import {
+  arrangeSidebarSections,
+  DEFAULT_SIDEBAR_SETTINGS,
+  setSidebarGroupOrder,
+  setSidebarGroupSort,
+  type SidebarSettings,
+  toggleSidebarItemHidden,
+} from './sidebar-layout';
 import { VersionService } from '../../service/version.service';
 import { MetadataProgressService } from '../../service/metadata-progress.service';
 import { BookdropFileService } from '../../../features/bookdrop/service/bookdrop-file.service';
@@ -65,7 +83,7 @@ import type { AppearancePreference } from '../../model/app-state.model';
 import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppTooltipDirective} from '../../ui/tooltip/app-tooltip.directive';
 import {cn} from '../../ui/cn';
-import { SIDEBAR_ICON_BUTTON_CLASS, SIDEBAR_SMALL_ICON_BUTTON_CLASS } from './sidebar-styles';
+import { SIDEBAR_ICON_BUTTON_CLASS } from './sidebar-styles';
 
 const SETTINGS_LINK_CLASS =
   '[&_svg]:size-[1em] [&_svg]:shrink-0 aria-[current=page]:bg-active-surface aria-[current=page]:text-primary-text';
@@ -74,7 +92,7 @@ const USER_MENU_ITEM_BASE_CLASS =
   'flex min-h-7 w-full cursor-pointer items-center gap-2 rounded-sm border-0 ' +
   'bg-transparent px-2.5 py-1 text-left text-app-base no-underline ' +
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ' +
-  'aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:text-text-secondary ' +
+  'disabled:pointer-events-none disabled:text-text-secondary ' +
   'pointer-coarse:min-h-11 pointer-coarse:px-3';
 
 const DOCUMENTATION_URL = 'https://grimmory.org/docs/getting-started';
@@ -158,7 +176,7 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     LucideDynamicIcon,
     LucideLogOut,
     LucidePalette,
-    LucidePlus,
+    LucidePencil,
     LucideSearch,
     LucideSettings,
     LucideUpload,
@@ -198,9 +216,10 @@ export class AppSidebarComponent {
   private readonly bookdropFileService = inject(BookdropFileService);
   private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly themeService = inject(AppThemeService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly iconButtonClass = SIDEBAR_ICON_BUTTON_CLASS;
-  protected readonly sectionActionClass = SIDEBAR_SMALL_ICON_BUTTON_CLASS;
   protected readonly closeButtonClass = cn(
     SIDEBAR_ICON_BUTTON_CLASS,
     'mobile-shell:landscape:border-transparent mobile-shell:landscape:bg-transparent',
@@ -232,6 +251,14 @@ export class AppSidebarComponent {
     `${USER_MENU_ITEM_BASE_CLASS} text-red-400 hover:bg-danger/12 focus-visible:bg-danger/12`;
 
   readonly currentUser = this.userService.currentUser;
+  private readonly sidebarDraft = signal<SidebarSettings>({});
+  private readonly saveSettingsMutation = injectMutation(() => this.userService.saveUserSettings());
+  private readonly pendingSettingsSaves = injectIsMutating(() => ({ mutationKey: SAVE_USER_SETTINGS_KEY }));
+  protected readonly savingSidebar = computed(() => this.pendingSettingsSaves() > 0);
+  private readonly sidebarSettings = computed<SidebarSettings>(() => ({
+    ...this.currentUser()?.userSettings,
+    ...(this.layoutService.sidebarEditing() && this.sidebarDraft()),
+  }));
   protected readonly activeLang = toSignal(this.t.langChanges$, { initialValue: this.t.getActiveLang() });
   protected readonly versionInfo = toSignal(this.versionService.getVersion(), { initialValue: null });
   protected readonly appVersionLabel = computed(() => formatVersionLabel(this.versionInfo()?.current ?? '...'));
@@ -313,7 +340,7 @@ export class AppSidebarComponent {
     uploadBook: () => this.openUploadDialog(),
   };
 
-  readonly sections = computed<SidebarSection[]>(() => {
+  private readonly builtSections = computed(() => {
     this.activeLang();
     const permissions = this.currentUser()?.permissions ?? {};
     const createAction = (id: string) => findQuickActionNavItem(id, this.translate, permissions, this.actionHandlers);
@@ -327,21 +354,18 @@ export class AppSidebarComponent {
           bookdropPending: this.bookdropFileService.pendingCount(),
         },
       ),
-      ...buildLibrarySection(
+      buildLibrarySection(
         this.libraryService.libraries(),
-        this.layoutService.librarySort(),
         this.translate,
         { health: this.libraryHealthService, create: createAction('createLibrary') },
       ),
-      ...buildShelfSection(
+      buildShelfSection(
         this.shelfService.shelves(),
-        this.layoutService.shelfSort(),
         this.translate,
         createAction('createShelf'),
       ),
-      ...buildMagicShelfSection(
+      buildMagicShelfSection(
         this.magicShelfService.shelves(),
-        this.layoutService.magicShelfSort(),
         this.translate,
         createAction('createMagicShelf'),
       ),
@@ -351,6 +375,12 @@ export class AppSidebarComponent {
         item.bookScope === undefined ? item : {...item, bookCount: this.bookCount(item.bookScope)}),
     }));
   });
+
+  readonly sections = computed(() => arrangeSidebarSections(
+    this.builtSections(),
+    this.sidebarSettings(),
+    this.layoutService.sidebarEditing(),
+  ));
 
   readonly userInitials = computed(() => {
     const user = this.currentUser();
@@ -384,12 +414,67 @@ export class AppSidebarComponent {
     this.completedTaskCount() > 0 && !this.progressHighlight()
   );
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.layoutService.sidebarEditing.set(false);
+    });
+  }
+
   openSearch(): void {
     this.commandPaletteService.open();
   }
 
   closeMobileSidebar(): void {
     this.layoutService.closeMobileSidebar();
+  }
+
+  protected startEditingSidebar(): void {
+    this.sidebarDraft.set({});
+    this.layoutService.sidebarEditing.set(true);
+    this.closeUserPopover();
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLInputElement>('app-checkbox input')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  protected onToggleSectionItemHidden(sectionId: string, itemId: string): void {
+    this.updateSidebarDraft(toggleSidebarItemHidden(this.sidebarSettings(), sectionId, itemId));
+  }
+
+  protected onSortSection(sectionId: string, sort: SidebarSort): void {
+    this.updateSidebarDraft(setSidebarGroupSort(this.sidebarSettings(), sectionId, sort));
+  }
+
+  protected onReorderSection(sectionId: string, order: string[]): void {
+    this.updateSidebarDraft(setSidebarGroupOrder(this.sidebarSettings(), sectionId, order));
+  }
+
+  private updateSidebarDraft(changes: SidebarSettings): void {
+    this.sidebarDraft.update(draft => ({ ...draft, ...changes }));
+  }
+
+  protected resetSidebarDraft(): void {
+    this.sidebarDraft.set(DEFAULT_SIDEBAR_SETTINGS);
+  }
+
+  protected endSidebarEdit(): void {
+    this.layoutService.sidebarEditing.set(false);
+    afterNextRender(() => {
+      const profile: unknown = this.userPopoverOrigin()?.elementRef.nativeElement;
+      if (profile instanceof HTMLElement) profile.focus();
+    }, { injector: this.injector });
+  }
+
+  protected saveSidebar(): void {
+    const user = this.currentUser();
+    if (!user) return;
+
+    this.saveSettingsMutation.mutate({ userId: user.id, settings: this.sidebarDraft() }, {
+      onSuccess: () => {
+        if (this.layoutService.sidebarEditing()) this.endSidebarEdit();
+      },
+    });
   }
 
   protected toggleUserPopover(origin: CdkOverlayOrigin): void {

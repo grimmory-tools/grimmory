@@ -10,6 +10,7 @@ import org.booklore.model.dto.settings.SidebarSortOption;
 import org.booklore.model.enums.*;
 
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -84,6 +85,7 @@ public class BookLoreUser {
         public List<String> visibleFilters;
         public List<String> visibleSortFields;
         public DashboardConfig dashboardConfig;
+        public Map<String, SidebarGroupLayout> sidebarLayout;
 
         @Data
         @Builder
@@ -265,6 +267,15 @@ public class BookLoreUser {
             private Long shelfId;
             private String sortField;
             private String sortDirection;
+        }
+
+        @Data
+        @Builder
+        @AllArgsConstructor
+        @NoArgsConstructor
+        public static class SidebarGroupLayout {
+            private List<String> order;
+            private List<String> hidden;
         }
     }
 }

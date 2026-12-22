@@ -1,7 +1,7 @@
 import {SortOption} from './sort.model';
 import {IconType} from '../../../shared/icons/icon-selection';
 
-export type ShelfSystemKey = 'kobo';
+export const KOBO_SHELF_NAME = 'Kobo';
 
 export interface Shelf {
   id?: number;
@@ -12,5 +12,4 @@ export interface Shelf {
   publicShelf?: boolean;
   userId?: number;
   bookCount?: number;
-  systemKey?: ShelfSystemKey | null;
 }
