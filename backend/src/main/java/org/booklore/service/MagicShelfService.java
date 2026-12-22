@@ -51,12 +51,19 @@ public class MagicShelfService {
     @Transactional
     public MagicShelf createOrUpdateShelf(MagicShelf dto) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
+        if (Boolean.TRUE.equals(dto.getIsPublic()) && !isAdmin) {
+            throw ApiError.FORBIDDEN.createException("You are not authorized to manage a public shelf");
+        }
+
         if (dto.getId() != null) {
             MagicShelfEntity existing = magicShelfRepository.findById(dto.getId()).orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(dto.getId()));
             if (!existing.getUserId().equals(userId)) {
                 throw ApiError.MAGIC_SHELF_NOT_FOUND.createException(dto.getId());
             }
-            if (existing.isPublic() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
+
+            if (existing.isPublic() && !isAdmin) {
                 throw ApiError.MAGIC_SHELF_CANNOT_BE_UPDATED.createException(existing.getName());
             }
             existing.setName(dto.getName());
@@ -79,9 +86,14 @@ public class MagicShelfService {
     @Transactional
     public void deleteShelf(Long id) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
         MagicShelfEntity shelf = magicShelfRepository.findById(id).orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(id));
         if (!shelf.getUserId().equals(userId)) {
             throw ApiError.MAGIC_SHELF_NOT_FOUND.createException(id);
+        }
+        if (shelf.isPublic() && !isAdmin) {
+            throw ApiError.MAGIC_SHELF_CANNOT_BE_DELETED.createException(shelf.getName());
         }
         String shelfName = shelf.getName();
         magicShelfRepository.deleteById(id);
