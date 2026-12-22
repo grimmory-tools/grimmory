@@ -753,27 +753,40 @@ class KoboEntitlementServiceTest {
     }
 
     @Nested
+    @DisplayName("Generate Removed Entitlements")
+    class GenerateRemovedEntitlements {
+
+        @Test
+        @DisplayName("Should generate removed entitlements with minimal metadata")
+        void generateRemovedEntitlements_basic() {
+            var result = koboEntitlementService.generateRemovedEntitlements(Set.of(1L));
+
+            assertEquals(1, result.size());
+            ChangedEntitlement changed = result.getFirst();
+            assertTrue(changed.getChangedEntitlement().getBookEntitlement().getRemoved());
+            assertEquals("1", changed.getChangedEntitlement().getBookEntitlement().getId());
+
+            verify(bookQueryService, never()).findAllWithMetadataByIds(any());
+        }
+
+        @Test
+        @DisplayName("Should generate empty list for empty set of books.")
+        void generateChangedEntitlements_empty() {
+            when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
+
+            var result = koboEntitlementService.generateRemovedEntitlements(Set.of());
+
+            assertEquals(0, result.size());
+            verify(bookQueryService, never()).findAllWithMetadataByIds(any());
+        }
+    }
+
+    @Nested
     @DisplayName("Generate Changed Entitlements")
     class GenerateChangedEntitlements {
 
         @Test
-        @DisplayName("Should generate removed entitlements with minimal metadata")
-        void generateChangedEntitlements_removed() {
-            BookEntity book = createEpubBookEntity(1L);
-
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
-
-            List<? extends Entitlement> result = koboEntitlementService.generateChangedEntitlements(Set.of(1L), "token1", true);
-
-            assertEquals(1, result.size());
-            assertTrue(result.getFirst() instanceof ChangedEntitlement);
-            ChangedEntitlement changed = (ChangedEntitlement) result.getFirst();
-            assertTrue(changed.getChangedEntitlement().getBookEntitlement().getRemoved());
-        }
-
-        @Test
-        @DisplayName("Should generate changed product metadata for non-removed EPUB books")
+        @DisplayName("Should generate changed product metadata for EPUB books")
         void generateChangedEntitlements_changed() {
             BookEntity book = createEpubBookEntity(1L);
 
@@ -782,10 +795,39 @@ class KoboEntitlementServiceTest {
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
 
-            List<? extends Entitlement> result = koboEntitlementService.generateChangedEntitlements(Set.of(1L), "token1", false);
+            var result = koboEntitlementService.generateChangedEntitlements(Set.of(1L), "token1");
 
             assertEquals(1, result.size());
-            assertTrue(result.getFirst() instanceof ChangedProductMetadata);
+            ChangedProductMetadata changed = result.getFirst();
+            assertEquals("1", changed.getChangedProductMetadata().getBookEntitlement().getId());
+        }
+
+        @Test
+        @DisplayName("Should generate partial changed product metadata for EPUB books")
+        void generateChangedEntitlements_partial() {
+            BookEntity book = createEpubBookEntity(1L);
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L, 2L))).thenReturn(List.of(book));
+            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
+            when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
+
+            var result = koboEntitlementService.generateChangedEntitlements(Set.of(1L, 2L), "token1");
+
+            assertEquals(1, result.size());
+            ChangedProductMetadata changed = result.getFirst();
+            assertEquals("1", changed.getChangedProductMetadata().getBookEntitlement().getId());
+        }
+
+        @Test
+        @DisplayName("Should generate empty list for empty result set of books")
+        void generateChangedEntitlements_empty() {
+            when(bookQueryService.findAllWithMetadataByIds(Set.of())).thenReturn(List.of());
+            when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
+
+            var result = koboEntitlementService.generateChangedEntitlements(Set.of(), "token1");
+
+            assertEquals(0, result.size());
         }
     }
 

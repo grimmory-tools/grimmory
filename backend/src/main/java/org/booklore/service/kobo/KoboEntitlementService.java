@@ -73,33 +73,9 @@ public class KoboEntitlementService {
                 .toList();
     }
 
-    public List<? extends Entitlement> generateChangedEntitlements(Set<Long> bookIds, String token, boolean removed) {
-
+    public List<ChangedProductMetadata> generateChangedEntitlements(Set<Long> bookIds, String token) {
         List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(bookIds);
 
-
-        if (removed) {
-            return books.stream()
-                    .filter(koboCompatibilityService::isBookSupportedForKobo)
-                    .map(book -> {
-                        KoboBookMetadata metadata = KoboBookMetadata.builder()
-                                .coverImageId(book.getBookCoverHash())
-                                .crossRevisionId(String.valueOf(book.getId()))
-                                .entitlementId(String.valueOf(book.getId()))
-                                .revisionId(String.valueOf(book.getId()))
-                                .workId(String.valueOf(book.getId()))
-                                .title(String.valueOf(book.getId()))
-                                .build();
-
-                        return ChangedEntitlement.builder()
-                                .changedEntitlement(BookEntitlementContainer.builder()
-                                        .bookEntitlement(buildBookEntitlement(book, removed))
-                                        .bookMetadata(metadata)
-                                        .build())
-                                .build();
-                    })
-                    .toList();
-        }
         return books.stream()
                 .filter(bookEntity -> bookEntity.getPrimaryBookFile() != null && bookEntity.getPrimaryBookFile().getBookType() == BookFileType.EPUB)
                 .map(book -> ChangedProductMetadata.builder()
@@ -108,6 +84,27 @@ public class KoboEntitlementService {
                                 .bookMetadata(mapToKoboMetadata(book, token))
                                 .build())
                         .build())
+                .toList();
+    }
+
+    public List<ChangedEntitlement> generateRemovedEntitlements(Set<Long> bookIds) {
+        return bookIds.stream()
+                .map(bookId -> {
+                    KoboBookMetadata metadata = KoboBookMetadata.builder()
+                            .crossRevisionId(String.valueOf(bookId))
+                            .entitlementId(String.valueOf(bookId))
+                            .revisionId(String.valueOf(bookId))
+                            .workId(String.valueOf(bookId))
+                            .title(String.valueOf(bookId))
+                            .build();
+
+                    return ChangedEntitlement.builder()
+                            .changedEntitlement(BookEntitlementContainer.builder()
+                                    .bookEntitlement(buildRemovedBookEntitlement(bookId))
+                                    .bookMetadata(metadata)
+                                    .build())
+                            .build();
+                })
                 .toList();
     }
 
@@ -300,6 +297,22 @@ public class KoboEntitlementService {
             return Optional.empty();
         }
         return fileProgressRepository.findByUserIdAndBookFileId(userId, syncedFile.getId());
+    }
+
+    private BookEntitlement buildRemovedBookEntitlement(long bookId) {
+        OffsetDateTime now = getCurrentUtc();
+
+        return BookEntitlement.builder()
+                .activePeriod(BookEntitlement.ActivePeriod.builder()
+                        .from(now.toString())
+                        .build())
+                .removed(true)
+                .status("Active")
+                .crossRevisionId(String.valueOf(bookId))
+                .revisionId(String.valueOf(bookId))
+                .id(String.valueOf(bookId))
+                .lastModified(now.toString())
+                .build();
     }
 
     private BookEntitlement buildBookEntitlement(BookEntity book, boolean removed) {
