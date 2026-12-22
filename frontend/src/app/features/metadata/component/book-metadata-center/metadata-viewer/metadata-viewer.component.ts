@@ -154,11 +154,12 @@ export class MetadataViewerComponent {
       return [];
     }
 
+    const activeLang = this.activeLang();
     const items: MenuItem[] = [];
     const primaryType = book.primaryFile?.bookType;
     if (isPeekableBookType(primaryType)) {
       items.push({
-        label: this.t.translate('book.menu.readIncognito'),
+        label: this.t.translate('book.menu.readIncognito', {}, activeLang),
         icon: 'pi pi-eye-slash',
         command: () => this.bookNavigationService.readBook(book, {peek: true})
       });
@@ -166,7 +167,7 @@ export class MetadataViewerComponent {
 
     if (primaryType === 'EPUB') {
       items.push({
-        label: this.t.translate('metadata.viewer.menuStreamingReader'),
+        label: this.t.translate('metadata.viewer.menuStreamingReader', {}, activeLang),
         icon: 'pi pi-play',
         command: () => this.bookNavigationService.readBook(book, {streaming: true})
       });
@@ -188,12 +189,12 @@ export class MetadataViewerComponent {
           icon: this.getFileIcon(formatType),
           items: [
             {
-              label: this.t.translate('metadata.viewer.menuStandardReader'),
+              label: this.t.translate('metadata.viewer.menuStandardReader', {}, activeLang),
               icon: 'pi pi-book',
               command: () => this.bookNavigationService.readBook(book, {bookType: formatType})
             },
             {
-              label: this.t.translate('metadata.viewer.menuStreamingReader'),
+              label: this.t.translate('metadata.viewer.menuStreamingReader', {}, activeLang),
               icon: 'pi pi-play',
               command: () => this.bookNavigationService.readBook(book, {bookType: formatType, streaming: true})
             }
