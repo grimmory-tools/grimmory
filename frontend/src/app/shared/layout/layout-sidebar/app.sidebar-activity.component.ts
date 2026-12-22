@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
   Component,
@@ -14,7 +15,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import {
   LucideCircleCheck,
   LucideCircleExclamationPoint,
@@ -23,6 +24,13 @@ import {
   LucideListChecks,
   LucideTags,
 } from '@lucide/angular';
+import { MessageService } from '@openng/optimus-ui/api';
+import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
+import { lastValueFrom } from 'rxjs';
+import { MetadataSourceCommandService } from '../../../features/metadata/sources/metadata-source-command.service';
+import { MetadataSourceQueryService } from '../../../features/metadata/sources/metadata-source-query.service';
+import { TaskService } from '../../../features/settings/task-management/task.service';
+import { UserService } from '../../../features/settings/user-management/user.service';
 import { MetadataBatchStatus } from '../../model/metadata-batch-progress.model';
 import { ActivityService, type ActivityTask } from '../../service/activity.service';
 import { DialogLauncherService } from '../../services/dialog-launcher.service';
@@ -59,6 +67,13 @@ import { SIDEBAR_ICON_BUTTON_CLASS } from './sidebar-styles';
 })
 export class AppSidebarActivityComponent {
   private readonly activity = inject(ActivityService);
+  private readonly metadataQueries = inject(MetadataSourceQueryService);
+  private readonly metadataCommands = inject(MetadataSourceCommandService);
+  private readonly taskService = inject(TaskService);
+  private readonly queryClient = inject(QueryClient);
+  private readonly userService = inject(UserService);
+  private readonly messageService = inject(MessageService);
+  private readonly transloco = inject(TranslocoService);
   protected readonly layoutService = inject(LayoutService);
   private readonly dialogLauncher = inject(DialogLauncherService);
   private readonly router = inject(Router);
@@ -69,7 +84,30 @@ export class AppSidebarActivityComponent {
 
   protected readonly origin = viewChild(CdkOverlayOrigin);
   private readonly taskList = viewChild<ElementRef<HTMLElement>>('taskList');
-  protected readonly tasks = this.activity.tasks;
+
+  private readonly reviews = injectQuery(() => {
+    const permissions = this.userService.currentUser()?.permissions;
+    return {
+      ...this.metadataQueries.activeReviewTasks(),
+      enabled: !!permissions && (permissions.admin || permissions.canEditMetadata),
+      select: reviews => reviews.map<ActivityTask>(review => ({ ...review, kind: 'review' })),
+    };
+  });
+  private readonly deleteReview = injectMutation(() => this.metadataCommands.deleteReviewTask());
+  private readonly cancelRefresh = injectMutation(() => ({
+    mutationFn: (taskId: string) => lastValueFrom(this.taskService.cancelTask(taskId)),
+  }));
+
+  protected readonly tasks = computed<readonly ActivityTask[]>(() => {
+    const fetch = this.activity.fetch();
+    const libraryImport = this.activity.libraryImport();
+    const reviews = this.reviews.data() ?? [];
+    return [
+      reviews.some(review => review.taskId === fetch?.taskId) ? null : fetch,
+      libraryImport,
+      ...reviews,
+    ].filter(task => task !== null);
+  });
   private readonly empty = computed(() => this.tasks().length === 0);
   protected readonly hasFailure = computed(() => this.tasks().some(task => task.status === MetadataBatchStatus.ERROR));
   protected readonly open = linkedSignal({
@@ -122,18 +160,39 @@ export class AppSidebarActivityComponent {
   }
 
   protected openLibrary(task: ActivityTask): void {
+    if (task.libraryId === undefined) return;
     this.close();
-    this.activity.dismiss(task);
+    this.activity.clearImport();
     void this.router.navigate(['/library', task.libraryId, 'books']);
   }
 
   protected cancel(task: ActivityTask): void {
     this.taskList()?.nativeElement.focus();
-    this.activity.cancelFetch(task.taskId);
+    this.cancelRefresh.mutate(task.taskId, {
+      onSuccess: () => this.messageService.add({
+        severity: 'success',
+        summary: this.transloco.translate('layout.activity.cancelScheduledSummary'),
+        detail: this.transloco.translate('layout.activity.cancelScheduledDetail'),
+      }),
+      onError: error => {
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.activity.clearFetch(task.taskId);
+        }
+      },
+    });
   }
 
   protected dismiss(task: ActivityTask): void {
     this.taskList()?.nativeElement.focus();
-    this.activity.dismiss(task);
+    if (task.kind === 'import') {
+      this.activity.clearImport();
+      return;
+    }
+    this.activity.clearFetch(task.taskId);
+    if (task.kind === 'review') {
+      this.queryClient.setQueryData(this.metadataQueries.activeReviewTasks().queryKey, reviews =>
+        reviews?.filter(review => review.taskId !== task.taskId));
+      this.deleteReview.mutate({ taskId: task.taskId });
+    }
   }
 }

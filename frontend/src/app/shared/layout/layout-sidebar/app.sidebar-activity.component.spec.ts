@@ -79,8 +79,27 @@ describe(AppSidebarActivityComponent, () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('shows how many books a saved review has waiting and discards it', async () => {
-    const { http, button } = mountSidebarActivity({ permissions: { canEditMetadata: true } });
+  it('clears a stuck fetch when cancelling finds nothing running', async () => {
+    const { activity, http, button } = mountSidebarActivity();
+    activity.handleMetadataProgress(task(MetadataBatchStatus.IN_PROGRESS));
+    await flushQueryAsync();
+
+    button('Activity: Fetching metadata 10%')?.click();
+    await flushQueryAsync();
+    button('Cancel')?.click();
+    await flushQueryAsync();
+
+    http.expectOne(({ method, url }) => method === 'DELETE' && url.endsWith('/api/v1/tasks/task-1/cancel'))
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await flushQueryAsync();
+
+    expect(activity.fetch()).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('replaces a finished fetch with its saved review, shows pending count, and discards both', async () => {
+    const { activity, http, button } = mountSidebarActivity({ permissions: { canEditMetadata: true } });
+    activity.handleMetadataProgress(task(MetadataBatchStatus.COMPLETED, { completed: 3, total: 15 }));
     await flushQueryAsync();
     http.expectOne(({ url }) => url.endsWith('/api/metadata/tasks/active')).flush([task(MetadataBatchStatus.COMPLETED, { completed: 3, total: 15 })]);
     await flushQueryAsync();
@@ -91,25 +110,51 @@ describe(AppSidebarActivityComponent, () => {
 
     button('Discard')?.click();
     await flushQueryAsync();
-    http.expectOne(({ method, url }) => method === 'DELETE' && url.endsWith('/api/metadata/tasks/task-1'));
     expect(button('Activity: Metadata ready to review')).toBeUndefined();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    http.expectOne(({ method, url }) => method === 'DELETE' && url.endsWith('/api/metadata/tasks/task-1')).flush(null);
+    await flushQueryAsync();
+    http.expectOne(({ url }) => url.endsWith('/api/metadata/tasks/active')).flush([]);
+    await flushQueryAsync();
+    expect(activity.fetch()).toBeNull();
+    expect(button('Activity: Metadata ready to review')).toBeUndefined();
   });
 
-  it('clears a finished import when its library is already open', async () => {
+  it('shows a failed saved review as a failure with its message', async () => {
+    const { http, button } = mountSidebarActivity({ permissions: { canEditMetadata: true } });
+    await flushQueryAsync();
+    http.expectOne(({ url }) => url.endsWith('/api/metadata/tasks/active')).flush([
+      task(MetadataBatchStatus.ERROR, { completed: 2, total: 10, message: 'Metadata fetch failed, processed 2 of 10 books.' }),
+    ]);
+    await flushQueryAsync();
+
+    const trigger = button('Activity: Metadata fetch failed');
+    expect(trigger?.getAttribute('data-status')).toBe('ERROR');
+    trigger?.click();
+    await flushQueryAsync();
+    const dialogText = document.querySelector('[role="dialog"]')?.textContent ?? '';
+    expect(dialogText).toContain('Metadata fetch failed, processed 2 of 10 books.');
+    expect(dialogText).not.toContain('book(s) to review');
+  });
+
+  it('hides Open library until libraryId is attached and clears when its library is already open', async () => {
     const { activity, button } = mountSidebarActivity();
     await TestBed.inject(Router).navigateByUrl('/library/42/books');
     activity.startImport('Sci-Fi', 1);
-    activity.attachImportLibrary(42);
     activity.recordImportedBook();
     await flushQueryAsync();
 
     button('Activity: Library imported')?.click();
     await flushQueryAsync();
+    expect(button('Open library')).toBeUndefined();
+
+    activity.attachImportLibrary(42);
+    await flushQueryAsync();
     button('Open library')?.click();
     await flushQueryAsync();
 
-    expect(activity.tasks()).toEqual([]);
+    expect(activity.libraryImport()).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/library/42/books');
   });
 });

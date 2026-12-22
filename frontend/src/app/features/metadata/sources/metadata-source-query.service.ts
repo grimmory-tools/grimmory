@@ -67,7 +67,6 @@ export class MetadataSourceQueryService {
     ),
     ...QUERY_DEFAULTS,
     staleTime: Infinity,
-    enabled: this.authService.token() !== null,
   }));
 
   readonly providersLoading = computed(() => this.providerList.isPending());

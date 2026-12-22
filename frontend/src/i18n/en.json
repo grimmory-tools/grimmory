@@ -1940,7 +1940,8 @@
         "CANCELLED": "Metadata fetch cancelled"
       },
       "review": {
-        "COMPLETED": "Metadata ready to review"
+        "COMPLETED": "Metadata ready to review",
+        "ERROR": "Metadata fetch failed"
       },
       "import": {
         "IN_PROGRESS": "Importing library",

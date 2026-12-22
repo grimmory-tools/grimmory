@@ -8,7 +8,7 @@
   }
 
   <ng-template #statusIcon let-task>
-    @if (task.kind === 'review') {
+    @if (task.kind === 'review' && task.status !== 'ERROR') {
       <svg lucideListChecks class="size-4 shrink-0 text-primary pointer-coarse:size-5" aria-hidden="true"></svg>
     } @else {
       @switch (task.status) {
@@ -59,7 +59,7 @@
           group-data-[collapsed]/sidebar:px-0 pointer-coarse:h-10 pointer-coarse:group-data-[collapsed]/sidebar:size-10
           mobile-shell:gap-3 mobile-shell:rounded-lg mobile-shell:px-3 mobile-shell:landscape:hidden
           inert:opacity-50"
-        [attr.data-status]="top.kind === 'review' ? 'review' : top.status"
+        [attr.data-status]="top.kind === 'review' && top.status !== 'ERROR' ? 'review' : top.status"
         [attr.aria-label]="buttonLabel"
         [appTooltip]="buttonLabel"
         [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
@@ -168,7 +168,7 @@
                       <app-button size="sm" variant="ghost" [label]="t('discard')" (clicked)="dismiss(task)" />
                     }
                     @case ('import') {
-                      @if (task.status === 'COMPLETED') {
+                      @if (task.status === 'COMPLETED' && task.libraryId !== undefined) {
                         <app-button size="sm" variant="ghost" [label]="t('openLibrary')" (clicked)="openLibrary(task)" />
                       }
                       <app-button size="sm" variant="ghost" [label]="t('dismiss')" (clicked)="dismiss(task)" />
@@ -183,7 +183,14 @@
                     @default never;
                   }
                 </span>
-                @if (task.kind === 'review') {
+                @if (task.status === 'ERROR') {
+                  <div class="col-span-2 col-start-2 min-w-0 pt-0.5 pb-1">
+                    <p
+                      class="m-0 line-clamp-2 text-xs leading-4 text-text-secondary wrap-anywhere"
+                      [attr.title]="task.message"
+                    >{{ task.message }}</p>
+                  </div>
+                } @else if (task.kind === 'review') {
                   <p class="col-span-2 col-start-2 m-0 pb-1 text-xs leading-4 text-text-secondary">
                     {{ t('booksToReview', { count: task.total - task.completed | number }) }}
                   </p>
@@ -200,13 +207,6 @@
                       <span aria-hidden="true"> · </span>
                       {{ task.message }}
                     </p>
-                  </div>
-                } @else if (task.status === 'ERROR') {
-                  <div class="col-span-2 col-start-2 min-w-0 pt-0.5 pb-1">
-                    <p
-                      class="m-0 line-clamp-2 text-xs leading-4 text-text-secondary wrap-anywhere"
-                      [attr.title]="task.message"
-                    >{{ task.message }}</p>
                   </div>
                 }
               </li>

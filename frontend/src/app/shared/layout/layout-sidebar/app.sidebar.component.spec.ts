@@ -12,12 +12,13 @@ import { LibraryHealthService } from '../../../features/book/service/library-hea
 import { LibraryService } from '../../../features/book/service/library.service';
 import { ShelfService } from '../../../features/book/service/shelf.service';
 import { MagicShelfService } from '../../../features/magic-shelf/service/magic-shelf.service';
+import { metadataSourceQueryKeys } from '../../../features/metadata/sources/metadata-source-query-keys';
+import { MetadataSourceQueryService } from '../../../features/metadata/sources/metadata-source-query.service';
 import { type SaveUserSettingsVariables, UserService } from '../../../features/settings/user-management/user.service';
 import { SAVE_USER_SETTINGS_KEY } from '../../../features/settings/user-management/user-query-keys';
 import { CommandPaletteService } from '../../../features/command-palette/command-palette.service';
 import { BookdropFileService } from '../../../features/bookdrop/service/bookdrop-file.service';
 import { AuthService } from '../../service/auth.service';
-import { ActivityService } from '../../service/activity.service';
 import { AppVersion, VersionService } from '../../service/version.service';
 import { DialogLauncherService } from '../../services/dialog-launcher.service';
 import { LayoutService } from '../layout.service';
@@ -91,7 +92,6 @@ describe('AppSidebarComponent', () => {
         { provide: CommandPaletteService, useValue: commandPaletteService },
         { provide: BookDialogHelperService, useValue: shelfCreator },
         { provide: AuthService, useValue: { logout: vi.fn(), isAuthenticated: () => false, token: signal(null) } },
-        { provide: ActivityService, useValue: { tasks: signal([]) } },
         { provide: BookdropFileService, useValue: { pendingCount: signal(0) } },
         { provide: VersionService, useValue: { getVersion: vi.fn(() => versionInfo) } },
         { provide: LayoutService, useValue: layoutService },
@@ -100,6 +100,15 @@ describe('AppSidebarComponent', () => {
           saveUserSettings: () => ({ mutationKey: SAVE_USER_SETTINGS_KEY, mutationFn: saveUserSettings }),
         } },
         { provide: MagicShelfService, useValue: { shelves: signal([]) } },
+        {
+          provide: MetadataSourceQueryService,
+          useValue: {
+            activeReviewTasks: () => ({
+              queryKey: metadataSourceQueryKeys.activeReviewTasks(),
+              queryFn: () => Promise.resolve([]),
+            }),
+          },
+        },
         { provide: MessageService, useValue: { add: vi.fn() } },
         {
           provide: AppThemeService,
