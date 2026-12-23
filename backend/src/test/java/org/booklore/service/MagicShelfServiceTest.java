@@ -318,4 +318,84 @@ class MagicShelfServiceTest {
         assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
+
+    @Test
+    void getShelf_shouldAlwaysAllowPublic() {
+        MagicShelfEntity shelf = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(2L)
+                .name("Shelf With Icon")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{}")
+                .isPublic(true)
+                .build();
+
+        user.getPermissions().setAdmin(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(shelf));
+
+        var actual = magicShelfService.getShelf(1L);
+
+        assertNotNull(actual);
+        assertEquals(1L, actual.getId());
+    }
+
+    @Test
+    void getShelf_shouldAllowReadingOwnShelf() {
+        MagicShelfEntity shelf = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .name("Shelf With Icon")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{}")
+                .isPublic(false)
+                .build();
+
+        user.getPermissions().setAdmin(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(shelf));
+
+        var actual = magicShelfService.getShelf(1L);
+
+        assertNotNull(actual);
+        assertEquals(1L, actual.getId());
+    }
+
+    @Test
+    void getShelf_shouldRejectUnownedShelves() {
+        MagicShelfEntity shelf = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(2L)
+                .name("Shelf With Icon")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{}")
+                .isPublic(false)
+                .build();
+
+        user.getPermissions().setAdmin(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(shelf));
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.getShelf(1L));
+        assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void getShelf_shouldRejectMissingShelves() {
+        user.getPermissions().setAdmin(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.empty());
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.getShelf(1L));
+        assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
 }
