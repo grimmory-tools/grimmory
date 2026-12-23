@@ -12,12 +12,9 @@
       "count": 1
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },
@@ -1361,11 +1358,6 @@
       "count": 1
     }
   },
-  "src/app/shared/components/library-import-progress-widget/library-import-progress-widget-component.ts": {
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/app/shared/components/login/login.component.ts": {
     "typescript/no-floating-promises": {
       "count": 1
@@ -1380,19 +1372,6 @@
       "count": 2
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.spec.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.ts": {
-    "typescript/no-unnecessary-condition": {
       "count": 3
     }
   },
@@ -1412,11 +1391,6 @@
   },
   "src/app/shared/components/setup/setup.guard.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/app/shared/components/unified-notification-popover/unified-notification-popover-component.spec.ts": {
-    "no-restricted-imports": {
       "count": 1
     }
   },
@@ -1569,17 +1543,6 @@
       "count": 2
     }
   },
-  "src/app/shared/service/metadata-progress.service.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/shared/service/page-title.service.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -1725,25 +1688,6 @@
   "src/app/shared/validators/password-match.validator.ts": {
     "typescript/no-unsafe-assignment": {
       "count": 2
-    }
-  },
-  "src/app/shared/websocket/model/log-notification.model.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    }
-  },
-  "src/app/shared/websocket/notification-event.service.ts": {
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "src/app/shared/websocket/rx-stomp.config.spec.ts": {

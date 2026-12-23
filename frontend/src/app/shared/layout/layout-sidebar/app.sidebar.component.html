@@ -71,27 +71,7 @@
         }
       </app-button>
 
-      <app-button
-        class="hidden! mobile-shell:landscape:inline-block!"
-        cdkOverlayOrigin
-        #notificationsMobileOrigin="cdkOverlayOrigin"
-        variant="ghost"
-        size="sm"
-        iconOnly
-        rounded
-        [styleClass]="iconButtonClass"
-        [ariaLabel]="t('notifications')"
-        ariaHasPopup="dialog"
-        [ariaExpanded]="notificationsOpen()"
-        (clicked)="toggleHeaderNotificationsPopover(notificationsMobileOrigin)"
-      >
-        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
-          <svg lucideBell aria-hidden="true"></svg>
-          @if (shouldShowNotificationBadge()) {
-            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
-          }
-        </span>
-      </app-button>
+      <app-sidebar-activity placement="header" />
 
       <a
         [class]="landscapeSettingsLinkClass"
@@ -231,6 +211,8 @@
       </div>
     }
 
+    <app-sidebar-activity placement="footer" [attr.inert]="editInert" />
+
     <div
       class="flex items-center gap-1 group-data-[collapsed]/sidebar:flex-col inert:opacity-50
         mobile-shell:landscape:hidden"
@@ -270,26 +252,6 @@
         </button>
       }
 
-      <app-button
-        cdkOverlayOrigin
-        #notificationsFooterOrigin="cdkOverlayOrigin"
-        variant="ghost"
-        size="md"
-        iconOnly
-        [styleClass]="footerButtonClass"
-        [ariaLabel]="t('notifications')"
-        ariaHasPopup="dialog"
-        [ariaExpanded]="notificationsOpen()"
-        (clicked)="toggleFooterNotificationsPopover(notificationsFooterOrigin)"
-      >
-        <span class="relative inline-flex items-center justify-center overflow-visible whitespace-normal">
-          <svg lucideBell aria-hidden="true"></svg>
-          @if (shouldShowNotificationBadge()) {
-            <span [class]="notificationBadgeClass">{{ completedTaskCount() }}</span>
-          }
-        </span>
-      </app-button>
-
       <a
         [class]="footerSettingsLinkClass"
         routerLink="/settings"
@@ -305,36 +267,6 @@
       </a>
     </div>
   </div>
-
-  @if (notificationPopoverOrigin(); as notificationsOrigin) {
-    <ng-template
-      cdkConnectedOverlay
-      [cdkConnectedOverlayOrigin]="notificationsOrigin"
-      [cdkConnectedOverlayOpen]="notificationsOpen()"
-      [cdkConnectedOverlayPositions]="notificationPopoverPositions()"
-      [cdkConnectedOverlayViewportMargin]="8"
-      [cdkConnectedOverlayPush]="true"
-      [cdkConnectedOverlayFlexibleDimensions]="true"
-      [cdkConnectedOverlayHasBackdrop]="true"
-      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-      cdkConnectedOverlayPanelClass="pointer-events-auto"
-      (backdropClick)="closeNotificationsPopover()"
-      (detach)="closeNotificationsPopover()"
-    >
-      <section
-        class="block max-w-[calc(100vw-0.875rem)] overflow-hidden rounded-md border border-border bg-page text-text shadow-float"
-        role="dialog"
-        aria-modal="true"
-        tabindex="-1"
-        cdkTrapFocus
-        cdkTrapFocusAutoCapture
-        [attr.aria-label]="t('notifications')"
-        (keydown)="onNotificationsPopoverKeydown($event)"
-      >
-        <app-unified-notification-popover-component />
-      </section>
-    </ng-template>
-  }
 
   @if (currentUser(); as user) {
     @if (userPopoverOrigin(); as userOrigin) {

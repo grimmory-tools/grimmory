@@ -3,7 +3,6 @@ import {HttpClient} from '@angular/common/http';
 import {Observable, map} from 'rxjs';
 import {BookMetadata} from '../model/book.model';
 import {API_CONFIG} from '../../../core/config/api-config';
-import {MetadataBatchProgressNotification} from '../../../shared/model/metadata-batch-progress.model';
 
 export enum FetchedMetadataProposalStatus {
   FETCHED = 'FETCHED',
@@ -56,9 +55,5 @@ export class MetadataTaskService {
     return this.http.post<void>(`${this.url}/${taskId}/proposals/${proposalId}/status`, null, {
       params: {status}
     });
-  }
-
-  getActiveTasks(): Observable<MetadataBatchProgressNotification[]> {
-    return this.http.get<MetadataBatchProgressNotification[]>(`${this.url}/active`);
   }
 }

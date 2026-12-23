@@ -3,7 +3,6 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {TestBed} from '@angular/core/testing';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
-import {MetadataBatchProgressNotification, MetadataBatchStatus} from '../../../shared/model/metadata-batch-progress.model';
 import {
   FetchedMetadataProposalStatus,
   MetadataFetchTask,
@@ -96,29 +95,5 @@ describe('MetadataTaskService', () => {
     request.flush(null);
 
     expect(completed).toBe(true);
-  });
-
-  it('fetches active tasks directly from the active endpoint', () => {
-    const tasks: MetadataBatchProgressNotification[] = [
-      {
-        taskId: 'task-4',
-        completed: 3,
-        total: 8,
-        message: 'still running',
-        status: MetadataBatchStatus.IN_PROGRESS,
-        review: false,
-      },
-    ];
-
-    let result: MetadataBatchProgressNotification[] | undefined;
-    service.getActiveTasks().subscribe(value => {
-      result = value;
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/metadata/tasks/active'));
-    expect(request.request.method).toBe('GET');
-    request.flush(tasks);
-
-    expect(result).toEqual(tasks);
   });
 });

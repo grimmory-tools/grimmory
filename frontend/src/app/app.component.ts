@@ -1,8 +1,6 @@
 import {Component, DestroyRef, effect, inject, OnDestroy, OnInit, signal} from '@angular/core';
 import {RxStompService} from './shared/websocket/rx-stomp.service';
 import {BookService} from './features/book/service/book.service';
-import {NotificationEventService} from './shared/websocket/notification-event.service';
-import {parseLogNotification, Severity} from './shared/websocket/model/log-notification.model';
 import {MessageService} from '@openng/optimus-ui/api';
 import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
 import {Toast} from '@openng/optimus-ui/toast';
@@ -11,7 +9,7 @@ import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/tran
 import {AuthInitializationService} from './core/security/auth-initialization-service';
 import {AppThemeService} from './shared/service/app-theme.service';
 import {MetadataBatchProgressNotification} from './shared/model/metadata-batch-progress.model';
-import {MetadataProgressService} from './shared/service/metadata-progress.service';
+import {ActivityService} from './shared/service/activity.service';
 import {BookdropFileNotification, BookdropFileService} from './features/bookdrop/service/bookdrop-file.service';
 import {Subscription} from 'rxjs';
 import {TaskProgressPayload, TaskService} from './features/settings/task-management/task.service';
@@ -19,7 +17,6 @@ import {LibraryHealthService} from './features/book/service/library-health.servi
 import {AuthService} from './shared/service/auth.service';
 import {CommandPaletteComponent} from './features/command-palette/command-palette.component';
 import {CommandPaletteService} from './features/command-palette/command-palette.service';
-import {LibraryImportProgressService} from './shared/service/library-import-progress.service';
 import {MetadataSourceCommandService} from './features/metadata/sources/metadata-source-command.service';
 import {RxStompState} from '@stomp/rx-stomp';
 
@@ -34,15 +31,13 @@ export class AppComponent implements OnInit, OnDestroy {
   private readonly authInit = inject(AuthInitializationService);
   private readonly bookService = inject(BookService);
   private readonly rxStompService = inject(RxStompService);
-  private readonly notificationEventService = inject(NotificationEventService);
-  private readonly metadataProgressService = inject(MetadataProgressService);
+  private readonly activityService = inject(ActivityService);
   private readonly bookdropFileService = inject(BookdropFileService);
   private readonly taskService = inject(TaskService);
   private readonly metadataSourceCommandService = inject(MetadataSourceCommandService);
   private readonly libraryHealthService = inject(LibraryHealthService);
   private readonly authService = inject(AuthService);
   private readonly commandPaletteService = inject(CommandPaletteService);
-  private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly messageService = inject(MessageService);
   private readonly translocoService = inject(TranslocoService);
   private readonly destroyRef = inject(DestroyRef);
@@ -128,7 +123,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.subscriptions.push(
       this.rxStompService.watch('/user/queue/book-add').subscribe(msg => {
         const book = JSON.parse(msg.body);
-        this.libraryImportProgressService.recordBookAdded(book.metadata?.title || this.translocoService.translate('book.unknownTitle'));
+        this.activityService.recordImportedBook();
         this.bookService.handleNewlyCreatedBook(book);
       })
     );
@@ -155,19 +150,22 @@ export class AppComponent implements OnInit, OnDestroy {
     this.subscriptions.push(
       this.rxStompService.watch('/user/queue/book-metadata-batch-progress').subscribe(msg => {
         const progress = JSON.parse(msg.body) as MetadataBatchProgressNotification;
-        this.metadataProgressService.handleIncomingProgress(progress);
+        this.activityService.handleMetadataProgress(progress);
         this.metadataSourceCommandService.handleBatchProgress(progress);
       })
     );
     this.subscriptions.push(
       this.rxStompService.watch('/user/queue/log').subscribe(msg => {
-        const logNotification = parseLogNotification(msg.body);
-        this.notificationEventService.handleNewNotification(logNotification);
-        if (logNotification.severity === Severity.ERROR && logNotification.message) {
+        const log: unknown = JSON.parse(msg.body);
+        if (
+          typeof log === 'object' && log !== null
+          && 'severity' in log && log.severity === 'ERROR'
+          && 'message' in log && typeof log.message === 'string' && log.message
+        ) {
           this.messageService.add({
             severity: 'error',
             summary: this.translocoService.translate('common.error'),
-            detail: logNotification.message,
+            detail: log.message,
           });
         }
       })

@@ -8,7 +8,7 @@ import {
 
 const CONNECTED_OVERLAY_GAP = 4;
 
-const OVERLAY_ABOVE_CLASS = 'app-overlay-above';
+export const OVERLAY_ABOVE_CLASS = 'app-overlay-above';
 
 export const connectedOverlayPanelClass =
   'origin-top will-change-transform animate-in fade-in-0 zoom-in-98 slide-in-from-top-1 ' +

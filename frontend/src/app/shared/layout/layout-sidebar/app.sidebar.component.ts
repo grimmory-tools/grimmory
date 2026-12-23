@@ -27,15 +27,13 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AppSidebarSectionComponent } from './app.sidebar-section.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { BookDialogHelperService } from '../../../features/book/service/book-dialog-helper.service';
-import { UnifiedNotificationBoxComponent } from '../../components/unified-notification-popover/unified-notification-popover-component';
 import { AppButtonDirective } from '../../components/button/app-button.directive';
 import { AppButtonComponent } from '../../ui/button/app-button.component';
 import { buttonVariants } from '../../ui/button/app-button.variants';
 import {
   LucideArrowUpRight,
-  LucideBell,
   LucideCheck,
   LucideChevronDown,
   LucideChevronsLeft,
@@ -74,15 +72,14 @@ import {
   toggleSidebarItemHidden,
 } from './sidebar-layout';
 import { VersionService } from '../../service/version.service';
-import { MetadataProgressService } from '../../service/metadata-progress.service';
 import { BookdropFileService } from '../../../features/bookdrop/service/bookdrop-file.service';
-import { MetadataBatchStatus } from '../../model/metadata-batch-progress.model';
-import { LibraryImportProgressService } from '../../service/library-import-progress.service';
 import { AppThemeService } from '../../service/app-theme.service';
 import type { AppearancePreference } from '../../model/app-state.model';
 import { APPEARANCE_OPTIONS } from '../theme/appearance-options';
 import {AppTooltipDirective} from '../../ui/tooltip/app-tooltip.directive';
 import {cn} from '../../ui/cn';
+import { AppSidebarActivityComponent } from './app.sidebar-activity.component';
+import { ABOVE_ALIGN_LEFT } from './sidebar-overlay-positions';
 import { SIDEBAR_ICON_BUTTON_CLASS } from './sidebar-styles';
 
 const SETTINGS_LINK_CLASS =
@@ -103,20 +100,6 @@ const ALL_AUTHORS: BrowsePageParams<AuthorQueryFacetKey, AuthorQuerySortKey> = {
 type SidebarCountFacet = 'library' | 'shelf' | 'shelf_status';
 const isSidebarCountFacet = (key: string): key is SidebarCountFacet =>
   key === 'library' || key === 'shelf' || key === 'shelf_status';
-const ABOVE_ALIGN_LEFT: ConnectedPosition[] = [
-  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -8 },
-  { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
-];
-const RIGHT_ALIGN_BOTTOM: ConnectedPosition[] = [
-  { originX: 'end', originY: 'bottom', overlayX: 'start', overlayY: 'bottom', offsetX: 8 },
-  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 8 },
-  { originX: 'start', originY: 'bottom', overlayX: 'end', overlayY: 'bottom', offsetX: -8 },
-  { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top', offsetX: -8 },
-];
-const BELOW_ALIGN_END: ConnectedPosition[] = [
-  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8 },
-  { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 8 },
-];
 
 function computeInitials(name: string | null | undefined, username: string | null | undefined): string {
   const source = (name?.trim() || username?.trim() || '').trim();
@@ -167,7 +150,6 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     AppButtonComponent,
     AppButtonDirective,
     LucideArrowUpRight,
-    LucideBell,
     LucideCheck,
     LucideChevronDown,
     LucideChevronsLeft,
@@ -183,7 +165,7 @@ function isNewerVersion(latest: string | undefined, current: string | undefined)
     LucideUserPen,
     LucideX,
     AppTooltipDirective,
-    UnifiedNotificationBoxComponent,
+    AppSidebarActivityComponent,
     RouterLink,
     RouterLinkActive,
     TranslocoDirective,
@@ -212,9 +194,7 @@ export class AppSidebarComponent {
   private readonly bookQuery = inject(BookQueryService);
   private readonly authorQuery = inject(AuthorQueryService);
   private readonly t = inject(TranslocoService);
-  private readonly metadataProgressService = inject(MetadataProgressService);
   private readonly bookdropFileService = inject(BookdropFileService);
-  private readonly libraryImportProgressService = inject(LibraryImportProgressService);
   private readonly themeService = inject(AppThemeService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -226,11 +206,6 @@ export class AppSidebarComponent {
     'mobile-shell:landscape:text-text-secondary mobile-shell:landscape:shadow-none',
     'mobile-shell:landscape:hover:bg-surface-hover mobile-shell:landscape:hover:text-text-strong',
   );
-  protected readonly footerButtonClass =
-    `${SIDEBAR_ICON_BUTTON_CLASS} group-data-[collapsed]/sidebar:size-8 pointer-coarse:group-data-[collapsed]/sidebar:size-10`;
-  protected readonly notificationBadgeClass =
-    'pointer-events-none absolute -top-1 -right-1 z-1 h-3.5 min-w-3.5 rounded-full ' +
-    'bg-primary px-1 text-center text-app-xs leading-3.5 font-bold text-primary-contrast';
   protected readonly landscapeSettingsLinkClass = cn(
     buttonVariants({ variant: 'ghost', size: 'sm', iconOnly: true, rounded: true }),
     SIDEBAR_ICON_BUTTON_CLASS,
@@ -387,32 +362,7 @@ export class AppSidebarComponent {
     return user ? computeInitials(user.name, user.username) : '';
   });
 
-  protected readonly notificationPopoverOrigin = signal<CdkOverlayOrigin | null>(null);
-  protected readonly notificationsOpen = computed(() => this.notificationPopoverOrigin() !== null);
-  private readonly notificationPopoverPlacement = signal<'above' | 'below'>('above');
   protected readonly aboveMenuPositions = ABOVE_ALIGN_LEFT;
-  protected readonly notificationPopoverPositions = computed(() => {
-    if (this.layoutService.desktopSidebarCollapsed()) {
-      return RIGHT_ALIGN_BOTTOM;
-    }
-    return this.notificationPopoverPlacement() === 'below' ? BELOW_ALIGN_END : ABOVE_ALIGN_LEFT;
-  });
-  private readonly activeMetadataTasks = toSignal(this.metadataProgressService.activeTasks$, { initialValue: {} });
-  private readonly latestProgress = toSignal(this.metadataProgressService.progressUpdates$, { initialValue: null });
-  private readonly progressHighlight = computed(() =>
-    this.latestProgress()?.status === MetadataBatchStatus.IN_PROGRESS
-  );
-  private readonly hasPendingBookdropFiles = this.bookdropFileService.hasPendingFiles;
-  private readonly hasActiveLibraryImport = this.libraryImportProgressService.hasActiveImport;
-  protected readonly completedTaskCount = computed(() => {
-    const metadataTaskCount = Object.keys(this.activeMetadataTasks()).length;
-    const bookdropFileTaskCount = this.hasPendingBookdropFiles() ? 1 : 0;
-    const libraryImportTaskCount = this.hasActiveLibraryImport() ? 1 : 0;
-    return metadataTaskCount + bookdropFileTaskCount + libraryImportTaskCount;
-  });
-  protected readonly shouldShowNotificationBadge = computed(() =>
-    this.completedTaskCount() > 0 && !this.progressHighlight()
-  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -530,34 +480,4 @@ export class AppSidebarComponent {
       this.closeUserPopover();
     }
   }
-
-  protected onNotificationsPopoverKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.closeNotificationsPopover();
-    }
-  }
-
-  protected toggleHeaderNotificationsPopover(origin: CdkOverlayOrigin): void {
-    this.toggleNotificationsPopover(origin, 'below');
-  }
-
-  protected toggleFooterNotificationsPopover(origin: CdkOverlayOrigin): void {
-    this.toggleNotificationsPopover(origin, 'above');
-  }
-
-  private toggleNotificationsPopover(origin: CdkOverlayOrigin, placement: 'above' | 'below'): void {
-    if (this.notificationPopoverOrigin() === origin) {
-      this.closeNotificationsPopover();
-      return;
-    }
-
-    this.notificationPopoverPlacement.set(placement);
-    this.notificationPopoverOrigin.set(origin);
-  }
-
-  protected closeNotificationsPopover(): void {
-    this.notificationPopoverOrigin.set(null);
-  }
-
 }

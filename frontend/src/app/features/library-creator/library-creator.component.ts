@@ -19,7 +19,7 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { Checkbox } from '@openng/optimus-ui/checkbox';
 import { Select } from '@openng/optimus-ui/select';
 import { TranslocoDirective, TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LibraryImportProgressService } from '../../shared/service/library-import-progress.service';
+import { ActivityService } from '../../shared/service/activity.service';
 import { IconSelection, toIconSelection } from '../../shared/icons/icon-selection';
 
 interface FormatEntry { type: BookType; label?: string }
@@ -47,7 +47,7 @@ export class LibraryCreatorComponent {
   private readonly router = inject(Router);
   private readonly iconPicker = inject(IconPickerService);
   private readonly t = inject(TranslocoService);
-  private readonly libraryImportProgressService = inject(LibraryImportProgressService);
+  private readonly activityService = inject(ActivityService);
 
   private readonly activeLang = toSignal(this.t.langChanges$, {
     initialValue: this.t.getActiveLang(),
@@ -300,7 +300,7 @@ export class LibraryCreatorComponent {
       this.libraryService.scanLibraryPaths(library).pipe(
         switchMap(count => {
           if (count >= 500) {
-            this.libraryImportProgressService.start(library.name, count);
+            this.activityService.startImport(library.name, count);
           }
           return this.libraryService.createLibrary(library).pipe(
             map(createdLibrary => ({ createdLibrary, count }))
@@ -310,7 +310,7 @@ export class LibraryCreatorComponent {
         next: ({ createdLibrary, count }) => {
           if (createdLibrary) {
             if (count >= 500 && createdLibrary.id !== undefined) {
-              this.libraryImportProgressService.attachLibrary(createdLibrary.id);
+              this.activityService.attachImportLibrary(createdLibrary.id);
             }
             this.router.navigate(['/library', createdLibrary.id, 'books']);
             this.messageService.add({
@@ -324,7 +324,7 @@ export class LibraryCreatorComponent {
           }
         },
         error: (e: Error) => {
-          this.libraryImportProgressService.fail();
+          this.activityService.abortImport();
           this.messageService.add({ severity: 'error', summary: this.t.translate('libraryCreator.creator.toast.createFailedSummary'), detail: this.t.translate('libraryCreator.creator.toast.createFailedDetail') });
           console.error(e);
         }
