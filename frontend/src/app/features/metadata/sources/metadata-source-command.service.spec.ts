@@ -1,8 +1,10 @@
+import {HttpTestingController} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
-import {QueryClient} from '@tanstack/angular-query';
+import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {createQueryClientHarness, flushSignalAndQueryEffects} from '../../../core/testing/query-testing';
+import {API_CONFIG} from '../../../core/config/api-config';
+import {createQueryClientHarness, flushQueryAsync, flushSignalAndQueryEffects} from '../../../core/testing/query-testing';
 import {
   MetadataBatchProgressNotification,
   MetadataBatchStatus,
@@ -73,5 +75,52 @@ describe('MetadataSourceCommandService batch reconciliation', () => {
 
     service.handleBatchProgress(batchProgress(MetadataBatchStatus.COMPLETED));
     expect(invalidate).toHaveBeenCalledTimes(7);
+  });
+});
+
+describe('MetadataSourceCommandService library sidecars', () => {
+  let queryClient: QueryClient;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    const harness = createQueryClientHarness();
+    queryClient = harness.queryClient;
+    TestBed.configureTestingModule({providers: harness.providers});
+    http = TestBed.inject(HttpTestingController);
+    queryClient.setQueryData(metadataSourceQueryKeys.sidecarStatus(42), {status: 'OUTDATED'});
+    queryClient.setQueryData(bookQueryKeys.detail(42, true), {id: 42});
+  });
+
+  afterEach(() => {
+    http.verify();
+    queryClient.clear();
+  });
+
+  it('bulk exports sidecars for a library and refreshes only the sidecars', async () => {
+    const mutation = TestBed.runInInjectionContext(() =>
+      injectMutation(() => TestBed.inject(MetadataSourceCommandService).exportLibrarySidecars()));
+
+    const result = mutation.mutateAsync({libraryId: 7});
+    await flushQueryAsync();
+    http.expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/libraries/7/sidecar/export-all`})
+      .flush({message: 'exported', exported: 3});
+
+    expect(await result).toEqual({message: 'exported', exported: 3});
+    expect(queryClient.getQueryState(metadataSourceQueryKeys.sidecarStatus(42))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(bookQueryKeys.detail(42, true))?.isInvalidated).toBe(false);
+  });
+
+  it('bulk imports sidecars for a library and refreshes the sidecars and books', async () => {
+    const mutation = TestBed.runInInjectionContext(() =>
+      injectMutation(() => TestBed.inject(MetadataSourceCommandService).importLibrarySidecars()));
+
+    const result = mutation.mutateAsync({libraryId: 7});
+    await flushQueryAsync();
+    http.expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/libraries/7/sidecar/import-all`})
+      .flush({message: 'imported', imported: 2});
+
+    expect(await result).toEqual({message: 'imported', imported: 2});
+    expect(queryClient.getQueryState(metadataSourceQueryKeys.sidecarStatus(42))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(bookQueryKeys.detail(42, true))?.isInvalidated).toBe(true);
   });
 });

@@ -1,12 +1,16 @@
+import {provideHttpClient} from '@angular/common/http';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslocoService} from '@jsverse/transloco';
 import {provideTanStackQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
 import {BehaviorSubject, of} from 'rxjs';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {API_CONFIG} from '../../../../../core/config/api-config';
+import {flushQueryAsync} from '../../../../../core/testing/query-testing';
 import {Book} from '../../../../book/model/book.model';
+import {bookDetailQueryKey} from '../../../../book/service/book-query-keys';
 import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
-import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {metadataSourceQueryKeys} from '../../../sources/metadata-source-query-keys';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 import {SidecarViewerComponent} from './sidecar-viewer.component';
@@ -60,7 +64,8 @@ describe('SidecarViewerComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideTanStackQuery(() => queryClient),
-        {provide: MetadataSourceCommandService, useValue: {exportSidecar: () => ({}), importSidecar: () => ({})}},
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {provide: MetadataSourceQueryService, useValue: {sidecarStatus, sidecar}},
         {
           provide: TranslocoService,
@@ -167,5 +172,35 @@ describe('SidecarViewerComponent', () => {
     expect(component.failed()).toBe(true);
     expect(component.sidecarContent()).toBeNull();
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('metadata.sidecar.readFailed');
+  });
+
+  it('exports the book sidecar and refreshes its status', async () => {
+    status = 'OUTDATED';
+    const component = await createComponent(12);
+
+    component.exportToSidecar();
+    await flushQueryAsync();
+    status = 'IN_SYNC';
+    TestBed.inject(HttpTestingController)
+      .expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/books/12/sidecar/export`}).flush(null);
+    await flushQueryAsync();
+
+    expect(component.syncStatus()).toBe('IN_SYNC');
+  });
+
+  it('imports the book sidecar and refreshes its status and the book', async () => {
+    status = 'CONFLICT';
+    const component = await createComponent(12);
+    queryClient.setQueryData(bookDetailQueryKey(12, true), book(12));
+
+    component.importFromSidecar();
+    await flushQueryAsync();
+    status = 'IN_SYNC';
+    TestBed.inject(HttpTestingController)
+      .expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/books/12/sidecar/import`}).flush(null);
+    await flushQueryAsync();
+
+    expect(component.syncStatus()).toBe('IN_SYNC');
+    expect(queryClient.getQueryState(bookDetailQueryKey(12, true))?.isInvalidated).toBe(true);
   });
 });
