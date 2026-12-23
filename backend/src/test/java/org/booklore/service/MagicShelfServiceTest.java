@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.util.Optional;
 
@@ -87,6 +88,7 @@ class MagicShelfServiceTest {
         var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
 
         assertEquals("Magic Shelf already exists: Unread Books", ex.getMessage());
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
     }
 
     @Test
@@ -237,6 +239,7 @@ class MagicShelfServiceTest {
         verify(magicShelfRepository, never()).save(any(MagicShelfEntity.class));
 
         assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 
     @Test
@@ -269,6 +272,7 @@ class MagicShelfServiceTest {
         verify(magicShelfRepository, never()).save(any(MagicShelfEntity.class));
 
         assertEquals("'Old Shelf' Magic Shelf can't be updated", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
     }
 
     @Test
@@ -295,6 +299,7 @@ class MagicShelfServiceTest {
         verify(magicShelfRepository, never()).deleteById(any());
 
         assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 
     @Test
@@ -311,5 +316,6 @@ class MagicShelfServiceTest {
         verify(magicShelfRepository, never()).deleteById(any());
 
         assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 }

@@ -129,6 +129,8 @@ class ShelfServiceTest {
         var ex = assertThrows(APIException.class, () -> shelfService.createShelf(request));
 
         assertEquals("Only admins can create public shelves", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+
         verify(shelfRepository, never()).save(any());
     }
 
