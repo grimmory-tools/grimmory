@@ -70,7 +70,7 @@ public class KoboSettingsService {
             Shelf userKoboShelf = shelfService.getUserKoboShelf();
             if (!settings.isSyncEnabled()) {
                 if (userKoboShelf != null) {
-                    shelfService.deleteShelf(userKoboShelf.getId());
+                    shelfService.deleteUserKoboShelf();
                 }
             } else {
                 ensureKoboShelfExists(user.getId());
@@ -101,15 +101,9 @@ public class KoboSettingsService {
     }
 
     private void ensureKoboShelfExists(Long userId) {
-        Optional<ShelfEntity> shelf = shelfService.getShelf(userId, ShelfType.KOBO.getName());
-        if (shelf.isEmpty()) {
-            shelfService.createShelf(
-                    ShelfCreateRequest.builder()
-                            .name(ShelfType.KOBO.getName())
-                            .icon(ShelfType.KOBO.getIcon())
-                            .iconType(IconType.LUCIDE)
-                            .build()
-            );
+        Shelf shelf = shelfService.getUserKoboShelf();
+        if (shelf == null) {
+            shelfService.createUserKoboShelf();
         }
     }
 

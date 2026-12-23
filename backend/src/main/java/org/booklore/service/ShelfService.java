@@ -10,6 +10,7 @@ import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.request.ShelfCreateRequest;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.ShelfEntity;
+import org.booklore.model.enums.IconType;
 import org.booklore.model.enums.ShelfType;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.ShelfRepository;
@@ -96,6 +97,34 @@ public class ShelfService {
     public void deleteShelf(Long shelfId) {
         shelfRepository.deleteById(shelfId);
         auditService.log(AuditAction.SHELF_DELETED, "Shelf", shelfId, "Deleted shelf: " + shelfId);
+    }
+
+    @Transactional
+    public Shelf createUserKoboShelf() {
+        Long userId = getAuthenticatedUserId();
+
+        ShelfEntity shelfEntity = ShelfEntity.builder()
+                .name(ShelfType.KOBO.getName())
+                .icon(ShelfType.KOBO.getIcon())
+                .iconType(IconType.LUCIDE)
+                .user(fetchUserEntityById(userId))
+                .build();
+        Shelf result = shelfMapper.toShelf(shelfRepository.save(shelfEntity));
+        auditService.log(AuditAction.SHELF_CREATED, "Shelf", shelfEntity.getId(), "Created shelf: " + ShelfType.KOBO.getName());
+        return result;
+    }
+
+    @Transactional
+    public void deleteUserKoboShelf() {
+        Shelf shelf = getUserKoboShelf();
+
+        if (shelf == null) {
+            return;
+        }
+
+        long id = shelf.getId();
+        shelfRepository.deleteById(id);
+        auditService.log(AuditAction.SHELF_DELETED, "Shelf", id, "Deleted shelf: " + id);
     }
 
     public Shelf getUserKoboShelf() {
