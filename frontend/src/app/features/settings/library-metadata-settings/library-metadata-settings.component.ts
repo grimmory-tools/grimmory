@@ -6,7 +6,7 @@ import {MessageService} from '@openng/optimus-ui/api';
 import {Button} from '@openng/optimus-ui/button';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
-import {injectIsMutating, injectMutation} from '@tanstack/angular-query';
+import {injectMutation, injectMutationState, type Mutation} from '@tanstack/angular-query';
 
 import {Library} from '../../book/model/library.model';
 import {withLegacyBookCache} from '../../book/service/book-command-legacy-adapter';
@@ -52,9 +52,16 @@ export class LibraryMetadataSettingsComponent {
       this.t.translate('settingsLibMeta.libraryOverrides.importSuccess', {count: imported}),
     ),
   }, invalidateAllLegacyBooks));
-  private readonly runningExports = injectIsMutating(() => ({mutationKey: metadataSourceCommandKeys.exportLibrarySidecars()}));
-  private readonly runningImports = injectIsMutating(() => ({mutationKey: metadataSourceCommandKeys.importLibrarySidecars()}));
-  protected readonly sidecarsBusy = computed(() => this.runningExports() > 0 || this.runningImports() > 0);
+  private readonly exportingLibraryIds = injectMutationState(() => ({
+    filters: {mutationKey: metadataSourceCommandKeys.exportLibrarySidecars(), status: 'pending'},
+    select: ({state}: Mutation<unknown, Error, {libraryId: number}>) => state.variables?.libraryId,
+  }));
+  private readonly importingLibraryIds = injectMutationState(() => ({
+    filters: {mutationKey: metadataSourceCommandKeys.importLibrarySidecars(), status: 'pending'},
+    select: ({state}: Mutation<unknown, Error, {libraryId: number}>) => state.variables?.libraryId,
+  }));
+  protected readonly sidecarsBusy = computed(() =>
+    this.exportingLibraryIds().length > 0 || this.importingLibraryIds().length > 0);
 
   defaultMetadataOptions: MetadataRefreshOptions = this.getDefaultMetadataOptions();
   libraryMetadataOptions: Record<number, MetadataRefreshOptions> = {};
@@ -264,10 +271,10 @@ export class LibraryMetadataSettingsComponent {
   }
 
   isSidecarExporting(libraryId: number): boolean {
-    return this.exportSidecarsMutation.isPending() && this.exportSidecarsMutation.variables().libraryId === libraryId;
+    return this.exportingLibraryIds().includes(libraryId);
   }
 
   isSidecarImporting(libraryId: number): boolean {
-    return this.importSidecarsMutation.isPending() && this.importSidecarsMutation.variables().libraryId === libraryId;
+    return this.importingLibraryIds().includes(libraryId);
   }
 }
