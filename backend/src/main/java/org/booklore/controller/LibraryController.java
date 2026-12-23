@@ -86,7 +86,9 @@ public class LibraryController {
     @Operation(summary = "Get a book from a library", description = "Retrieve a specific book from a library by its ID.")
     @ApiResponse(responseCode = "200", description = "Book returned successfully")
     @GetMapping("/{libraryId}/book/{bookId}")
+    @Deprecated(since="3.7.0")
     @CheckLibraryAccess(libraryIdParam = "libraryId")
+    @PreAuthorize("@securityUtil.isAdmin()")
     public ResponseEntity<Book> getBook(
             @Parameter(description = "ID of the library") @PathVariable long libraryId,
             @Parameter(description = "ID of the book") @PathVariable long bookId) {
@@ -96,7 +98,9 @@ public class LibraryController {
     @Operation(summary = "Get all books from a library", description = "Retrieve all books from a specific library.")
     @ApiResponse(responseCode = "200", description = "Books returned successfully")
     @GetMapping("/{libraryId}/book")
+    @Deprecated(since="3.7.0")
     @CheckLibraryAccess(libraryIdParam = "libraryId")
+    @PreAuthorize("@securityUtil.isAdmin()")
     public ResponseEntity<List<Book>> getBooks(@Parameter(description = "ID of the library") @PathVariable long libraryId) {
         List<Book> books = libraryService.getBooks(libraryId);
         return ResponseEntity.ok(books);
