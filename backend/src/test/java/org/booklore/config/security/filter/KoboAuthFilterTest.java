@@ -100,6 +100,7 @@ public class KoboAuthFilterTest {
         Authentication actual = captor.getValue();
 
         assertThat(actual.getPrincipal()).isInstanceOf(BookLoreUser.class);
+        assertThat(actual.getPrincipal()).isEqualTo(userDto);
     }
 
     @Test
