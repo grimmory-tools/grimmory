@@ -1,8 +1,10 @@
 import {inject, Service} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {QueryClient} from '@tanstack/angular-query';
+import {Observable, tap} from 'rxjs';
 import {API_CONFIG} from '../../core/config/api-config';
 import {BookType} from '../../features/book/model/book.model';
+import {readingQueryKeys} from '../../features/reading/data/reading-query-keys';
 
 export interface CreateReadingSessionDto {
   bookId: number;
@@ -21,10 +23,15 @@ export interface CreateReadingSessionDto {
 @Service()
 export class ReadingSessionApiService {
   private readonly http = inject(HttpClient);
+  private readonly queryClient = inject(QueryClient);
   private readonly url = `${API_CONFIG.BASE_URL}/api/v1/reading-sessions`;
 
   createSession(sessionData: CreateReadingSessionDto): Observable<void> {
-    return this.http.post<void>(this.url, sessionData);
+    return this.http.post<void>(this.url, sessionData).pipe(
+      tap(() => {
+        void this.queryClient.invalidateQueries({queryKey: readingQueryKeys.sessionQueries(sessionData.bookId)});
+      })
+    );
   }
 
   sendSessionBeacon(sessionData: CreateReadingSessionDto): boolean {

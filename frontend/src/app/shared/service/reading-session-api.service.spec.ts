@@ -1,9 +1,9 @@
-import {provideHttpClient} from '@angular/common/http';
-import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
+import {HttpTestingController} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {API_CONFIG} from '../../core/config/api-config';
+import {createQueryClientHarness} from '../../core/testing/query-testing';
 import {ReadingSessionApiService} from './reading-session-api.service';
 
 describe('ReadingSessionApiService', () => {
@@ -17,8 +17,7 @@ describe('ReadingSessionApiService', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        ...createQueryClientHarness().providers,
         ReadingSessionApiService,
       ]
     });
