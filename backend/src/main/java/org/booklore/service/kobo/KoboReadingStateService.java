@@ -51,7 +51,7 @@ public class KoboReadingStateService {
     private final KoboReadingStateMapper mapper;
     private final UserBookProgressRepository progressRepository;
     private final UserBookFileProgressRepository fileProgressRepository;
-    private final BookRepository bookRepository;
+    private final KoboBookService koboBookService;
     private final UserRepository userRepository;
     private final AuthenticationService authenticationService;
     private final KoboSettingsService koboSettingsService;
@@ -117,7 +117,7 @@ public class KoboReadingStateService {
                     KoboReadingStateEntity savedEntity = repository.save(entity);
                     KoboReadingState savedState = mapper.toDto(savedEntity);
 
-                    syncKoboProgressToUserBookProgress(savedState, userId);
+                    syncKoboProgressToUserBookProgress(user, savedState);
 
                     return savedState;
                 })
@@ -131,8 +131,8 @@ public class KoboReadingStateService {
     }
 
     public List<KoboReadingState> getReadingState(String entitlementId) {
-        Long userId = authenticationService.getAuthenticatedUser().getId();
-        Optional<KoboReadingState> readingState = repository.findByEntitlementIdAndUserId(entitlementId, userId)
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        Optional<KoboReadingState> readingState = repository.findByEntitlementIdAndUserId(entitlementId, user.getId())
                 .map(mapper::toDto)
                 .or(() -> repository
                         .findFirstByEntitlementIdAndUserIdIsNullOrderByPriorityTimestampDescLastModifiedStringDescIdDesc(
@@ -140,7 +140,7 @@ public class KoboReadingStateService {
                         .map(mapper::toDto))
                 .or(() -> constructReadingStateFromProgress(entitlementId));
 
-        readingState.ifPresent(state -> overlayWebReaderBookmark(state, entitlementId, userId));
+        readingState.ifPresent(state -> overlayWebReaderBookmark(user, state, entitlementId));
 
         return readingState
                 .map(state -> {
@@ -150,11 +150,11 @@ public class KoboReadingStateService {
                 .orElse(List.of());
     }
 
-    private void overlayWebReaderBookmark(KoboReadingState state, String entitlementId, Long userId) {
+    private void overlayWebReaderBookmark(BookLoreUser user, KoboReadingState state, String entitlementId) {
         try {
             Long bookId = Long.parseLong(entitlementId);
-            UserBookFileProgressEntity fileProgress = findSyncedEpubFileProgress(userId, bookId).orElse(null);
-            progressRepository.findByUserIdAndBookIdForKoboSync(userId, bookId)
+            UserBookFileProgressEntity fileProgress = findSyncedEpubFileProgress(user, bookId).orElse(null);
+            progressRepository.findByUserIdAndBookIdForKoboSync(user.getId(), bookId)
                     .filter(readingStateBuilder::shouldUseWebReaderProgress)
                     .ifPresent(progress -> state.setCurrentBookmark(
                             readingStateBuilder.buildBookmarkFromProgress(progress, fileProgress)));
@@ -173,31 +173,31 @@ public class KoboReadingStateService {
                     .map(progress -> readingStateBuilder.buildReadingStateFromProgress(
                             entitlementId,
                             progress,
-                            findSyncedEpubFileProgress(user.getId(), bookId).orElse(null)));
+                            findSyncedEpubFileProgress(user, bookId).orElse(null)));
         } catch (NumberFormatException e) {
             log.warn("Invalid entitlement ID format when constructing reading state: {}", entitlementId);
             return Optional.empty();
         }
     }
 
-    private void syncKoboProgressToUserBookProgress(KoboReadingState readingState, Long userId) {
+    private void syncKoboProgressToUserBookProgress(BookLoreUser user, KoboReadingState readingState) {
         try {
             Long bookId = Long.parseLong(readingState.getEntitlementId());
 
-            Optional<BookEntity> bookOpt = bookRepository.findById(bookId);
+            Optional<BookEntity> bookOpt = koboBookService.getBook(user, bookId);
             if (bookOpt.isEmpty()) {
                 log.warn("Book not found for entitlement ID: {}", readingState.getEntitlementId());
                 return;
             }
 
             BookEntity book = bookOpt.get();
-            Optional<BookLoreUserEntity> userOpt = userRepository.findById(userId);
+            Optional<BookLoreUserEntity> userOpt = userRepository.findById(user.getId());
             if (userOpt.isEmpty()) {
-                log.warn("User not found: {}", userId);
+                log.warn("User not found: {}", user.getId());
                 return;
             }
 
-            UserBookProgressEntity progress = progressRepository.findByUserIdAndBookId(userId, bookId)
+            UserBookProgressEntity progress = progressRepository.findByUserIdAndBookId(user.getId(), bookId)
                     .orElseGet(() -> {
                         UserBookProgressEntity newProgress = new UserBookProgressEntity();
                         newProgress.setUser(userOpt.get());
@@ -225,7 +225,7 @@ public class KoboReadingStateService {
             Instant now = Instant.now();
             Instant bookmarkTime = bookmark != null ? parseTimestamp(bookmark.getLastModified()) : null;
             Instant effectiveBookmarkTime = bookmarkTime != null ? bookmarkTime : now;
-            Optional<UserBookFileProgressEntity> existingFileProgress = findSyncedEpubFileProgress(userId, book);
+            Optional<UserBookFileProgressEntity> existingFileProgress = findSyncedEpubFileProgress(user, book);
             boolean webReaderIsNewer = isWebReaderNewerThanBookmark(existingFileProgress.orElse(null), bookmarkTime);
             if (bookmark != null && (bookmark.getProgressPercent() != null || bookmark.getLocation() != null)) {
                 progress.setKoboProgressReceivedTime(effectiveBookmarkTime);
@@ -249,8 +249,8 @@ public class KoboReadingStateService {
                     && progress.getKoboProgressPercent() != null
                     && (!progress.getKoboProgressPercent().equals(previousKoboProgressPercent)
                     || progress.getReadStatus() != previousReadStatus)) {
-                koreaderService.syncProgressToKoreader(book.getId(), progress.getKoboProgressPercent(), userId);
-                hardcoverSyncService.syncProgressToHardcover(book.getId(), progress.getKoboProgressPercent(), userId);
+                koreaderService.syncProgressToKoreader(book.getId(), progress.getKoboProgressPercent(), user.getId());
+                hardcoverSyncService.syncProgressToHardcover(book.getId(), progress.getKoboProgressPercent(), user.getId());
             }
         } catch (NumberFormatException e) {
             log.warn("Invalid entitlement ID format: {}", readingState.getEntitlementId());
@@ -304,17 +304,17 @@ public class KoboReadingStateService {
         return true;
     }
 
-    private Optional<UserBookFileProgressEntity> findSyncedEpubFileProgress(Long userId, Long bookId) {
-        return bookRepository.findByIdWithBookFiles(bookId)
-                .flatMap(book -> findSyncedEpubFileProgress(userId, book));
+    private Optional<UserBookFileProgressEntity> findSyncedEpubFileProgress(BookLoreUser user, Long bookId) {
+        return koboBookService.getBook(user, bookId)
+                .flatMap(book -> findSyncedEpubFileProgress(user, book));
     }
 
-    private Optional<UserBookFileProgressEntity> findSyncedEpubFileProgress(Long userId, BookEntity book) {
+    private Optional<UserBookFileProgressEntity> findSyncedEpubFileProgress(BookLoreUser user, BookEntity book) {
         BookFileEntity syncedEpubFile = KoboEpubUtils.getSyncedEpubFile(book);
         if (syncedEpubFile == null) {
             return Optional.empty();
         }
-        return fileProgressRepository.findByUserIdAndBookFileId(userId, syncedEpubFile.getId());
+        return fileProgressRepository.findByUserIdAndBookFileId(user.getId(), syncedEpubFile.getId());
     }
 
     private boolean isWebReaderNewerThanBookmark(UserBookFileProgressEntity fileProgress, Instant bookmarkTime) {
