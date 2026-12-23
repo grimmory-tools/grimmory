@@ -1,6 +1,6 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
 @let currentBook = book();
-@let currentAudiobookInfo = audiobookInfo();
+@let currentAudiobookInfo = audiobookInfoQuery.data();
 @let currentFileState = fileState();
 <p-tabs lazy class="custom-p-tabs" [value]="activeTab()" scrollable (valueChange)="onTabChange($event)">
   <p-tablist>
@@ -74,14 +74,19 @@
     <p-tabpanel value="chapters">
       <ng-template #content>
         <div class="chapters-tab-content">
-          @if (chaptersLoading()) {
+          @if (audiobookInfoQuery.isLoading()) {
             <div class="chapters-loading">
               <i class="pi pi-spin pi-spinner"></i>
+            </div>
+          } @else if (audiobookInfoQuery.isLoadingError()) {
+            <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
+              <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
+              <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="audiobookInfoQuery.refetch()" />
             </div>
           } @else if (currentAudiobookInfo) {
             <div class="chapters-tech-info">
               <span class="tech-info-item">
-                <i class="pi pi-clock"></i> {{ formatDuration(currentAudiobookInfo.durationMs) }}
+                <i class="pi pi-clock"></i> {{ formatDuration(currentAudiobookInfo.durationMs ?? 0) }}
               </span>
               @if (currentAudiobookInfo.codec) {
                 <span class="tech-info-item">{{ currentAudiobookInfo.codec.toUpperCase() }}</span>
@@ -115,7 +120,7 @@
                         <td class="chapter-title">{{ track.title }}</td>
                         <td class="chapter-file">{{ track.fileName }}</td>
                         <td class="chapter-time">{{ formatDuration(track.cumulativeStartMs) }}</td>
-                        <td class="chapter-time">{{ formatDuration(track.durationMs) }}</td>
+                        <td class="chapter-time">{{ formatDuration(track.durationMs ?? 0) }}</td>
                       </tr>
                     }
                   </tbody>

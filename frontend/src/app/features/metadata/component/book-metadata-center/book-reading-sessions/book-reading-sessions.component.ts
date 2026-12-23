@@ -1,64 +1,37 @@
-import {Component, DestroyRef, inject, Input, OnInit, OnChanges, signal, SimpleChanges} from '@angular/core';
-import {ReadingSessionApiService, ReadingSessionResponse} from '../../../../../shared/service/reading-session-api.service';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {finalize, Subject, takeUntil} from 'rxjs';
+import {Component, computed, inject, input} from '@angular/core';
+import {injectQuery} from '@tanstack/angular-query';
 
 import {TableModule} from '@openng/optimus-ui/table';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+
+import type {ReadingSession} from '../../../../reading/data/reading-query.models';
+import {ReadingQueryService} from '../../../../reading/data/reading-query.service';
+import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
+
+const SESSION_LIMIT = 100;
+
 @Component({
   selector: 'app-book-reading-sessions',
   standalone: true,
   imports: [
-    TableModule, ProgressSpinner, TranslocoDirective],
+    AppButtonComponent, TableModule, ProgressSpinner, TranslocoDirective, TranslocoPipe],
   templateUrl: './book-reading-sessions.component.html',
   styleUrls: ['./book-reading-sessions.component.scss']
 })
-export class BookReadingSessionsComponent implements OnInit, OnChanges {
-  private readonly readingSessionService = inject(ReadingSessionApiService);
-  private readonly destroyRef = inject(DestroyRef);
+export class BookReadingSessionsComponent {
+  private readonly readingQueries = inject(ReadingQueryService);
   private readonly t = inject(TranslocoService);
-  @Input() bookId!: number;
-  private readonly cancelLoad$ = new Subject<void>();
+  readonly bookId = input.required<number>();
 
-
-  sessions: ReadingSessionResponse[] = [];
+  protected readonly sessionsQuery = injectQuery(() =>
+    this.readingQueries.sessions(this.bookId(), {page: 0, size: SESSION_LIMIT}));
+  protected readonly sessions = computed(() => [...(this.sessionsQuery.data()?.content ?? [])]);
   rows = 5;
-  readonly loading = signal(false);
 
   get pageReportTemplate(): string {
     return this.t.translate('metadata.readingSessions.pageReport');
   }
-
-  ngOnInit() {
-    this.loadSessions();
-  }
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['bookId'] && !changes['bookId'].firstChange) {
-      this.loadSessions();
-    }
-  }
-
-  loadSessions() {
-    this.cancelLoad$.next();
-    this.loading.set(true);
-    this.readingSessionService.getSessionsByBookId(this.bookId, 0, 100)
-      .pipe(
-        takeUntil(this.cancelLoad$),
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false))
-      )
-      .subscribe({
-        next: (response) => {
-          this.sessions = response.content;
-        },
-        error: () => {
-          this.sessions = [];
-        }
-      });
-  }
-
 
   formatDuration(seconds: number): string {
     const hours = Math.floor(seconds / 3600);
@@ -73,13 +46,13 @@ export class BookReadingSessionsComponent implements OnInit, OnChanges {
     return `${secs}s`;
   }
 
-  calculateActualDuration(session: ReadingSessionResponse): number {
+  calculateActualDuration(session: ReadingSession): number {
     const startTime = new Date(session.startTime).getTime();
     const endTime = new Date(session.endTime).getTime();
     return Math.floor((endTime - startTime) / 1000);
   }
 
-  getActualDuration(session: ReadingSessionResponse): string {
+  getActualDuration(session: ReadingSession): string {
     const actualDuration = this.calculateActualDuration(session);
     const storedDuration = session.durationSeconds;
     
@@ -149,12 +122,12 @@ export class BookReadingSessionsComponent implements OnInit, OnChanges {
     return 'pi pi-minus';
   }
 
-  isPageNumber(location: string | undefined): boolean {
+  isPageNumber(location: string | null): boolean {
     if (!location) return false;
     return !isNaN(Number(location)) && location.trim() !== '';
   }
 
-  formatLocation(session: ReadingSessionResponse): string {
+  formatLocation(session: ReadingSession): string {
     const start = session.startLocation;
     const end = session.endLocation;
 

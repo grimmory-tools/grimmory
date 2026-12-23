@@ -1,6 +1,5 @@
-import {ChangeDetectionStrategy, computed, Component, DestroyRef, effect, inject, input, linkedSignal, output, untracked} from '@angular/core';
+import {ChangeDetectionStrategy, computed, Component, inject, input, linkedSignal, output} from '@angular/core';
 import {UpperCasePipe} from '@angular/common';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {injectInfiniteQuery, injectQuery} from '@tanstack/angular-query';
 import {Book, FileInfo} from '../../../../../book/model/book.model';
 import {BookNavigationService, type ReadOptions} from '../../../../../book/service/book-navigation.service';
@@ -17,12 +16,11 @@ import {Button} from '@openng/optimus-ui/button';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../../shared/service/url-helper.service';
+import {AppButtonComponent} from '../../../../../../shared/ui/button/app-button.component';
 import {CoverComponent} from '../../../../../../shared/components/cover/cover.component';
 import {BookMetadataManageService} from '../../../../../book/service/book-metadata-manage.service';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
-import {AudiobookService} from '../../../../../readers/audiobook-player/audiobook.service';
-import {AudiobookInfo} from '../../../../../readers/audiobook-player/audiobook.model';
-import {finalize} from 'rxjs/operators';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {ReadingQueryService} from '../../../../../reading/data/reading-query.service';
 
 export interface DownloadEvent {
   book: Book;
@@ -85,9 +83,11 @@ const ROW_SIZE = 24;
     BookNotesComponent,
     BookReadingSessionsComponent,
     Button,
+    AppButtonComponent,
     Tooltip,
     UpperCasePipe,
     TranslocoDirective,
+    TranslocoPipe,
     CoverComponent
   ],
   templateUrl: './metadata-tabs.component.html',
@@ -99,19 +99,9 @@ export class MetadataTabsComponent {
   protected urlHelper = inject(UrlHelperService);
   private readonly bookNavigation = inject(BookNavigationService);
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
-  private readonly audiobookService = inject(AudiobookService);
+  private readonly readingQueries = inject(ReadingQueryService);
   private readonly t = inject(TranslocoService);
-  private readonly destroyRef = inject(DestroyRef);
   readonly book = input.required<Book>();
-
-  readonly audiobookInfo = linkedSignal<number, AudiobookInfo | null>({
-    source: () => this.book().id,
-    computation: () => null,
-  });
-  readonly chaptersLoading = linkedSignal({
-    source: () => this.book().id,
-    computation: () => false,
-  });
 
   readonly openBook = output<number>();
   readonly downloadBook = output<DownloadEvent>();
@@ -176,14 +166,10 @@ export class MetadataTabsComponent {
   }));
   protected readonly similarCards = computed(() => (this.similarQuery.data() ?? []).map(book => ({book})));
 
-  constructor() {
-    effect(() => {
-      const bookId = this.book().id;
-      if (this.activeTab() === 'chapters') {
-        untracked(() => this.loadChapters(bookId));
-      }
-    });
-  }
+  protected readonly audiobookInfoQuery = injectQuery(() => ({
+    ...this.readingQueries.audiobookInfo(this.book().id, null),
+    enabled: this.activeTab() === 'chapters',
+  }));
 
   protected readBook(book: Book, options?: ReadOptions): void {
     this.bookNavigation.readBook(book, options);
@@ -260,26 +246,6 @@ export class MetadataTabsComponent {
     if (typeof value === 'string' && this.availableTabs().some(tab => tab.value === value)) {
       this.activeTab.set(value as MetadataTabValue);
     }
-  }
-
-  loadChapters(bookId = this.book().id): void {
-    if (this.audiobookInfo() || this.chaptersLoading()) return;
-    this.chaptersLoading.set(true);
-    this.audiobookService.getAudiobookInfo(bookId).pipe(
-      takeUntilDestroyed(this.destroyRef),
-      finalize(() => {
-        if (this.book().id === bookId) {
-          this.chaptersLoading.set(false);
-        }
-      })
-    ).subscribe({
-      next: info => {
-        if (this.book().id === bookId) {
-          this.audiobookInfo.set(info);
-        }
-      },
-      error: () => undefined
-    });
   }
 
   formatDuration(ms: number): string {
