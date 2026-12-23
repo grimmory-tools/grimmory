@@ -54,7 +54,13 @@ class ShelfServiceTest {
 
     @BeforeEach
     void setUp() {
-        user = BookLoreUser.builder().id(1L).isDefaultPassword(false).build();
+        BookLoreUser.UserPermissions permissions = new BookLoreUser.UserPermissions();
+
+        user = BookLoreUser.builder()
+                .id(1L)
+                .isDefaultPassword(false)
+                .permissions(permissions)
+                .build();
         userEntity = BookLoreUserEntity.builder().id(1L).username("testuser").build();
     }
 
@@ -106,6 +112,51 @@ class ShelfServiceTest {
         ShelfEntity saved = captor.getValue();
         assertEquals("heart", saved.getIcon());
         assertEquals(IconType.LUCIDE, saved.getIconType());
+    }
+
+    @Test
+    void createShelf_public_shouldRejectIfNotAdmin() {
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("My Shelf")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .publicShelf(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.existsByUserIdAndName(1L, "My Shelf")).thenReturn(false);
+
+        var ex = assertThrows(APIException.class, () -> shelfService.createShelf(request));
+
+        assertEquals("Only admins can create public shelves", ex.getMessage());
+        verify(shelfRepository, never()).save(any());
+    }
+
+    @Test
+    void createShelf_public_shouldAllowIfAdmin() {
+        ShelfCreateRequest request = ShelfCreateRequest.builder()
+                .name("My Shelf")
+                .icon("heart")
+                .iconType(IconType.LUCIDE)
+                .publicShelf(true)
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(userEntity));
+        when(shelfRepository.existsByUserIdAndName(1L, "My Shelf")).thenReturn(false);
+        when(shelfRepository.save(any(ShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(shelfMapper.toShelf(any(ShelfEntity.class))).thenReturn(
+                Shelf.builder().name("My Shelf").icon("heart").iconType(IconType.LUCIDE).build());
+
+        shelfService.createShelf(request);
+
+        ArgumentCaptor<ShelfEntity> captor = ArgumentCaptor.forClass(ShelfEntity.class);
+        verify(shelfRepository).save(captor.capture());
+
+        ShelfEntity saved = captor.getValue();
+        assertTrue(saved.isPublic());
     }
 
     @Test
@@ -250,4 +301,14 @@ class ShelfServiceTest {
         assertEquals("<svg>...</svg>", saved.getIcon());
         assertEquals(IconType.CUSTOM_SVG, saved.getIconType());
     }
+
+    @Test
+    void deleteShelf_shouldAllowDelete() {
+        user.getPermissions().setAdmin(false);
+
+        shelfService.deleteShelf(1L);
+
+        verify(shelfRepository).deleteById(1L);
+    }
+
 }

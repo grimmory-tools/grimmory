@@ -19,9 +19,6 @@ import lombok.AllArgsConstructor;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
 import org.booklore.service.book.BookAccessService;
-import org.booklore.service.book.BookQueryService;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,7 +46,7 @@ public class ShelfService {
             throw ApiError.SHELF_ALREADY_EXISTS.createException(request.getName());
         }
         if (request.isPublicShelf() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
-            throw new AccessDeniedException("Only admins can create public shelves");
+            throw ApiError.FORBIDDEN.createException("Only admins can create public shelves");
         }
         ShelfEntity shelfEntity = ShelfEntity.builder()
                 .icon(request.getIcon())
@@ -67,7 +64,7 @@ public class ShelfService {
     public Shelf updateShelf(Long id, ShelfCreateRequest request) {
         ShelfEntity shelfEntity = findShelfByIdOrThrow(id);
         if (request.isPublicShelf() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
-            throw new AccessDeniedException("Only admins can update shelves to be public");
+            throw ApiError.FORBIDDEN.createException("Only admins can make shelves public");
         }
         String koboShelfName = ShelfType.KOBO.getName();
         if (koboShelfName.equals(shelfEntity.getName()) && !koboShelfName.equals(request.getName())) {
@@ -149,7 +146,7 @@ public class ShelfService {
 
     private BookLoreUserEntity fetchUserEntityById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with ID " + userId));
+                .orElseThrow(() -> ApiError.USER_NOT_FOUND.createException(userId));
     }
 
     private ShelfEntity findShelfByIdOrThrow(Long shelfId) {
