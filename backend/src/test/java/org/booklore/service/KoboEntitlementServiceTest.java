@@ -587,6 +587,7 @@ class KoboEntitlementServiceTest {
             book.setAddedOn(Instant.parse("2025-01-01T00:00:00Z"));
 
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
             when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
@@ -623,6 +624,20 @@ class KoboEntitlementServiceTest {
         }
 
         @Test
+        @DisplayName("Should filter out inaccessible books")
+        void generateNewEntitlements_filterInaccessible() {
+            BookEntity book = createEpubBookEntity(1L);
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(false);
+            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+
+            List<NewEntitlement> result = koboEntitlementService.generateNewEntitlements(Set.of(1L), "token1");
+
+            assertTrue(result.isEmpty());
+        }
+
+        @Test
         @DisplayName("Should prefer href-only web reader bookmark over existing state when two-way sync is on")
         void generateNewEntitlements_prefersHrefOnlyWebReaderBookmark() {
             BookEntity book = createEpubBookEntity(1L);
@@ -650,6 +665,7 @@ class KoboEntitlementServiceTest {
             KoboSyncSettings settings = new KoboSyncSettings();
 
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
             when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
@@ -712,6 +728,7 @@ class KoboEntitlementServiceTest {
             KoboSyncSettings settings = new KoboSyncSettings();
 
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
             when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
@@ -791,6 +808,7 @@ class KoboEntitlementServiceTest {
             BookEntity book = createEpubBookEntity(1L);
 
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
             when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
@@ -808,6 +826,7 @@ class KoboEntitlementServiceTest {
             BookEntity book = createEpubBookEntity(1L);
 
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L, 2L))).thenReturn(List.of(book));
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
             when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());

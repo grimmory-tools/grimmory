@@ -59,10 +59,12 @@ public class KoboEntitlementService {
     private final KoboSpanMapService koboSpanMapService;
 
     public List<NewEntitlement> generateNewEntitlements(Set<Long> bookIds, String token) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
         List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(bookIds);
 
         return books.stream()
                 .filter(koboCompatibilityService::isBookSupportedForKobo)
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(book -> NewEntitlement.builder()
                         .newEntitlement(BookEntitlementContainer.builder()
                                 .bookEntitlement(buildBookEntitlement(book, false))
@@ -74,10 +76,12 @@ public class KoboEntitlementService {
     }
 
     public List<ChangedProductMetadata> generateChangedEntitlements(Set<Long> bookIds, String token) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
         List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(bookIds);
 
         return books.stream()
-                .filter(bookEntity -> bookEntity.getPrimaryBookFile() != null && bookEntity.getPrimaryBookFile().getBookType() == BookFileType.EPUB)
+                .filter(koboCompatibilityService::isBookSupportedForKobo)
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(book -> ChangedProductMetadata.builder()
                         .changedProductMetadata(BookEntitlementContainer.builder()
                                 .bookEntitlement(buildBookEntitlement(book, false))
