@@ -1,14 +1,13 @@
-import {Component, computed, inject, input, OnDestroy, signal} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {Subject} from 'rxjs';
-import {takeUntil} from 'rxjs/operators';
-import {injectQuery, QueryClient} from '@tanstack/angular-query';
+import {injectMutation, injectQuery, QueryClient} from '@tanstack/angular-query';
 import {Book} from '../../../../book/model/book.model';
-import {SidecarService} from '../../../service/sidecar.service';
+import {withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
 import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
+import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {metadataSourceQueryKeys} from '../../../sources/metadata-source-query-keys';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
-import {MessageService} from '@openng/optimus-ui/api';
 import {Button} from '@openng/optimus-ui/button';
 import {Tag} from '@openng/optimus-ui/tag';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
@@ -22,16 +21,14 @@ import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/tran
   styleUrls: ['./sidecar-viewer.component.scss'],
   imports: [Button, Tag, Tooltip, JsonPipe, DatePipe, TranslocoDirective, TranslocoPipe]
 })
-export class SidecarViewerComponent implements OnDestroy {
-  private readonly sidecarService = inject(SidecarService);
+export class SidecarViewerComponent {
+  private readonly sourceCommands = inject(MetadataSourceCommandService);
   private readonly sources = inject(MetadataSourceQueryService);
   private readonly queryClient = inject(QueryClient);
-  private readonly messageService = inject(MessageService);
   private readonly t = inject(TranslocoService);
   readonly book = input<Book | null>(null);
   readonly currentBookId = computed(() => this.book()?.id ?? null);
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
-  private readonly destroy$ = new Subject<void>();
 
   private readonly statusQuery = injectQuery(() => ({
     ...this.sources.sidecarStatus(this.currentBookId() ?? 0),
@@ -87,8 +84,9 @@ export class SidecarViewerComponent implements OnDestroy {
   );
   readonly loading = computed(() => this.statusQuery.isLoading() || this.contentQuery.isLoading());
   readonly failed = computed(() => this.statusQuery.isError() || (this.hasSidecar() && this.contentQuery.isError()));
-  readonly exporting = signal(false);
-  readonly importing = signal(false);
+  protected readonly exportMutation = injectMutation(() => this.sourceCommands.exportSidecar());
+  protected readonly importMutation = injectMutation(() => withLegacyBookCache(
+    this.sourceCommands.importSidecar(), invalidateAllLegacyBooks));
 
   retryRead(): void {
     const bookId = this.currentBookId();
@@ -101,62 +99,13 @@ export class SidecarViewerComponent implements OnDestroy {
     const bookId = this.currentBookId();
     if (!bookId) return;
 
-    this.exporting.set(true);
-    this.sidecarService.exportToSidecar(bookId).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.sidecar.toast.exportSuccessSummary'),
-          detail: this.t.translate('metadata.sidecar.toast.exportSuccessDetail')
-        });
-        void this.queryClient.invalidateQueries({queryKey: metadataSourceQueryKeys.sidecarQueries(bookId)});
-        this.exporting.set(false);
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.sidecar.toast.exportFailedSummary'),
-          detail: this.t.translate('metadata.sidecar.toast.exportFailedDetail')
-        });
-        this.exporting.set(false);
-        console.error('Export failed:', err);
-      }
-    });
+    this.exportMutation.mutate({bookId});
   }
 
   importFromSidecar(): void {
     const bookId = this.currentBookId();
     if (!bookId) return;
 
-    this.importing.set(true);
-    this.sidecarService.importFromSidecar(bookId).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.sidecar.toast.importSuccessSummary'),
-          detail: this.t.translate('metadata.sidecar.toast.importSuccessDetail')
-        });
-        void this.queryClient.invalidateQueries({queryKey: metadataSourceQueryKeys.sidecarQueries(bookId)});
-        this.importing.set(false);
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.sidecar.toast.importFailedSummary'),
-          detail: this.t.translate('metadata.sidecar.toast.importFailedDetail')
-        });
-        this.importing.set(false);
-        console.error('Import failed:', err);
-      }
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+    this.importMutation.mutate({bookId});
   }
 }

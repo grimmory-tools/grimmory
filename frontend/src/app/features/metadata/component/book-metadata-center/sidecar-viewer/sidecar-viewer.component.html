@@ -34,7 +34,7 @@
       <p-button
         [label]="t('exportBtn')"
         icon="pi pi-upload"
-        [loading]="exporting()"
+        [loading]="exportMutation.isPending()"
         (onClick)="exportToSidecar()"
         severity="primary"
         size="small"
@@ -44,7 +44,7 @@
       <p-button
         [label]="t('importBtn')"
         icon="pi pi-download"
-        [loading]="importing()"
+        [loading]="importMutation.isPending()"
         [disabled]="syncStatus() === 'MISSING'"
         (onClick)="importFromSidecar()"
         severity="secondary"
