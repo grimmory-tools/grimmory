@@ -91,9 +91,14 @@ public class ShelfService {
     }
 
     @Transactional
-    public void deleteShelf(Long shelfId) {
-        shelfRepository.deleteById(shelfId);
-        auditService.log(AuditAction.SHELF_DELETED, "Shelf", shelfId, "Deleted shelf: " + shelfId);
+    public void deleteShelf(Long id) {
+        ShelfEntity shelfEntity = findShelfByIdOrThrow(id);
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+        if (shelfEntity.isPublic() && !isAdmin) {
+            throw ApiError.SHELF_CANNOT_BE_DELETED.createException(shelfEntity.getName());
+        }
+        shelfRepository.delete(shelfEntity);
+        auditService.log(AuditAction.SHELF_DELETED, "Shelf", id, "Deleted shelf: " + id);
     }
 
     @Transactional

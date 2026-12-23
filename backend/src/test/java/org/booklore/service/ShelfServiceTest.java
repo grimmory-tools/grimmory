@@ -305,12 +305,55 @@ class ShelfServiceTest {
     }
 
     @Test
-    void deleteShelf_shouldAllowDelete() {
+    void deleteShelf_shouldAllowNonPublicWithoutAdmin() {
         user.getPermissions().setAdmin(false);
+
+        ShelfEntity shelfEntity = ShelfEntity.builder()
+                .user(userEntity)
+                .isPublic(false)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(shelfEntity));
 
         shelfService.deleteShelf(1L);
 
-        verify(shelfRepository).deleteById(1L);
+        verify(shelfRepository).delete(shelfEntity);
     }
 
+    @Test
+    void deleteShelf_shouldAllowPublicWhenAdmin() {
+        user.getPermissions().setAdmin(true);
+
+        ShelfEntity shelfEntity = ShelfEntity.builder()
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(shelfEntity));
+
+        shelfService.deleteShelf(1L);
+
+        verify(shelfRepository).delete(shelfEntity);
+    }
+
+    @Test
+    void deleteShelf_shouldNotAllowPublicWithoutAdmin() {
+        user.getPermissions().setAdmin(false);
+
+        ShelfEntity shelfEntity = ShelfEntity.builder()
+                .user(userEntity)
+                .isPublic(true)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(shelfRepository.findById(1L)).thenReturn(Optional.of(shelfEntity));
+
+        var ex = assertThrows(APIException.class, () -> shelfService.deleteShelf(1L));
+
+        assertEquals("'null' shelf can't be deleted", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        verify(shelfRepository, never()).delete(shelfEntity);
+    }
 }
