@@ -25,10 +25,7 @@ import static org.mockito.Mockito.*;
 @DisplayName("KoboThumbnailService Tests")
 class KoboThumbnailServiceTest {
     @Mock
-    private BookAccessService bookAccessService;
-
-    @Mock
-    private BookRepository bookRepository;
+    private KoboBookService koboBookService;
 
     @Mock
     private BookService bookService;
@@ -49,9 +46,9 @@ class KoboThumbnailServiceTest {
             }
         };
 
+
         when(bookService.getBookCoverIfPresent(1L)).thenReturn(Optional.of(image));
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findByBookCoverHash(coverHash)).thenReturn(Optional.of(book));
+        when(koboBookService.getBookByCoverHash(user, coverHash)).thenReturn(Optional.of(book));
 
         ResponseEntity<Resource> response = thumbnailService.getThumbnail(user, coverHash);
 
@@ -65,7 +62,7 @@ class KoboThumbnailServiceTest {
     void getThumbnail_missingBook() {
         BookLoreUser user = BookLoreUser.builder().build();
 
-        when(bookRepository.findByBookCoverHash("nonexistent")).thenReturn(Optional.empty());
+        when(koboBookService.getBookByCoverHash(user, "nonexistent")).thenReturn(Optional.empty());
 
         ResponseEntity<Resource> response = thumbnailService.getThumbnail(user, "nonexistent");
 
@@ -80,8 +77,7 @@ class KoboThumbnailServiceTest {
         BookEntity book = BookEntity.builder().id(1L).build();
 
         when(bookService.getBookCoverIfPresent(1L)).thenReturn(Optional.empty());
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findByBookCoverHash("nonexistent")).thenReturn(Optional.of(book));
+        when(koboBookService.getBookByCoverHash(user, "nonexistent")).thenReturn(Optional.of(book));
 
         ResponseEntity<Resource> response = thumbnailService.getThumbnail(user, "nonexistent");
 
@@ -98,25 +94,9 @@ class KoboThumbnailServiceTest {
 
         when(image.exists()).thenReturn(false);
         when(bookService.getBookCoverIfPresent(1L)).thenReturn(Optional.of(image));
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findByBookCoverHash("missing")).thenReturn(Optional.of(book));
+        when(koboBookService.getBookByCoverHash(user, "missing")).thenReturn(Optional.of(book));
 
         ResponseEntity<Resource> response = thumbnailService.getThumbnail(user, "missing");
-
-        assertEquals(404, response.getStatusCode().value());
-    }
-
-    @Test
-    @DisplayName("Should return 404 when image is not accessible")
-    void getThumbnail_notAccessible() {
-        BookLoreUser user = BookLoreUser.builder().build();
-        BookEntity book = BookEntity.builder().id(1L).build();
-        String coverHash = "unique-hash-456";
-
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(false);
-        when(bookRepository.findByBookCoverHash(coverHash)).thenReturn(Optional.of(book));
-
-        ResponseEntity<Resource> response = thumbnailService.getThumbnail(user, coverHash);
 
         assertEquals(404, response.getStatusCode().value());
     }
@@ -129,8 +109,7 @@ class KoboThumbnailServiceTest {
         String coverHash = "unique-hash-456";
 
         when(bookService.getBookCoverIfPresent(1L)).thenReturn(Optional.empty());
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findByBookCoverHash(coverHash)).thenReturn(Optional.of(book));
+        when(koboBookService.getBookByCoverHash(user, coverHash)).thenReturn(Optional.of(book));
 
         thumbnailService.getThumbnail(user, coverHash);
 

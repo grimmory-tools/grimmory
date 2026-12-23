@@ -8,9 +8,7 @@ import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.settings.KoboSettings;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.enums.BookFileType;
-import org.booklore.repository.BookRepository;
 import org.booklore.service.appsettings.AppSettingService;
-import org.booklore.service.book.BookAccessService;
 import org.booklore.util.FileUtils;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -34,8 +32,7 @@ import java.util.regex.Pattern;
 public class KoboBookDownloadService {
     private static final Pattern ASCII_ONLY_PATTERN = Pattern.compile("\\p{ASCII}*");
 
-    private final BookAccessService bookAccessService;
-    private final BookRepository bookRepository;
+    private final KoboBookService koboBookService;
     private final KepubConversionService kepubConversionService;
     private final CbxConversionService cbxConversionService;
     private final KoboSpanMapService koboSpanMapService;
@@ -82,11 +79,7 @@ public class KoboBookDownloadService {
     }
 
     public void downloadBook(BookLoreUser user, Long bookId, HttpServletResponse response) {
-        BookEntity bookEntity = bookRepository.findByIdForKoboDownload(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
-
-        if (!bookAccessService.isAccessible(user, bookEntity)) {
-            throw ApiError.BOOK_NOT_FOUND.createException(bookId);
-        }
+        BookEntity bookEntity = koboBookService.getBook(user, bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
 
         var primaryFile = bookEntity.getPrimaryBookFile();
         if (primaryFile == null) {
