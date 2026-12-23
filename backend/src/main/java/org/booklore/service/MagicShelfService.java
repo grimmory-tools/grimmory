@@ -112,8 +112,12 @@ public class MagicShelfService {
     }
 
     public MagicShelf getShelf(Long id) {
-        MagicShelfEntity shelf = magicShelfRepository.findById(id)
-                .orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(id));
-        return toDto(shelf);
+        Long userId = authenticationService.getAuthenticatedUser().getId();
+
+        return toDto(
+                magicShelfRepository.findById(id)
+                    .filter(shelf -> shelf.isPublic() || shelf.getUserId().equals(userId))
+                    .orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(id))
+        );
     }
 }
