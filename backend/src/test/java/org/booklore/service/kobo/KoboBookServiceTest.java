@@ -84,17 +84,13 @@ public class KoboBookServiceTest {
         @Test
         void shouldIgnoreMissingKoboShelf() {
             BookLoreUser user = BookLoreUser.builder().id(1L).build();
-            Shelf shelf = Shelf.builder().id(100L).build();
-            BookEntity book = BookEntity.builder()
-                    .shelves(Set.of(ShelfEntity.builder().id(100L).build()))
-                    .id(1001L)
-                    .build();
 
             when(shelfService.getUserKoboShelf()).thenReturn(null);
 
-            var actual = koboBookService.getBookByCoverHash(user, "example");
+            var actual = koboBookService.getBook(user, 1001L);
 
             assertThat(actual).isEmpty();
+            verify(bookRepository, never()).findByIdForKobo(any());
         }
 
         @Test
@@ -256,6 +252,7 @@ public class KoboBookServiceTest {
             var actual = koboBookService.getBookByCoverHash(user, "example");
 
             assertThat(actual).isEmpty();
+            verify(bookRepository, never()).findByBookCoverHashForKobo(any());
         }
 
         @Test
