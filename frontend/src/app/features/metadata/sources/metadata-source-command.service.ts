@@ -8,6 +8,7 @@ import {
   MetadataBatchProgressNotification,
   MetadataBatchStatus,
 } from '../../../shared/model/metadata-batch-progress.model';
+import {bookCommandScopes} from '../../book/data/book-command-keys';
 import {requireBookIds} from '../../book/data/book-command.models';
 import {applyBookQueryChangeSet, invalidateAllBookQueries} from '../../book/data/book-query-cache';
 import {metadataSourceCommandKeys} from './metadata-source-command-keys';
@@ -41,6 +42,7 @@ export class MetadataSourceCommandService {
   importSidecar() {
     return mutationOptions({
       mutationKey: metadataSourceCommandKeys.importSidecar(),
+      scope: bookCommandScopes.metadata,
       mutationFn: ({bookId}: {readonly bookId: number}) =>
         lastValueFrom(this.http.post<void>(`${this.booksUrl}/${bookId}/sidecar/import`, {})),
       onSettled: async (_data, _error, {bookId}, _onMutateResult, {client}) => {
@@ -52,6 +54,7 @@ export class MetadataSourceCommandService {
   exportSidecar() {
     return mutationOptions({
       mutationKey: metadataSourceCommandKeys.exportSidecar(),
+      scope: bookCommandScopes.metadata,
       mutationFn: ({bookId}: {readonly bookId: number}) =>
         lastValueFrom(this.http.post<void>(`${this.booksUrl}/${bookId}/sidecar/export`, {})),
       onSettled: (_data, _error, {bookId}, _onMutateResult, {client}) =>
@@ -62,6 +65,7 @@ export class MetadataSourceCommandService {
   importLibrarySidecars() {
     return mutationOptions({
       mutationKey: metadataSourceCommandKeys.importLibrarySidecars(),
+      scope: bookCommandScopes.metadata,
       mutationFn: ({libraryId}: {readonly libraryId: number}) =>
         lastValueFrom(this.http.post<{readonly message: string; readonly imported: number}>(`${this.librariesUrl}/${libraryId}/sidecar/import-all`, {})),
       onSettled: async (_data, _error, _variables, _onMutateResult, {client}) => {
@@ -73,6 +77,7 @@ export class MetadataSourceCommandService {
   exportLibrarySidecars() {
     return mutationOptions({
       mutationKey: metadataSourceCommandKeys.exportLibrarySidecars(),
+      scope: bookCommandScopes.metadata,
       mutationFn: ({libraryId}: {readonly libraryId: number}) =>
         lastValueFrom(this.http.post<{readonly message: string; readonly exported: number}>(`${this.librariesUrl}/${libraryId}/sidecar/export-all`, {})),
       onSettled: (_data, _error, _variables, _onMutateResult, {client}) =>
