@@ -47,9 +47,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 public class KoboBookDownloadServiceTest {
 
-    @Mock private BookAccessService bookAccessService;
-
-    @Mock private BookRepository bookRepository;
+    @Mock private KoboBookService koboBookService;
 
     @Mock private BookFileRepository bookFileRepository;
 
@@ -88,7 +86,8 @@ public class KoboBookDownloadServiceTest {
     @Test
     public void throwsWhenNoBook() throws Exception {
         BookLoreUser user = getUser();
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.empty());
+
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.empty());
 
         assertThrows(
                 APIException.class,
@@ -101,8 +100,7 @@ public class KoboBookDownloadServiceTest {
         BookLoreUser user = getUser();
         BookEntity bookEntity = BookEntity.builder().build();
 
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
 
         assertThrows(
                 APIException.class,
@@ -115,22 +113,8 @@ public class KoboBookDownloadServiceTest {
         BookLoreUser user = getUser();
         BookEntity bookEntity = getSampleBook("example.epub");
 
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(AppSettings.builder().build());
-
-        assertThrows(
-                APIException.class,
-                () -> koboBookDownloadService.downloadBook(user, 1L, response)
-        );
-    }
-
-    @Test
-    public void throwsWhenNoAccess() throws Exception {
-        BookLoreUser user = getUser();
-        BookEntity bookEntity = getSampleBook("example.epub");
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(false);
 
         assertThrows(
                 APIException.class,
@@ -144,8 +128,8 @@ public class KoboBookDownloadServiceTest {
 
         BookLoreUser user = getUser();
         BookEntity bookEntity = getSampleBook("example.epub");
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(getAppSettings());
         when(response.getOutputStream()).thenReturn(servletOutputStream);
 
@@ -165,8 +149,8 @@ public class KoboBookDownloadServiceTest {
 
         BookLoreUser user = getUser();
         BookEntity bookEntity = getSampleBook("ɇxample.epub");
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(getAppSettings());
         when(response.getOutputStream()).thenReturn(servletOutputStream);
 
@@ -186,8 +170,7 @@ public class KoboBookDownloadServiceTest {
         BookEntity bookEntity = getSampleBook("example.epub");
         AppSettings appSettings = getAppSettings(true, 2, false, 2);
 
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(appSettings);
         when(kepubConversionService.convertEpubToKepub(any(), eq(tempDir.toFile()), anyBoolean()))
                 .thenReturn(getFile("example.kepub", "example"));
@@ -209,8 +192,7 @@ public class KoboBookDownloadServiceTest {
         BookEntity bookEntity = getSampleBook("example.cbx");
         AppSettings appSettings = getAppSettings(false, 2, true, 2);
 
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(appSettings);
         when(cbxConversionService.convertCbxToEpub(any(), any(), any(), anyInt()))
                 .thenReturn(getFile("example.cbx", "example"));
@@ -242,8 +224,7 @@ public class KoboBookDownloadServiceTest {
         BookEntity bookEntity = getSampleBook("example.epub");
         AppSettings appSettings = getAppSettings(convertToKepub, conversionLimit, convertCbxToEpub, conversionLimitCbx);
 
-        when(bookAccessService.isAccessible(same(user), same(bookEntity))).thenReturn(true);
-        when(bookRepository.findByIdForKoboDownload(1L)).thenReturn(Optional.of(bookEntity));
+        when(koboBookService.getBook(user, 1L)).thenReturn(Optional.of(bookEntity));
         when(appSettingService.getAppSettings()).thenReturn(appSettings);
         when(response.getOutputStream()).thenReturn(servletOutputStream);
 
