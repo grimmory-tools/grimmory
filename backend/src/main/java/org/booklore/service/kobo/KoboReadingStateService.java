@@ -30,6 +30,7 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -79,6 +80,16 @@ public class KoboReadingStateService {
                 .build();
     }
 
+    private Optional<BookEntity> getBook(BookLoreUser user, String entitlementId) {
+        try {
+            Long bookId = Long.parseLong(entitlementId);
+            return koboBookService.getBook(user, bookId);
+        } catch (NumberFormatException e) {
+            log.warn("Invalid entitlement ID format: {}", entitlementId);
+            return Optional.empty();
+        }
+    }
+
     private List<KoboReadingState> saveAll(List<KoboReadingState> dtos) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         Long userId = user.getId();
@@ -87,10 +98,20 @@ public class KoboReadingStateService {
                 .map(dto -> {
                     String entitlementId = dto.getEntitlementId() == null ?
                             null : dto.getEntitlementId().replaceAll("^\"|\"$", "");
+
                     Optional<KoboReadingStateEntity> existingOpt =
                             repository.findByEntitlementIdAndUserId(entitlementId, userId);
                     log.debug("Kobo reading state lookup: entitlementId={}, foundExisting={}",
                             entitlementId, existingOpt.isPresent());
+
+                    Optional<BookEntity> bookOpt = getBook(user, entitlementId);
+                    if (bookOpt.isEmpty()) {
+                        log.warn("Book not found for entitlement id={} user={}", entitlementId, userId);
+                        return null;
+                    }
+
+                    BookEntity book = bookOpt.get();
+
                     KoboReadingStateEntity entity = existingOpt
                             .map(existing -> mergeReadingState(existing, dto))
                             .orElseGet(() -> {
@@ -117,10 +138,11 @@ public class KoboReadingStateService {
                     KoboReadingStateEntity savedEntity = repository.save(entity);
                     KoboReadingState savedState = mapper.toDto(savedEntity);
 
-                    syncKoboProgressToUserBookProgress(user, savedState);
+                    syncKoboProgressToUserBookProgress(user, savedState, book);
 
                     return savedState;
                 })
+                .filter(Objects::nonNull)
                 .toList();
     }
 
@@ -180,80 +202,67 @@ public class KoboReadingStateService {
         }
     }
 
-    private void syncKoboProgressToUserBookProgress(BookLoreUser user, KoboReadingState readingState) {
-        try {
-            Long bookId = Long.parseLong(readingState.getEntitlementId());
+    private void syncKoboProgressToUserBookProgress(BookLoreUser user, KoboReadingState readingState, BookEntity book) {
+        Optional<BookLoreUserEntity> userOpt = userRepository.findById(user.getId());
+        if (userOpt.isEmpty()) {
+            log.warn("User not found: {}", user.getId());
+            return;
+        }
 
-            Optional<BookEntity> bookOpt = koboBookService.getBook(user, bookId);
-            if (bookOpt.isEmpty()) {
-                log.warn("Book not found for entitlement ID: {}", readingState.getEntitlementId());
-                return;
+        UserBookProgressEntity progress = progressRepository.findByUserIdAndBookId(user.getId(), book.getId())
+                .orElseGet(() -> {
+                    UserBookProgressEntity newProgress = new UserBookProgressEntity();
+                    newProgress.setUser(userOpt.get());
+                    newProgress.setBook(book);
+                    return newProgress;
+                });
+
+        Float previousKoboProgressPercent = progress.getKoboProgressPercent();
+        ReadStatus previousReadStatus = progress.getReadStatus();
+
+        KoboReadingState.CurrentBookmark bookmark = readingState.getCurrentBookmark();
+        if (bookmark != null) {
+            if (bookmark.getProgressPercent() != null) {
+                progress.setKoboProgressPercent(bookmark.getProgressPercent().floatValue());
             }
 
-            BookEntity book = bookOpt.get();
-            Optional<BookLoreUserEntity> userOpt = userRepository.findById(user.getId());
-            if (userOpt.isEmpty()) {
-                log.warn("User not found: {}", user.getId());
-                return;
+            KoboReadingState.CurrentBookmark.Location location = bookmark.getLocation();
+            if (location != null) {
+                progress.setKoboLocation(location.getValue());
+                progress.setKoboLocationType(location.getType());
+                progress.setKoboLocationSource(location.getSource());
             }
+        }
 
-            UserBookProgressEntity progress = progressRepository.findByUserIdAndBookId(user.getId(), bookId)
-                    .orElseGet(() -> {
-                        UserBookProgressEntity newProgress = new UserBookProgressEntity();
-                        newProgress.setUser(userOpt.get());
-                        newProgress.setBook(book);
-                        return newProgress;
-                    });
+        Instant now = Instant.now();
+        Instant bookmarkTime = bookmark != null ? parseTimestamp(bookmark.getLastModified()) : null;
+        Instant effectiveBookmarkTime = bookmarkTime != null ? bookmarkTime : now;
+        Optional<UserBookFileProgressEntity> existingFileProgress = findSyncedEpubFileProgress(user, book);
+        boolean webReaderIsNewer = isWebReaderNewerThanBookmark(existingFileProgress.orElse(null), bookmarkTime);
+        if (bookmark != null && (bookmark.getProgressPercent() != null || bookmark.getLocation() != null)) {
+            progress.setKoboProgressReceivedTime(effectiveBookmarkTime);
+        }
 
-            Float previousKoboProgressPercent = progress.getKoboProgressPercent();
-            ReadStatus previousReadStatus = progress.getReadStatus();
+        boolean koboApplied = crossPopulateEpubFieldsFromKobo(progress, bookmark, book,
+                existingFileProgress.orElse(null), bookmarkTime, effectiveBookmarkTime);
+        if (koboApplied) {
+            progress.setLastReadTime(effectiveBookmarkTime);
+        }
 
-            KoboReadingState.CurrentBookmark bookmark = readingState.getCurrentBookmark();
-            if (bookmark != null) {
-                if (bookmark.getProgressPercent() != null) {
-                    progress.setKoboProgressPercent(bookmark.getProgressPercent().floatValue());
-                }
+        if (progress.getKoboProgressPercent() != null && !webReaderIsNewer) {
+            updateReadStatusFromKoboProgress(progress, effectiveBookmarkTime);
+        }
 
-                KoboReadingState.CurrentBookmark.Location location = bookmark.getLocation();
-                if (location != null) {
-                    progress.setKoboLocation(location.getValue());
-                    progress.setKoboLocationType(location.getType());
-                    progress.setKoboLocationSource(location.getSource());
-                }
-            }
+        progressRepository.save(progress);
 
-            Instant now = Instant.now();
-            Instant bookmarkTime = bookmark != null ? parseTimestamp(bookmark.getLastModified()) : null;
-            Instant effectiveBookmarkTime = bookmarkTime != null ? bookmarkTime : now;
-            Optional<UserBookFileProgressEntity> existingFileProgress = findSyncedEpubFileProgress(user, book);
-            boolean webReaderIsNewer = isWebReaderNewerThanBookmark(existingFileProgress.orElse(null), bookmarkTime);
-            if (bookmark != null && (bookmark.getProgressPercent() != null || bookmark.getLocation() != null)) {
-                progress.setKoboProgressReceivedTime(effectiveBookmarkTime);
-            }
-
-            boolean koboApplied = crossPopulateEpubFieldsFromKobo(progress, bookmark, book,
-                    existingFileProgress.orElse(null), bookmarkTime, effectiveBookmarkTime);
-            if (koboApplied) {
-                progress.setLastReadTime(effectiveBookmarkTime);
-            }
-
-            if (progress.getKoboProgressPercent() != null && !webReaderIsNewer) {
-                updateReadStatusFromKoboProgress(progress, effectiveBookmarkTime);
-            }
-
-            progressRepository.save(progress);
-
-            // Sync progress to Hardcover asynchronously (if enabled for this user)
-            // But only if the progress percentage has changed from last time, or the read status has changed
-            if (!webReaderIsNewer
-                    && progress.getKoboProgressPercent() != null
-                    && (!progress.getKoboProgressPercent().equals(previousKoboProgressPercent)
-                    || progress.getReadStatus() != previousReadStatus)) {
-                koreaderService.syncProgressToKoreader(book.getId(), progress.getKoboProgressPercent(), user.getId());
-                hardcoverSyncService.syncProgressToHardcover(book.getId(), progress.getKoboProgressPercent(), user.getId());
-            }
-        } catch (NumberFormatException e) {
-            log.warn("Invalid entitlement ID format: {}", readingState.getEntitlementId());
+        // Sync progress to Hardcover asynchronously (if enabled for this user)
+        // But only if the progress percentage has changed from last time, or the read status has changed
+        if (!webReaderIsNewer
+                && progress.getKoboProgressPercent() != null
+                && (!progress.getKoboProgressPercent().equals(previousKoboProgressPercent)
+                || progress.getReadStatus() != previousReadStatus)) {
+            koreaderService.syncProgressToKoreader(book.getId(), progress.getKoboProgressPercent(), user.getId());
+            hardcoverSyncService.syncProgressToHardcover(book.getId(), progress.getKoboProgressPercent(), user.getId());
         }
     }
 

@@ -477,6 +477,7 @@ class KoboReadingStateServiceTest {
         existingEntity.setEntitlementId(entitlementId);
         existingEntity.setUserId(1L);
 
+        when(koboBookService.getBook(eq(testUser), any())).thenReturn(Optional.of(BookEntity.builder().build()));
         when(mapper.toDto(existingEntity)).thenReturn(existingState);
         when(mapper.toEntity(any())).thenReturn(
                 KoboReadingStateEntity.builder()
@@ -539,6 +540,7 @@ class KoboReadingStateServiceTest {
         existingEntity.setEntitlementId(entitlementId);
         existingEntity.setUserId(1L);
 
+        when(koboBookService.getBook(eq(testUser), any())).thenReturn(Optional.of(BookEntity.builder().build()));
         when(mapper.toDto(existingEntity)).thenReturn(existingState);
         when(mapper.toEntity(any())).thenReturn(
                 KoboReadingStateEntity.builder()
