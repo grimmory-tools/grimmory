@@ -123,6 +123,35 @@ public class KoboAuthFilterTest {
                 .permissions(permissions)
                 .build();
 
+        mockSecurityContextHolder.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+        when(request.getRequestURI()).thenReturn("/api/kobo/token");
+        when(koboUserSettingsRepository.findByToken("token")).thenReturn(Optional.of(tokenEntity));
+        when(userRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(userEntity));
+
+        koboAuthFilter.doFilterInternal(request, response, filterChain);
+
+        verify(securityContext, never()).setAuthentication(any());
+        verify(response).sendError(403, "Insufficient permissions");
+        verify(filterChain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void shouldRejectWhenNullPermission() throws Exception {
+        var request = mock(HttpServletRequest.class);
+        var response = mock(HttpServletResponse.class);
+        var filterChain = mock(FilterChain.class);
+        var securityContext = mock(SecurityContext.class);
+
+        var tokenEntity = KoboUserSettingsEntity.builder()
+                .syncEnabled(true)
+                .userId(1L)
+                .build();
+
+        var userEntity = BookLoreUserEntity.builder()
+                .permissions(null)
+                .build();
+
+        mockSecurityContextHolder.when(SecurityContextHolder::getContext).thenReturn(securityContext);
         when(request.getRequestURI()).thenReturn("/api/kobo/token");
         when(koboUserSettingsRepository.findByToken("token")).thenReturn(Optional.of(tokenEntity));
         when(userRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(userEntity));
@@ -197,6 +226,24 @@ public class KoboAuthFilterTest {
 
         verify(securityContext, never()).setAuthentication(any());
         verify(response).sendError(401, "User not found");
+        verify(filterChain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void shouldRejectWhenNoToken() throws Exception {
+        var request = mock(HttpServletRequest.class);
+        var response = mock(HttpServletResponse.class);
+        var filterChain = mock(FilterChain.class);
+        var securityContext = mock(SecurityContext.class);
+
+        mockSecurityContextHolder.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+        when(request.getRequestURI()).thenReturn("/api/kobo/");
+
+
+        koboAuthFilter.doFilterInternal(request, response, filterChain);
+
+        verify(securityContext, never()).setAuthentication(any());
+        verify(response).sendError(401, "KOBO token missing");
         verify(filterChain, never()).doFilter(any(), any());
     }
 }
