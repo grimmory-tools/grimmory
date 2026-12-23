@@ -113,8 +113,8 @@ public class KoboLibrarySyncService {
             Set<Long> removedIds = removedAll.stream().map(KoboSnapshotBookEntity::getBookId).collect(Collectors.toSet());
 
             entitlements.addAll(entitlementService.generateNewEntitlements(addedIds, token));
-            entitlements.addAll(entitlementService.generateChangedEntitlements(changedIds, token, false));
-            entitlements.addAll(entitlementService.generateChangedEntitlements(removedIds, token, true));
+            entitlements.addAll(entitlementService.generateChangedEntitlements(changedIds, token));
+            entitlements.addAll(entitlementService.generateRemovedEntitlements(removedIds));
 
 
             if (!shouldContinueSync) {
