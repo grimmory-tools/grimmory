@@ -111,6 +111,7 @@ public class MagicShelfService {
         return entity;
     }
 
+    @Transactional
     public MagicShelf getShelf(Long id) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
 
