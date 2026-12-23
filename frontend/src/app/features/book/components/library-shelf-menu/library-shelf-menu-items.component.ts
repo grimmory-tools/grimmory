@@ -134,7 +134,8 @@ export class LibraryShelfMenuItemsComponent {
 
   protected readonly canManageShelf = computed(() => {
     const target = this.target();
-    return target.type === 'shelf' && target.entity.userId === this.currentUser()?.id;
+    return target.type === 'shelf' && target.entity.userId === this.currentUser()?.id
+      && (!target.entity.publicShelf || !!this.currentUser()?.permissions.admin);
   });
 
   protected readonly canManageMagicShelf = computed(() => {
