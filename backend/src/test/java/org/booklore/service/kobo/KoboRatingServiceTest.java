@@ -29,10 +29,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class KoboRatingServiceTest {
     @Mock
-    private BookAccessService bookAccessService;
-
-    @Mock
-    private BookRepository bookRepository;
+    private KoboBookService koboBookService;
 
     @Mock
     private UserBookProgressRepository userBookProgressRepository;
@@ -71,11 +68,10 @@ class KoboRatingServiceTest {
     }
 
     @Test
-    void updatePersonalRating_throwsForNoAccessUser() {
+    void updatePersonalRating_throwsForNoBook() {
         BookLoreUser user = getFakeUser();
 
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(false);
-        when(bookRepository.findById(123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
+        when(koboBookService.getBook(user, 123L)).thenReturn(Optional.empty());
 
         assertThrows(APIException.class, () -> service.updatePersonalRating(user, 123L, 0));
     }
@@ -84,8 +80,7 @@ class KoboRatingServiceTest {
     void updatePersonalRating_sideEffectSavesUserProgress() {
         BookLoreUser user = getFakeUser();
 
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findById(123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
+        when(koboBookService.getBook(user, 123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
 
         service.updatePersonalRating(user, 123L, 0);
 
@@ -101,8 +96,7 @@ class KoboRatingServiceTest {
     void updatePersonalRating_sideEffectDoublesRating() {
         BookLoreUser user = getFakeUser();
 
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findById(123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
+        when(koboBookService.getBook(user, 123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
 
         service.updatePersonalRating(user, 123L, 4);
 
@@ -117,8 +111,7 @@ class KoboRatingServiceTest {
     void updatePersonalRating_sideEffectMinimumRating() {
         BookLoreUser user = getFakeUser();
 
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findById(123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
+        when(koboBookService.getBook(user, 123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
 
         service.updatePersonalRating(user, 123L, -1);
 
@@ -133,8 +126,7 @@ class KoboRatingServiceTest {
     void updatePersonalRating_sideEffectMaximumRating() {
         BookLoreUser user = getFakeUser();
 
-        when(bookAccessService.isAccessible(any(), any())).thenReturn(true);
-        when(bookRepository.findById(123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
+        when(koboBookService.getBook(user, 123L)).thenReturn(Optional.of(getFakeBook(123L, 2L)));
 
         service.updatePersonalRating(user, 123L, 6);
 

@@ -17,6 +17,7 @@ import org.booklore.repository.KoboReadingStateRepository;
 import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.repository.UserRepository;
 import org.booklore.service.hardcover.HardcoverSyncService;
+import org.booklore.service.kobo.KoboBookService;
 import org.booklore.service.kobo.KoboReadingStateBuilder;
 import org.booklore.service.kobo.KoboReadingStateService;
 import org.booklore.service.kobo.KoboSettingsService;
@@ -57,10 +58,7 @@ class KoboReadingStateServiceTest {
     
     @Mock
     private UserBookProgressRepository progressRepository;
-    
-    @Mock
-    private BookRepository bookRepository;
-    
+
     @Mock
     private UserRepository userRepository;
     
@@ -78,6 +76,9 @@ class KoboReadingStateServiceTest {
 
     @Mock
     private KoreaderService koreaderService;
+
+    @Mock
+    private KoboBookService koboBookService;
 
     @Mock
     private UserBookFileProgressRepository fileProgressRepository;
@@ -114,8 +115,6 @@ class KoboReadingStateServiceTest {
                 .thenAnswer(invocation -> progressRepository.findByUserIdAndBookId(
                         invocation.getArgument(0),
                         invocation.getArgument(1)));
-        lenient().when(bookRepository.findByIdWithBookFiles(anyLong()))
-                .thenAnswer(invocation -> bookRepository.findById(invocation.getArgument(0)));
         lenient().when(repository
                 .findFirstByEntitlementIdAndUserIdIsNullOrderByPriorityTimestampDescLastModifiedStringDescIdDesc(
                         anyString()))
@@ -159,7 +158,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
 
@@ -203,7 +202,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
 
@@ -255,7 +254,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(999L)).thenReturn(Optional.empty());
+        when(koboBookService.getBook(testUser, 999L)).thenReturn(Optional.empty());
 
         assertDoesNotThrow(() -> service.saveReadingState(List.of(readingState)));
         verify(progressRepository, never()).save(any());
@@ -287,7 +286,7 @@ class KoboReadingStateServiceTest {
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(progress));
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(readingStateBuilder.buildReadingStateFromProgress(eq(entitlementId), eq(progress), isNull())).thenReturn(expectedState);
 
         List<KoboReadingState> result = service.getReadingState(entitlementId);
@@ -378,7 +377,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.empty());
 
@@ -410,7 +409,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.empty());
 
@@ -478,6 +477,7 @@ class KoboReadingStateServiceTest {
         existingEntity.setEntitlementId(entitlementId);
         existingEntity.setUserId(1L);
 
+        when(koboBookService.getBook(eq(testUser), any())).thenReturn(Optional.of(BookEntity.builder().build()));
         when(mapper.toDto(existingEntity)).thenReturn(existingState);
         when(mapper.toEntity(any())).thenReturn(
                 KoboReadingStateEntity.builder()
@@ -540,6 +540,7 @@ class KoboReadingStateServiceTest {
         existingEntity.setEntitlementId(entitlementId);
         existingEntity.setUserId(1L);
 
+        when(koboBookService.getBook(eq(testUser), any())).thenReturn(Optional.of(BookEntity.builder().build()));
         when(mapper.toDto(existingEntity)).thenReturn(existingState);
         when(mapper.toEntity(any())).thenReturn(
                 KoboReadingStateEntity.builder()
@@ -609,7 +610,7 @@ class KoboReadingStateServiceTest {
         progress.setEpubProgressPercent(65f);
         progress.setLastReadTime(Instant.parse("2025-06-01T10:00:00Z"));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(progress));
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(fileProgressRepository.findByUserIdAndBookFileId(1L, primaryFile.getId())).thenReturn(Optional.empty());
 
         KoboReadingState.CurrentBookmark webBookmark = KoboReadingState.CurrentBookmark.builder()
@@ -656,7 +657,7 @@ class KoboReadingStateServiceTest {
         progress.setEpubProgressPercent(65f);
         progress.setLastReadTime(Instant.parse("2025-06-01T10:00:00Z"));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(progress));
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
 
         UserBookFileProgressEntity fileProgress = new UserBookFileProgressEntity();
         fileProgress.setContentSourceProgressPercent(22f);
@@ -721,7 +722,7 @@ class KoboReadingStateServiceTest {
         progress.setEpubProgressPercent(55f);
         progress.setLastReadTime(Instant.parse("2025-06-15T12:00:00Z"));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(progress));
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(fileProgressRepository.findByUserIdAndBookFileId(1L, primaryFile.getId())).thenReturn(Optional.empty());
         when(readingStateBuilder.shouldUseWebReaderProgress(progress)).thenReturn(false);
 
@@ -772,7 +773,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
         UserBookFileProgressEntity fileProgress = new UserBookFileProgressEntity();
@@ -844,7 +845,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
         when(fileProgressRepository.findByUserIdAndBookFileId(1L, primaryFile.getId())).thenReturn(Optional.of(fileProgress));
@@ -906,7 +907,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
         when(progressRepository.save(any())).thenReturn(existingProgress);
@@ -951,7 +952,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
         when(fileProgressRepository.findByUserIdAndBookFileId(1L, 10L)).thenReturn(Optional.of(fileProgress));
@@ -990,7 +991,7 @@ class KoboReadingStateServiceTest {
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(progress));
         BookFileEntity primaryFile = setPrimaryEpub(10L);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         UserBookFileProgressEntity fileProgress = new UserBookFileProgressEntity();
         fileProgress.setContentSourceProgressPercent(35f);
         when(fileProgressRepository.findByUserIdAndBookFileId(1L, primaryFile.getId())).thenReturn(Optional.of(fileProgress));
@@ -1033,7 +1034,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.empty());
 
@@ -1067,7 +1068,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.empty());
 
@@ -1100,7 +1101,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.empty());
 
@@ -1134,7 +1135,7 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(readingState);
         when(repository.findByEntitlementIdAndUserId(entitlementId, 1L)).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(1L, 100L)).thenReturn(Optional.of(existingProgress));
 
@@ -1167,8 +1168,8 @@ class KoboReadingStateServiceTest {
         when(mapper.toDto(any(KoboReadingStateEntity.class))).thenReturn(state1, state2);
         when(repository.findByEntitlementIdAndUserId(anyString(), eq(1L))).thenReturn(Optional.empty());
         when(repository.save(any())).thenReturn(entity);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
-        when(bookRepository.findById(200L)).thenReturn(Optional.of(book2));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 200L)).thenReturn(Optional.of(book2));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         when(progressRepository.findByUserIdAndBookId(eq(1L), anyLong())).thenReturn(Optional.empty());
         when(progressRepository.save(any())).thenReturn(new UserBookProgressEntity());

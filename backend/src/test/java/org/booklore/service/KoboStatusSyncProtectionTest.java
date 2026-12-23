@@ -10,11 +10,11 @@ import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.KoboReadingStateEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.ReadStatus;
-import org.booklore.repository.BookRepository;
 import org.booklore.repository.KoboReadingStateRepository;
 import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.repository.UserRepository;
 import org.booklore.service.hardcover.HardcoverSyncService;
+import org.booklore.service.kobo.KoboBookService;
 import org.booklore.service.kobo.KoboReadingStateBuilder;
 import org.booklore.service.kobo.KoboReadingStateService;
 import org.booklore.service.kobo.KoboSettingsService;
@@ -50,8 +50,6 @@ class KoboStatusSyncProtectionTest {
     @Mock
     private UserBookProgressRepository progressRepository;
     @Mock
-    private BookRepository bookRepository;
-    @Mock
     private UserRepository userRepository;
     @Mock
     private AuthenticationService authenticationService;
@@ -65,6 +63,9 @@ class KoboStatusSyncProtectionTest {
 
     @Mock
     private KoreaderService koreaderService;
+
+    @Mock
+    private KoboBookService koboBookService;
 
     @InjectMocks
     private KoboReadingStateService service;
@@ -88,7 +89,7 @@ class KoboStatusSyncProtectionTest {
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
         when(koboSettingsService.getCurrentUserSettings()).thenReturn(testSettings);
-        when(bookRepository.findById(100L)).thenReturn(Optional.of(testBook));
+        when(koboBookService.getBook(testUser, 100L)).thenReturn(Optional.of(testBook));
         when(userRepository.findById(1L)).thenReturn(Optional.of(testUserEntity));
         lenient().when(repository
                 .findFirstByEntitlementIdAndUserIdIsNullOrderByPriorityTimestampDescLastModifiedStringDescIdDesc(
