@@ -158,8 +158,4 @@ public class ShelfService {
         return shelfRepository.findById(shelfId)
                 .orElseThrow(() -> ApiError.SHELF_NOT_FOUND.createException(shelfId));
     }
-
-    public Optional<ShelfEntity> getShelf(Long id, String name) {
-        return shelfRepository.findByUserIdAndName(id, name);
-    }
 }
