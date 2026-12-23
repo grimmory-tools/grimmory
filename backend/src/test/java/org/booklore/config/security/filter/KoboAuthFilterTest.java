@@ -92,6 +92,7 @@ public class KoboAuthFilterTest {
         koboAuthFilter.doFilterInternal(request, response, filterChain);
 
         verify(response, never()).sendError(anyInt(), anyString());
+        verify(filterChain).doFilter(request, response);
 
         ArgumentCaptor<Authentication> captor = ArgumentCaptor.forClass(Authentication.class);
         verify(securityContext).setAuthentication(captor.capture());
@@ -129,6 +130,7 @@ public class KoboAuthFilterTest {
 
         verify(securityContext, never()).setAuthentication(any());
         verify(response).sendError(403, "Insufficient permissions");
+        verify(filterChain, never()).doFilter(any(), any());
     }
 
     @Test
@@ -151,6 +153,7 @@ public class KoboAuthFilterTest {
 
         verify(securityContext, never()).setAuthentication(any());
         verify(response).sendError(401, "Invalid KOBO token");
+        verify(filterChain, never()).doFilter(any(), any());
     }
 
     @Test
@@ -168,6 +171,7 @@ public class KoboAuthFilterTest {
 
         verify(securityContext, never()).setAuthentication(any());
         verify(response).sendError(401, "Invalid KOBO token");
+        verify(filterChain, never()).doFilter(any(), any());
     }
 
     @Test
@@ -192,5 +196,6 @@ public class KoboAuthFilterTest {
 
         verify(securityContext, never()).setAuthentication(any());
         verify(response).sendError(401, "User not found");
+        verify(filterChain, never()).doFilter(any(), any());
     }
 }
