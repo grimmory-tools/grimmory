@@ -1,6 +1,7 @@
 package org.booklore.service;
 
 import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.APIException;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.service.audit.AuditService;
 import org.booklore.model.dto.MagicShelf;
@@ -14,12 +15,12 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,6 +71,24 @@ class MagicShelfServiceTest {
         assertNull(saved.getIcon());
         assertNull(saved.getIconType());
         assertEquals("Unread Books", saved.getName());
+    }
+
+    @Test
+    void createShelf_alreadyExists_shouldReject() {
+        MagicShelf dto = new MagicShelf();
+        dto.setName("Unread Books");
+        dto.setIcon("star");
+        dto.setIconType(IconType.LUCIDE);
+        dto.setFilterJson("{}");
+        dto.setIsPublic(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.existsByUserIdAndName(1L, "Unread Books")).thenReturn(true);
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
+
+        assertEquals("Magic Shelf already exists: Unread Books", ex.getMessage());
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
     }
 
     @Test
@@ -190,5 +209,113 @@ class MagicShelfServiceTest {
 
         assertNull(result.getIcon());
         assertNull(result.getIconType());
+    }
+
+    @Test
+    void updateShelf_shouldRejectWhenOtherUser() {
+        MagicShelfEntity existing = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(2L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{\"status\": \"reading\"}")
+                .isPublic(true)
+                .build();
+
+        MagicShelf dto = new MagicShelf();
+        dto.setId(1L);
+        dto.setName("Updated Shelf");
+        dto.setIcon("bookmark");
+        dto.setIconType(IconType.CUSTOM_SVG);
+        dto.setFilterJson("{\"status\": \"updated\"}");
+        dto.setIsPublic(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
+
+        verify(magicShelfRepository, never()).save(any(MagicShelfEntity.class));
+
+        assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void updateShelf_shouldRejectWhenExistingIsPublicForNonAdmin() {
+        user.getPermissions().setAdmin(false);
+
+        MagicShelfEntity existing = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{\"status\": \"reading\"}")
+                .isPublic(true)
+                .build();
+
+        MagicShelf dto = new MagicShelf();
+        dto.setId(1L);
+        dto.setName("Updated Shelf");
+        dto.setIcon("bookmark");
+        dto.setIconType(IconType.CUSTOM_SVG);
+        dto.setFilterJson("{\"status\": \"updated\"}");
+        dto.setIsPublic(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
+
+        verify(magicShelfRepository, never()).save(any(MagicShelfEntity.class));
+
+        assertEquals("'Old Shelf' Magic Shelf can't be updated", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
+    void deleteShelf_shouldDeleteAcceptableShelf() {
+        MagicShelfEntity magicShelfEntity = MagicShelfEntity.builder()
+                .userId(1L)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(magicShelfEntity));
+
+        magicShelfService.deleteShelf(1L);
+
+        verify(magicShelfRepository).deleteById(1L);
+    }
+
+    @Test
+    void deleteShelf_shouldRejectNotFound() {
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.empty());
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.deleteShelf(1L));
+
+        verify(magicShelfRepository, never()).deleteById(any());
+
+        assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void deleteShelf_shouldRejectOtherUser() {
+        MagicShelfEntity magicShelfEntity = MagicShelfEntity.builder()
+                .userId(2L)
+                .build();
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(magicShelfEntity));
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.deleteShelf(1L));
+
+        verify(magicShelfRepository, never()).deleteById(any());
+
+        assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     }
 }
