@@ -24,7 +24,7 @@ public class KoboBookService {
     private final KoboCompatibilityService koboCompatibilityService;
 
     private boolean hasShelf(BookEntity book, Shelf shelf) {
-        return book.getShelves()
+        return book.getShelves() != null && book.getShelves()
                 .stream()
                 .anyMatch(s -> shelf.getId().equals(s.getId()));
     }

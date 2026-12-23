@@ -82,6 +82,22 @@ public class KoboBookServiceTest {
         }
 
         @Test
+        void shouldIgnoreMissingKoboShelf() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(Set.of(ShelfEntity.builder().id(100L).build()))
+                    .id(1001L)
+                    .build();
+
+            when(shelfService.getUserKoboShelf()).thenReturn(null);
+
+            var actual = koboBookService.getBookByCoverHash(user, "example");
+
+            assertThat(actual).isEmpty();
+        }
+
+        @Test
         void shouldIgnoreInaccessibleBooks() {
             BookLoreUser user = BookLoreUser.builder().id(1L).build();
             Shelf shelf = Shelf.builder().id(100L).build();
@@ -120,6 +136,46 @@ public class KoboBookServiceTest {
             assertThat(actual).isEmpty();
 
             verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+        }
+
+        @Test
+        void shouldIgnoreNullShelfBook() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(null)
+                    .id(1001L)
+                    .build();
+
+            when(bookRepository.findByIdForKobo(1001L)).thenReturn(Optional.of(book));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var actual = koboBookService.getBook(user, 1001L);
+
+            assertThat(actual).isEmpty();
+
+            verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(eq(book));
+        }
+
+        @Test
+        void shouldIgnoreNoShelfBook() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(Set.of())
+                    .id(1001L)
+                    .build();
+
+            when(bookRepository.findByIdForKobo(1001L)).thenReturn(Optional.of(book));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var actual = koboBookService.getBook(user, 1001L);
+
+            assertThat(actual).isEmpty();
+
+            verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(eq(book));
         }
 
         @Test
@@ -187,6 +243,22 @@ public class KoboBookServiceTest {
         }
 
         @Test
+        void shouldIgnoreMissingKoboShelf() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(Set.of(ShelfEntity.builder().id(100L).build()))
+                    .id(1001L)
+                    .build();
+
+            when(shelfService.getUserKoboShelf()).thenReturn(null);
+
+            var actual = koboBookService.getBookByCoverHash(user, "example");
+
+            assertThat(actual).isEmpty();
+        }
+
+        @Test
         void shouldIgnoreInaccessibleBooks() {
             BookLoreUser user = BookLoreUser.builder().id(1L).build();
             Shelf shelf = Shelf.builder().id(100L).build();
@@ -225,6 +297,46 @@ public class KoboBookServiceTest {
             assertThat(actual).isEmpty();
 
             verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+        }
+
+        @Test
+        void shouldIgnoreNullShelfBook() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(null)
+                    .id(1001L)
+                    .build();
+
+            when(bookRepository.findByBookCoverHashForKobo("example")).thenReturn(Optional.of(book));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var actual = koboBookService.getBookByCoverHash(user, "example");
+
+            assertThat(actual).isEmpty();
+
+            verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(eq(book));
+        }
+
+        @Test
+        void shouldIgnoreNoShelfBook() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            BookEntity book = BookEntity.builder()
+                    .shelves(Set.of())
+                    .id(1001L)
+                    .build();
+
+            when(bookRepository.findByBookCoverHashForKobo("example")).thenReturn(Optional.of(book));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var actual = koboBookService.getBookByCoverHash(user, "example");
+
+            assertThat(actual).isEmpty();
+
+            verify(bookAccessService, never()).isAccessible(eq(user), eq(book));
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(eq(book));
         }
 
         @Test
