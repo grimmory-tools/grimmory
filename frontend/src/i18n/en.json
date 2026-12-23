@@ -721,8 +721,12 @@
       "saveError": "Failed to save library metadata options. Please try again.",
       "exportSuccess": "Exported sidecar files for {{count}} books.",
       "exportComplete": "Export Complete",
+      "exportFailed": "Export Failed",
+      "exportError": "Failed to export sidecar files. Please try again.",
       "importSuccess": "Imported metadata from {{count}} sidecar files.",
-      "importComplete": "Import Complete"
+      "importComplete": "Import Complete",
+      "importFailed": "Import Failed",
+      "importError": "Failed to import from sidecar files. Please try again."
     }
   },
   "settingsApp": {
