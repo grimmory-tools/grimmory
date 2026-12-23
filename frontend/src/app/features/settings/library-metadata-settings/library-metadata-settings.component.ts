@@ -1,4 +1,4 @@
-import {Component, computed, DestroyRef, effect, inject} from '@angular/core';
+import {Component, DestroyRef, effect, inject} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {Accordion, AccordionPanel, AccordionHeader, AccordionContent} from '@openng/optimus-ui/accordion';
@@ -60,8 +60,6 @@ export class LibraryMetadataSettingsComponent {
     filters: {mutationKey: metadataSourceCommandKeys.importLibrarySidecars(), status: 'pending'},
     select: ({state}: Mutation<unknown, Error, {libraryId: number}>) => state.variables?.libraryId,
   }));
-  protected readonly sidecarsBusy = computed(() =>
-    this.exportingLibraryIds().length > 0 || this.importingLibraryIds().length > 0);
 
   defaultMetadataOptions: MetadataRefreshOptions = this.getDefaultMetadataOptions();
   libraryMetadataOptions: Record<number, MetadataRefreshOptions> = {};
