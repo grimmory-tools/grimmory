@@ -3,6 +3,7 @@ import {computed, Component, DestroyRef, effect, inject, OnInit, signal} from '@
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationSkipped, NavigationStart, Router} from '@angular/router';
 import {UserService} from '../../../settings/user-management/user.service';
+import {bookActionPermissions} from '../../../book/data/book-actions';
 import {Book} from '../../../book/model/book.model';
 import {filter, map, take} from 'rxjs/operators';
 import {BookService} from '../../../book/service/book.service';
@@ -92,21 +93,15 @@ export class BookMetadataCenterComponent implements OnInit {
     const index = bookIds.indexOf(this.currentBookId() ?? -1);
     return index === -1 ? null : {current: index + 1, total: bookIds.length};
   });
-  readonly canEditMetadata = computed(() => {
-    const user = this.userService.currentUser();
-    return user?.permissions?.canEditMetadata ?? false;
-  });
-  readonly admin = computed(() => {
-    const user = this.userService.currentUser();
-    return user?.permissions?.admin ?? false;
-  });
+  readonly canEditMetadata = computed(() =>
+    bookActionPermissions(this.userService.currentUser()?.permissions).canEditMetadata);
   get isPhysical(): boolean { return this.book()?.isPhysical ?? false; }
   readonly isLocalStorage = computed(() => this.appSettingsService.appSettings()?.diskType === 'LOCAL');
   get canShowSidecarTab(): boolean {
     const settings = this.appSettingsService.appSettings();
     const sidecarEnabled = settings?.metadataPersistenceSettings?.sidecarSettings?.enabled ?? false;
 
-    return (this.admin() || this.canEditMetadata()) && !this.isPhysical && this.isLocalStorage() && sidecarEnabled;
+    return this.canEditMetadata() && !this.isPhysical && this.isLocalStorage() && sidecarEnabled;
   }
   private readonly tabConfigs: readonly {id: BookMetadataTab; label: () => string; icon: LucideIconData}[] = [
     {id: BookMetadataTab.View, label: translateSignal('metadata.center.tabView'), icon: LucideBook.icon},
@@ -211,7 +206,7 @@ export class BookMetadataCenterComponent implements OnInit {
         return true;
       case BookMetadataTab.Edit:
       case BookMetadataTab.Match:
-        return this.admin() || this.canEditMetadata();
+        return this.canEditMetadata();
       case BookMetadataTab.Sidecar:
         return this.canShowSidecarTab;
       default:

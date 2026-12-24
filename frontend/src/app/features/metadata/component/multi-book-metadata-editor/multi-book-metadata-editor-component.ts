@@ -1,6 +1,7 @@
-import {Component, computed, effect, inject, signal} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
 import {Tab, TabList, TabPanel, TabPanels, Tabs} from '@openng/optimus-ui/tabs';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
+import {bookActionPermissions} from '../../../book/data/book-actions';
 import {BookService} from '../../../book/service/book.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {MetadataEditorComponent} from '../book-metadata-center/metadata-editor/metadata-editor.component';
@@ -45,17 +46,8 @@ export class MultiBookMetadataEditorComponent {
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly position = computed(() => ({current: this.currentIndex() + 1, total: this.bookIds.length}));
 
-  canEditMetadata = false;
-  admin = false;
-
-  constructor() {
-    effect(() => {
-      const user = this.userService.currentUser();
-      if (!user) return;
-      this.canEditMetadata = user.permissions?.canEditMetadata ?? false;
-      this.admin = user.permissions?.admin ?? false;
-    });
-  }
+  protected readonly canEditMetadata = computed(() =>
+    bookActionPermissions(this.userService.currentUser()?.permissions).canEditMetadata);
 
   handleNextBook() {
     const next = this.currentIndex() + 1;

@@ -8,6 +8,7 @@ import {ConfirmationService} from '@openng/optimus-ui/api';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {UserService} from '../../../settings/user-management/user.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
+import {bookActionPermissions} from '../../data/book-actions';
 import {BookCommandService} from '../../data/book-command.service';
 import {BookQueryService} from '../../data/book-query.service';
 import type {BookReviewResponse} from '../../data/book-response.models';
@@ -62,10 +63,8 @@ export class BookReviewsComponent {
   });
   readonly loading = computed(() => this.reviewsQuery.isPending() || this.refreshing());
 
-  readonly hasPermission = computed(() => {
-    const permissions = this.userService.currentUser()?.permissions;
-    return !!permissions?.admin || !!permissions?.canEditMetadata;
-  });
+  readonly hasPermission = computed(() =>
+    bookActionPermissions(this.userService.currentUser()?.permissions).canEditMetadata);
   private readonly reviewSettings = computed(() => this.appSettingsService.appSettings()?.metadataPublicReviewsSettings);
   readonly reviewDownloadEnabled = computed(() => this.reviewSettings()?.downloadEnabled ?? true);
   private readonly autoDownloadEnabled = computed(() =>

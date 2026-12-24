@@ -2,6 +2,14 @@ import {ChangeDetectionStrategy, computed, Component, inject, input, linkedSigna
 import {UpperCasePipe} from '@angular/common';
 import {injectInfiniteQuery, injectQuery} from '@tanstack/angular-query';
 import {Book, FileInfo} from '../../../../../book/model/book.model';
+import {
+  bookActionPermissions,
+  bookAllFiles,
+  bookContentFiles,
+  canDetachBookFile,
+  isOnlyContentFile,
+} from '../../../../../book/data/book-actions';
+import {UserService} from '../../../../../settings/user-management/user.service';
 import {BookNavigationService, type ReadOptions} from '../../../../../book/service/book-navigation.service';
 import {BookMenuComponent} from '../../../../../book/components/book-menu/book-menu.component';
 import {BookRowComponent} from '../../../../../book/components/book-row/book-row.component';
@@ -95,6 +103,7 @@ const ROW_SIZE = 24;
 })
 export class MetadataTabsComponent {
   private readonly bookQuery = inject(BookQueryService);
+  private readonly userService = inject(UserService);
   private readonly appSettingsService = inject(AppSettingsService);
   protected urlHelper = inject(UrlHelperService);
   private readonly bookNavigation = inject(BookNavigationService);
@@ -115,24 +124,20 @@ export class MetadataTabsComponent {
   private readonly similarEnabled = computed(() => this.appSettingsService.appSettings()?.similarBookRecommendation ?? false);
 
   readonly supportsDualCovers = computed(() => this.bookMetadataManageService.supportsDualCovers(this.book()));
-  readonly fileState = computed(() => {
-    const book = this.book();
-    const contentFileCount = (book.primaryFile ? 1 : 0) + (book.alternativeFormats?.length ?? 0);
-    const allFileCount = contentFileCount + (book.supplementaryFiles?.length ?? 0);
-
-    return {
-      canDetach: allFileCount > 1,
-      hasAudiobookFormat: book.primaryFile?.bookType === 'AUDIOBOOK' || book.alternativeFormats?.some(file => file.bookType === 'AUDIOBOOK') === true,
-      hasMultipleContentFiles: contentFileCount > 1,
-      isPhysical: contentFileCount === 0,
-      totalContentFiles: contentFileCount,
-    };
-  });
+  protected readonly actionPermissions = computed(() =>
+    bookActionPermissions(this.userService.currentUser()?.permissions));
+  private readonly hasAudiobookFormat = computed(() =>
+    bookContentFiles(this.book()).some(file => file.bookType === 'AUDIOBOOK'));
+  private readonly allFiles = computed(() => bookAllFiles(this.book()));
+  protected readonly fileCount = computed(() => this.allFiles().length);
+  protected readonly detachableFileIds = computed(() => new Set(this.actionPermissions().canManageLibrary
+    ? this.allFiles().map(file => file.id).filter(fileId => canDetachBookFile(this.book(), fileId))
+    : []));
   readonly availableTabs = computed<MetadataTab[]>(() => [
     ...(this.seriesName() ? [metadataTab('series', 'pi pi-ethereum', 'moreInSeries')] : []),
     ...(this.similarEnabled() ? [metadataTab('similar', 'pi pi-bookmark', 'similarBooks')] : []),
     ...(this.supportsDualCovers() ? [metadataTab('covers', 'pi pi-images', 'covers')] : []),
-    ...(this.fileState().hasAudiobookFormat ? [metadataTab('chapters', 'pi pi-headphones', 'chapters')] : []),
+    ...(this.hasAudiobookFormat() ? [metadataTab('chapters', 'pi pi-headphones', 'chapters')] : []),
     metadataTab('files', 'pi pi-folder-open', 'files'),
     metadataTab('notes', 'pi pi-pen-to-square', 'notes'),
     metadataTab('sessions', 'pi pi-clock', 'readingSessions'),
@@ -188,8 +193,7 @@ export class MetadataTabsComponent {
   }
 
   deleteFile(book: Book, fileId: number, fileName: string, isPrimary: boolean): void {
-    const isOnlyFormat = !book.alternativeFormats?.length;
-    this.deleteBookFile.emit({ book, fileId, fileName, isPrimary, isOnlyFormat });
+    this.deleteBookFile.emit({ book, fileId, fileName, isPrimary, isOnlyFormat: isOnlyContentFile(book, fileId) });
   }
 
   deleteSupplementary(bookId: number, fileId: number, fileName: string): void {

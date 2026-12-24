@@ -1,5 +1,6 @@
 @if (book; as book) {
   <div class="metadata-viewer-container" *transloco="let t; prefix: 'metadata.viewer'">
+    @let progress = grimmoryProgress();
     <div class="metadata-header">
 
       <div class="cover-section">
@@ -22,8 +23,7 @@
 
           <div
             class="cover-progress-bar-container"
-            [style.--progress-count]="getProgressCount(book)">
-            @let progress = getProgressPercent(book);
+            [style.--progress-count]="progressCount()">
             @if (progress !== null) {
               <p-progressBar
                 [value]="progress"
@@ -36,24 +36,26 @@
               />
             }
 
-            @if (getKoProgressPercent(book) !== null) {
+            @let koreaderProgress = book.koreaderProgress?.percentage ?? null;
+            @if (koreaderProgress !== null) {
               <p-progressBar
-                [value]="getKoProgressPercent(book)"
+                [value]="koreaderProgress"
                 [showValue]="false"
                 class="cover-progress-bar"
                 [class]="[
-                  getKoProgressPercent(book) === 100 ? 'progress-complete-ko' : 'progress-incomplete-ko'
+                  koreaderProgress === 100 ? 'progress-complete-ko' : 'progress-incomplete-ko'
                 ]"
               />
             }
 
-            @if (getKoboProgressPercent(book) !== null) {
+            @let koboProgress = book.koboProgress?.percentage ?? null;
+            @if (koboProgress !== null) {
               <p-progressBar
-                [value]="getKoboProgressPercent(book)"
+                [value]="koboProgress"
                 [showValue]="false"
                 class="cover-progress-bar"
                 [class]="[
-                  getKoboProgressPercent(book) === 100 ? 'progress-complete-kobo' : 'progress-incomplete-kobo'
+                  koboProgress === 100 ? 'progress-complete-kobo' : 'progress-incomplete-kobo'
                 ]"
               />
             }
@@ -307,10 +309,10 @@
             <div class="metadata-item">
               <span class="metadata-key">{{ t('grimmoryProgressLabel') }}</span>
               <span class="metadata-value-group">
-                <app-tag size="3xs" variant="pill" [color]="getProgressColor(getProgressPercent(book))">
-                  {{ getProgressPercent(book) !== null ? getProgressPercent(book) + '%' : 'N/A' }}
+                <app-tag size="3xs" variant="pill" [color]="getProgressColor(progress)">
+                  {{ progress !== null ? progress + '%' : 'N/A' }}
                 </app-tag>
-                @if (getProgressPercent(book) !== null) {
+                @if (canResetGrimmoryProgress()) {
                   <p-button
                     [pTooltip]="t('resetProgress')"
                     tooltipPosition="bottom"
@@ -495,7 +497,7 @@
               }
             }
 
-            @if (hasDigitalFile(book)) {
+            @if (book.primaryFile) {
               <div class="metadata-item">
                 <span class="metadata-key">{{ t('fileSizeLabel') }}</span>
                 @if (book?.primaryFile?.fileSizeKb) {
@@ -509,7 +511,7 @@
             }
           </div>
 
-          @if (hasDigitalFile(book)) {
+          @if (book.primaryFile) {
             <div class="file-path-section">
               <span class="metadata-key">{{ t('filePathLabel') }}</span>
               <i class="pi eye-icon" role="button" tabindex="0" [class]="showFilePath ? 'pi-eye-slash' : 'pi-eye'" (click)="showFilePath = !showFilePath" (keydown.enter)="showFilePath = !showFilePath"></i>
@@ -520,30 +522,30 @@
           }
         </div>
 
-        @if (userService.currentUser(); as currentUser) {
+        @if (userService.currentUser()) {
           <div class="action-buttons-container">
             <div class="action-buttons">
               @if (position(); as position) {
                 <app-optimus-book-stepper class="action-group navigation-group" [position]="position" (previousBookClicked)="previousBookClicked.emit()" (nextBookClicked)="nextBookClicked.emit()" />
               }
-              @if (hasDigitalFile(book)) {
+              @if (readButton(); as readButton) {
                 <div class="action-group primary-actions">
                   @if (readMenuItems().length > 0) {
-                    <p-splitbutton [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" [model]="readMenuItems()" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
+                    <p-splitbutton [label]="readButton.labelKey | transloco" [icon]="readButton.icon" [model]="readMenuItems()" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
                   } @else {
-                    <p-button [label]="getReadButtonLabel(book)" [icon]="getReadButtonIcon(book)" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
+                    <p-button [label]="readButton.labelKey | transloco" [icon]="readButton.icon" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
                   }
                 </div>
               }
               <div class="action-group secondary-actions">
-                @if ((currentUser.permissions.canDownload || currentUser.permissions.admin) && hasAnyFiles(book)) {
+                @if (actionPermissions().canDownload && hasContentFiles()) {
                   @if ((book!.alternativeFormats && book!.alternativeFormats.length > 0) || (book!.supplementaryFiles && book!.supplementaryFiles.length > 0)) {
                     <p-splitbutton [label]="(getDisplayFormat(book.primaryFile) ?? 'File') + ' · ' + formatFileSize(book.primaryFile)" icon="pi pi-download" [model]="downloadMenuItems()" (onClick)="download(book)" severity="success" outlined class="mobile-icon-only"/>
                   } @else {
                     <p-button [label]="(getDisplayFormat(book.primaryFile) ?? 'File') + ' · ' + formatFileSize(book.primaryFile)" icon="pi pi-download" severity="success" outlined (onClick)="download(book)" class="mobile-icon-only" />
                   }
                 }
-                @if (currentUser.permissions.canEditMetadata || currentUser.permissions.admin) {
+                @if (actionPermissions().canEditMetadata) {
                   <p-button
                     [label]="isAutoFetching ? t('fetchingBtn') : t('fetchMetadataBtn')"
                     [icon]="isAutoFetching ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"

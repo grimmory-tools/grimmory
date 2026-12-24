@@ -95,11 +95,6 @@
       "count": 1
     }
   },
-  "src/app/features/author/detail/author-detail/author-detail.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/features/author/detail/author-editor/author-editor.component.ts": {
     "typescript/no-unsafe-assignment": {
       "count": 8
@@ -506,7 +501,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/book-metadata-center.component.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-argument": {
       "count": 1
@@ -588,7 +583,7 @@
       "count": 2
     },
     "typescript/no-unnecessary-condition": {
-      "count": 22
+      "count": 7
     },
     "typescript/no-unsafe-assignment": {
       "count": 3
@@ -678,7 +673,7 @@
   },
   "src/app/features/metadata/component/multi-book-metadata-editor/multi-book-metadata-editor-component.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 6
+      "count": 2
     },
     "typescript/no-unsafe-assignment": {
       "count": 1

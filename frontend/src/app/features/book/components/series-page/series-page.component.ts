@@ -23,6 +23,7 @@ import {AuthorQueryService} from '../../../author/data/author-query.service';
 import {BookQueryService} from '../../data/book-query.service';
 import {type BookPageParams} from '../../data/book-query-params';
 import {type BookSummary} from '../../data/book-response.models';
+import {bookProgressPercentage} from '../../data/book-actions';
 import {createBrowseResults} from '../../../../shared/browse/results';
 import {BookGridComponent} from '../book-grid/book-grid.component';
 import {BOOK_READ_STATUS_LABEL_KEYS, bookReadStatusLabelKey, CLEAR_BOOK_READ_STATUS} from '../../data/book-values';
@@ -291,19 +292,8 @@ export class SeriesPageComponent {
       target.readStatus === ReadStatus.RE_READING ||
       target.readStatus === ReadStatus.PAUSED;
 
-    let progressPercent: number | null = null;
-    if (isReading) {
-      progressPercent = target.epubProgress?.percentage
-        ?? target.pdfProgress?.percentage
-        ?? target.cbxProgress?.percentage
-        ?? target.audiobookProgress?.percentage
-        ?? target.koreaderProgress?.percentage
-        ?? target.koboProgress?.percentage
-        ?? null;
-      if (progressPercent != null) {
-        progressPercent = Math.round(progressPercent);
-      }
-    }
+    const progress = isReading ? bookProgressPercentage(target) : null;
+    const progressPercent = progress === null ? null : Math.round(progress);
 
     return {book: target, thumbnailUrl, isReading, progressPercent};
   });
@@ -438,15 +428,8 @@ export class SeriesPageComponent {
   }
 
   getBookProgress(book: Book): number | null {
-    const progress = book.epubProgress?.percentage
-      ?? book.pdfProgress?.percentage
-      ?? book.cbxProgress?.percentage
-      ?? book.audiobookProgress?.percentage
-      ?? book.koreaderProgress?.percentage
-      ?? book.koboProgress?.percentage;
-    if (progress == null || progress <= 0) return null;
-    const pct = progress > 1 ? progress : Math.round(progress * 100);
-    return Math.min(Math.round(pct), 100);
+    const progress = bookProgressPercentage(book);
+    return progress === null || progress <= 0 ? null : Math.min(Math.round(progress), 100);
   }
 
   formatDuration(totalSeconds: number): string {
