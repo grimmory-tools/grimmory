@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 
@@ -195,6 +196,30 @@ public class KoreaderService {
         }
     }
 
+    private String parseXpointer(String progress, Path path) {
+        try {
+            return epubCfiService.convertXPointerToCfi(path, progress);
+        } catch (Exception e) {
+            log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
+    private Integer parsePage(String progress) {
+        try {
+            int page = Integer.parseInt(progress);
+
+            if (page > 0) {
+                return page;
+            }
+        } catch (NumberFormatException e) {
+            log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
     private void updateProgressData(UserBookProgressEntity userProgress, KoreaderProgress koProgress, BookEntity book) {
         userProgress.setKoreaderProgress(koProgress.getProgress());
         userProgress.setKoreaderProgressPercent(koProgress.getPercentage());
@@ -213,31 +238,13 @@ public class KoreaderService {
             BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
 
             if (bookType == BookFileType.EPUB) {
-                try {
-                    String cfi = epubCfiService.convertXPointerToCfi(book.getFullFilePath(), progress);
-                    userProgress.setEpubProgress(cfi);
-                } catch (Exception e) {
-                    log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
-                }
-
+                userProgress.setEpubProgress(parseXpointer(progress, book.getFullFilePath()));
                 userProgress.setEpubProgressPercent(percent);
             } else if (bookType == BookFileType.PDF) {
-                try {
-                    int page = Integer.parseInt(progress);
-                    userProgress.setPdfProgress(page);
-                } catch (NumberFormatException e) {
-                    log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
-                }
-
+                userProgress.setPdfProgress(parsePage(progress));
                 userProgress.setPdfProgressPercent(percent);
             } else if (bookType == BookFileType.CBX) {
-                try {
-                    int page = Integer.parseInt(progress);
-                    userProgress.setCbxProgress(page);
-                } catch (NumberFormatException e) {
-                    log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
-                }
-
+                userProgress.setCbxProgress(parsePage(progress));
                 userProgress.setCbxProgressPercent(percent);
             }
         }
