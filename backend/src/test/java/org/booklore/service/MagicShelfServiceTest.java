@@ -45,7 +45,7 @@ class MagicShelfServiceTest {
     @BeforeEach
     void setUp() {
         BookLoreUser.UserPermissions permissions = new BookLoreUser.UserPermissions();
-        permissions.setAdmin(true);
+        permissions.setAdmin(false);
         user = BookLoreUser.builder().id(1L).isDefaultPassword(false).permissions(permissions).build();
     }
 
@@ -67,6 +67,8 @@ class MagicShelfServiceTest {
         dto.setFilterJson("{\"status\": \"unread\"}");
         dto.setIsPublic(input);
 
+        user.getPermissions().setAdmin(true);
+
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(magicShelfRepository.existsByUserIdAndName(1L, "Unread Books")).thenReturn(false);
         when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> {
@@ -83,6 +85,24 @@ class MagicShelfServiceTest {
         MagicShelfEntity saved = captor.getValue();
         assertEquals(expected, saved.isPublic());
         assertEquals(expected, actual.getIsPublic());
+    }
+
+    @Test
+    void createShelf_public_shouldRejectNonAdminSettingPublic() {
+        MagicShelf dto = new MagicShelf();
+        dto.setId(null);
+        dto.setName("Shelf With Icon");
+        dto.setIcon(null);
+        dto.setIconType(null);
+        dto.setFilterJson("{}");
+        dto.setIsPublic(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
+
+        assertEquals("You are not authorized to manage a public shelf", ex.getMessage());
+        verify(magicShelfRepository, never()).save(any());
     }
 
     @Test
@@ -120,7 +140,7 @@ class MagicShelfServiceTest {
         dto.setIcon("star");
         dto.setIconType(IconType.LUCIDE);
         dto.setFilterJson("{}");
-        dto.setIsPublic(true);
+        dto.setIsPublic(false);
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(magicShelfRepository.existsByUserIdAndName(1L, "Unread Books")).thenReturn(true);
@@ -336,6 +356,8 @@ class MagicShelfServiceTest {
         dto.setFilterJson("{\"status\": \"updated\"}");
         dto.setIsPublic(input);
 
+        user.getPermissions().setAdmin(true);
+
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -372,6 +394,8 @@ class MagicShelfServiceTest {
         dto.setFilterJson("{\"status\": \"updated\"}");
         dto.setIsPublic(input);
 
+        user.getPermissions().setAdmin(true);
+
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
         when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -388,6 +412,38 @@ class MagicShelfServiceTest {
     }
 
     @Test
+    void updateShelf_shouldRejectSettingPublicWithoutAdmin() {
+        user.getPermissions().setAdmin(false);
+
+        MagicShelfEntity existing = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{\"status\": \"reading\"}")
+                .isPublic(false)
+                .build();
+
+        MagicShelf dto = new MagicShelf();
+        dto.setId(1L);
+        dto.setName("Updated Shelf");
+        dto.setIcon("bookmark");
+        dto.setIconType(IconType.CUSTOM_SVG);
+        dto.setFilterJson("{\"status\": \"updated\"}");
+        dto.setIsPublic(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.createOrUpdateShelf(dto));
+
+        verify(magicShelfRepository, never()).save(any(MagicShelfEntity.class));
+
+        assertEquals("You are not authorized to manage a public shelf", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
     void deleteShelf_shouldDeleteAcceptableShelf() {
         MagicShelfEntity magicShelfEntity = MagicShelfEntity.builder()
                 .userId(1L)
@@ -395,6 +451,25 @@ class MagicShelfServiceTest {
 
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(magicShelfEntity));
+
+        magicShelfService.deleteShelf(1L);
+
+        verify(magicShelfRepository).deleteById(1L);
+    }
+
+    @Test
+    void deleteShelf_shouldDeletePublicShelfWhenAdmin() {
+        MagicShelfEntity shelf = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .filterJson("{}")
+                .isPublic(true)
+                .build();
+
+        user.getPermissions().setAdmin(true);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(shelf));
 
         magicShelfService.deleteShelf(1L);
 
@@ -429,6 +504,26 @@ class MagicShelfServiceTest {
 
         assertEquals("Magic shelf not found with ID: 1", ex.getMessage());
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void deleteShelf_shouldRejectPublicShelfWithoutAdmin() {
+        MagicShelfEntity magicShelfEntity = MagicShelfEntity.builder()
+                .userId(1L)
+                .isPublic(true)
+                .build();
+
+        user.getPermissions().setAdmin(false);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(magicShelfEntity));
+
+        var ex = assertThrows(APIException.class, () -> magicShelfService.deleteShelf(1L));
+
+        verify(magicShelfRepository, never()).deleteById(any());
+
+        assertEquals("'null' Magic Shelf can't be deleted", ex.getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
     }
 
     @Test
