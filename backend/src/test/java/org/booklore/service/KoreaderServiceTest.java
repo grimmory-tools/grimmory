@@ -25,6 +25,9 @@ import org.booklore.service.koreader.KoreaderService;
 import org.booklore.util.koreader.EpubCfiService;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -39,6 +42,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -394,8 +398,58 @@ class KoreaderServiceTest {
         assertThrows(APIException.class, () -> service.saveProgress("h", dto));
     }
 
+    static Stream<Arguments> pagedProgress() {
+        return Stream.of(
+                Arguments.argumentSet("PDF page", BookFileType.PDF, "10", 0.5f, 10, 50f, null, null),
+                Arguments.argumentSet("PDF invalid page", BookFileType.PDF, "example", 0.5f, null, 50f, null, null),
+                Arguments.argumentSet("CBX page", BookFileType.CBX, "10", 0.5f, null, null, 10, 50f),
+                Arguments.argumentSet("CBX invalid page", BookFileType.CBX, "example", 0.5f, null, null, null, 50f)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("pagedProgress")
+    void saveProgress_writesPagedProgress(
+            BookFileType bookFileType,
+            String koreaderProgress,
+            float koreaderPercentage,
+            Integer pdfPage,
+            Float pdfPercentage,
+            Integer cbxPage,
+            Float cbxPercentage
+    ) {
+        var book = bookWithPrimaryFile(7L, bookFileType);
+        var user = new BookLoreUserEntity();
+        user.setId(42L);
+
+        when(details.isSyncEnabled()).thenReturn(true);
+        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        when(userRepo.findById(42L)).thenReturn(Optional.of(user));
+        when(progressRepo.findByUserIdAndBookId(42L, 7L))
+                .thenReturn(Optional.empty());
+
+        var dto = KoreaderProgress.builder()
+                .document("h")
+                .progress(koreaderProgress)
+                .percentage(koreaderPercentage)
+                .device("d")
+                .device_id("id")
+                .build();
+
+        service.saveProgress("h", dto);
+
+        ArgumentCaptor<UserBookProgressEntity> cap = ArgumentCaptor.forClass(UserBookProgressEntity.class);
+        verify(progressRepo).save(cap.capture());
+        var saved = cap.getValue();
+        assertEquals(pdfPage, saved.getPdfProgress());
+        assertEquals(pdfPercentage, saved.getPdfProgressPercent());
+        assertEquals(cbxPage, saved.getCbxProgress());
+        assertEquals(cbxPercentage, saved.getCbxProgressPercent());
+        assertEquals(Instant.class, saved.getKoreaderLastSyncTime().getClass());
+    }
+
     @Test
-    void syncProgressToKoreader_whenEnabled_updatesPercentAndXPointer() {
+    void syncProgressToKoreader_whenEnabled_updatesPercentAndXPointerForEpub() {
         BookEntity book = epubBook(11L);
         BookLoreUserEntity user = user(42L);
         UserBookProgressEntity progress = new UserBookProgressEntity();
@@ -414,6 +468,48 @@ class KoreaderServiceTest {
         assertNotNull(progress.getKoreaderLastSyncTime());
         verify(progressRepo).save(progress);
         verify(epubCfiService).convertCfiToProgressXPointer(any(Path.class), eq("epubcfi(/6/8!/4/2/6)"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("pagedProgress")
+    void syncProgressToKoreader_updatesPagedProgress(
+            BookFileType bookFileType,
+            String koreaderProgress,
+            float koreaderPercentage,
+            Integer pdfPage,
+            Float pdfPercentage,
+            Integer cbxPage,
+            Float cbxPercentage
+    ) {
+        BookEntity book = bookWithPrimaryFile(11L, bookFileType);
+        BookLoreUserEntity user = user(42L);
+
+        UserBookProgressEntity progress = new UserBookProgressEntity();
+
+        progress.setPdfProgress(pdfPage);
+        progress.setPdfProgressPercent(pdfPercentage);
+        progress.setCbxProgress(cbxPage);
+        progress.setCbxProgressPercent(cbxPercentage);
+
+        when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
+        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
+        when(userRepo.findById(42L)).thenReturn(Optional.of(user));
+        when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
+
+        Float percentage = pdfPercentage == null ? cbxPercentage : pdfPercentage;
+        service.syncProgressToKoreader(11L, percentage, 42L);
+
+        assertEquals(koreaderPercentage, progress.getKoreaderProgressPercent());
+
+        if (pdfPage == null && cbxPage == null) {
+            assertNull(progress.getKoreaderProgress());
+        } else {
+            assertEquals(koreaderProgress, progress.getKoreaderProgress());
+        }
+        assertNotNull(progress.getKoreaderLastSyncTime());
+
+        verify(progressRepo).save(progress);
+        verify(epubCfiService, never()).convertCfiToProgressXPointer(any(Path.class), any());
     }
 
     @Test

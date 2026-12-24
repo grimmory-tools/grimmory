@@ -136,8 +136,8 @@ public class KoreaderService {
                         progress.setKoreaderDeviceId(DEFAULT_DEVICE_ID);
 
                         BookFileEntity primaryFile = book.getPrimaryBookFile();
-                        if (primaryFile != null && primaryFile.getBookType() == BookFileType.EPUB
-                                && progress.getEpubProgress() != null) {
+                        BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
+                        if (bookType == BookFileType.EPUB && progress.getEpubProgress() != null) {
                             try {
                                 String xpointer = epubCfiService.convertCfiToProgressXPointer(
                                         primaryFile.getFullFilePath(), progress.getEpubProgress());
@@ -146,6 +146,10 @@ public class KoreaderService {
                                 progress.setKoreaderProgress(null);
                                 log.warn("Failed to convert CFI to XPointer for KOReader sync", e);
                             }
+                        } else if (bookType == BookFileType.PDF && progress.getPdfProgress() != null) {
+                            progress.setKoreaderProgress(progress.getPdfProgress().toString());
+                        } else if (bookType == BookFileType.CBX && progress.getCbxProgress() != null) {
+                            progress.setKoreaderProgress(progress.getCbxProgress().toString());
                         }
 
                         progressRepository.save(progress);
@@ -199,21 +203,42 @@ public class KoreaderService {
         userProgress.setKoreaderLastSyncTime(Instant.now());
         userProgress.setLastReadTime(Instant.now());
         if (koProgress.getProgress() != null) {
-            try {
-                String cfi = epubCfiService.convertXPointerToCfi(book.getFullFilePath(), koProgress.getProgress());
+            String progress = koProgress.getProgress().trim();
+            float percent = BigDecimal
+                    .valueOf(koProgress.getPercentage() * 100f)
+                    .setScale(1, RoundingMode.HALF_UP)
+                    .floatValue();;
 
-                float percent = koProgress.getPercentage() * 100f;
-                float rounded = BigDecimal
-                        .valueOf(percent)
-                        .setScale(1, RoundingMode.HALF_UP)
-                        .floatValue();
+            BookFileEntity primaryFile = book.getPrimaryBookFile();
+            BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
 
-                userProgress.setEpubProgress(cfi);
-                userProgress.setEpubProgressPercent(rounded);
+            if (bookType == BookFileType.EPUB) {
+                try {
+                    String cfi = epubCfiService.convertXPointerToCfi(book.getFullFilePath(), progress);
+                    userProgress.setEpubProgress(cfi);
+                } catch (Exception e) {
+                    log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+                }
 
-                log.info("Converted xpointer to CFI for BookLore reader sync: {}", cfi);
-            } catch (Exception e) {
-                log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+                userProgress.setEpubProgressPercent(percent);
+            } else if (bookType == BookFileType.PDF) {
+                try {
+                    int page = Integer.parseInt(progress);
+                    userProgress.setPdfProgress(page);
+                } catch (NumberFormatException e) {
+                    log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
+                }
+
+                userProgress.setPdfProgressPercent(percent);
+            } else if (bookType == BookFileType.CBX) {
+                try {
+                    int page = Integer.parseInt(progress);
+                    userProgress.setCbxProgress(page);
+                } catch (NumberFormatException e) {
+                    log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
+                }
+
+                userProgress.setCbxProgressPercent(percent);
             }
         }
 
