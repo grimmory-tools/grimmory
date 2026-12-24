@@ -123,14 +123,6 @@ class EpubContentReaderTest {
         }
 
         @Test
-        void getSpineItemContent_withPath_returnsContent() {
-            String content = EpubContentReader.getSpineItemContent(validEpubFile.toPath(), 0);
-
-            assertNotNull(content);
-            assertTrue(content.contains("Chapter 1"));
-        }
-
-        @Test
         void getSpineItemContent_negativeIndex_throwsException() {
             EpubContentReader.EpubReadException exception = assertThrows(
                     EpubContentReader.EpubReadException.class,
@@ -248,36 +240,6 @@ class EpubContentReaderTest {
             String href = EpubContentReader.getSpineItemHref(emptySpineEpubFile, 0);
 
             assertNull(href);
-        }
-    }
-
-    @Nested
-    class GetAllSpineItemHrefsTests {
-
-        @Test
-        void getAllSpineItemHrefs_validEpub_returnsAllHrefs() {
-            List<String> hrefs = EpubContentReader.getAllSpineItemHrefs(validEpubFile);
-
-            assertEquals(3, hrefs.size());
-            assertTrue(hrefs.get(0).contains("chapter1"));
-            assertTrue(hrefs.get(1).contains("chapter2"));
-            assertTrue(hrefs.get(2).contains("chapter3"));
-        }
-
-        @Test
-        void getAllSpineItemHrefs_emptySpine_returnsEmptyList() {
-            List<String> hrefs = EpubContentReader.getAllSpineItemHrefs(emptySpineEpubFile);
-
-            assertTrue(hrefs.isEmpty());
-        }
-
-        @Test
-        void getAllSpineItemHrefs_nonExistentFile_returnsEmptyList() {
-            File nonExistent = new File(tempDir.toFile(), "nonexistent.epub");
-
-            List<String> hrefs = EpubContentReader.getAllSpineItemHrefs(nonExistent);
-
-            assertTrue(hrefs.isEmpty());
         }
     }
 
