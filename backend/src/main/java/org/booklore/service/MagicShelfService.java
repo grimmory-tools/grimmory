@@ -63,7 +63,7 @@ public class MagicShelfService {
             existing.setIcon(dto.getIcon());
             existing.setIconType(dto.getIconType());
             existing.setFilterJson(dto.getFilterJson());
-            existing.setPublic(dto.getIsPublic());
+            existing.setPublic(Boolean.TRUE.equals(dto.getIsPublic()));
             MagicShelf result = toDto(magicShelfRepository.save(existing));
             auditService.log(AuditAction.MAGIC_SHELF_UPDATED, "MagicShelf", dto.getId(), "Updated magic shelf: " + dto.getName());
             return result;
@@ -106,7 +106,7 @@ public class MagicShelfService {
         entity.setIcon(dto.getIcon());
         entity.setIconType(dto.getIconType());
         entity.setFilterJson(dto.getFilterJson());
-        entity.setPublic(dto.getIsPublic());
+        entity.setPublic(Boolean.TRUE.equals(dto.getIsPublic()));
         entity.setUserId(userId);
         return entity;
     }

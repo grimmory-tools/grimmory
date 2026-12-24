@@ -11,6 +11,9 @@ import org.booklore.repository.MagicShelfRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -18,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +49,42 @@ class MagicShelfServiceTest {
         user = BookLoreUser.builder().id(1L).isDefaultPassword(false).permissions(permissions).build();
     }
 
+    static Stream<Arguments> publicArguments() {
+        return Stream.of(
+                Arguments.argumentSet("true", true, true),
+                Arguments.argumentSet("false", false, false),
+                Arguments.argumentSet("null", null, false)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("publicArguments")
+    void createShelf_shouldHandlePublicValues(Boolean input, boolean expected) {
+        MagicShelf dto = new MagicShelf();
+        dto.setName("Unread Books");
+        dto.setIcon(null);
+        dto.setIconType(null);
+        dto.setFilterJson("{\"status\": \"unread\"}");
+        dto.setIsPublic(input);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.existsByUserIdAndName(1L, "Unread Books")).thenReturn(false);
+        when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> {
+            MagicShelfEntity entity = invocation.getArgument(0);
+            entity.setId(1L);
+            return entity;
+        });
+
+        var actual = magicShelfService.createOrUpdateShelf(dto);
+
+        ArgumentCaptor<MagicShelfEntity> captor = ArgumentCaptor.forClass(MagicShelfEntity.class);
+        verify(magicShelfRepository).save(captor.capture());
+
+        MagicShelfEntity saved = captor.getValue();
+        assertEquals(expected, saved.isPublic());
+        assertEquals(expected, actual.getIsPublic());
+    }
+
     @Test
     void createShelf_withNullIcon_shouldPersistNullIconValues() {
         MagicShelf dto = new MagicShelf();
@@ -62,7 +102,7 @@ class MagicShelfServiceTest {
             return entity;
         });
 
-        MagicShelf result = magicShelfService.createOrUpdateShelf(dto);
+        magicShelfService.createOrUpdateShelf(dto);
 
         ArgumentCaptor<MagicShelfEntity> captor = ArgumentCaptor.forClass(MagicShelfEntity.class);
         verify(magicShelfRepository).save(captor.capture());
@@ -273,6 +313,78 @@ class MagicShelfServiceTest {
 
         assertEquals("'Old Shelf' Magic Shelf can't be updated", ex.getMessage());
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @ParameterizedTest
+    @MethodSource("publicArguments")
+    void updateShelf_shouldHandlePublicValues(Boolean input, boolean expected) {
+        MagicShelfEntity existing = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{\"status\": \"reading\"}")
+                .isPublic(false)
+                .build();
+
+        MagicShelf dto = new MagicShelf();
+        dto.setId(1L);
+        dto.setName("Updated Shelf");
+        dto.setIcon("bookmark");
+        dto.setIconType(IconType.CUSTOM_SVG);
+        dto.setFilterJson("{\"status\": \"updated\"}");
+        dto.setIsPublic(input);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var actual = magicShelfService.createOrUpdateShelf(dto);
+
+        ArgumentCaptor<MagicShelfEntity> captor = ArgumentCaptor.forClass(MagicShelfEntity.class);
+        verify(magicShelfRepository).save(captor.capture());
+
+        MagicShelfEntity saved = captor.getValue();
+
+        assertEquals(expected, saved.isPublic());
+        assertEquals(expected, actual.getIsPublic());
+    }
+
+    @ParameterizedTest
+    @MethodSource("publicArguments")
+    void updateShelf_shouldHandlePublicValuesWhenExistingPublic(Boolean input, boolean expected) {
+        MagicShelfEntity existing = MagicShelfEntity.builder()
+                .id(1L)
+                .userId(1L)
+                .name("Old Shelf")
+                .icon("star")
+                .iconType(IconType.LUCIDE)
+                .filterJson("{\"status\": \"reading\"}")
+                .isPublic(true)
+                .build();
+
+        MagicShelf dto = new MagicShelf();
+        dto.setId(1L);
+        dto.setName("Updated Shelf");
+        dto.setIcon("bookmark");
+        dto.setIconType(IconType.CUSTOM_SVG);
+        dto.setFilterJson("{\"status\": \"updated\"}");
+        dto.setIsPublic(input);
+
+        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+        when(magicShelfRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(magicShelfRepository.save(any(MagicShelfEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var actual = magicShelfService.createOrUpdateShelf(dto);
+
+        ArgumentCaptor<MagicShelfEntity> captor = ArgumentCaptor.forClass(MagicShelfEntity.class);
+        verify(magicShelfRepository).save(captor.capture());
+
+        MagicShelfEntity saved = captor.getValue();
+
+        assertEquals(expected, saved.isPublic());
+        assertEquals(expected, actual.getIsPublic());
     }
 
     @Test
