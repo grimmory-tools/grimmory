@@ -1,10 +1,6 @@
 package org.booklore.util.koreader;
 
 import org.booklore.exception.APIException;
-import org.grimmory.epub4j.domain.Author;
-import org.grimmory.epub4j.domain.Book;
-import org.grimmory.epub4j.domain.Resource;
-import org.grimmory.epub4j.epub.EpubWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -15,6 +11,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -76,23 +75,64 @@ class EpubCfiServiceTest {
     }
 
     private File createTestEpub(String filename) throws IOException {
-        Book book = new Book();
-        book.getMetadata().addTitle("Test Book");
-        book.getMetadata().addAuthor(new Author("Test Author"));
+        return createEpub(
+                filename,
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+                  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+                    <title>Example</title>
+                    <dc:identifier>example</dc:identifier>
+                  </metadata>
+                  <manifest>
+                    <item id="chap1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
+                    <item id="chap2" href="chapter2.xhtml" media-type="application/xhtml+xml"/>
+                    <item id="chap3" href="chapter3.xhtml" media-type="application/xhtml+xml"/>
+                  </manifest>
+                  <spine>
+                    <itemref idref="chap1"/>
+                    <itemref idref="chap2"/>
+                    <itemref idref="chap3"/>
+                  </spine>
+                </package>""",
+                Map.of(
+                        "OEBPS/chapter1.xhtml", CHAPTER1_CONTENT.getBytes(StandardCharsets.UTF_8),
+                        "OEBPS/chapter2.xhtml", CHAPTER2_CONTENT.getBytes(StandardCharsets.UTF_8),
+                        "OEBPS/chapter3.xhtml", CHAPTER3_CONTENT.getBytes(StandardCharsets.UTF_8)
+                )
+        );
+    }
 
-        Resource chapter1 = new Resource(CHAPTER1_CONTENT.getBytes(StandardCharsets.UTF_8), "chapter1.xhtml");
-        Resource chapter2 = new Resource(CHAPTER2_CONTENT.getBytes(StandardCharsets.UTF_8), "chapter2.xhtml");
-        Resource chapter3 = new Resource(CHAPTER3_CONTENT.getBytes(StandardCharsets.UTF_8), "chapter3.xhtml");
+    private File createEpub(String filename, String opfContent, Map<String, byte[]> files) throws IOException {
+        File epub = tempDir.resolve(filename).toFile();
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(epub))) {
+            zos.putNextEntry(new ZipEntry("mimetype"));
+            zos.write("application/epub+zip".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
 
-        book.addSection("Chapter 1", chapter1);
-        book.addSection("Chapter 2", chapter2);
-        book.addSection("Chapter 3", chapter3);
+            String containerXml = """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+                      <rootfiles>
+                        <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+                      </rootfiles>
+                    </container>
+                    """;
+            zos.putNextEntry(new ZipEntry("META-INF/container.xml"));
+            zos.write(containerXml.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
 
-        File epubFile = tempDir.resolve(filename).toFile();
-        try (FileOutputStream out = new FileOutputStream(epubFile)) {
-            new EpubWriter().write(book, out);
+            zos.putNextEntry(new ZipEntry("OEBPS/content.opf"));
+            zos.write(opfContent.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+
+            for (var entry : files.entrySet()) {
+                zos.putNextEntry(new ZipEntry(entry.getKey()));
+                zos.write(entry.getValue());
+                zos.closeEntry();
+            }
         }
-        return epubFile;
+        return epub;
     }
 
     @Nested
