@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
 
@@ -136,8 +137,8 @@ public class KoreaderService {
                         progress.setKoreaderDeviceId(DEFAULT_DEVICE_ID);
 
                         BookFileEntity primaryFile = book.getPrimaryBookFile();
-                        if (primaryFile != null && primaryFile.getBookType() == BookFileType.EPUB
-                                && progress.getEpubProgress() != null) {
+                        BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
+                        if (bookType == BookFileType.EPUB && progress.getEpubProgress() != null) {
                             try {
                                 String xpointer = epubCfiService.convertCfiToProgressXPointer(
                                         primaryFile.getFullFilePath(), progress.getEpubProgress());
@@ -146,6 +147,10 @@ public class KoreaderService {
                                 progress.setKoreaderProgress(null);
                                 log.warn("Failed to convert CFI to XPointer for KOReader sync", e);
                             }
+                        } else if (bookType == BookFileType.PDF && progress.getPdfProgress() != null) {
+                            progress.setKoreaderProgress(progress.getPdfProgress().toString());
+                        } else if (bookType == BookFileType.CBX && progress.getCbxProgress() != null) {
+                            progress.setKoreaderProgress(progress.getCbxProgress().toString());
                         }
 
                         progressRepository.save(progress);
@@ -191,6 +196,30 @@ public class KoreaderService {
         }
     }
 
+    private String parseXpointer(String progress, Path path) {
+        try {
+            return epubCfiService.convertXPointerToCfi(path, progress);
+        } catch (Exception e) {
+            log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
+    private Integer parsePage(String progress) {
+        try {
+            int page = Integer.parseInt(progress);
+
+            if (page > 0) {
+                return page;
+            }
+        } catch (NumberFormatException e) {
+            log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
     private void updateProgressData(UserBookProgressEntity userProgress, KoreaderProgress koProgress, BookEntity book) {
         userProgress.setKoreaderProgress(koProgress.getProgress());
         userProgress.setKoreaderProgressPercent(koProgress.getPercentage());
@@ -198,23 +227,26 @@ public class KoreaderService {
         userProgress.setKoreaderDeviceId(koProgress.getDevice_id());
         userProgress.setKoreaderLastSyncTime(Instant.now());
         userProgress.setLastReadTime(Instant.now());
-        if (koProgress.getProgress() != null) {
-            try {
-                String cfi = epubCfiService.convertXPointerToCfi(book.getFullFilePath(), koProgress.getProgress());
 
-                float percent = koProgress.getPercentage() * 100f;
-                float rounded = BigDecimal
-                        .valueOf(percent)
-                        .setScale(1, RoundingMode.HALF_UP)
-                        .floatValue();
+        String progress = koProgress.getProgress() == null ? null : koProgress.getProgress().trim();
+        Float percent = koProgress.getPercentage() == null ? null : BigDecimal
+                .valueOf(koProgress.getPercentage() * 100f)
+                .setScale(1, RoundingMode.HALF_UP)
+                .floatValue();;
 
-                userProgress.setEpubProgress(cfi);
-                userProgress.setEpubProgressPercent(rounded);
+        BookFileEntity primaryFile = book.getPrimaryBookFile();
+        BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
 
-                log.info("Converted xpointer to CFI for BookLore reader sync: {}", cfi);
-            } catch (Exception e) {
-                log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
-            }
+        if (bookType == BookFileType.EPUB) {
+            userProgress.setEpubProgress(parseXpointer(progress, book.getFullFilePath()));
+            userProgress.setEpubProgressHref(null);
+            userProgress.setEpubProgressPercent(percent);
+        } else if (bookType == BookFileType.PDF) {
+            userProgress.setPdfProgress(parsePage(progress));
+            userProgress.setPdfProgressPercent(percent);
+        } else if (bookType == BookFileType.CBX) {
+            userProgress.setCbxProgress(parsePage(progress));
+            userProgress.setCbxProgressPercent(percent);
         }
 
         updateReadStatus(userProgress, koProgress.getPercentage());
