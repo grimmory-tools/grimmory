@@ -77,8 +77,6 @@ class EpubContentReaderTest {
                     <?xml version="1.0" encoding="UTF-8"?>
                     <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
                       <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
-                        <title>Example</title>
-                        <dc:identifier>example</dc:identifier>
                       </metadata>
                       <manifest></manifest>
                       <spine></spine>
@@ -94,8 +92,6 @@ class EpubContentReaderTest {
                 <?xml version="1.0" encoding="UTF-8"?>
                 <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
                   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
-                    <title>Example</title>
-                    <dc:identifier>example</dc:identifier>
                   </metadata>
                   <manifest>
                     <item id="chap1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
@@ -119,6 +115,8 @@ class EpubContentReaderTest {
     private File createEpub(String filename, String opfContent, Map<String, byte[]> files) throws IOException {
         File epub = tempDir.resolve(filename).toFile();
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(epub))) {
+            zos.setMethod(ZipOutputStream.STORED);
+
             zos.putNextEntry(new ZipEntry("mimetype"));
             zos.write("application/epub+zip".getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
