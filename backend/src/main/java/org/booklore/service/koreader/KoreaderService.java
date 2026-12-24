@@ -227,26 +227,25 @@ public class KoreaderService {
         userProgress.setKoreaderDeviceId(koProgress.getDevice_id());
         userProgress.setKoreaderLastSyncTime(Instant.now());
         userProgress.setLastReadTime(Instant.now());
-        if (koProgress.getProgress() != null) {
-            String progress = koProgress.getProgress().trim();
-            Float percent = koProgress.getPercentage() == null ? null : BigDecimal
-                    .valueOf(koProgress.getPercentage() * 100f)
-                    .setScale(1, RoundingMode.HALF_UP)
-                    .floatValue();;
 
-            BookFileEntity primaryFile = book.getPrimaryBookFile();
-            BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
+        String progress = koProgress.getProgress() == null ? null : koProgress.getProgress().trim();
+        Float percent = koProgress.getPercentage() == null ? null : BigDecimal
+                .valueOf(koProgress.getPercentage() * 100f)
+                .setScale(1, RoundingMode.HALF_UP)
+                .floatValue();;
 
-            if (bookType == BookFileType.EPUB) {
-                userProgress.setEpubProgress(parseXpointer(progress, book.getFullFilePath()));
-                userProgress.setEpubProgressPercent(percent);
-            } else if (bookType == BookFileType.PDF) {
-                userProgress.setPdfProgress(parsePage(progress));
-                userProgress.setPdfProgressPercent(percent);
-            } else if (bookType == BookFileType.CBX) {
-                userProgress.setCbxProgress(parsePage(progress));
-                userProgress.setCbxProgressPercent(percent);
-            }
+        BookFileEntity primaryFile = book.getPrimaryBookFile();
+        BookFileType bookType = primaryFile != null ? primaryFile.getBookType() : null;
+
+        if (bookType == BookFileType.EPUB) {
+            userProgress.setEpubProgress(parseXpointer(progress, book.getFullFilePath()));
+            userProgress.setEpubProgressPercent(percent);
+        } else if (bookType == BookFileType.PDF) {
+            userProgress.setPdfProgress(parsePage(progress));
+            userProgress.setPdfProgressPercent(percent);
+        } else if (bookType == BookFileType.CBX) {
+            userProgress.setCbxProgress(parsePage(progress));
+            userProgress.setCbxProgressPercent(percent);
         }
 
         updateReadStatus(userProgress, koProgress.getPercentage());
