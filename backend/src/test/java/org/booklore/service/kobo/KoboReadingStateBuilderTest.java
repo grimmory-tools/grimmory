@@ -1,4 +1,4 @@
-package org.booklore.service;
+package org.booklore.service.kobo;
 
 import org.booklore.model.dto.KoboSyncSettings;
 import org.booklore.model.dto.kobo.KoboReadingState;
@@ -7,9 +7,6 @@ import org.booklore.model.entity.UserBookFileProgressEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.KoboReadStatus;
 import org.booklore.model.enums.ReadStatus;
-import org.booklore.service.kobo.KoboBookmarkLocationResolver;
-import org.booklore.service.kobo.KoboReadingStateBuilder;
-import org.booklore.service.kobo.KoboSettingsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

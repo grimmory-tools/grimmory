@@ -1,4 +1,4 @@
-package org.booklore.service;
+package org.booklore.service.kobo;
 
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.model.dto.BookLoreUser;
@@ -20,7 +20,6 @@ import org.booklore.repository.ShelfRepository;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
-import org.booklore.service.kobo.KoboCompatibilityService;
 import org.booklore.mapper.KoboReadingStateMapper;
 import org.booklore.model.dto.KoboSyncSettings;
 import org.booklore.model.dto.kobo.*;
@@ -32,10 +31,6 @@ import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.KoboReadingStateRepository;
 import org.booklore.repository.UserBookFileProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
-import org.booklore.service.kobo.KoboEntitlementService;
-import org.booklore.service.kobo.KoboReadingStateBuilder;
-import org.booklore.service.kobo.KoboSettingsService;
-import org.booklore.service.kobo.KoboSpanMapService;
 import org.booklore.service.opds.MagicShelfBookService;
 import org.booklore.util.kobo.KoboUrlBuilder;
 import org.junit.jupiter.api.BeforeEach;

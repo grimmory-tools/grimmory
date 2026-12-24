@@ -1,4 +1,4 @@
-package org.booklore.service;
+package org.booklore.service.kobo;
 
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.mapper.KoboReadingStateMapper;
@@ -14,10 +14,6 @@ import org.booklore.repository.KoboReadingStateRepository;
 import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.repository.UserRepository;
 import org.booklore.service.hardcover.HardcoverSyncService;
-import org.booklore.service.kobo.KoboBookService;
-import org.booklore.service.kobo.KoboReadingStateBuilder;
-import org.booklore.service.kobo.KoboReadingStateService;
-import org.booklore.service.kobo.KoboSettingsService;
 import org.booklore.service.koreader.KoreaderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
