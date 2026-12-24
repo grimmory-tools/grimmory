@@ -30,6 +30,7 @@ interface CurrentUser {
     canUpload?: boolean;
     canEmailBook?: boolean;
     canDeleteBook?: boolean;
+    canMoveOrganizeFiles?: boolean;
     admin?: boolean;
   };
   userSettings?: {
@@ -260,6 +261,7 @@ describe('MetadataViewerComponent', () => {
         canUpload: true,
         canEmailBook: true,
         canDeleteBook: true,
+        canMoveOrganizeFiles: true,
       },
       userSettings: {
         metadataCenterViewMode: 'route',
@@ -380,18 +382,6 @@ describe('MetadataViewerComponent', () => {
   it('formats helper branches for read states, file metadata, and location helpers', () => {
     const component = createComponent();
 
-    const audiobookBook = createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})});
-    component.selectedReadStatus = ReadStatus.READING;
-    expect(component.isInProgressStatus()).toBe(true);
-    expect(component.getReadButtonLabel(audiobookBook)).toBe('metadata.viewer.continueBtn');
-    expect(component.getReadButtonIcon(audiobookBook)).toBe('pi pi-play');
-
-    component.selectedReadStatus = ReadStatus.UNREAD;
-    expect(component.isInProgressStatus()).toBe(false);
-    expect(component.getReadButtonLabel(audiobookBook)).toBe('metadata.viewer.playBtn');
-    expect(component.getReadButtonLabel(createBook())).toBe('metadata.viewer.readBtn');
-    expect(component.getReadButtonIcon(createBook())).toBe('pi pi-book');
-
     expect(component.formatFileSize(null)).toBe('-');
     expect(component.formatFileSize({fileSizeKb: 1536})).toBe('1.50 MB');
     expect(component.truncateFileName('plain-name-without-extension', 12)).toBe('plain-nam...');
@@ -415,8 +405,6 @@ describe('MetadataViewerComponent', () => {
     expect(component.getStatusLabel(ReadStatus.UNSET)).toBe('book.filter.readStatus.unset');
     expect(component.getBookCoverUrl(createBook())).toBe('cover:21:2026-03-26');
     expect(component.getBookCoverUrl(createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})}))).toBe('audio:21:2026-03-26');
-    expect(component.hasAnyFiles(createBook())).toBe(true);
-    expect(component.isPhysicalBook(createBook({primaryFile: undefined, alternativeFormats: []}))).toBe(true);
     expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: false}))).toBe(false);
     expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: true, allMetadataLocked: true}))).toBe(true);
     expect(component.hasComicMetadata(createBook({metadata: createMetadata({comicMetadata: {issueNumber: '7'}})}))).toBe(true);

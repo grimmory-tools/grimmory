@@ -14,6 +14,7 @@ import { AuthorEditorComponent } from '../author-editor/author-editor.component'
 import { injectAuthorQuickMatch } from '../../components/author-quick-match';
 import { PageTitleService } from '../../../../shared/service/page-title.service';
 import { createBrowseResults } from '../../../../shared/browse/results';
+import { bookActionPermissions } from '../../../book/data/book-actions';
 import { BookQueryService } from '../../../book/data/book-query.service';
 import { DEFAULT_BOOK_SORT_TERMS } from '../../../book/data/book-query-params';
 import { injectInfiniteQuery, injectQuery } from '@tanstack/angular-query';
@@ -107,8 +108,7 @@ export class AuthorDetailComponent {
   }
 
   get canEditMetadata(): boolean {
-    const user = this.userService.getCurrentUser();
-    return !!user?.permissions?.admin || !!user?.permissions?.canEditMetadata;
+    return bookActionPermissions(this.userService.getCurrentUser()?.permissions).canEditMetadata;
   }
 
   constructor() {

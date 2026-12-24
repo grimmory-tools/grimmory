@@ -1,6 +1,23 @@
 import {type User} from '../../settings/user-management/user.service';
 import {type BookCoverTarget} from './book-command.models';
-import {type BookFileResponse, type BookSummary} from './book-response.models';
+import {type BookFileResponse, type BookFileType, type BookSummary} from './book-response.models';
+
+type ProgressFile = Pick<BookFileResponse, 'bookType'>;
+
+type ProgressKey = 'epubProgress' | 'pdfProgress' | 'cbxProgress' | 'audiobookProgress' | 'koreaderProgress' | 'koboProgress';
+
+type ProgressBook = Readonly<Partial<Record<ProgressKey, {readonly percentage?: number | null}>>>
+  & {readonly primaryFile?: ProgressFile};
+
+type BookFileEntry = Pick<BookFileResponse, 'id' | 'fileName' | 'bookType'>;
+
+interface FilesBook {
+  readonly primaryFile?: BookFileEntry;
+  readonly alternativeFormats?: readonly BookFileEntry[];
+  readonly supplementaryFiles?: readonly BookFileEntry[];
+}
+
+const EMAIL_SIZE_LIMIT_KB = 25 * 1024;
 
 export function bookActionPermissions(
   permissions: User['permissions'] | null | undefined,
@@ -13,6 +30,8 @@ export function bookActionPermissions(
     canLockUnlockMetadata: admin || !!permissions?.canBulkLockUnlockMetadata,
     canDeleteBook: admin || !!permissions?.canDeleteBook,
     canOrganizeFiles: admin || !!permissions?.canMoveOrganizeFiles,
+    canManageLibrary: admin || !!permissions?.canManageLibrary,
+    canUpload: admin || !!permissions?.canUpload,
   };
 }
 
@@ -38,8 +57,8 @@ export function bookBulkActionPermissions(
 export type BookReadAction = 'read' | 'continueReading' | 'play' | 'continueListening';
 
 export function bookGrimmoryProgress(
-  book: BookSummary,
-  file: BookFileResponse | undefined = book.primaryFile,
+  book: ProgressBook,
+  file: ProgressFile | undefined = book.primaryFile,
 ): number | null {
   switch (file?.bookType) {
     case 'EPUB':
@@ -58,9 +77,14 @@ export function bookGrimmoryProgress(
   }
 }
 
+export function bookHasGrimmoryProgress(book: ProgressBook): boolean {
+  return [book.epubProgress, book.pdfProgress, book.cbxProgress, book.audiobookProgress]
+    .some(progress => progress?.percentage != null);
+}
+
 export function bookProgressPercentage(
-  book: BookSummary,
-  file: BookFileResponse | undefined = book.primaryFile,
+  book: ProgressBook,
+  file: ProgressFile | undefined = book.primaryFile,
 ): number | null {
   const progress = bookGrimmoryProgress(book, file);
   if (file?.bookType === 'AUDIOBOOK') {
@@ -69,14 +93,14 @@ export function bookProgressPercentage(
   return progress ?? book.koreaderProgress?.percentage ?? book.koboProgress?.percentage ?? null;
 }
 
-function bookPartlyRead(book: BookSummary, file: BookFileResponse | undefined): boolean {
+function bookPartlyRead(book: ProgressBook, file: ProgressFile | undefined): boolean {
   const progress = bookProgressPercentage(book, file);
   return progress !== null && progress > 0 && progress < 100;
 }
 
 export function bookReadAction(
-  book: BookSummary,
-  file: BookFileResponse | undefined = book.primaryFile,
+  book: ProgressBook,
+  file: ProgressFile | undefined = book.primaryFile,
 ): BookReadAction {
   const audiobook = file?.bookType === 'AUDIOBOOK';
   if (bookPartlyRead(book, file)) {
@@ -85,14 +109,46 @@ export function bookReadAction(
   return audiobook ? 'play' : 'read';
 }
 
+export function bookContentFiles(book: FilesBook): readonly BookFileEntry[] {
+  return [
+    ...(book.primaryFile ? [book.primaryFile] : []),
+    ...(book.alternativeFormats ?? []),
+  ];
+}
+
+export function bookAllFiles(book: FilesBook): readonly BookFileEntry[] {
+  return [...bookContentFiles(book), ...(book.supplementaryFiles ?? [])];
+}
+
+export function isOnlyContentFile(book: FilesBook, fileId: number): boolean {
+  const contentFiles = bookContentFiles(book);
+  return contentFiles.length === 1 && contentFiles[0].id === fileId;
+}
+
+export function canDetachBookFile(book: FilesBook, fileId: number): boolean {
+  return bookAllFiles(book).length > 1 && !isOnlyContentFile(book, fileId);
+}
+
+export function canAttachToAnotherBook(
+  book: FilesBook,
+  library: {readonly allowedFormats?: readonly BookFileType[]} | undefined,
+): boolean {
+  const singleFile = book.primaryFile != null && !book.alternativeFormats?.length;
+  const multiFormatLibrary = !library?.allowedFormats?.length || library.allowedFormats.length > 1;
+  return singleFile && multiFormatLibrary;
+}
+
+export function exceedsEmailSizeLimit(
+  file: Pick<BookFileResponse, 'fileSizeKb'> | undefined,
+): boolean {
+  return (file?.fileSizeKb ?? 0) > EMAIL_SIZE_LIMIT_KB;
+}
+
 export function bookCoverTargets(
   book: BookSummary,
   kind: 'regenerate' | 'generate',
 ): readonly BookCoverTarget[] {
-  const files = [
-    ...(book.primaryFile ? [book.primaryFile] : []),
-    ...(book.alternativeFormats ?? []),
-  ];
+  const files = bookContentFiles(book);
   const hasAudiobook = files.some(file => file.bookType === 'AUDIOBOOK');
   const hasEbook = files.some(file => file.bookType !== 'AUDIOBOOK');
   const targets: BookCoverTarget[] = [];

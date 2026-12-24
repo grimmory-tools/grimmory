@@ -6,6 +6,7 @@ import { BookService } from '../../book/service/book.service';
 import { forkJoin, from, Observable, of, Subject } from "rxjs";
 import { debounceTime, filter, map, switchMap, take } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { bookActionPermissions } from '../../book/data/book-actions';
 import { BookSetting } from '../../book/model/book.model';
 import { UserService } from '../../settings/user-management/user.service';
 import { AuthService } from '../../../shared/service/auth.service';
@@ -414,7 +415,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
         this.spread = spreadVal;
         this.spreadMode.set(spreadVal);
         this.scrollLayout.set(scrollLayoutVal);
-        this.canPrint = myself.permissions.canDownload || myself.permissions.admin;
+        this.canPrint = bookActionPermissions(myself.permissions).canDownload;
         this.initialPage = pdfMeta.pdfProgress?.page || 1;
         this.page.set(this.initialPage);
         this.zoom.set(this.normalizeZoom(zoomVal));
