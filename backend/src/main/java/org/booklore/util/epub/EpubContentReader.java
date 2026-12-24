@@ -15,7 +15,6 @@ import org.xml.sax.SAXException;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -70,10 +69,6 @@ public class EpubContentReader {
         }
     }
 
-    public static String getSpineItemContent(Path epubPath, int spineIndex) {
-        return getSpineItemContent(epubPath.toFile(), spineIndex);
-    }
-
     public static int getSpineSize(File epubFile) {
         try {
             Book epub = new EpubReader().readEpubLazy(epubFile.toPath(), "UTF-8", MEDIA_TYPES);
@@ -99,24 +94,6 @@ public class EpubContentReader {
             log.warn("Failed to get spine item href from EPUB: {}", epubFile.getName(), e);
             return null;
         }
-    }
-
-    public static List<String> getAllSpineItemHrefs(File epubFile) {
-        List<String> hrefs = new ArrayList<>();
-        try {
-            Book epub = new EpubReader().readEpubLazy(epubFile.toPath(), "UTF-8", MEDIA_TYPES);
-
-            Spine spine = epub.getSpine();
-            if (spine != null) {
-                for (int i = 0; i < spine.size(); i++) {
-                    Resource resource = spine.getResource(i);
-                    hrefs.add(resource != null ? resource.getHref() : null);
-                }
-            }
-        } catch (IOException e) {
-            log.warn("Failed to get spine items from EPUB: {}", epubFile.getName(), e);
-        }
-        return hrefs;
     }
 
     public static Path findOPFInExtractedEpub(Path path) throws IOException {
