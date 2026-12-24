@@ -1,40 +1,14 @@
 import {describe, expect, it} from 'vitest';
 
 import {
-  ALL_COMIC_METADATA_FIELDS,
   ALL_METADATA_FIELDS,
-  COMIC_FORM_TO_MODEL_LOCK,
   GENERIC_METADATA_FIELDS,
   getArrayFields,
-  getBookDetailsFields,
   getBottomFields,
-  getProviderFields,
-  getSeriesFields,
   getTextareaFields,
-  getTopFields
 } from './metadata-field.config';
 
 describe('metadata-field.config', () => {
-  it('exposes stable grouped field selectors', () => {
-    expect(getTopFields().map((field) => field.controlName)).toEqual([
-      'title',
-      'subtitle',
-      'publisher',
-      'publishedDate'
-    ]);
-    expect(getSeriesFields().map((field) => field.controlName)).toEqual([
-      'seriesName',
-      'seriesNumber',
-      'seriesTotal'
-    ]);
-    expect(getBookDetailsFields().map((field) => field.controlName)).toEqual([
-      'language',
-      'isbn10',
-      'isbn13',
-      'pageCount'
-    ]);
-  });
-
   it('splits array and textarea metadata fields correctly', () => {
     expect(getArrayFields().map((field) => field.controlName)).toEqual(['authors', 'categories', 'moods', 'tags']);
     expect(getTextareaFields().map((field) => field.controlName)).toEqual(['description']);
@@ -70,13 +44,7 @@ describe('metadata-field.config', () => {
       doubanReviewCount: false,
     };
 
-    expect(getProviderFields(ALL_METADATA_FIELDS, enabledFields).map((field) => field.controlName)).toEqual(['googleId']);
     expect(getBottomFields(ALL_METADATA_FIELDS, enabledFields).some((field) => field.controlName === 'googleId')).toBe(true);
-  });
-
-  it('keeps comic metadata fields and lock mappings aligned', () => {
-    expect(ALL_COMIC_METADATA_FIELDS.length).toBeGreaterThan(0);
-    expect(COMIC_FORM_TO_MODEL_LOCK['comicIssueNumberLocked']).toBe('issueNumberLocked');
     expect(GENERIC_METADATA_FIELDS.some((field) => field.controlName === 'title')).toBe(true);
   });
 });

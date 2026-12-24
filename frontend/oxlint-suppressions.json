@@ -531,32 +531,8 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.ts": {
-    "anti-slop/no-unknown-returns": {
-      "count": 2
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 3
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 45
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 27
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 16
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
+      "count": 2
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.ts": {
@@ -1415,14 +1391,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
-    }
-  },
-  "src/app/shared/metadata/metadata-form.builder.ts": {
-    "anti-slop/no-known-value-widening": {
-      "count": 4
-    },
-    "anti-slop/no-unknown-returns": {
-      "count": 1
     }
   },
   "src/app/shared/metadata/metadata-utils.service.ts": {

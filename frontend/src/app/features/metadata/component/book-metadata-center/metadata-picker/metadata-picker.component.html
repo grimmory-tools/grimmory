@@ -40,12 +40,12 @@
           <span>{{ t('sectionCoverImage') }}</span>
         </div>
 
-        <div class="section-content" [class.dual-covers-section]="currentBook && supportsDualCovers(currentBook)">
+        <div class="section-content" [class.dual-covers-section]="supportsDualCovers(book)">
           <!-- Ebook Cover Row -->
-          @if (!currentBook || hasEbookFormat(currentBook)) {
+          @if (hasEbookFormat(book)) {
             <div class="field-row cover-field-row">
               <span class="field-label">
-                @if (currentBook && supportsDualCovers(currentBook)) {
+                @if (supportsDualCovers(book)) {
                   <i class="pi pi-book cover-type-icon"></i> {{ t('coverLabelEbook') }}
                 } @else {
                   {{ t('coverLabel') }}
@@ -57,7 +57,7 @@
                   <div class="cover-wrapper">
                     <p-image
                       class="cover-image"
-                      [src]="metadataForm.get('thumbnailUrl')?.value"
+                      [src]="coverUrl('thumbnailUrl')"
                       [alt]="t('currentCoverAlt')"
                       appendTo="body"
                       lazyLoad
@@ -66,12 +66,12 @@
                     <button
                       type="button"
                       class="lock-badge"
-                      [class.locked]="metadataForm.get('coverLocked')?.value"
-                      (click)="toggleLock('thumbnailUrl')"
-                      [pTooltip]="metadataForm.get('coverLocked')?.value ? t('unlockCoverTooltip') : t('lockCoverTooltip')"
+                      [class.locked]="metadataForm.controls['coverLocked'].value"
+                      (click)="toggleLock('coverLocked')"
+                      [pTooltip]="metadataForm.controls['coverLocked'].value ? t('unlockCoverTooltip') : t('lockCoverTooltip')"
                       tooltipPosition="top"
                     >
-                      <i [class]="metadataForm.get('coverLocked')?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
+                      <i [class]="metadataForm.controls['coverLocked'].value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
                     </button>
                   </div>
                 </div>
@@ -107,7 +107,7 @@
           }
 
           <!-- Audiobook Cover Row -->
-          @if (currentBook && hasAudiobookFormat(currentBook)) {
+          @if (hasAudiobookFormat(book)) {
             <div class="field-row cover-field-row audiobook-cover-row">
               <span class="field-label">
                 <i class="pi pi-headphones cover-type-icon"></i> {{ t('coverLabelAudiobook') }}
@@ -118,7 +118,7 @@
                   <div class="cover-wrapper">
                     <p-image
                       class="cover-image square-cover"
-                      [src]="metadataForm.get('audiobookThumbnailUrl')?.value"
+                      [src]="coverUrl('audiobookThumbnailUrl')"
                       [alt]="t('currentAudiobookCoverAlt')"
                       appendTo="body"
                       lazyLoad
@@ -127,12 +127,12 @@
                     <button
                       type="button"
                       class="lock-badge"
-                      [class.locked]="metadataForm.get('audiobookCoverLocked')?.value"
-                      (click)="toggleLock('audiobookThumbnailUrl')"
-                      [pTooltip]="metadataForm.get('audiobookCoverLocked')?.value ? t('unlockCoverTooltip') : t('lockCoverTooltip')"
+                      [class.locked]="metadataForm.controls['audiobookCoverLocked'].value"
+                      (click)="toggleLock('audiobookCoverLocked')"
+                      [pTooltip]="metadataForm.controls['audiobookCoverLocked'].value ? t('unlockCoverTooltip') : t('lockCoverTooltip')"
                       tooltipPosition="top"
                     >
-                      <i [class]="metadataForm.get('audiobookCoverLocked')?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
+                      <i [class]="metadataForm.controls['audiobookCoverLocked'].value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
                     </button>
                   </div>
                 </div>
@@ -180,571 +180,96 @@
         </div>
       </section>
 
-      <!-- Basic Information Section -->
-      <section class="form-section">
-        <div class="section-header">
-          <i class="pi pi-info-circle"></i>
-          <span>{{ t('sectionBasicInfo') }}</span>
-        </div>
-
-        <div class="section-content">
-          @for (field of metadataFieldsTop; track field) {
-            <div class="field-row">
-              <span class="field-label">{{ field.label }}</span>
-              <div class="field-content">
-                <div class="field-side current">
-                  <button
-                    type="button"
-                    class="lock-btn"
-                    [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                    (click)="toggleLock(field.controlName)"
-                  >
-                    <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                  </button>
-                  @if (field.controlName === 'publishedDate') {
-                    <input pInputText formControlName="{{field.controlName}}" class="field-input" placeholder="YYYY-MM-DD"/>
-                  } @else {
-                    <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
-                  }
-                </div>
-
-                <button
-                  type="button"
-                  class="transfer-btn"
-                  [class.saved]="isValueSaved(field.controlName)"
-                  [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                  [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                  (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                  (mouseenter)="onMouseEnter(field.controlName)"
-                  (mouseleave)="onMouseLeave(field.controlName)"
-                >
-                  <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                </button>
-
-                <div class="field-side fetched">
-                  <input pInputText [value]="fetchedMetadata[field.fetchedKey] ?? ''" class="field-input" readonly/>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Tags & Categories Section -->
-      <section class="form-section">
-        <div class="section-header">
-          <i class="pi pi-tags"></i>
-          <span>{{ t('sectionTagsCategories') }}</span>
-        </div>
-
-        <div class="section-content">
-          @for (field of metadataChips; track field) {
-            <div class="field-row">
-              <span class="field-label">{{ field.label }}</span>
-              <div class="field-content">
-                <div class="field-side current">
-                  <button
-                    type="button"
-                    class="lock-btn"
-                    [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                    (click)="toggleLock(field.controlName)"
-                  >
-                    <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                  </button>
-                  @if (field.controlName === 'authors') {
-                    <div class="author-chips-container"
-                         cdkDropList cdkDropListOrientation="mixed"
-                         (cdkDropListDropped)="dropAuthor($event)">
-                      @for (author of metadataForm.get('authors')!.value; track $index) {
-                        <span class="author-chip" [class.main-author]="$index === 0" cdkDrag>
-                          @if ($index === 0) { <span class="main-author-badge">m</span> }
-                          {{ author }}
-                          <i
-                            class="pi pi-times author-chip-remove"
-                            role="button"
-                            tabindex="0"
-                            (click)="removeAuthor($index)"
-                            (keydown.enter)="removeAuthor($index)"></i>
-                        </span>
-                      }
-                      <p-autoComplete
-                        class="author-add-input"
-                        [(ngModel)]="authorInputValue"
-                        [ngModelOptions]="{ standalone: true }"
-                        appFacetSuggestions="author"
-                        [forceSelection]="false"
-                        [dropdown]="false"
-                        (onKeyUp)="onAuthorInputKeyUp($event)"
-                        (onSelect)="onAuthorInputSelect($event)"
-                        placeholder="Add author..."
-                      />
-                    </div>
-                  } @else {
-                    <p-autoComplete
-                      class="chips-input"
-                      formControlName="{{field.controlName}}"
-                      [multiple]="true"
-                      [dropdown]="false"
-                      [forceSelection]="false"
-                      [showClear]="true"
-                      [appFacetSuggestions]="facetByField[field.controlName]"
-                      (onKeyUp)="onAutoCompleteKeyUp(field.controlName, $event)"
-                      (onSelect)="onAutoCompleteSelect(field.controlName, $event)"
-                    />
-                  }
-                </div>
-
-                <button
-                  type="button"
-                  class="transfer-btn"
-                  [class.saved]="isValueSaved(field.controlName)"
-                  [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                  [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                  (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                  (mouseenter)="onMouseEnter(field.controlName)"
-                  (mouseleave)="onMouseLeave(field.controlName)"
-                >
-                  <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                </button>
-
-                <div class="field-side fetched">
-                  <p-autoComplete
-                    [ngModel]="fetchedMetadata[field.fetchedKey] ?? []"
-                    [ngModelOptions]="{ standalone: true }"
-                    [disabled]="true"
-                    [multiple]="true"
-                    [typeahead]="false"
-                    [dropdown]="false"
-                    [forceSelection]="false"
-                    class="chips-input readonly"
-                  />
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Description Section -->
-      <section class="form-section">
-        <div class="section-header">
-          <i class="pi pi-align-left"></i>
-          <span>{{ t('sectionDescription') }}</span>
-        </div>
-
-        <div class="section-content">
-          @for (field of metadataDescription; track field) {
-            <div class="field-row textarea-row">
-              <span class="field-label">{{ field.label }}</span>
-              <div class="field-content">
-                <div class="field-side current">
-                  <button
-                    type="button"
-                    class="lock-btn"
-                    [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                    (click)="toggleLock(field.controlName)"
-                  >
-                    <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                  </button>
-                  <textarea pTextarea formControlName="{{field.controlName}}" class="field-textarea" rows="4"></textarea>
-                </div>
-
-                <button
-                  type="button"
-                  class="transfer-btn"
-                  [class.saved]="isValueSaved(field.controlName)"
-                  [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                  [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                  (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                  (mouseenter)="onMouseEnter(field.controlName)"
-                  (mouseleave)="onMouseLeave(field.controlName)"
-                >
-                  <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                </button>
-
-                <div class="field-side fetched">
-                  <textarea pTextarea [value]="fetchedMetadata[field.fetchedKey] ?? ''" class="field-textarea" rows="4" readonly></textarea>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Series Information Section -->
-      <section class="form-section">
-        <div class="section-header">
-          <i class="pi pi-book"></i>
-          <span>{{ t('sectionSeriesInfo') }}</span>
-        </div>
-
-        <div class="section-content">
-          @for (field of metadataSeriesFields; track field) {
-            <div class="field-row">
-              <span class="field-label">{{ field.label }}</span>
-              <div class="field-content">
-                <div class="field-side current">
-                  <button
-                    type="button"
-                    class="lock-btn"
-                    [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                    (click)="toggleLock(field.controlName)"
-                  >
-                    <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                  </button>
-                  <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
-                </div>
-
-                <button
-                  type="button"
-                  class="transfer-btn"
-                  [class.saved]="isValueSaved(field.controlName)"
-                  [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                  [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                  (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                  (mouseenter)="onMouseEnter(field.controlName)"
-                  (mouseleave)="onMouseLeave(field.controlName)"
-                >
-                  <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                </button>
-
-                <div class="field-side fetched">
-                  <input pInputText [value]="fetchedMetadata[field.fetchedKey] ?? ''" class="field-input" readonly/>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Book Details Section -->
-      <section class="form-section">
-        <div class="section-header">
-          <i class="pi pi-id-card"></i>
-          <span>{{ t('sectionBookDetails') }}</span>
-        </div>
-
-        <div class="section-content">
-          @for (field of metadataBookDetailsFields; track field) {
-            <div class="field-row">
-              <span class="field-label">{{ field.label }}</span>
-              <div class="field-content">
-                <div class="field-side current">
-                  <button
-                    type="button"
-                    class="lock-btn"
-                    [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                    (click)="toggleLock(field.controlName)"
-                  >
-                    <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                  </button>
-                  <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
-                </div>
-
-                <button
-                  type="button"
-                  class="transfer-btn"
-                  [class.saved]="isValueSaved(field.controlName)"
-                  [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                  [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                  (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                  (mouseenter)="onMouseEnter(field.controlName)"
-                  (mouseleave)="onMouseLeave(field.controlName)"
-                >
-                  <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                </button>
-
-                <div class="field-side fetched">
-                  <input pInputText [value]="fetchedMetadata[field.fetchedKey] ?? ''" class="field-input" readonly/>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-
-      <!-- Comic Book Details Section -->
-      @if (shouldShowComicSection()) {
+      @for (section of sections(); track section.key) {
+        @let open = expanded[section.key] ?? section.hasData;
         <section class="form-section">
-          <div
-            class="section-header collapsible-header"
-            role="button"
-            tabindex="0"
-            (click)="comicSectionExpanded = !comicSectionExpanded"
-            (keydown.enter)="comicSectionExpanded = !comicSectionExpanded">
-            <i class="pi pi-bolt"></i>
-            <span>{{ t('sectionComicDetails') }}</span>
-            @if (!hasAnyFetchedComicData() && !hasAnyCurrentComicData()) {
-              <span class="section-empty-badge">{{ t('nonePresent') }}</span>
-            }
-            <i [class]="comicSectionExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="section-toggle"></i>
-          </div>
+          @if (section.comic) {
+            <div
+              class="section-header collapsible-header"
+              role="button"
+              tabindex="0"
+              (click)="expanded[section.key] = !open"
+              (keydown.enter)="expanded[section.key] = !open">
+              <i class="pi" [class]="section.icon"></i>
+              <span>{{ section.labelKey | transloco }}</span>
+              @if (!section.hasData) {
+                <span class="section-empty-badge">{{ t('nonePresent') }}</span>
+              }
+              <i [class]="open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="section-toggle"></i>
+            </div>
+          } @else {
+            <div class="section-header">
+              <i class="pi" [class]="section.icon"></i>
+              <span>{{ section.labelKey | transloco }}</span>
+            </div>
+          }
 
-          @if (comicSectionExpanded) {
+          @if (!section.comic || open) {
             <div class="section-content">
-              <!-- Comic text/number/boolean fields -->
-              @for (field of comicTextFields; track field) {
-                <div class="field-row">
-                  <span class="field-label">{{ field.label }}</span>
+              @for (field of section.fields; track field.name) {
+                @let locked = metadataForm.controls[field.lockName].value;
+                @let copied = isValueCopied(field.name);
+                @let saved = isValueSaved(field.name);
+                @let reset = copied && hoveredFields[field.name];
+                @let value = fetchedValues()[field.name];
+                <div class="field-row" [class.textarea-row]="field.kind === 'text'">
+                  <label class="field-label" [id]="idPrefix + field.name + 'Label'" [for]="idPrefix + field.name">{{ field.labelKey | transloco }}</label>
                   <div class="field-content">
                     <div class="field-side current">
-                      <button
-                        type="button"
-                        class="lock-btn"
-                        [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                        (click)="toggleLock(field.controlName)"
-                      >
-                        <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
+                      <button type="button" class="lock-btn" [class.locked]="locked" (click)="toggleLock(field.lockName)">
+                        <i [class]="locked ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
                       </button>
-                      @if (field.type === 'boolean') {
-                        <p-checkbox
-                          formControlName="{{field.controlName}}"
-                          [binary]="true"
-                          class="field-checkbox"
-                        />
-                      } @else {
-                        <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
+                      <app-metadata-field class="field-input" [idPrefix]="idPrefix" [field]="field" [book]="book" [controlOnly]="true" />
+                    </div>
+
+                    <button
+                      type="button"
+                      class="transfer-btn"
+                      [class.saved]="saved"
+                      [class.copied]="copied && !reset"
+                      [class.reset]="reset"
+                      (click)="reset ? resetField(field.name) : copyFetchedToCurrent(field.name)"
+                      (mouseenter)="onMouseEnter(field.name)"
+                      (mouseleave)="onMouseLeave(field.name)"
+                    >
+                      <i [class]="saved ? 'pi pi-check' : (reset ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
+                    </button>
+
+                    <div class="field-side fetched">
+                      @switch (field.kind) {
+                        @case ('text') {
+                          <textarea pTextarea rows="4" class="field-textarea" [value]="value ?? ''" readonly></textarea>
+                        }
+                        @case ('list')
+                        @case ('set') {
+                          <p-autoComplete
+                            [ngModel]="value ?? []"
+                            [ngModelOptions]="{standalone: true}"
+                            [disabled]="true"
+                            [multiple]="true"
+                            [typeahead]="false"
+                            [dropdown]="false"
+                            [forceSelection]="false"
+                            class="chips-input readonly"
+                          />
+                        }
+                        @case ('boolean') {
+                          <input pInputText class="field-input" readonly
+                                 [value]="value === null ? '' : ((value ? 'metadata.editor.booleanYes' : 'metadata.editor.booleanNo') | transloco)" />
+                        }
+                        @case ('enum') {
+                          <input pInputText class="field-input" readonly [value]="enumLabel(field)" />
+                        }
+                        @default {
+                          <input pInputText class="field-input" readonly [value]="value ?? ''" />
+                        }
                       }
-                    </div>
-
-                    <button
-                      type="button"
-                      class="transfer-btn"
-                      [class.saved]="isValueSaved(field.controlName)"
-                      [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                      [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                      (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                      (mouseenter)="onMouseEnter(field.controlName)"
-                      (mouseleave)="onMouseLeave(field.controlName)"
-                    >
-                      <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                    </button>
-
-                    <div class="field-side fetched">
-                      @if (field.type === 'boolean') {
-                        <p-checkbox
-                          [ngModel]="getFetchedComicValue(field.fetchedKey)"
-                          [ngModelOptions]="{ standalone: true }"
-                          [binary]="true"
-                          [disabled]="true"
-                          class="field-checkbox"
-                        />
-                      } @else {
-                        <input pInputText [value]="getFetchedComicValue(field.fetchedKey) ?? ''" class="field-input" readonly/>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- Comic array fields (creators, characters, teams, locations) -->
-              @for (field of comicArrayFields; track field) {
-                <div class="field-row">
-                  <span class="field-label">{{ field.label }}</span>
-                  <div class="field-content">
-                    <div class="field-side current">
-                      <button
-                        type="button"
-                        class="lock-btn"
-                        [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                        (click)="toggleLock(field.controlName)"
-                      >
-                        <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                      </button>
-                      <p-autoComplete
-                        class="chips-input"
-                        formControlName="{{field.controlName}}"
-                        [multiple]="true"
-                        [dropdown]="false"
-                        [forceSelection]="false"
-                        [showClear]="true"
-                        [typeahead]="false"
-                        (onKeyUp)="onAutoCompleteKeyUp(field.controlName, $event)"
-                        (onSelect)="onAutoCompleteSelect(field.controlName, $event)"
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      class="transfer-btn"
-                      [class.saved]="isValueSaved(field.controlName)"
-                      [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                      [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                      (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                      (mouseenter)="onMouseEnter(field.controlName)"
-                      (mouseleave)="onMouseLeave(field.controlName)"
-                    >
-                      <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                    </button>
-
-                    <div class="field-side fetched">
-                      <p-autoComplete
-                        [ngModel]="getFetchedComicValue(field.fetchedKey) ?? []"
-                        [ngModelOptions]="{ standalone: true }"
-                        [disabled]="true"
-                        [multiple]="true"
-                        [typeahead]="false"
-                        [dropdown]="false"
-                        [forceSelection]="false"
-                        class="chips-input readonly"
-                      />
-                    </div>
-                  </div>
-                </div>
-              }
-
-              <!-- Comic textarea fields (notes) -->
-              @for (field of comicTextareaFields; track field) {
-                <div class="field-row textarea-row">
-                  <span class="field-label">{{ field.label }}</span>
-                  <div class="field-content">
-                    <div class="field-side current">
-                      <button
-                        type="button"
-                        class="lock-btn"
-                        [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                        (click)="toggleLock(field.controlName)"
-                      >
-                        <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                      </button>
-                      <textarea pTextarea formControlName="{{field.controlName}}" class="field-textarea" rows="3"></textarea>
-                    </div>
-
-                    <button
-                      type="button"
-                      class="transfer-btn"
-                      [class.saved]="isValueSaved(field.controlName)"
-                      [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                      [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                      (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                      (mouseenter)="onMouseEnter(field.controlName)"
-                      (mouseleave)="onMouseLeave(field.controlName)"
-                    >
-                      <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                    </button>
-
-                    <div class="field-side fetched">
-                      <textarea pTextarea [value]="getFetchedComicValue(field.fetchedKey) ?? ''" class="field-textarea" rows="3" readonly></textarea>
                     </div>
                   </div>
                 </div>
               }
             </div>
           }
-        </section>
-      }
-
-      <!-- Audiobook Details Section -->
-      @if (currentBook && hasAudiobookFormat(currentBook)) {
-        <section class="form-section">
-          <div class="section-header">
-            <i class="pi pi-headphones"></i>
-            <span>{{ t('sectionAudiobookDetails') }}</span>
-          </div>
-
-          <div class="section-content">
-            @for (field of audiobookMetadataFields; track field) {
-              <div class="field-row">
-                <span class="field-label">{{ field.label }}</span>
-                <div class="field-content">
-                  <div class="field-side current">
-                    <button
-                      type="button"
-                      class="lock-btn"
-                      [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                      (click)="toggleLock(field.controlName)"
-                    >
-                      <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                    </button>
-                    @if (field.type === 'boolean') {
-                      <p-checkbox
-                        formControlName="{{field.controlName}}"
-                        [binary]="true"
-                        class="field-checkbox"
-                      />
-                    } @else {
-                      <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
-                    }
-                  </div>
-
-                  <button
-                    type="button"
-                    class="transfer-btn"
-                    [class.saved]="isValueSaved(field.controlName)"
-                    [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                    [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                    (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                    (mouseenter)="onMouseEnter(field.controlName)"
-                    (mouseleave)="onMouseLeave(field.controlName)"
-                  >
-                    <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                  </button>
-
-                  <div class="field-side fetched">
-                    @if (field.type === 'boolean') {
-                      <p-checkbox
-                        [ngModel]="getFetchedAudiobookValue(field.fetchedKey)"
-                        [ngModelOptions]="{ standalone: true }"
-                        [binary]="true"
-                        [disabled]="true"
-                        class="field-checkbox"
-                      />
-                    } @else {
-                      <input pInputText [value]="getFetchedAudiobookValue(field.fetchedKey) ?? ''" class="field-input" readonly/>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-      }
-
-      <!-- Provider Metadata Section -->
-      @if (metadataProviderFields().length > 0) {
-        <section class="form-section">
-          <div class="section-header">
-            <i class="pi pi-cloud"></i>
-            <span>{{ t('sectionProviderMetadata') }}</span>
-          </div>
-
-          <div class="section-content">
-            @for (field of metadataProviderFields(); track field) {
-              <div class="field-row">
-                <span class="field-label">{{ field.labelKey | transloco }}</span>
-                <div class="field-content">
-                  <div class="field-side current">
-                    <button
-                      type="button"
-                      class="lock-btn"
-                      [class.locked]="metadataForm.get(field.lockedKey)?.value"
-                      (click)="toggleLock(field.controlName)"
-                    >
-                      <i [class]="metadataForm.get(field.lockedKey)?.value ? 'pi pi-lock' : 'pi pi-lock-open'"></i>
-                    </button>
-                    <input pInputText formControlName="{{field.controlName}}" class="field-input"/>
-                  </div>
-
-                  <button
-                    type="button"
-                    class="transfer-btn"
-                    [class.saved]="isValueSaved(field.controlName)"
-                    [class.copied]="isValueCopied(field.controlName) && !hoveredFields[field.controlName]"
-                    [class.reset]="isValueCopied(field.controlName) && hoveredFields[field.controlName]"
-                    (click)="hoveredFields[field.controlName] && isValueCopied(field.controlName) ? resetField(field.controlName) : copyFetchedToCurrent(field.controlName)"
-                    (mouseenter)="onMouseEnter(field.controlName)"
-                    (mouseleave)="onMouseLeave(field.controlName)"
-                  >
-                    <i [class]="isValueSaved(field.controlName) ? 'pi pi-check' : (hoveredFields[field.controlName] && isValueCopied(field.controlName) ? 'pi pi-times' : 'pi pi-arrow-left')"></i>
-                  </button>
-
-                  <div class="field-side fetched">
-                    <input pInputText [value]="fetchedMetadata[field.fetchedKey] ?? ''" class="field-input" readonly/>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
         </section>
       }
     </div>

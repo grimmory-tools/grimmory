@@ -1,6 +1,6 @@
 import {AsyncPipe} from '@angular/common';
 import {CdkDrag, type CdkDragDrop, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
-import {Component, computed, inject, input, output} from '@angular/core';
+import {Component, computed, DOCUMENT, effect, inject, input, output, viewChild} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ControlContainer, FormControl, FormGroupDirective, ReactiveFormsModule} from '@angular/forms';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
@@ -43,6 +43,7 @@ function isStringList(value: unknown): value is string[] {
   ],
 })
 export class MetadataFieldComponent {
+  private readonly document = inject(DOCUMENT);
   private readonly formDirective = inject(FormGroupDirective);
   private readonly t = inject(TranslocoService);
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
@@ -51,13 +52,17 @@ export class MetadataFieldComponent {
   readonly book = input.required<Book>();
   readonly size = input<'small'>();
   readonly rows = input(4);
+  readonly controlOnly = input(false);
+  readonly idPrefix = input('');
   readonly lockToggled = output<MetadataField['lockName']>();
 
   protected readonly authorInput = new FormControl('');
+  private readonly select = viewChild(Select);
 
   protected readonly lock = computed(() => this.formDirective.form.controls[this.field().lockName]);
   protected readonly control = computed(() => this.formDirective.form.controls[this.field().name]);
-  protected readonly labelId = computed(() => `${this.field().name}Label`);
+  protected readonly inputId = computed(() => `${this.idPrefix()}${this.field().name}`);
+  protected readonly labelId = computed(() => `${this.inputId()}Label`);
   protected readonly embeddable = computed(() => isFieldEmbeddable(this.book().primaryFile?.bookType, this.field().name));
 
   protected readonly options = computed(() => {
@@ -74,6 +79,18 @@ export class MetadataFieldComponent {
     const labelKeys: Readonly<Record<string, string>> = field.labelKeys;
     return field.values.map(value => ({label: label(labelKeys[value]), value}));
   });
+
+  constructor() {
+    effect(onCleanup => {
+      const select = this.select();
+      if (!select) return;
+      const label = this.document.getElementById(this.labelId());
+      if (!label) return;
+      const focusSelect = (): void => select.focus();
+      label.addEventListener('click', focusSelect);
+      onCleanup(() => label.removeEventListener('click', focusSelect));
+    });
+  }
 
   protected dropAuthor(event: CdkDragDrop<string[]>): void {
     const authors = [...this.items()];

@@ -3,16 +3,14 @@ import {TestBed} from '@angular/core/testing';
 import {of} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {MessageService} from '@openng/optimus-ui/api';
-import {CdkDragDrop} from '@angular/cdk/drag-drop';
-import {AutoCompleteSelectEvent} from '@openng/optimus-ui/autocomplete';
+import {QueryClient} from '@tanstack/angular-query';
 
 import {Book, BookMetadata} from '../../../../book/model/book.model';
+import {BookQueryService} from '../../../../book/data/book-query.service';
 import {BookMetadataManageService} from '../../../../book/service/book-metadata-manage.service';
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
-import {MetadataFormBuilder} from '../../../../../shared/metadata';
-import {MetadataUtilsService} from '../../../../../shared/metadata/metadata-utils.service';
 import {getTranslocoModule} from '../../../../../core/testing/transloco-testing';
 import {MetadataPickerComponent} from './metadata-picker.component';
 
@@ -71,9 +69,9 @@ describe('MetadataPickerComponent', () => {
     await TestBed.configureTestingModule({
       imports: [getTranslocoModule({preloadLangs: true})],
       providers: [
-        MetadataFormBuilder,
-        MetadataUtilsService,
         {provide: AppSettingsService, useValue: {appSettings}},
+        {provide: BookQueryService, useValue: {}},
+        {provide: QueryClient, useValue: new QueryClient()},
         {
           provide: BookMetadataManageService,
           useValue: {updateBookMetadata, uploadAudiobookCoverFromUrl, supportsDualCovers},
@@ -97,11 +95,11 @@ describe('MetadataPickerComponent', () => {
     } as AppSettings);
 
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
-    TestBed.flushEffects();
+    const providerFields = component.sections().find(section => section.key === 'providers')?.fields ?? [];
 
-    expect(component.metadataProviderFields().map(field => field.controlName)).toContain('googleId');
-    expect(component.metadataProviderFields().map(field => field.controlName)).toContain('audibleId');
-    expect(component.metadataProviderFields().map(field => field.controlName)).not.toContain('amazonRating');
+    expect(providerFields.map(field => field.name)).toContain('googleId');
+    expect(providerFields.map(field => field.name)).toContain('audibleId');
+    expect(providerFields.map(field => field.name)).not.toContain('amazonRating');
   });
 
   it('patches book metadata into the form and resets review state when a new book arrives', () => {
@@ -118,40 +116,10 @@ describe('MetadataPickerComponent', () => {
     expect(component.metadataForm.get('title')?.value).toBe('Original Title');
     expect(component.metadataForm.get('authors')?.value).toEqual(['Alice']);
     expect(component.metadataForm.get('title')?.disabled).toBe(false);
-    expect(component.originalMetadata.thumbnailUrl).toBe('thumb:21:2026-03-26');
-    expect(component.comicSectionExpanded).toBe(true);
+    expect(component.sections().find(section => section.key === 'comicDetails')?.hasData).toBe(true);
     expect(component.copiedFields).toEqual({});
     expect(component.savedFields).toEqual({});
     expect(component.hoveredFields).toEqual({});
-  });
-
-  it('handles author and array autocomplete helpers without duplicating values', () => {
-    const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
-    component.fetchedMetadata = createMetadata();
-    component.book = createBook();
-    component.metadataForm.get('authors')?.setValue(['Alice', 'Bob']);
-
-    component.dropAuthor({previousIndex: 1, currentIndex: 0} as CdkDragDrop<string[]>);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob', 'Alice']);
-
-    component.removeAuthor(1);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob']);
-
-    component.authorInputValue = 'Cara';
-    component.onAuthorInputKeyUp({key: 'Enter'} as KeyboardEvent);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob', 'Cara']);
-    expect(component.authorInputValue).toBe('');
-
-    component.onAutoCompleteSelect('categories', {
-      value: 'Fantasy',
-      originalEvent: {target: {value: 'Fantasy'}},
-    } as unknown as AutoCompleteSelectEvent);
-    component.onAutoCompleteKeyUp('categories', {
-      key: 'Enter',
-      target: {value: 'History'},
-    } as unknown as KeyboardEvent);
-
-    expect(component.metadataForm.get('categories')?.value).toEqual(['Fantasy', 'History']);
   });
 
   it('copies fetched values and resets fields back to the original metadata', () => {
@@ -201,6 +169,21 @@ describe('MetadataPickerComponent', () => {
     });
   });
 
+  it('passes non-empty numeric text through on save instead of clearing it', () => {
+    const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
+    component.fetchedMetadata = createMetadata();
+    component.book = createBook({pageCount: 250, seriesNumber: 2});
+    component.metadataForm.get('pageCount')?.setValue('250x');
+    component.metadataForm.get('seriesNumber')?.setValue('');
+
+    component.onSave();
+
+    expect(updateBookMetadata).toHaveBeenCalledWith(21, expect.objectContaining({
+      metadata: expect.objectContaining({pageCount: '250x', seriesNumber: null}),
+      clearFlags: expect.objectContaining({pageCount: false, seriesNumber: true}),
+    }), false, 'REPLACE_WHEN_PROVIDED');
+  });
+
   it('uploads an Audible cover when its fetched cover was copied', () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata({
@@ -221,9 +204,10 @@ describe('MetadataPickerComponent', () => {
     component.fetchedMetadata = createMetadata();
     component.book = createBook();
 
-    component.toggleLock('thumbnailUrl');
+    component.toggleLock('coverLocked');
     expect(component.metadataForm.get('coverLocked')?.value).toBe(true);
     expect(component.metadataForm.get('thumbnailUrl')?.disabled).toBe(false);
+    expect(component.metadataForm.get('reviewsLocked')).toBeNull();
 
     component.lockAll();
     component.unlockAll();
@@ -269,7 +253,7 @@ describe('MetadataPickerComponent', () => {
     expect(component.supportsDualCovers(book)).toBe(true);
   });
 
-  it('reports fetched and current comic data and section visibility', () => {
+  it('derives comic sections and data flags from the shared registry', () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata({
       provider: 'Comicvine',
@@ -277,9 +261,33 @@ describe('MetadataPickerComponent', () => {
     });
     component.book = createBook();
 
-    expect(component.getFetchedComicValue('issueNumber')).toBe('7');
-    expect(component.hasAnyFetchedComicData()).toBe(true);
-    expect(component.hasAnyCurrentComicData()).toBe(true);
-    expect(component.shouldShowComicSection()).toBe(true);
+    const comicSections = component.sections().filter(section => section.comic);
+    expect(comicSections.map(section => section.key)).toEqual(['comicDetails', 'comicCreators', 'comicUniverse']);
+    expect(comicSections.find(section => section.key === 'comicDetails')?.hasData).toBe(true);
+    expect(comicSections.find(section => section.key === 'comicUniverse')?.hasData).toBe(false);
+  });
+
+  it('renders registry sections and prefixed shared field controls without duplicate labels or locks', async () => {
+    const fixture = TestBed.createComponent(MetadataPickerComponent);
+    fixture.componentRef.setInput('fetchedMetadata', createMetadata({ageRating: 0, comicMetadata: undefined}));
+    fixture.componentRef.setInput('book', createBook({comicMetadata: undefined}));
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const headings = Array.from(root.querySelectorAll('.section-header span:first-of-type'), el => el.textContent.trim());
+    expect(headings).toEqual(['Cover Image', 'Details', 'Series', 'Publishing', 'Categorization', 'Metadata Providers']);
+
+    const titleLabel = root.querySelector<HTMLLabelElement>('label[for$="-title"]');
+    const prefix = titleLabel?.htmlFor.slice(0, -'title'.length) ?? '';
+    const titleRow = root.querySelector(`.field-row:has(#${prefix}titleLabel)`);
+    expect(prefix).toMatch(/^picker-\d+-$/);
+    expect(titleRow?.querySelectorAll('label')).toHaveLength(1);
+    expect(titleRow?.querySelectorAll('.lock-btn')).toHaveLength(1);
+    expect(titleRow?.querySelector('app-metadata-field p-button')).toBeNull();
+    expect(titleRow?.querySelector<HTMLInputElement>(`input#${prefix}title`)?.value).toBe('Original Title');
+    const ageRating = root.querySelector<HTMLElement>(`#${prefix}ageRating[aria-labelledby="${prefix}ageRatingLabel"]`);
+    expect(ageRating).toBeTruthy();
+    root.querySelector<HTMLLabelElement>(`label[for="${prefix}ageRating"]`)?.click();
+    expect(document.activeElement).toBe(ageRating);
   });
 });
