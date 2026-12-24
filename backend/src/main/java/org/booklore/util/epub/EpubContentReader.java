@@ -15,12 +15,10 @@ import org.xml.sax.SAXException;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -159,8 +157,7 @@ public class EpubContentReader {
         }
 
         // The `full-path` attribute may be percent encoded.
-        opfPathAttribute = opfPathAttribute.replaceAll("\\+", "%2b");
-        opfPathAttribute = URLDecoder.decode(opfPathAttribute, StandardCharsets.UTF_8);
+        opfPathAttribute = EpubURLDecoder.decode(opfPathAttribute, StandardCharsets.UTF_8);
 
         return opfPathAttribute;
     }
