@@ -18,36 +18,24 @@ label {
   vertical-align: super;
 }
 
-.field-with-lock {
+.field-control {
   display: flex;
   min-width: 0;
 
   input,
   p-autocomplete,
   p-datepicker,
-  p-select {
+  p-select,
+  textarea {
     width: 100%;
     min-width: 0;
   }
 
   textarea {
-    width: 100%;
     height: 100%;
-    border-radius: 6px 0 6px 6px;
   }
 
   ::ng-deep {
-    input,
-    ul {
-      border-radius: 6px 0 0 6px;
-    }
-
-    button {
-      border-color: var(--p-inputtext-border-color) !important;
-      border-radius: 0 6px 6px 0 !important;
-      border-left: 0 !important;
-    }
-
     .p-chip-label {
       font-size: 12px;
     }
@@ -66,6 +54,25 @@ label {
       width: 1.75rem;
       height: 1.75rem;
       padding: 0.4375rem;
+    }
+  }
+}
+
+.field-with-lock {
+  textarea {
+    border-radius: 6px 0 6px 6px;
+  }
+
+  ::ng-deep {
+    input,
+    ul {
+      border-radius: 6px 0 0 6px;
+    }
+
+    button {
+      border-color: var(--p-inputtext-border-color) !important;
+      border-radius: 0 6px 6px 0 !important;
+      border-left: 0 !important;
     }
   }
 }
