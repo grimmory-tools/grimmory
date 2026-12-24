@@ -15,6 +15,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Files;
 import java.util.Map;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -115,10 +116,16 @@ class EpubContentReaderTest {
     private File createEpub(String filename, String opfContent, Map<String, byte[]> files) throws IOException {
         File epub = tempDir.resolve(filename).toFile();
         try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(epub))) {
-            zos.setMethod(ZipOutputStream.STORED);
-
-            zos.putNextEntry(new ZipEntry("mimetype"));
-            zos.write("application/epub+zip".getBytes(StandardCharsets.UTF_8));
+            byte[] mimetypeData = "application/epub+zip".getBytes(StandardCharsets.UTF_8);
+            ZipEntry mimetypeEntry = new ZipEntry("mimetype");
+            mimetypeEntry.setMethod(ZipEntry.STORED);
+            mimetypeEntry.setSize(mimetypeData.length);
+            mimetypeEntry.setCompressedSize(mimetypeData.length);
+            CRC32 crc = new CRC32();
+            crc.update(mimetypeData);
+            mimetypeEntry.setCrc(crc.getValue());
+            zos.putNextEntry(mimetypeEntry);
+            zos.write(mimetypeData);
             zos.closeEntry();
 
             String containerXml = """
