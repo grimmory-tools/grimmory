@@ -312,6 +312,7 @@ class KoboEntitlementServiceTest {
             String expectedNumber,
             double expectedNumberFloat
     ) {
+        BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
         BookEntity epubBook = createEpubBookEntity(bookId);
@@ -326,8 +327,9 @@ class KoboEntitlementServiceTest {
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(bookId, token);
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
         assertNotNull(result);
         assertNotNull(result.getSeries());
@@ -344,6 +346,7 @@ class KoboEntitlementServiceTest {
 
     @Test
     void mapToKoboMetadata_shouldDefaultSeriesNumberToOneWhenNull() {
+        BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
         BookEntity epubBook = createEpubBookEntity(bookId);
@@ -358,8 +361,9 @@ class KoboEntitlementServiceTest {
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(bookId, token);
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
         assertNotNull(result);
         assertNotNull(result.getSeries());
@@ -370,6 +374,7 @@ class KoboEntitlementServiceTest {
     @ParameterizedTest
     @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
     void mapToKoboMetadata_shouldDefaultSeriesNumberToOneWhenNonFinite(float nonFiniteSeriesNumber) {
+        BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
         BookEntity epubBook = createEpubBookEntity(bookId);
@@ -384,8 +389,9 @@ class KoboEntitlementServiceTest {
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(bookId, token);
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
         assertNotNull(result);
         assertNotNull(result.getSeries());
@@ -395,6 +401,7 @@ class KoboEntitlementServiceTest {
 
     @Test
     void mapToKoboMetadata_shouldReturnEmptySeriesWhenSeriesNameMissing() {
+        BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
         BookEntity epubBook = createEpubBookEntity(bookId);
@@ -409,8 +416,9 @@ class KoboEntitlementServiceTest {
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(bookId, token);
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
         assertNotNull(result);
         assertNotNull(result.getSeries());
