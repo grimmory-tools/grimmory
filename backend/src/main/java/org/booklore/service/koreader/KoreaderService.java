@@ -229,7 +229,7 @@ public class KoreaderService {
         userProgress.setLastReadTime(Instant.now());
         if (koProgress.getProgress() != null) {
             String progress = koProgress.getProgress().trim();
-            float percent = BigDecimal
+            Float percent = koProgress.getPercentage() == null ? null : BigDecimal
                     .valueOf(koProgress.getPercentage() * 100f)
                     .setScale(1, RoundingMode.HALF_UP)
                     .floatValue();;
