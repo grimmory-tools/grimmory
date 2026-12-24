@@ -522,13 +522,22 @@ export class View extends HTMLElement {
 
   async goTo(target) {
     const resolved = this.resolveNavigation(target)
+
+    if (resolved == null) {
+      console.error(`Could not go to ${target}, falling back to start`);
+      await this.goToFraction(0)
+      return null;
+    }
+
     try {
       await this.renderer.goTo(resolved)
       this.history.pushState(target)
       return resolved
     } catch (e) {
       console.error(e)
-      console.error(`Could not go to ${target}`)
+      console.error(`Could not go to ${target}, falling back to start`)
+      await this.goToFraction(0);
+      return null;
     }
   }
 
