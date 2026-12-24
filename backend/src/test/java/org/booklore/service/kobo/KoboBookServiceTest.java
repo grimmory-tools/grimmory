@@ -39,6 +39,52 @@ public class KoboBookServiceTest {
     private KoboBookService koboBookService;
 
     @Nested
+    class GetBooks {
+        @Test
+        void shouldReturnOnlyAccessibleAndCompatibleBooks() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            ShelfEntity shelfEntity = ShelfEntity.builder().id(100L).build();
+
+            BookEntity bookA = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1001L).build();
+            BookEntity bookB = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1002L).build();
+            BookEntity bookC = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1003L).build();
+
+            when(bookAccessService.isAccessible(eq(user), eq(bookA))).thenReturn(true);
+            when(bookAccessService.isAccessible(eq(user), eq(bookC))).thenReturn(false);
+
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookA))).thenReturn(true);
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookB))).thenReturn(false);
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookC))).thenReturn(true);
+
+            when(bookRepository.findAllWithMetadataByShelfId(100L))
+                    .thenReturn(List.of(bookA, bookB, bookC));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var books = koboBookService.getBooks(user);
+
+            assertThat(books).hasSize(1);
+            assertThat(books).isEqualTo(List.of(bookA));
+        }
+
+        @Test
+        void shouldDoNothingWhenNoShelf() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+
+            when(shelfService.getUserKoboShelf()).thenReturn(null);
+
+            var books = koboBookService.getBooks(user);
+
+            assertThat(books).isEmpty();
+            verify(shelfService).getUserKoboShelf();
+            verify(bookAccessService, never()).isAccessible(eq(user), any());
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(any());
+            verify(bookRepository, never()).findAllWithMetadataByShelfId(any());
+        }
+
+    }
+
+    @Nested
     class GetBook {
         @Test
         void shouldReturnBook() {

@@ -2,6 +2,8 @@ package org.booklore.service.kobo;
 
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.MagicShelf;
+import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.settings.AppSettings;
 import org.booklore.model.dto.kobo.KoboBookMetadata;
 import org.booklore.model.dto.kobo.KoboTag;
@@ -10,13 +12,11 @@ import org.booklore.model.dto.settings.KoboSettings;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
-import org.booklore.model.entity.MagicShelfEntity;
 import org.booklore.model.entity.ShelfEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.KoboBookFormat;
-import org.booklore.model.enums.ShelfType;
-import org.booklore.repository.MagicShelfRepository;
-import org.booklore.repository.ShelfRepository;
+import org.booklore.service.MagicShelfService;
+import org.booklore.service.ShelfService;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
@@ -45,15 +45,14 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -65,6 +64,9 @@ class KoboEntitlementServiceTest {
 
     @Mock
     private KoboUrlBuilder koboUrlBuilder;
+
+    @Mock
+    private KoboBookService koboBookService;
 
     @Mock
     private BookQueryService bookQueryService;
@@ -79,10 +81,10 @@ class KoboEntitlementServiceTest {
     private AuthenticationService authenticationService;
 
     @Mock
-    private ShelfRepository shelfRepository;
+    private ShelfService shelfService;
 
     @Mock
-    private MagicShelfRepository magicShelfRepository;
+    private MagicShelfService magicShelfService;
 
     @Mock
     private MagicShelfBookService magicShelfBookService;
@@ -322,233 +324,18 @@ class KoboEntitlementServiceTest {
         return appSettings;
     }
 
-    @Test
-    void generateTags_shouldReturnTagsForShelvesAndMagicShelves() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        BookEntity book2 = createEpubBookEntity(2L);
-
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1, book2)).build();
-        ShelfEntity userShelf = ShelfEntity.builder().id(101L).name("My Favorites").bookEntities(Set.of(book1)).build();
-
-        MagicShelfEntity magicShelf = MagicShelfEntity.builder()
-                .id(201L)
-                .userId(user.getId())
-                .name("Sci-Fi Books")
-                .icon("pi-book")
-                .filterJson("{}")
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf, userShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of(magicShelf));
-        when(magicShelfBookService.getBookIdsByMagicShelfId(eq(user.getId()), eq(201L), anyInt()))
-                .thenReturn(List.of(2L));
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(2, tags.size());
-
-        // Verify shelf tag
-        KoboTagWrapper shelfTag = tags.stream()
-                .filter(t -> t.getChangedTag() != null && t.getChangedTag().getTag().getId().equals("BL-S-101"))
-                .findFirst()
-                .orElseThrow();
-        assertEquals("My Favorites", shelfTag.getChangedTag().getTag().getName());
-        assertEquals("UserTag", shelfTag.getChangedTag().getTag().getType());
-        assertEquals(1, shelfTag.getChangedTag().getTag().getItems().size());
-        assertEquals("1", shelfTag.getChangedTag().getTag().getItems().getFirst().getRevisionId());
-
-        // Verify magic shelf tag
-        KoboTagWrapper magicShelfTag = tags.stream()
-                .filter(t -> t.getChangedTag() != null && t.getChangedTag().getTag().getId().equals("BL-MS-201"))
-                .findFirst()
-                .orElseThrow();
-        assertEquals("Sci-Fi Books", magicShelfTag.getChangedTag().getTag().getName());
-        assertEquals(1, magicShelfTag.getChangedTag().getTag().getItems().size());
-    }
-
-    @Test
-    void generateTags_shouldExcludeKoboShelfFromTags() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertTrue(tags.isEmpty());
-    }
-
-    @Test
-    void generateTags_shouldReturnDeletedTagWhenNoMatchingBooks() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        BookEntity book2 = createEpubBookEntity(2L);
-
-        // Kobo shelf only has book1
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1)).build();
-        // User shelf only has book2, which is not in Kobo shelf
-        ShelfEntity userShelf = ShelfEntity.builder().id(101L).name("My Favorites").bookEntities(Set.of(book2)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf, userShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(1, tags.size());
-
-        // Should be a deleted tag since book2 is not in Kobo shelf
-        KoboTagWrapper deletedTag = tags.getFirst();
-        assertNotNull(deletedTag.getDeletedTag());
-        assertNull(deletedTag.getChangedTag());
-        assertEquals("BL-S-101", deletedTag.getDeletedTag().getTag().getId());
-    }
-
-    @Test
-    void generateTags_shouldFilterBooksNotSupportedForKobo() {
-        BookEntity supportedBook = createEpubBookEntity(1L);
-        BookEntity unsupportedBook = createEpubBookEntity(2L);
-
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(supportedBook, unsupportedBook)).build();
-        ShelfEntity userShelf = ShelfEntity.builder().id(101L).name("My Favorites").bookEntities(Set.of(supportedBook, unsupportedBook)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(supportedBook)).thenReturn(true);
-        when(koboCompatibilityService.isBookSupportedForKobo(unsupportedBook)).thenReturn(false);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf, userShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(1, tags.size());
-
-        KoboTagWrapper shelfTag = tags.getFirst();
-        assertNotNull(shelfTag.getChangedTag());
-        // Only supported book should be included
-        assertEquals(1, shelfTag.getChangedTag().getTag().getItems().size());
-        assertEquals("1", shelfTag.getChangedTag().getTag().getItems().getFirst().getRevisionId());
-    }
-
-    @Test
-    void generateTags_shouldSetCorrectTagItemType() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1)).build();
-        ShelfEntity userShelf = ShelfEntity.builder().id(101L).name("Reading").bookEntities(Set.of(book1)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf, userShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(1, tags.size());
-
-        KoboTag.KoboTagItem item = tags.getFirst().getChangedTag().getTag().getItems().getFirst();
-        assertEquals("ProductRevisionTagItem", item.getType());
-    }
-
-    @Test
-    void generateTags_shouldUseMagicShelfTimestamps() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1)).build();
-
-        LocalDateTime createdAt = LocalDateTime.of(2024, 1, 15, 10, 30, 0);
-        LocalDateTime updatedAt = LocalDateTime.of(2024, 6, 20, 14, 45, 0);
-        MagicShelfEntity magicShelf = MagicShelfEntity.builder()
-                .id(201L)
-                .userId(user.getId())
-                .name("Fantasy")
-                .icon("pi-book")
-                .filterJson("{}")
-                .createdAt(createdAt)
-                .updatedAt(updatedAt)
-                .build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of(magicShelf));
-        when(magicShelfBookService.getBookIdsByMagicShelfId(eq(user.getId()), eq(201L), anyInt()))
-                .thenReturn(List.of(1L));
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(1, tags.size());
-
-        KoboTag tag = tags.getFirst().getChangedTag().getTag();
-        assertEquals(createdAt.atOffset(ZoneOffset.UTC).toString(), tag.getCreated());
-        assertEquals(updatedAt.atOffset(ZoneOffset.UTC).toString(), tag.getLastModified());
-    }
-
-    @Test
-    void generateTags_shouldHandleEmptyShelvesAndMagicShelves() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertTrue(tags.isEmpty());
-    }
-
-    @Test
-    void generateTags_shouldIncludeMultipleBooksInSingleTag() {
-        BookEntity book1 = createEpubBookEntity(1L);
-        BookEntity book2 = createEpubBookEntity(2L);
-        BookEntity book3 = createEpubBookEntity(3L);
-
-        ShelfEntity koboShelf = ShelfEntity.builder().id(100L).name(ShelfType.KOBO.getName()).bookEntities(Set.of(book1, book2, book3)).build();
-        ShelfEntity userShelf = ShelfEntity.builder().id(101L).name("Collection").bookEntities(Set.of(book1, book2, book3)).build();
-
-        when(authenticationService.getAuthenticatedUser()).thenReturn(user);
-        when(shelfRepository.findByUserIdAndName(user.getId(), ShelfType.KOBO.getName()))
-                .thenReturn(Optional.of(koboShelf));
-        when(koboCompatibilityService.isBookSupportedForKobo(any(BookEntity.class))).thenReturn(true);
-        when(shelfRepository.findByUserId(user.getId())).thenReturn(List.of(koboShelf, userShelf));
-        when(magicShelfRepository.findAllByUserId(user.getId())).thenReturn(List.of());
-
-        List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
-
-        assertEquals(1, tags.size());
-
-        KoboTag tag = tags.getFirst().getChangedTag().getTag();
-        assertEquals(3, tag.getItems().size());
-
-        Set<String> revisionIds = new HashSet<>();
-        tag.getItems().forEach(item -> revisionIds.add(item.getRevisionId()));
-        assertTrue(revisionIds.contains("1"));
-        assertTrue(revisionIds.contains("2"));
-        assertTrue(revisionIds.contains("3"));
-    }
-
     private BookEntity createEpubBookEntity(Long id) {
+        return createEpubBookEntity(id, Set.of());
+    }
+
+    private BookEntity createEpubBookEntity(Long id, Set<Long> shelfIds) {
         BookEntity book = new BookEntity();
+        book.setShelves(
+                shelfIds
+                        .stream()
+                        .map(shelfId -> ShelfEntity.builder().id(shelfId).build())
+                        .collect(Collectors.toSet())
+        );
         book.setId(id);
         book.setBookFiles(new HashSet<>());
 
@@ -569,6 +356,168 @@ class KoboEntitlementServiceTest {
         book.setMetadata(metadata);
 
         return book;
+    }
+
+    private MagicShelf createMagicShelf(Long id, String name) {
+        var shelf = new MagicShelf();
+        shelf.setId(id);
+        shelf.setName(name);
+        return shelf;
+    }
+
+    @Nested
+    @DisplayName("Generate Tags")
+    class GenerateTags {
+        @Test
+        void shouldReturnTagsForShelvesAndMagicShelves() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L, 101L));
+            BookEntity book2 = createEpubBookEntity(2L, Set.of(100L));
+
+            Shelf koboShelf = Shelf.builder().id(100L).name("Example 1").build();
+            Shelf userShelf = Shelf.builder().id(101L).name("Example 2").build();
+
+            MagicShelf magicShelf = createMagicShelf(201L, "Example 3");
+
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1, book2));
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf, userShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of(magicShelf));
+            when(magicShelfBookService.getBookIdsByMagicShelfId(eq(user.getId()), eq(201L), anyInt()))
+                    .thenReturn(List.of(2L));
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            System.out.println(tags);
+
+            assertEquals(2, tags.size());
+
+            // Verify shelf tag
+            KoboTagWrapper shelfTag = tags.stream()
+                    .filter(t -> t.getChangedTag() != null && t.getChangedTag().getTag().getId().equals("BL-S-101"))
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals("Example 2", shelfTag.getChangedTag().getTag().getName());
+            assertEquals("UserTag", shelfTag.getChangedTag().getTag().getType());
+            assertEquals(1, shelfTag.getChangedTag().getTag().getItems().size());
+            assertEquals("1", shelfTag.getChangedTag().getTag().getItems().getFirst().getRevisionId());
+
+            // Verify magic shelf tag
+            KoboTagWrapper magicShelfTag = tags.stream()
+                    .filter(t -> t.getChangedTag() != null && t.getChangedTag().getTag().getId().equals("BL-MS-201"))
+                    .findFirst()
+                    .orElseThrow();
+            assertEquals("Example 3", magicShelfTag.getChangedTag().getTag().getName());
+            assertEquals(1, magicShelfTag.getChangedTag().getTag().getItems().size());
+        }
+
+        @Test
+        void shouldExcludeKoboShelfFromTags() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L));
+            Shelf koboShelf = Shelf.builder().id(100L).build();
+
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1));
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of());
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            assertTrue(tags.isEmpty());
+        }
+
+        @Test
+        void shouldReturnDeletedTagWhenNoMatchingBooks() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L));
+            BookEntity book2 = createEpubBookEntity(2L, Set.of(101L));
+
+            // Kobo shelf only has book1
+            Shelf koboShelf = Shelf.builder().id(100L).build();
+            // User shelf only has book2, which is not in Kobo shelf
+            Shelf userShelf = Shelf.builder().id(101L).build();
+
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1));
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf, userShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of());
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            System.out.println(tags);
+
+            assertEquals(1, tags.size());
+
+            // Should be a deleted tag since book2 is not in Kobo shelf
+            KoboTagWrapper deletedTag = tags.getFirst();
+            assertNotNull(deletedTag.getDeletedTag());
+            assertNull(deletedTag.getChangedTag());
+            assertEquals("BL-S-101", deletedTag.getDeletedTag().getTag().getId());
+        }
+
+        @Test
+        void shouldSetCorrectTagItemType() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L, 101L));
+            Shelf koboShelf = Shelf.builder().id(100L).build();
+            Shelf userShelf = Shelf.builder().id(101L).build();
+
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1));
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf, userShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of());
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            assertEquals(1, tags.size());
+
+            KoboTag.KoboTagItem item = tags.getFirst().getChangedTag().getTag().getItems().getFirst();
+            assertEquals("ProductRevisionTagItem", item.getType());
+        }
+
+        @Test
+        void shouldHandleEmptyShelvesAndMagicShelves() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L));
+            Shelf koboShelf = Shelf.builder().id(100L).build();
+
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1));
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of());
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            assertTrue(tags.isEmpty());
+        }
+
+        @Test
+        void shouldIncludeMultipleBooksInSingleTag() {
+            BookEntity book1 = createEpubBookEntity(1L, Set.of(100L, 101L));
+            BookEntity book2 = createEpubBookEntity(2L, Set.of(100L, 101L));
+            BookEntity book3 = createEpubBookEntity(3L, Set.of(100L, 101L));
+
+            Shelf koboShelf = Shelf.builder().id(100L).build();
+            Shelf userShelf = Shelf.builder().id(101L).build();
+
+            when(koboBookService.getBooks(user)).thenReturn(List.of(book1, book2, book3));
+            when(authenticationService.getAuthenticatedUser()).thenReturn(user);
+            when(shelfService.getUserKoboShelf()).thenReturn(koboShelf);
+            when(shelfService.getShelves()).thenReturn(List.of(koboShelf, userShelf));
+            when(magicShelfService.getUserShelves()).thenReturn(List.of());
+
+            List<KoboTagWrapper> tags = koboEntitlementService.generateTags();
+
+            assertEquals(1, tags.size());
+
+            KoboTag tag = tags.getFirst().getChangedTag().getTag();
+            assertEquals(3, tag.getItems().size());
+
+            Set<String> revisionIds = new HashSet<>();
+            tag.getItems().forEach(item -> revisionIds.add(item.getRevisionId()));
+            assertTrue(revisionIds.contains("1"));
+            assertTrue(revisionIds.contains("2"));
+            assertTrue(revisionIds.contains("3"));
+        }
     }
 
     @Nested
