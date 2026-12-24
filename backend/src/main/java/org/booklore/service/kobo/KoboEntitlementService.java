@@ -5,18 +5,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.mapper.KoboReadingStateMapper;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.kobo.*;
 import org.booklore.model.dto.settings.KoboSettings;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.KoboBookFormat;
 import org.booklore.model.enums.KoboReadStatus;
-import org.booklore.model.enums.ShelfType;
 import org.booklore.repository.KoboReadingStateRepository;
-import org.booklore.repository.MagicShelfRepository;
-import org.booklore.repository.ShelfRepository;
 import org.booklore.repository.UserBookFileProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
+import org.booklore.service.MagicShelfService;
+import org.booklore.service.ShelfService;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
@@ -32,6 +32,7 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @AllArgsConstructor
 @Service
@@ -52,11 +53,11 @@ public class KoboEntitlementService {
     private final KoboReadingStateMapper readingStateMapper;
     private final AuthenticationService authenticationService;
     private final KoboReadingStateBuilder readingStateBuilder;
-    private final ShelfRepository shelfRepository;
-    private final MagicShelfRepository magicShelfRepository;
+    private final MagicShelfService magicShelfService;
     private final MagicShelfBookService magicShelfBookService;
-    private final KoboSettingsService koboSettingsService;
     private final KoboSpanMapService koboSpanMapService;
+    private final KoboBookService koboBookService;
+    private final ShelfService shelfService;
 
     public List<NewEntitlement> generateNewEntitlements(Set<Long> bookIds, String token) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
@@ -152,39 +153,64 @@ public class KoboEntitlementService {
                 .toList();
     }
 
+    private Map<Long, List<Long>> getBooksInShelves(List<BookEntity> books) {
+        Map<Long, List<Long>> shelfMapping = new HashMap<>();
+
+        for (var book : books) {
+            for (var shelf : book.getShelves()) {
+                var matchingBooks = shelfMapping.computeIfAbsent(shelf.getId(), (_) -> new ArrayList<>());
+                matchingBooks.add(book.getId());
+            }
+        }
+
+        return shelfMapping;
+    }
+
     public List<KoboTagWrapper> generateTags() {
-        Long userId = authenticationService.getAuthenticatedUser().getId();
-        Set<Long> koboBookIDs = shelfRepository.findByUserIdAndName(userId, ShelfType.KOBO.getName())
-                .orElseThrow(() -> new NoSuchElementException("Kobo shelf not found for user: " + userId))
-                .getBookEntities().stream().filter(koboCompatibilityService::isBookSupportedForKobo)
-                .map(BookEntity::getId)
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+        List<BookEntity> koboBooks = koboBookService.getBooks(user);
+
+        Map<Long, List<Long>> koboBookShelves = getBooksInShelves(koboBooks);
+        Set<Long> koboBookIDs = koboBooks.stream().map(BookEntity::getId)
                 .collect(Collectors.toSet());
 
-        List<KoboTagWrapper> tags = new ArrayList<>();
-        // Shelves
-        shelfRepository.findByUserId(userId).stream()
-                .filter(shelf -> !Objects.equals(shelf.getName(), ShelfType.KOBO.getName()))
-                .map(shelf -> buildKoboTag("BL-S-" + shelf.getId(), shelf.getName(), null, null,
-                        shelf.getBookEntities().stream().map(BookEntity::getId).toList(), koboBookIDs))
-                .forEach(tags::add);
+        Shelf koboShelf = shelfService.getUserKoboShelf();
 
-        // Magic Shelves
-        magicShelfRepository.findAllByUserId(userId).forEach(magicShelf -> {
-            try {
-                List<Long> bookIds = magicShelfBookService.getBookIdsByMagicShelfId(userId, magicShelf.getId(), MAX_MAGIC_SHELF_BOOKS_FOR_KOBO);
-                tags.add(buildKoboTag("BL-MS-" + magicShelf.getId(), magicShelf.getName(),
-                        magicShelf.getCreatedAt().atOffset(ZoneOffset.UTC).toString(), magicShelf.getUpdatedAt().atOffset(ZoneOffset.UTC).toString(),
-                        bookIds, koboBookIDs));
-            } catch (Exception e) {
-                log.warn("Skipping magic shelf '{}' during Kobo tag generation: {}", magicShelf.getName(), e.getMessage());
-            }
-        });
+        List<KoboTagWrapper> tags = Stream.concat(
+            shelfService.getShelves()
+                    .stream()
+                    .filter(shelf -> koboShelf == null || !koboShelf.getId().equals(shelf.getId()))
+                    .map(
+                        shelf -> buildKoboTag(
+                            "BL-S-" + shelf.getId(),
+                            shelf.getName(),
+                            koboBookShelves.computeIfAbsent(shelf.getId(), (_) -> List.of()),
+                            koboBookIDs
+                        )
+                    ),
+            magicShelfService.getUserShelves()
+                    .stream()
+                    .map(magicShelf -> {
+                        try {
+                            return buildKoboTag(
+                                    "BL-MS-" + magicShelf.getId(),
+                                    magicShelf.getName(),
+                                    magicShelfBookService.getBookIdsByMagicShelfId(user.getId(), magicShelf.getId(), MAX_MAGIC_SHELF_BOOKS_FOR_KOBO),
+                                    koboBookIDs
+                            );
+                        } catch (Exception e) {
+                            log.warn("Skipping magic shelf '{}' during Kobo tag generation: {}", magicShelf.getName(), e.getMessage());
+                            return null;
+                        }
+                    })
+                    .filter(Objects::nonNull)
+        ).toList();
 
         log.info("Synced {} tags to Kobo", tags.size());
         return tags;
     }
 
-    private KoboTagWrapper buildKoboTag(String id, String name, String created, String modified, List<Long> bookIds, Set<Long> koboFilterIds) {
+    private KoboTagWrapper buildKoboTag(String id, String name, List<Long> bookIds, Set<Long> koboFilterIds) {
         List<KoboTag.KoboTagItem> items = bookIds.stream()
                 .filter(koboFilterIds::contains)
                 .map(bookId -> KoboTag.KoboTagItem.builder()
@@ -198,7 +224,6 @@ public class KoboEntitlementService {
                     .deletedTag(KoboTagWrapper.WrappedTag.builder()
                             .tag(KoboTag.builder()
                                     .id(id)
-                                    .lastModified(modified)
                                     .build())
                             .build())
                     .build();
@@ -209,8 +234,6 @@ public class KoboEntitlementService {
                         .tag(KoboTag.builder()
                                 .id(id)
                                 .name(name)
-                                .created(created)
-                                .lastModified(modified)
                                 .type("UserTag")
                                 .items(items)
                                 .build())
