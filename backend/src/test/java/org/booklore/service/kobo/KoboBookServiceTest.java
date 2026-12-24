@@ -85,6 +85,70 @@ public class KoboBookServiceTest {
     }
 
     @Nested
+    class GetBooksById {
+        @Test
+        void shouldReturnOnlyAccessibleAndCompatibleBooks() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+            Shelf shelf = Shelf.builder().id(100L).build();
+            ShelfEntity shelfEntity = ShelfEntity.builder().id(100L).build();
+
+            BookEntity bookA = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1001L).build();
+            BookEntity bookB = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1002L).build();
+            BookEntity bookC = BookEntity.builder().shelves(Set.of(shelfEntity)).id(1003L).build();
+            BookEntity bookD = BookEntity.builder().shelves(Set.of()).id(1004L).build();
+
+            when(bookAccessService.isAccessible(eq(user), eq(bookA))).thenReturn(true);
+            when(bookAccessService.isAccessible(eq(user), eq(bookC))).thenReturn(false);
+
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookA))).thenReturn(true);
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookB))).thenReturn(false);
+            when(koboCompatibilityService.isBookSupportedForKobo(eq(bookC))).thenReturn(true);
+
+            when(bookRepository.findAllByIdsForKobo(Set.of(1001L, 1002L, 1003L, 1004L)))
+                    .thenReturn(List.of(bookA, bookB, bookC, bookD));
+            when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+
+            var books = koboBookService.getBooks(user, Set.of(1001L, 1002L, 1003L, 1004L));
+
+            assertThat(books).hasSize(1);
+            assertThat(books).isEqualTo(List.of(bookA));
+
+            verify(bookAccessService, never()).isAccessible(user, bookB);
+            verify(bookAccessService, never()).isAccessible(user, bookD);
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(bookD);
+        }
+
+        @Test
+        void shouldDoNothingWhenEmptyInputIds() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+
+            var books = koboBookService.getBooks(user, Set.of());
+
+            assertThat(books).isEmpty();
+            verify(shelfService, never()).getUserKoboShelf();
+            verify(bookAccessService, never()).isAccessible(eq(user), any());
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(any());
+            verify(bookRepository, never()).findAllByIdsForKobo(any());
+        }
+
+        @Test
+        void shouldDoNothingWhenNoShelf() {
+            BookLoreUser user = BookLoreUser.builder().id(1L).build();
+
+            when(shelfService.getUserKoboShelf()).thenReturn(null);
+
+            var books = koboBookService.getBooks(user, Set.of(1001L));
+
+            assertThat(books).isEmpty();
+            verify(shelfService).getUserKoboShelf();
+            verify(bookAccessService, never()).isAccessible(eq(user), any());
+            verify(koboCompatibilityService, never()).isBookSupportedForKobo(any());
+            verify(bookRepository, never()).findAllByIdsForKobo(any());
+        }
+
+    }
+
+    @Nested
     class GetBook {
         @Test
         void shouldReturnBook() {

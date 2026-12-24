@@ -18,8 +18,6 @@ import org.booklore.model.enums.KoboBookFormat;
 import org.booklore.service.MagicShelfService;
 import org.booklore.service.ShelfService;
 import org.booklore.service.appsettings.AppSettingService;
-import org.booklore.service.book.BookAccessService;
-import org.booklore.service.book.BookQueryService;
 import org.booklore.mapper.KoboReadingStateMapper;
 import org.booklore.model.dto.KoboSyncSettings;
 import org.booklore.model.dto.kobo.*;
@@ -46,7 +44,6 @@ import org.mockito.quality.Strictness;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -69,13 +66,7 @@ class KoboEntitlementServiceTest {
     private KoboBookService koboBookService;
 
     @Mock
-    private BookQueryService bookQueryService;
-
-    @Mock
     private AppSettingService appSettingService;
-
-    @Mock
-    private KoboCompatibilityService koboCompatibilityService;
 
     @Mock
     private AuthenticationService authenticationService;
@@ -110,9 +101,6 @@ class KoboEntitlementServiceTest {
     @Mock
     private KoboSpanMapService koboSpanMapService;
 
-    @Mock
-    private BookAccessService bookAccessService;
-
     @InjectMocks
     private KoboEntitlementService koboEntitlementService;
 
@@ -131,62 +119,13 @@ class KoboEntitlementServiceTest {
     }
 
     @Test
-    void getMetadataForBook_shouldUseCompatibilityServiceFilter() {
-        BookLoreUser user = BookLoreUser.builder().build();
-        long bookId = 1L;
-        String token = "test-token";
-
-        BookEntity cbxBook = createCbxBookEntity(bookId);
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(cbxBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(cbxBook))
-                .thenReturn(true);
-        when(koboUrlBuilder.downloadUrl(token, bookId))
-                .thenReturn("http://test.com/download/" + bookId);
-        when(appSettingService.getAppSettings())
-                .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, cbxBook)).thenReturn(true);
-
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
-
-        assertNotNull(result);
-        assertEquals("Test CBX Book", result.getTitle());
-        verify(koboCompatibilityService).isBookSupportedForKobo(cbxBook);
-    }
-
-    @Test
-    void getMetadataForBook_shouldReturnNullWhenNoAccess() {
-        BookLoreUser user = BookLoreUser.builder().build();
-        long bookId = 1L;
-        String token = "test-token";
-
-        BookEntity cbxBook = createCbxBookEntity(bookId);
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(cbxBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(cbxBook))
-                .thenReturn(true);
-        when(koboUrlBuilder.downloadUrl(token, bookId))
-                .thenReturn("http://test.com/download/" + bookId);
-        when(appSettingService.getAppSettings())
-                .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, cbxBook)).thenReturn(false);
-
-        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
-
-        assertNull(result);
-    }
-
-    @Test
     void getMetadataForBook_shouldReturnNullWhenNoBook() {
         BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
 
         BookEntity cbxBook = createCbxBookEntity(bookId);
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(Collections.emptyList());
-        when(koboCompatibilityService.isBookSupportedForKobo(cbxBook))
-                .thenReturn(true);
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.empty());
         when(koboUrlBuilder.downloadUrl(token, bookId))
                 .thenReturn("http://test.com/download/" + bookId);
         when(appSettingService.getAppSettings())
@@ -204,15 +143,11 @@ class KoboEntitlementServiceTest {
         BookEntity cbxBook = createCbxBookEntity(bookId);
         String token = "test-token";
 
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(cbxBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(cbxBook))
-                .thenReturn(true);
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.of(cbxBook));
         when(koboUrlBuilder.downloadUrl(token, cbxBook.getId()))
                 .thenReturn("http://test.com/download/" + cbxBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, cbxBook)).thenReturn(true);
 
         KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
@@ -228,15 +163,11 @@ class KoboEntitlementServiceTest {
         BookEntity epubBook = createEpubBookEntity(bookId);
         String token = "test-token";
 
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(epubBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
-                .thenReturn(true);
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.of(epubBook));
         when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
         KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
@@ -253,15 +184,11 @@ class KoboEntitlementServiceTest {
         epubBook.getMetadata().setSubtitle(null);
         String token = "test-token";
 
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(epubBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
-                .thenReturn(true);
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.of(epubBook));
         when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
         KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
@@ -278,15 +205,11 @@ class KoboEntitlementServiceTest {
         epubBook.getMetadata().setSubtitle(subtitle);
         String token = "test-token";
 
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
-                .thenReturn(List.of(epubBook));
-        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
-                .thenReturn(true);
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.of(epubBook));
         when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
                 .thenReturn("http://test.com/download/" + epubBook.getId());
         when(appSettingService.getAppSettings())
                 .thenReturn(createAppSettingsWithKoboSettings());
-        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
 
         KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
@@ -530,9 +453,7 @@ class KoboEntitlementServiceTest {
             BookEntity book = createEpubBookEntity(1L);
             book.setAddedOn(Instant.parse("2025-01-01T00:00:00Z"));
 
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboBookService.getBooks(user, Set.of(1L))).thenReturn(List.of(book));
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
             when(authenticationService.getAuthenticatedUser()).thenReturn(user);
@@ -552,33 +473,6 @@ class KoboEntitlementServiceTest {
             assertNotNull(result.getFirst().getNewEntitlement());
             assertNotNull(result.getFirst().getNewEntitlement().getBookMetadata());
             assertEquals("Test EPUB Book 1", result.getFirst().getNewEntitlement().getBookMetadata().getTitle());
-        }
-
-        @Test
-        @DisplayName("Should filter out unsupported books")
-        void generateNewEntitlements_filterUnsupported() {
-            BookEntity book = createEpubBookEntity(1L);
-
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(false);
-
-            List<NewEntitlement> result = koboEntitlementService.generateNewEntitlements(Set.of(1L), "token1");
-
-            assertTrue(result.isEmpty());
-        }
-
-        @Test
-        @DisplayName("Should filter out inaccessible books")
-        void generateNewEntitlements_filterInaccessible() {
-            BookEntity book = createEpubBookEntity(1L);
-
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(false);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
-
-            List<NewEntitlement> result = koboEntitlementService.generateNewEntitlements(Set.of(1L), "token1");
-
-            assertTrue(result.isEmpty());
         }
 
         @Test
@@ -608,9 +502,7 @@ class KoboEntitlementServiceTest {
 
             KoboSyncSettings settings = new KoboSyncSettings();
 
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboBookService.getBooks(user, Set.of(1L))).thenReturn(List.of(book));
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
             when(koboSettingsService.getCurrentUserSettings()).thenReturn(settings);
@@ -671,9 +563,7 @@ class KoboEntitlementServiceTest {
 
             KoboSyncSettings settings = new KoboSyncSettings();
 
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboBookService.getBooks(user, Set.of(1L))).thenReturn(List.of(book));
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
             when(koboSettingsService.getCurrentUserSettings()).thenReturn(settings);
@@ -705,7 +595,7 @@ class KoboEntitlementServiceTest {
         @Test
         @DisplayName("Should handle empty book IDs")
         void generateNewEntitlements_emptyIds() {
-            when(bookQueryService.findAllWithMetadataByIds(Set.of())).thenReturn(List.of());
+            when(koboBookService.getBooks(user, Set.of())).thenReturn(List.of());
 
             List<NewEntitlement> result = koboEntitlementService.generateNewEntitlements(Set.of(), "token1");
 
@@ -727,7 +617,8 @@ class KoboEntitlementServiceTest {
             assertTrue(changed.getChangedEntitlement().getBookEntitlement().getRemoved());
             assertEquals("1", changed.getChangedEntitlement().getBookEntitlement().getId());
 
-            verify(bookQueryService, never()).findAllWithMetadataByIds(any());
+            verify(koboBookService, never()).getBooks(any());
+            verify(koboBookService, never()).getBooks(any(), any());
         }
 
         @Test
@@ -738,7 +629,8 @@ class KoboEntitlementServiceTest {
             var result = koboEntitlementService.generateRemovedEntitlements(Set.of());
 
             assertEquals(0, result.size());
-            verify(bookQueryService, never()).findAllWithMetadataByIds(any());
+            verify(koboBookService, never()).getBooks(any());
+            verify(koboBookService, never()).getBooks(any(), any());
         }
     }
 
@@ -751,9 +643,7 @@ class KoboEntitlementServiceTest {
         void generateChangedEntitlements_changed() {
             BookEntity book = createEpubBookEntity(1L);
 
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboBookService.getBooks(user, Set.of(1L))).thenReturn(List.of(book));
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
 
@@ -769,9 +659,7 @@ class KoboEntitlementServiceTest {
         void generateChangedEntitlements_partial() {
             BookEntity book = createEpubBookEntity(1L);
 
-            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L, 2L))).thenReturn(List.of(book));
-            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
-            when(koboCompatibilityService.isBookSupportedForKobo(book)).thenReturn(true);
+            when(koboBookService.getBooks(user, Set.of(1L, 2L))).thenReturn(List.of(book));
             when(koboUrlBuilder.downloadUrl("token1", 1L)).thenReturn("http://test.com/download/1");
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
 
@@ -785,7 +673,7 @@ class KoboEntitlementServiceTest {
         @Test
         @DisplayName("Should generate empty list for empty result set of books")
         void generateChangedEntitlements_empty() {
-            when(bookQueryService.findAllWithMetadataByIds(Set.of())).thenReturn(List.of());
+            when(koboBookService.getBooks(user, Set.of())).thenReturn(List.of());
             when(appSettingService.getAppSettings()).thenReturn(createAppSettingsWithKoboSettings());
 
             var result = koboEntitlementService.generateChangedEntitlements(Set.of(), "token1");
