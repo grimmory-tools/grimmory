@@ -239,6 +239,7 @@ public class KoreaderService {
 
         if (bookType == BookFileType.EPUB) {
             userProgress.setEpubProgress(parseXpointer(progress, book.getFullFilePath()));
+            userProgress.setEpubProgressHref(null);
             userProgress.setEpubProgressPercent(percent);
         } else if (bookType == BookFileType.PDF) {
             userProgress.setPdfProgress(parsePage(progress));
