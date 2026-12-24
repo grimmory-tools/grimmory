@@ -1,40 +1,52 @@
 import {HttpErrorResponse} from '@angular/common/http';
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
 import {Component, computed, DestroyRef, inject, Input, input, OnInit, output, type OutputEmitterRef} from "@angular/core";
-import {InputText} from "@openng/optimus-ui/inputtext";
 import {Button} from "@openng/optimus-ui/button";
 import {Divider} from "@openng/optimus-ui/divider";
-import {FormControl, FormGroup, FormsModule, ReactiveFormsModule,} from "@angular/forms";
+import {FormControl, FormRecord, ReactiveFormsModule} from "@angular/forms";
 import {Observable, sample} from "rxjs";
 import {MessageService} from "@openng/optimus-ui/api";
-import {Book, BookMetadata, ComicMetadata, MetadataClearFlags, MetadataUpdateWrapper,} from "../../../../book/model/book.model";
+import {Book, BookMetadata, MetadataClearFlags, MetadataUpdateWrapper,} from "../../../../book/model/book.model";
 import {UrlHelperService} from "../../../../../shared/service/url-helper.service";
 import {CoverComponent} from "../../../../../shared/components/cover/cover.component";
-import {ALL_COMIC_METADATA_FIELDS, AUDIOBOOK_METADATA_FIELDS, COMIC_FORM_TO_MODEL_LOCK, COMIC_TEXT_METADATA_FIELDS, COMIC_ARRAY_METADATA_FIELDS, COMIC_TEXTAREA_METADATA_FIELDS, isFieldEmbeddable, hasMetadataWriter, METADATA_PROVIDER_FIELDS, providerFieldRecord} from '../../../../../shared/metadata';
+import {hasMetadataWriter, METADATA_FIELD_GROUPS, METADATA_FIELDS, METADATA_PROVIDER_FIELDS, type MetadataField} from '../../../../../shared/metadata';
 import {FileUpload, FileUploadEvent,} from "@openng/optimus-ui/fileupload";
 import {HttpResponse} from "@angular/common/http";
 import {BookService} from "../../../../book/service/book.service";
-import {FacetSuggestionsDirective} from '../../../../book/components/facet-suggestions.directive';
 import {BookMetadataManageService} from "../../../../book/service/book-metadata-manage.service";
 import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {filter, finalize, take, tap} from "rxjs/operators";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
 import {MetadataRefreshType} from "../../../model/request/metadata-refresh-type.enum";
-import {AutoComplete, AutoCompleteSelectEvent} from "@openng/optimus-ui/autocomplete";
-import {DatePicker} from "@openng/optimus-ui/datepicker";
-import {Textarea} from "@openng/optimus-ui/textarea";
-import {Select} from "@openng/optimus-ui/select";
 import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
 import {BookDialogHelperService} from "../../../../book/service/book-dialog-helper.service";
 import {UserService} from '../../../../settings/user-management/user.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
-import {MetadataProviderSpecificFields} from '../../../../../shared/model/app-settings.model';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import {CdkDragDrop, CdkDropList, CdkDrag, moveItemInArray} from '@angular/cdk/drag-drop';
 
+import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
+import type {BookDetailComicMetadata} from '../../../../book/data/book-response.models';
 import {QueryClient} from '@tanstack/angular-query';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
+
+type MetadataFormValue = string | number | boolean | string[] | null;
+type MetadataValueField = Exclude<MetadataField, {readonly kind: 'image' | 'reviews'}>;
+
+const COMIC_FIELDS = METADATA_FIELDS.filter(field => field.model === 'comic');
+
+// SAFETY: the record is built from the same rows its type comes from, so every field name is a key.
+const FIELDS_BY_NAME = Object.fromEntries(METADATA_FIELDS.map(field => [field.name, field])) as {
+  readonly [Field in MetadataField as Field['name']]: Field
+};
+
+function hasValue(field: MetadataField): field is MetadataValueField {
+  return field.kind !== 'image' && field.kind !== 'reviews';
+}
+
+function isEmpty(value: MetadataFormValue | undefined): boolean {
+  return value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+}
 
 @Component({
   selector: "app-metadata-editor",
@@ -42,24 +54,16 @@ import {MetadataSourceQueryService} from '../../../sources/metadata-source-query
   templateUrl: "./metadata-editor.component.html",
   styleUrls: ["./metadata-editor.component.scss"],
   imports: [
-    InputText,
     Button,
     Divider,
-    FormsModule,
     ReactiveFormsModule,
     FileUpload,
     ProgressSpinner,
     Tooltip,
-    AutoComplete,
-    DatePicker,
-    Textarea,
-    Select,
     TranslocoDirective,
     TranslocoPipe,
-    CdkDropList,
-    CdkDrag,
     CoverComponent,
-    FacetSuggestionsDirective,
+    MetadataFieldComponent,
     OptimusBookStepperComponent,
   ],
 })
@@ -76,7 +80,23 @@ export class MetadataEditorComponent implements OnInit {
   private readonly t = inject(TranslocoService);
   private readonly queryClient = inject(QueryClient);
   private readonly sources = inject(MetadataSourceQueryService);
-  protected readonly providerFields = METADATA_PROVIDER_FIELDS;
+  protected readonly fields = FIELDS_BY_NAME;
+  protected readonly mainRows = [
+    ['title', 'subtitle', 'language'],
+    ['authors', 'publisher', 'publishedDate'],
+    ['categories'],
+    ['moods', 'tags'],
+    ['seriesName', 'seriesNumber', 'seriesTotal', 'reviews'],
+    ['isbn10', 'isbn13', 'ageRating', 'contentRating', 'pageCount'],
+  ] satisfies MetadataField['name'][][];
+  protected readonly audiobookFields: readonly MetadataField[] = METADATA_FIELD_GROUPS.find(group => group.key === 'audiobook')?.fields ?? [];
+  protected readonly comicFields = COMIC_FIELDS.filter(field => field.kind !== 'set' && field.kind !== 'text');
+  protected readonly comicListFields = COMIC_FIELDS.filter(field => field.kind === 'set');
+  protected readonly comicNoteFields = COMIC_FIELDS.filter(field => field.kind === 'text');
+  protected readonly providerFields = computed(() => {
+    const visible = this.appSettingsService.appSettings()?.metadataProviderSpecificFields;
+    return visible ? METADATA_PROVIDER_FIELDS.filter(field => visible[field.name]) : METADATA_PROVIDER_FIELDS;
+  });
   private currentBook: Book | null = null;
 
   @Input()
@@ -92,7 +112,6 @@ export class MetadataEditorComponent implements OnInit {
       this.isAutoFetching = false;
     }
 
-    this.originalMetadata = structuredClone(metadata);
     this.populateFormFromMetadata(metadata);
   }
 
@@ -104,7 +123,7 @@ export class MetadataEditorComponent implements OnInit {
   readonly previousBookClicked = output<void>();
   readonly position = input<{current: number; total: number} | null>(null);
 
-  metadataForm: FormGroup;
+  readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
   isUploading = false;
   isLoading = false;
@@ -118,155 +137,14 @@ export class MetadataEditorComponent implements OnInit {
   autoSaveEnabled = false;
   private stepSavePending = false;
 
-  originalMetadata!: BookMetadata;
-
-  authorInputValue = '';
-
-  contentRatingOptions: {label: string, value: string}[] = [];
-  ageRatingOptions: {label: string, value: number}[] = [];
-  booleanOptions: {label: string, value: boolean | null}[] = [];
-
   comicSectionExpanded = true;
   audiobookSectionExpanded = true;
   providerSectionExpanded = true;
 
-  comicTextFields = COMIC_TEXT_METADATA_FIELDS;
-  comicArrayFields = COMIC_ARRAY_METADATA_FIELDS;
-  comicTextareaFields = COMIC_TEXTAREA_METADATA_FIELDS;
-  audiobookMetadataFields = AUDIOBOOK_METADATA_FIELDS;
-
-  private readonly providerSpecificFields = computed<MetadataProviderSpecificFields>(
-    () => this.appSettingsService.appSettings()?.metadataProviderSpecificFields
-      ?? providerFieldRecord(METADATA_PROVIDER_FIELDS, () => true),
-  );
-
-  private readonly providerFieldNames = new Set(METADATA_PROVIDER_FIELDS.map(field => field.name));
-
-  dropAuthor(event: CdkDragDrop<string[]>) {
-    const authors = [...(this.metadataForm.get('authors')?.value ?? [])];
-    moveItemInArray(authors, event.previousIndex, event.currentIndex);
-    this.metadataForm.get('authors')?.setValue(authors);
-    this.metadataForm.get('authors')?.markAsDirty();
-  }
-
-  removeAuthor(index: number) {
-    const authors = [...(this.metadataForm.get('authors')?.value ?? [])];
-    authors.splice(index, 1);
-    this.metadataForm.get('authors')?.setValue(authors);
-    this.metadataForm.get('authors')?.markAsDirty();
-  }
-
-  onAuthorInputKeyUp(event: KeyboardEvent) {
-    if (event.key === 'Enter') {
-      const value = this.authorInputValue?.trim();
-      if (value) {
-        const authors = this.metadataForm.get('authors')?.value || [];
-        if (!authors.includes(value)) {
-          this.metadataForm.get('authors')?.setValue([...authors, value]);
-          this.metadataForm.get('authors')?.markAsDirty();
-        }
-        this.authorInputValue = '';
-      }
-    }
-  }
-
-  onAuthorInputSelect(event: AutoCompleteSelectEvent) {
-    const authors = (this.metadataForm.get('authors')?.value as string[]) || [];
-    const value = event.value as string;
-    if (!authors.includes(value)) {
-      this.metadataForm.get('authors')?.setValue([...authors, value]);
-      this.metadataForm.get('authors')?.markAsDirty();
-    }
-    setTimeout(() => this.authorInputValue = '');
-  }
-
   constructor() {
-    this.metadataForm = new FormGroup({
-      title: new FormControl(""),
-      subtitle: new FormControl(""),
-      authors: new FormControl(""),
-      categories: new FormControl(""),
-      moods: new FormControl(""),
-      tags: new FormControl(""),
-      publisher: new FormControl(""),
-      publishedDate: new FormControl(""),
-      isbn10: new FormControl(""),
-      isbn13: new FormControl(""),
-      description: new FormControl(""),
-      pageCount: new FormControl(""),
-      language: new FormControl(""),
-      seriesName: new FormControl(""),
-      seriesNumber: new FormControl(""),
-      seriesTotal: new FormControl(""),
-      thumbnailUrl: new FormControl(""),
-      audiobookCover: new FormControl(""),
-
-      titleLocked: new FormControl(false),
-      subtitleLocked: new FormControl(false),
-      authorsLocked: new FormControl(false),
-      categoriesLocked: new FormControl(false),
-      moodsLocked: new FormControl(false),
-      tagsLocked: new FormControl(false),
-      publisherLocked: new FormControl(false),
-      publishedDateLocked: new FormControl(false),
-      isbn10Locked: new FormControl(false),
-      isbn13Locked: new FormControl(false),
-      descriptionLocked: new FormControl(false),
-      pageCountLocked: new FormControl(false),
-      languageLocked: new FormControl(false),
-      seriesNameLocked: new FormControl(false),
-      seriesNumberLocked: new FormControl(false),
-      seriesTotalLocked: new FormControl(false),
-      coverLocked: new FormControl(false),
-      audiobookCoverLocked: new FormControl(false),
-      reviewsLocked: new FormControl(false),
-      ageRating: new FormControl(""),
-      contentRating: new FormControl(""),
-      ageRatingLocked: new FormControl(false),
-      contentRatingLocked: new FormControl(false),
-    });
-
-    this.booleanOptions = [
-      {label: this.t.translate('metadata.editor.booleanUnknown'), value: null},
-      {label: this.t.translate('metadata.editor.booleanYes'), value: true},
-      {label: this.t.translate('metadata.editor.booleanNo'), value: false},
-    ];
-
-    this.contentRatingOptions = [
-      {label: this.t.translate('metadata.editor.contentRatingEveryone'), value: 'EVERYONE'},
-      {label: this.t.translate('metadata.editor.contentRatingTeen'), value: 'TEEN'},
-      {label: this.t.translate('metadata.editor.contentRatingMature'), value: 'MATURE'},
-      {label: this.t.translate('metadata.editor.contentRatingAdult'), value: 'ADULT'},
-      {label: this.t.translate('metadata.editor.contentRatingExplicit'), value: 'EXPLICIT'}
-    ];
-
-    this.ageRatingOptions = [
-      {label: this.t.translate('metadata.editor.ageRatingAllAges'), value: 0},
-      {label: '6+', value: 6},
-      {label: '10+', value: 10},
-      {label: '13+', value: 13},
-      {label: '16+', value: 16},
-      {label: '18+', value: 18},
-      {label: '21+', value: 21}
-    ];
-
-    for (const field of METADATA_PROVIDER_FIELDS) {
-      this.metadataForm.addControl(field.name, new FormControl(''));
-      this.metadataForm.addControl(field.lockName, new FormControl(false));
-    }
-
-    // Add audiobook metadata form controls
-    for (const field of AUDIOBOOK_METADATA_FIELDS) {
-      const defaultValue = field.type === 'boolean' ? null : '';
-      this.metadataForm.addControl(field.controlName, new FormControl(defaultValue));
-      this.metadataForm.addControl(field.lockedKey, new FormControl(false));
-    }
-
-    // Add comic metadata form controls
-    for (const field of ALL_COMIC_METADATA_FIELDS) {
-      const defaultValue = field.type === 'array' ? [] : (field.type === 'number' || field.type === 'boolean') ? null : '';
-      this.metadataForm.addControl(field.controlName, new FormControl(defaultValue));
-      this.metadataForm.addControl(field.lockedKey, new FormControl(false));
+    for (const field of METADATA_FIELDS) {
+      this.metadataForm.addControl(field.lockName, new FormControl<MetadataFormValue>(false));
+      if (hasValue(field)) this.metadataForm.addControl(field.name, new FormControl<MetadataFormValue>(null));
     }
   }
 
@@ -278,105 +156,20 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   private populateFormFromMetadata(metadata: BookMetadata): void {
-    this.metadataForm.patchValue({
-      title: metadata.title ?? null,
-      subtitle: metadata.subtitle ?? null,
-      authors: [...(metadata.authors ?? [])],
-      categories: [...(metadata.categories ?? [])].sort(),
-      moods: [...(metadata.moods ?? [])].sort(),
-      tags: [...(metadata.tags ?? [])].sort(),
-      publisher: metadata.publisher ?? null,
-      publishedDate: metadata.publishedDate ?? null,
-      isbn10: metadata.isbn10 ?? null,
-      isbn13: metadata.isbn13 ?? null,
-      description: metadata.description ?? null,
-      pageCount: metadata.pageCount ?? null,
-      language: metadata.language ?? null,
-      rating: metadata.rating ?? null,
-      reviewCount: metadata.reviewCount ?? null,
-      seriesName: metadata.seriesName ?? null,
-      seriesNumber: metadata.seriesNumber ?? null,
-      seriesTotal: metadata.seriesTotal ?? null,
-      titleLocked: metadata.titleLocked ?? false,
-      subtitleLocked: metadata.subtitleLocked ?? false,
-      authorsLocked: metadata.authorsLocked ?? false,
-      categoriesLocked: metadata.categoriesLocked ?? false,
-      moodsLocked: metadata.moodsLocked ?? false,
-      tagsLocked: metadata.tagsLocked ?? false,
-      publisherLocked: metadata.publisherLocked ?? false,
-      publishedDateLocked: metadata.publishedDateLocked ?? false,
-      isbn10Locked: metadata.isbn10Locked ?? false,
-      isbn13Locked: metadata.isbn13Locked ?? false,
-      descriptionLocked: metadata.descriptionLocked ?? false,
-      pageCountLocked: metadata.pageCountLocked ?? false,
-      languageLocked: metadata.languageLocked ?? false,
-      seriesNameLocked: metadata.seriesNameLocked ?? false,
-      seriesNumberLocked: metadata.seriesNumberLocked ?? false,
-      seriesTotalLocked: metadata.seriesTotalLocked ?? false,
-      coverLocked: metadata.coverLocked ?? false,
-      audiobookCoverLocked: metadata.audiobookCoverLocked ?? false,
-      reviewsLocked: metadata.reviewsLocked ?? false,
-      ageRating: metadata.ageRating ?? null,
-      contentRating: metadata.contentRating ?? null,
-      ageRatingLocked: metadata.ageRatingLocked ?? false,
-      contentRatingLocked: metadata.contentRatingLocked ?? false,
-    });
-
-    const providerPatch: Record<string, string | number | boolean | null> = {};
-    for (const field of METADATA_PROVIDER_FIELDS) {
-      providerPatch[field.name] = metadata[field.name] ?? null;
-      providerPatch[field.lockName] = metadata[field.lockName] ?? false;
+    const comicMetadata: BookDetailComicMetadata | undefined = metadata.comicMetadata;
+    const values: Record<string, MetadataFormValue> = {};
+    for (const field of METADATA_FIELDS) {
+      values[field.lockName] = (field.model === 'comic' ? comicMetadata?.[field.lockName] : metadata[field.lockName]) ?? false;
+      if (!hasValue(field)) continue;
+      values[field.name] = this.toFormValue(field, field.model === 'comic' ? comicMetadata?.[field.name] : metadata[field.name]);
     }
-    this.metadataForm.patchValue(providerPatch);
-
-    // Patch audiobook metadata
-    const audiobookPatch: Record<string, unknown> = {};
-    for (const field of AUDIOBOOK_METADATA_FIELDS) {
-      const key = field.controlName as keyof BookMetadata;
-      const lockedKey = field.lockedKey as keyof BookMetadata;
-      audiobookPatch[field.controlName] = metadata[key] ?? (field.type === 'boolean' ? null : '');
-      audiobookPatch[field.lockedKey] = metadata[lockedKey] ?? false;
-    }
-    this.metadataForm.patchValue(audiobookPatch);
-
-    // Patch comic metadata
-    const comicMeta = metadata.comicMetadata;
-    const comicPatch: Record<string, unknown> = {};
-    for (const field of ALL_COMIC_METADATA_FIELDS) {
-      const value = comicMeta?.[field.fetchedKey as keyof ComicMetadata];
-      if (field.type === 'array') {
-        comicPatch[field.controlName] = [...(value as string[] ?? [])].sort();
-      } else if (field.type === 'boolean' || field.type === 'number') {
-        comicPatch[field.controlName] = value ?? null;
-      } else {
-        comicPatch[field.controlName] = value ?? '';
-      }
-      const modelLockKey = COMIC_FORM_TO_MODEL_LOCK[field.lockedKey];
-      comicPatch[field.lockedKey] = comicMeta?.[modelLockKey as keyof ComicMetadata] ?? false;
-    }
-    this.metadataForm.patchValue(comicPatch);
+    this.metadataForm.setValue(values);
   }
 
-  onAutoCompleteSelect(fieldName: string, event: AutoCompleteSelectEvent) {
-    const values = (this.metadataForm.get(fieldName)?.value as string[]) || [];
-    if (!values.includes(event.value as string)) {
-      this.metadataForm.get(fieldName)?.setValue([...values, event.value as string]);
-    }
-    (event.originalEvent.target as HTMLInputElement).value = "";
-  }
-
-  onAutoCompleteKeyUp(fieldName: string, event: KeyboardEvent) {
-    if (event.key === "Enter") {
-      const input = event.target as HTMLInputElement;
-      const value = input.value?.trim();
-      if (value) {
-        const values = this.metadataForm.get(fieldName)?.value || [];
-        if (!values.includes(value)) {
-          this.metadataForm.get(fieldName)?.setValue([...values, value]);
-        }
-        input.value = "";
-      }
-    }
+  private toFormValue(field: MetadataValueField, value: MetadataFormValue | undefined): MetadataFormValue {
+    if (field.kind !== 'list' && field.kind !== 'set') return value ?? null;
+    const values = Array.isArray(value) ? [...value] : [];
+    return field.kind === 'set' ? values.sort() : values;
   }
 
   onSave(): void {
@@ -388,7 +181,7 @@ export class MetadataEditorComponent implements OnInit {
     return this.bookMetadataManageService
       .updateBookMetadata(
         this.currentBookId,
-        this.buildMetadataWrapper(undefined),
+        this.buildMetadataWrapper(),
         false
       )
       .pipe(
@@ -420,177 +213,46 @@ export class MetadataEditorComponent implements OnInit {
       );
   }
 
-  toggleLock(field: string): void {
-    if (field === "thumbnailUrl") {
-      field = "cover";
-    }
-    const isLocked = this.metadataForm.get(field + "Locked")?.value;
-    const updatedLockedState = !isLocked;
-    this.metadataForm.get(field + "Locked")?.setValue(updatedLockedState);
-
+  toggleLock(lockName: MetadataField['lockName']): void {
+    const lock = this.metadataForm.controls[lockName];
+    lock.setValue(!lock.value);
     this.updateMetadata(undefined);
   }
 
-  lockAll(): void {
-    Object.keys(this.metadataForm.controls).forEach((key) => {
-      if (key.endsWith("Locked")) {
-        this.metadataForm.get(key)?.setValue(true);
-      }
-    });
-    this.updateMetadata(true);
+  setAllLocks(locked: boolean): void {
+    this.metadataForm.patchValue(Object.fromEntries(METADATA_FIELDS.map(field => [field.lockName, locked])));
+    this.updateMetadata(locked);
   }
 
-  unlockAll(): void {
-    Object.keys(this.metadataForm.controls).forEach((key) => {
-      if (key.endsWith("Locked")) {
-        this.metadataForm.get(key)?.setValue(false);
+  private buildMetadataWrapper(): MetadataUpdateWrapper {
+    const metadata: BookMetadata = {bookId: this.currentBookId};
+    const savedMetadata = this.currentBook?.metadata;
+    const comicMetadata: Record<string, MetadataFormValue> = {};
+    const clearFlags: MetadataClearFlags = {};
+
+    for (const field of METADATA_FIELDS) {
+      const target = field.model === 'comic' ? comicMetadata : metadata;
+      target[field.lockName] = this.metadataForm.controls[field.lockName].value;
+      if (!hasValue(field)) continue;
+      const value = this.toSavedValue(field);
+      target[field.name] = value;
+      if (field.model === 'book') {
+        clearFlags[field.name] = isEmpty(value) && !isEmpty(savedMetadata?.[field.name]);
       }
-    });
-    this.updateMetadata(false);
-  }
-
-  private buildMetadataWrapper(shouldLockAllFields?: boolean): MetadataUpdateWrapper {
-    const form = this.metadataForm;
-
-    const metadata: BookMetadata = {
-      bookId: this.currentBookId,
-      title: form.get("title")?.value,
-      subtitle: form.get("subtitle")?.value,
-      authors: form.get("authors")?.value ?? [],
-      categories: form.get("categories")?.value ?? [],
-      moods: form.get("moods")?.value ?? [],
-      tags: form.get("tags")?.value ?? [],
-      publisher: form.get("publisher")?.value,
-      publishedDate: form.get("publishedDate")?.value,
-      isbn10: form.get("isbn10")?.value,
-      isbn13: form.get("isbn13")?.value,
-      description: form.get("description")?.value,
-      pageCount: form.get("pageCount")?.value,
-      rating: form.get("rating")?.value,
-      reviewCount: form.get("reviewCount")?.value,
-      language: form.get("language")?.value,
-      seriesName: form.get("seriesName")?.value,
-      seriesNumber: form.get("seriesNumber")?.value,
-      seriesTotal: form.get("seriesTotal")?.value,
-      thumbnailUrl: form.get("thumbnailUrl")?.value,
-      audiobookCover: form.get("audiobookCover")?.value,
-
-      // Audiobook metadata
-      narrator: form.get("narrator")?.value,
-      abridged: form.get("abridged")?.value,
-      narratorLocked: form.get("narratorLocked")?.value,
-      abridgedLocked: form.get("abridgedLocked")?.value,
-
-      // Locks
-      titleLocked: form.get("titleLocked")?.value,
-      subtitleLocked: form.get("subtitleLocked")?.value,
-      authorsLocked: form.get("authorsLocked")?.value,
-      categoriesLocked: form.get("categoriesLocked")?.value,
-      moodsLocked: form.get("moodsLocked")?.value,
-      tagsLocked: form.get("tagsLocked")?.value,
-      publisherLocked: form.get("publisherLocked")?.value,
-      publishedDateLocked: form.get("publishedDateLocked")?.value,
-      isbn10Locked: form.get("isbn10Locked")?.value,
-      isbn13Locked: form.get("isbn13Locked")?.value,
-      descriptionLocked: form.get("descriptionLocked")?.value,
-      pageCountLocked: form.get("pageCountLocked")?.value,
-      languageLocked: form.get("languageLocked")?.value,
-      seriesNameLocked: form.get("seriesNameLocked")?.value,
-      seriesNumberLocked: form.get("seriesNumberLocked")?.value,
-      seriesTotalLocked: form.get("seriesTotalLocked")?.value,
-      coverLocked: form.get("coverLocked")?.value,
-      audiobookCoverLocked: form.get("audiobookCoverLocked")?.value,
-      reviewsLocked: form.get("reviewsLocked")?.value,
-      ageRating: form.get("ageRating")?.value,
-      contentRating: form.get("contentRating")?.value,
-      ageRatingLocked: form.get("ageRatingLocked")?.value,
-      contentRatingLocked: form.get("contentRatingLocked")?.value,
-
-      ...(shouldLockAllFields !== undefined && {
-        allFieldsLocked: shouldLockAllFields,
-      }),
-    };
-
-    for (const field of METADATA_PROVIDER_FIELDS) {
-      metadata[field.name] = form.get(field.name)?.value;
-      metadata[field.lockName] = form.get(field.lockName)?.value;
-    }
-
-    // Build comic metadata from form controls
-    const comicMetadata: Record<string, unknown> = {};
-    for (const field of ALL_COMIC_METADATA_FIELDS) {
-      const value = form.get(field.controlName)?.value;
-      if (field.type === 'array') {
-        comicMetadata[field.fetchedKey] = Array.isArray(value) ? value : [];
-      } else if (field.type === 'number') {
-        comicMetadata[field.fetchedKey] = value !== '' && value !== null ? Number(value) : null;
-      } else if (field.type === 'boolean') {
-        comicMetadata[field.fetchedKey] = value ?? null;
-      } else {
-        comicMetadata[field.fetchedKey] = value ?? '';
-      }
-    }
-    // Consolidate comic lock states to model lock keys
-    const lockGroups: Record<string, boolean> = {};
-    for (const [formKey, modelKey] of Object.entries(COMIC_FORM_TO_MODEL_LOCK)) {
-      const value = form.get(formKey)?.value ?? false;
-      if (value) {
-        lockGroups[modelKey] = true;
-      } else if (!(modelKey in lockGroups)) {
-        lockGroups[modelKey] = false;
-      }
-    }
-    for (const [modelKey, value] of Object.entries(lockGroups)) {
-      comicMetadata[modelKey] = value;
     }
     metadata.comicMetadata = comicMetadata;
-
-    const original = this.originalMetadata;
-
-    const wasCleared = (key: keyof BookMetadata): boolean => {
-      const current = (metadata[key]) ?? null;
-      const prev = (original[key]) ?? null;
-
-      const isEmpty = (val: unknown): boolean =>
-        val === null || val === "" || (Array.isArray(val) && val.length === 0);
-
-      return isEmpty(current) && !isEmpty(prev);
-    };
-
-    const clearFlags: MetadataClearFlags = {
-      title: wasCleared("title"),
-      subtitle: wasCleared("subtitle"),
-      authors: wasCleared("authors"),
-      categories: wasCleared("categories"),
-      moods: wasCleared("moods"),
-      tags: wasCleared("tags"),
-      publisher: wasCleared("publisher"),
-      publishedDate: wasCleared("publishedDate"),
-      isbn10: wasCleared("isbn10"),
-      isbn13: wasCleared("isbn13"),
-      description: wasCleared("description"),
-      pageCount: wasCleared("pageCount"),
-      language: wasCleared("language"),
-      seriesName: wasCleared("seriesName"),
-      seriesNumber: wasCleared("seriesNumber"),
-      seriesTotal: wasCleared("seriesTotal"),
-      narrator: wasCleared("narrator"),
-      abridged: wasCleared("abridged"),
-      audiobookCover: wasCleared("audiobookCover"),
-      cover: false,
-      ageRating: wasCleared("ageRating"),
-      contentRating: wasCleared("contentRating"),
-    };
-
-    for (const field of METADATA_PROVIDER_FIELDS) {
-      clearFlags[field.name] = wasCleared(field.name);
-    }
 
     return {metadata, clearFlags};
   }
 
+  private toSavedValue(field: MetadataValueField): MetadataFormValue {
+    const value = this.metadataForm.controls[field.name].value;
+    if (field.kind === 'list' || field.kind === 'set') return value ?? [];
+    return isEmpty(value) ? null : value;
+  }
+
   private updateMetadata(shouldLockAllFields: boolean | undefined): void {
-    const metadataUpdateWrapper = this.buildMetadataWrapper(shouldLockAllFields);
+    const metadataUpdateWrapper = this.buildMetadataWrapper();
     this.bookMetadataManageService
       .updateBookMetadata(this.currentBookId, metadataUpdateWrapper, false)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -837,10 +499,6 @@ export class MetadataEditorComponent implements OnInit {
     ).subscribe();
   }
 
-  isFieldVisible(field: keyof MetadataProviderSpecificFields): boolean {
-    return this.providerSpecificFields()[field];
-  }
-
   protected readonly sample = sample;
 
   onFieldChange(): void {
@@ -871,10 +529,6 @@ export class MetadataEditorComponent implements OnInit {
 
   isAudiobook(book: Book): boolean {
     return book.primaryFile?.bookType === 'AUDIOBOOK';
-  }
-
-  isEmbeddable(controlName: string, book: Book): boolean {
-    return isFieldEmbeddable(book.primaryFile?.bookType, controlName, this.providerFieldNames);
   }
 
   hasWriter(book: Book): boolean {

@@ -105,7 +105,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 27
+      "count": 6
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {

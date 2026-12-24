@@ -517,26 +517,17 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
-    "anti-slop/no-unknown-parameters": {
-      "count": 1
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 3
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 16
+      "count": 4
     },
     "typescript/no-unnecessary-condition": {
-      "count": 8
+      "count": 3
     },
     "typescript/no-unsafe-assignment": {
-      "count": 58
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 2
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.ts": {

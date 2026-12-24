@@ -72,10 +72,10 @@
                   [auto]="true"
                   (onBeforeUpload)="onBeforeSend()" />
                 @if (!book.metadata!['coverLocked']) {
-                  <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('thumbnailUrl')" severity="success" />
+                  <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('coverLocked')" severity="success" />
                 }
                 @else {
-                  <p-button [pTooltip]="t('unlockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('thumbnailUrl')" severity="warn" />
+                  <p-button [pTooltip]="t('unlockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('coverLocked')" severity="warn" />
                 }
               </div>
             </div>
@@ -141,10 +141,10 @@
                   [auto]="true"
                   (onBeforeUpload)="onBeforeSend()" />
                 @if (!book.metadata!['audiobookCoverLocked']) {
-                  <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('audiobookCover')" severity="success" />
+                  <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('audiobookCoverLocked')" severity="success" />
                 }
                 @else {
-                  <p-button [pTooltip]="t('unlockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('audiobookCover')" severity="warn" />
+                  <p-button [pTooltip]="t('unlockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('audiobookCoverLocked')" severity="warn" />
                 }
               </div>
             </div>
@@ -152,341 +152,13 @@
         </div>
         <div class="fields-section">
 
-          <div class="field-row">
-            <div class="field-group title-field">
-              <label for="title">{{ t('title') }} @if (isEmbeddable('title', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="title" formControlName="title"/>
-                @if (!book.metadata!['titleLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('title')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('title')" severity="warn" />
-                }
-              </div>
+          @for (row of mainRows; track $index) {
+            <div class="field-row">
+              @for (name of row; track name) {
+                <app-metadata-field [attr.data-field]="name" [field]="fields[name]" [book]="book" (lockToggled)="toggleLock($event)" />
+              }
             </div>
-
-            <div class="field-group subtitle-field">
-              <label for="subtitle">{{ t('subtitle') }} @if (isEmbeddable('subtitle', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="subtitle" formControlName="subtitle"/>
-                @if (!book.metadata!['subtitleLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('subtitle')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('subtitle')" severity="warn" />
-                }
-              </div>
-            </div>
-
-            <div class="field-group language-field">
-              <label for="language">{{ t('language') }} @if (isEmbeddable('language', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="language" formControlName="language"/>
-                @if (!book.metadata!['languageLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('language')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('language')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field-group authors-field">
-              <label for="authors">{{ t('authors') }} @if (isEmbeddable('authors', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock authors-lock-wrapper">
-                <div class="author-chips-container"
-                     cdkDropList cdkDropListOrientation="mixed"
-                     (cdkDropListDropped)="dropAuthor($event)">
-                  @for (author of metadataForm.get('authors')!.value; track $index) {
-                    <span class="author-chip" [class.main-author]="$first" cdkDrag>
-                      @if ($first) { <span class="main-author-badge">m</span> }
-                      {{ author }}
-                      <i
-                        class="pi pi-times author-chip-remove"
-                        role="button"
-                        tabindex="0"
-                        (click)="removeAuthor($index)"
-                        (keydown.enter)="removeAuthor($index)"></i>
-                    </span>
-                  }
-                  <p-autoComplete
-                    class="author-add-input"
-                    [(ngModel)]="authorInputValue"
-                    [ngModelOptions]="{ standalone: true }"
-                    appFacetSuggestions="author"
-                    [forceSelection]="false"
-                    [dropdown]="false"
-                    (onKeyUp)="onAuthorInputKeyUp($event)"
-                    (onSelect)="onAuthorInputSelect($event)"
-                    placeholder="Add author..."
-                  />
-                </div>
-                @if (!book.metadata!['authorsLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('authors')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('authors')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group publisher-field">
-              <label for="publisher">{{ t('publisher') }} @if (isEmbeddable('publisher', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <p-autoComplete
-                  [fluid]="true"
-                  formControlName="publisher"
-                  inputId="publisher"
-                  [multiple]="false"
-                  [dropdown]="false"
-                  appFacetSuggestions="publisher"
-                  [forceSelection]="false"
-                  [showClear]="false" />
-                @if (!book.metadata!['publisherLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('publisher')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('publisher')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group date-field">
-              <label for="publishedDate">{{ t('publishDate') }} @if (isEmbeddable('publishedDate', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <p-datepicker
-                  formControlName="publishedDate"
-                  inputId="publishedDate"
-                  dataType="string"
-                  dateFormat="yy-mm-dd"
-                  [keepInvalid]="true"
-                  [showIcon]="false"
-                  [iconDisplay]="'input'"
-                  fluid="true"
-                  appendTo="body" />
-                @if (!book.metadata!['publishedDateLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('publishedDate')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('publishedDate')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field-group full-width">
-              <label for="categories">{{ t('genres') }} @if (isEmbeddable('categories', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <div class="autocomplete-wrapper">
-                  <p-autoComplete
-                    formControlName="categories"
-                    [multiple]="true"
-                    [dropdown]="false"
-                    appFacetSuggestions="genre"
-                    [forceSelection]="false"
-                    [showClear]="true"
-                    (onKeyUp)="onAutoCompleteKeyUp('categories', $event)"
-                    (onSelect)="onAutoCompleteSelect('categories', $event)" />
-                </div>
-                @if (!book.metadata!['categoriesLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('categories')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('categories')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field-group half-width">
-              <label for="moods">{{ t('moods') }} @if (isEmbeddable('moods', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <div class="autocomplete-wrapper">
-                  <p-autoComplete
-                    formControlName="moods"
-                    [multiple]="true"
-                    [dropdown]="false"
-                    appFacetSuggestions="mood"
-                    [forceSelection]="false"
-                    [showClear]="true"
-                    (onKeyUp)="onAutoCompleteKeyUp('moods', $event)"
-                    (onSelect)="onAutoCompleteSelect('moods', $event)" />
-                </div>
-                @if (!book.metadata!['moodsLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('moods')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('moods')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group half-width">
-              <label for="tags">{{ t('tags') }} @if (isEmbeddable('tags', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <div class="autocomplete-wrapper">
-                  <p-autoComplete
-                    formControlName="tags"
-                    [multiple]="true"
-                    [dropdown]="false"
-                    appFacetSuggestions="tag"
-                    [forceSelection]="false"
-                    [showClear]="true"
-                    (onKeyUp)="onAutoCompleteKeyUp('tags', $event)"
-                    (onSelect)="onAutoCompleteSelect('tags', $event)" />
-                </div>
-                @if (!book.metadata!['tagsLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('tags')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('tags')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field-group series-name-field">
-              <label for="seriesName">{{ t('seriesName') }} @if (isEmbeddable('seriesName', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <p-autoComplete
-                  [fluid]="true"
-                  formControlName="seriesName"
-                  inputId="seriesName"
-                  [multiple]="false"
-                  [dropdown]="false"
-                  appFacetSuggestions="series"
-                  [forceSelection]="false"
-                  [showClear]="false" />
-                @if (!book.metadata!['seriesNameLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('seriesName')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('seriesName')" severity="warn" />
-                }
-              </div>
-            </div>
-
-            <div class="field-group small-field">
-              <label for="seriesNumber">{{ t('seriesNumber') }} @if (isEmbeddable('seriesNumber', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="seriesNumber" formControlName="seriesNumber"/>
-                @if (!book.metadata!['seriesNumberLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('seriesNumber')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('seriesNumber')" severity="warn" />
-                }
-              </div>
-            </div>
-
-            <div class="field-group small-field">
-              <label for="seriesTotal">{{ t('seriesTotal') }} @if (isEmbeddable('seriesTotal', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="seriesTotal" formControlName="seriesTotal"/>
-                @if (!book.metadata!['seriesTotalLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('seriesTotal')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('seriesTotal')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group small-field">
-              <span>{{ t('publicReviews') }}</span>
-              <div class="field-with-lock">
-                <input pSize="small" pInputText [disabled]="true" [value]="t('noValue')"/>
-                @if (!book.metadata!['reviewsLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('reviews')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('reviews')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field-group small-field">
-              <label for="isbn10">{{ t('isbn10') }} @if (isEmbeddable('isbn10', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="isbn10" formControlName="isbn10"/>
-                @if (!book.metadata!['isbn10Locked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('isbn10')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('isbn10')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group small-field">
-              <label for="isbn13">{{ t('isbn13') }} @if (isEmbeddable('isbn13', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="isbn13" formControlName="isbn13"/>
-                @if (!book.metadata!['isbn13Locked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('isbn13')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('isbn13')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group small-field">
-              <label for="ageRating">{{ t('ageRating') }} @if (isEmbeddable('ageRating', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <p-select
-                  id="ageRating"
-                  formControlName="ageRating"
-                  [options]="ageRatingOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  [placeholder]="t('selectPlaceholder')"
-                  [showClear]="true"
-                  appendTo="body" />
-                @if (!book.metadata!['ageRatingLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('ageRating')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('ageRating')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group small-field">
-              <label for="contentRating">{{ t('contentRating') }} @if (isEmbeddable('contentRating', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <p-select
-                  id="contentRating"
-                  formControlName="contentRating"
-                  [options]="contentRatingOptions"
-                  optionLabel="label"
-                  optionValue="value"
-                  [placeholder]="t('selectPlaceholder')"
-                  [showClear]="true"
-                  appendTo="body" />
-                @if (!book.metadata!['contentRatingLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('contentRating')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('contentRating')" severity="warn" />
-                }
-              </div>
-            </div>
-            <div class="field-group small-field">
-              <label for="pageCount">{{ t('pages') }} @if (isEmbeddable('pageCount', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-              <div class="field-with-lock">
-                <input pInputText id="pageCount" formControlName="pageCount"/>
-                @if (!book.metadata!['pageCountLocked']) {
-                  <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('pageCount')" severity="success" />
-                }
-                @else {
-                  <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('pageCount')" severity="warn" />
-                }
-              </div>
-            </div>
-          </div>
-
+          }
         </div>
       </div>
 
@@ -506,23 +178,8 @@
           @if (audiobookSectionExpanded) {
             <div class="collapsible-content">
               <div class="field-row metadata-ids-row">
-                @for (field of audiobookMetadataFields; track field) {
-                  <div class="field-group metadata-id-field">
-                    <span>{{ field.label }} @if (isEmbeddable(field.controlName, book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</span>
-                    <div class="field-with-lock">
-                      @if (field.type === 'boolean') {
-                        <p-select [formControlName]="field.controlName" [options]="booleanOptions" optionLabel="label" optionValue="value" appendTo="body" />
-                      } @else {
-                        <input pInputText [formControlName]="field.controlName"/>
-                      }
-                      @if (!metadataForm.get(field.lockedKey)?.value) {
-                        <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="success" />
-                      }
-                      @else {
-                        <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="warn" />
-                      }
-                    </div>
-                  </div>
+                @for (field of audiobookFields; track field.name) {
+                  <app-metadata-field [field]="field" [book]="book" (lockToggled)="toggleLock($event)" />
                 }
               </div>
             </div>
@@ -547,69 +204,22 @@
             <div class="collapsible-content">
               <!-- Text/number/boolean fields in grid -->
               <div class="comic-text-grid">
-                @for (field of comicTextFields; track field) {
-                  <div class="field-group">
-                    <span>{{ field.label }} @if (isEmbeddable(field.controlName, book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</span>
-                    <div class="field-with-lock">
-                      @if (field.type === 'boolean') {
-                        <p-select [formControlName]="field.controlName" [options]="booleanOptions" optionLabel="label" optionValue="value" size="small" appendTo="body" />
-                      } @else {
-                        <input pSize="small" pInputText [formControlName]="field.controlName"/>
-                      }
-                      @if (!metadataForm.get(field.lockedKey)?.value) {
-                        <p-button size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="success" />
-                      }
-                      @else {
-                        <p-button size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="warn" />
-                      }
-                    </div>
-                  </div>
+                @for (field of comicFields; track field.name) {
+                  <app-metadata-field [field]="field" size="small" [book]="book" (lockToggled)="toggleLock($event)" />
                 }
               </div>
 
               <!-- Array fields (creators, characters, teams, locations) -->
               <div class="comic-array-grid">
-                @for (field of comicArrayFields; track field) {
-                  <div class="field-group">
-                    <span>{{ field.label }} @if (isEmbeddable(field.controlName, book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</span>
-                    <div class="field-with-lock">
-                      <div class="autocomplete-wrapper">
-                        <p-autoComplete
-                          [formControlName]="field.controlName"
-                          [multiple]="true"
-                          [dropdown]="false"
-                          [suggestions]="[]"
-                          [forceSelection]="false"
-                          [showClear]="true"
-                          (onKeyUp)="onAutoCompleteKeyUp(field.controlName, $event)"
-                          (onSelect)="onAutoCompleteSelect(field.controlName, $event)" />
-                      </div>
-                      @if (!metadataForm.get(field.lockedKey)?.value) {
-                        <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="success" />
-                      }
-                      @else {
-                        <p-button icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="warn" />
-                      }
-                    </div>
-                  </div>
+                @for (field of comicListFields; track field.name) {
+                  <app-metadata-field [field]="field" [book]="book" (lockToggled)="toggleLock($event)" />
                 }
               </div>
 
               <!-- Textarea fields (notes) -->
-              @for (field of comicTextareaFields; track field) {
-                <div class="field-row comic-array-row">
-                  <div class="field-group full-width">
-                    <span>{{ field.label }} @if (isEmbeddable(field.controlName, book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</span>
-                    <div class="field-with-lock description-with-lock">
-                      <textarea pTextarea [formControlName]="field.controlName" rows="4"></textarea>
-                      @if (!metadataForm.get(field.lockedKey)?.value) {
-                        <p-button size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="success" />
-                      }
-                      @else {
-                        <p-button size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock(field.controlName)" severity="warn" />
-                      }
-                    </div>
-                  </div>
+              @for (field of comicNoteFields; track field.name) {
+                <div class="field-row">
+                  <app-metadata-field class="full-width" [field]="field" [book]="book" (lockToggled)="toggleLock($event)" />
                 </div>
               }
             </div>
@@ -632,21 +242,8 @@
         @if (providerSectionExpanded) {
           <div class="collapsible-content">
             <div class="field-row metadata-ids-row">
-              @for (field of providerFields; track field.name) {
-                @if (isFieldVisible(field.name)) {
-                  <div class="field-group metadata-id-field">
-                    <label [for]="field.name">{{ field.labelKey | transloco }} @if (isEmbeddable(field.name, book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-                    <div class="field-with-lock">
-                      <input pSize="small" pInputText [id]="field.name" [formControlName]="field.name"/>
-                      @if (!book.metadata![field.lockName]) {
-                        <p-button size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock(field.name)" severity="success" />
-                      }
-                      @else {
-                        <p-button size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock(field.name)" severity="warn" />
-                      }
-                    </div>
-                  </div>
-                }
+              @for (field of providerFields(); track field.name) {
+                <app-metadata-field [field]="field" size="small" [book]="book" (lockToggled)="toggleLock($event)" />
               }
             </div>
           </div>
@@ -654,23 +251,7 @@
       </div>
 
       <div class="description-section">
-        <div class="field-group description-field">
-          <label for="description">{{ t('description') }} @if (isEmbeddable('description', book)) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="t('writtenToFileTooltip')" tooltipPosition="top"></i> }</label>
-          <div class="field-with-lock description-with-lock">
-                <textarea
-                  id="description"
-                  pTextarea
-                  formControlName="description"
-                  rows="10">
-                </textarea>
-            @if (!book.metadata!['descriptionLocked']) {
-              <p-button size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('description')" severity="success" />
-            }
-            @else {
-              <p-button size="small" icon="pi pi-lock" [outlined]="true" (onClick)="toggleLock('description')" severity="warn" />
-            }
-          </div>
-        </div>
+        <app-metadata-field class="description-field" [field]="fields.description" [rows]="10" [book]="book" (lockToggled)="toggleLock($event)" />
       </div>
     </div>
     <div class="form-footer">
@@ -705,8 +286,8 @@
               [pTooltip]="t('autoFetchTooltip')"
               tooltipPosition="top" />
             <p-divider layout="vertical"/>
-            <p-button [label]="'common.unlockAll' | transloco" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="unlockAll()" [pTooltip]="t('unlockAllTooltip')" tooltipPosition="top" />
-            <p-button [label]="'common.lockAll' | transloco" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="lockAll()" [pTooltip]="t('lockAllTooltip')" tooltipPosition="top" />
+            <p-button [label]="'common.unlockAll' | transloco" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="setAllLocks(false)" [pTooltip]="t('unlockAllTooltip')" tooltipPosition="top" />
+            <p-button [label]="'common.lockAll' | transloco" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="setAllLocks(true)" [pTooltip]="t('lockAllTooltip')" tooltipPosition="top" />
             <p-divider layout="vertical"/>
             <p-button [label]="t('saveBtn')" icon="pi pi-check" [loading]="isSaving" [disabled]="isSaving" (onClick)="onSave()" />
           </div>
@@ -742,7 +323,7 @@
                 icon="pi pi-lock-open"
                 [outlined]="true"
                 severity="success"
-                (onClick)="unlockAll()"
+                (onClick)="setAllLocks(false)"
                 [pTooltip]="'common.unlockAll' | transloco"
                 tooltipPosition="top" />
 
@@ -750,7 +331,7 @@
                 icon="pi pi-lock"
                 [outlined]="true"
                 severity="warn"
-                (onClick)="lockAll()"
+                (onClick)="setAllLocks(true)"
                 [pTooltip]="'common.lockAll' | transloco"
                 tooltipPosition="top" />
             </div>
