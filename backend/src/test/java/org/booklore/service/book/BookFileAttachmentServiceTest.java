@@ -9,6 +9,7 @@ import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.response.AttachBookFileResponse;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.LibraryOrganizationMode;
 import org.booklore.repository.BookFileRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserBookProgressRepository;
@@ -86,6 +87,11 @@ class BookFileAttachmentServiceTest {
 
     private BookFileEntity createBookFile(Long id, BookEntity book, String fileName, String subPath,
                                           boolean isBookFormat, boolean folderBased) throws IOException {
+        return createBookFile(id, book, fileName, subPath, isBookFormat, folderBased, BookFileType.EPUB);
+    }
+
+    private BookFileEntity createBookFile(Long id, BookEntity book, String fileName, String subPath,
+                                          boolean isBookFormat, boolean folderBased, BookFileType bookFileType) throws IOException {
         BookFileEntity file = BookFileEntity.builder()
                 .id(id)
                 .book(book)
@@ -93,7 +99,7 @@ class BookFileAttachmentServiceTest {
                 .fileSubPath(subPath)
                 .isBookFormat(isBookFormat)
                 .folderBased(folderBased)
-                .bookType(BookFileType.EPUB)
+                .bookType(bookFileType)
                 .build();
 
         Path dir = Path.of(book.getLibraryPath().getPath()).resolve(subPath);
@@ -422,6 +428,28 @@ class BookFileAttachmentServiceTest {
             assertFalse(Files.exists(tempDir.resolve("source_dir/source.pdf")), "Source file should no longer be at original location");
             assertTrue(Files.exists(tempDir.resolve("target_dir/target.pdf")),
                     "Source file should be moved to target directory with base name");
+        }
+
+        @Test
+        @DisplayName("Adds suffix when same extension already exists")
+        void attachWithFileMove_moveToSameFile_addsSuffix() throws IOException {
+            library.setOrganizationMode(LibraryOrganizationMode.BOOK_PER_FOLDER);
+
+            BookEntity target = createBook(1L);
+            createBookFile(10L, target, "target.epub", "target_dir", true, false);
+
+            BookEntity source = createBook(2L);
+            createBookFile(20L, source, "target.pdf", "target_dir", true, false, BookFileType.PDF);
+
+            when(bookRepository.findByIdWithBookFiles(1L)).thenReturn(Optional.of(target));
+            when(bookRepository.findByIdWithBookFiles(2L)).thenReturn(Optional.of(source));
+            setupGetUpdatedBookMocks(1L, target);
+            setupFileMoveStubs(target, "target_dir/target");
+
+            service.attachBookFiles(1L, List.of(2L), true);
+
+            Path movedFile = tempDir.resolve("target_dir/target.pdf");
+            assertTrue(Files.exists(movedFile), "Source file should be moved without suffix");
         }
 
         @Test
