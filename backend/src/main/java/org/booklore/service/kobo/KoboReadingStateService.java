@@ -261,7 +261,7 @@ public class KoboReadingStateService {
                 && progress.getKoboProgressPercent() != null
                 && (!progress.getKoboProgressPercent().equals(previousKoboProgressPercent)
                 || progress.getReadStatus() != previousReadStatus)) {
-            koreaderService.syncProgressToKoreader(book.getId(), progress.getKoboProgressPercent(), user.getId());
+            koreaderService.syncProgressToKoreader(book.getPrimaryBookFile(), progress.getKoboProgressPercent(), user.getId());
             hardcoverSyncService.syncProgressToHardcover(book.getId(), progress.getKoboProgressPercent(), user.getId());
         }
     }
