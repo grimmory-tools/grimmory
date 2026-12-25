@@ -78,7 +78,7 @@
     "angular-eslint": "^22.8.0",
     "eslint": "^10.17.0",
     "eslint-plugin-oxlint": "1.98.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "ng-mocks": "^14.18.7",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
