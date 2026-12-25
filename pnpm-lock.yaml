@@ -224,8 +224,8 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)(typescript@6.0.3)
       '@lucide/angular':
-        specifier: ^1.92.0
-        version: 1.92.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
+        specifier: ^1.94.0
+        version: 1.94.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
       '@noble/hashes':
         specifier: ^2.5.0
         version: 2.5.0
@@ -269,8 +269,8 @@ importers:
         specifier: ^3.5.1
         version: 3.5.1
       lucide-static:
-        specifier: 1.92.0
-        version: 1.92.0
+        specifier: 1.94.0
+        version: 1.94.0
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -1583,8 +1583,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@lucide/angular@1.92.0':
-    resolution: {integrity: sha512-yHe3Gjk/vsq84ZXVTchmhm96rijpoyQ2q8C+okbNFtcgMHCRkYOozdgKK9WPgmSzBPxSgFygc7jp9egoBAb7hg==}
+  '@lucide/angular@1.94.0':
+    resolution: {integrity: sha512-nY1hUfAkJEXOZNEf86Fx8KN4w8oFbiMWg+D1wxdMF4145Xu2wp9NnOkhBKgvvgbNJpWQXgPKMW86eNOhupw40w==}
     peerDependencies:
       '@angular/common': '>=17.0.0'
       '@angular/core': '>=17.0.0'
@@ -3718,8 +3718,8 @@ packages:
     resolution: {integrity: sha512-DGhmmNO2DWLt3F78HM4TyqPfT3sFdQMOwqKvDRqdLfBPBnPeyGrXi+haxlZqTEKiyHO0RPNnlJVs5DrqvTAg+w==}
     engines: {node: 20 || >=22}
 
-  lucide-static@1.92.0:
-    resolution: {integrity: sha512-MEcHLzHewcNABIscsl7c/t9gFpx4SFsCaAE/S0oHBc/oD3+0+Xig6gDMyJNzR+gSoNd5GrPr8IAIrldXKpA49A==}
+  lucide-static@1.94.0:
+    resolution: {integrity: sha512-g/BZwgqPboPZwtf7CUJgHCK//zBBzVB4xbFRSBEgY6vad5fFY+YkgIWvRtsxQHnW8QM1WlAkrL/wD48xk8QmuQ==}
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -5797,7 +5797,7 @@ snapshots:
   '@lmdb/lmdb-win32-x64@3.5.9':
     optional: true
 
-  '@lucide/angular@1.92.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))':
+  '@lucide/angular@1.94.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))':
     dependencies:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
@@ -7598,7 +7598,7 @@ snapshots:
 
   lru-cache@11.6.4: {}
 
-  lucide-static@1.92.0: {}
+  lucide-static@1.94.0: {}
 
   magic-string@0.30.21:
     dependencies:
