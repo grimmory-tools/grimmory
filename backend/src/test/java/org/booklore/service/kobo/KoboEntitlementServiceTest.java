@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -47,6 +48,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -337,7 +339,7 @@ class KoboEntitlementServiceTest {
         assertEquals(expectedNumber, result.getSeries().getNumber());
         assertEquals(expectedNumberFloat, result.getSeries().getNumberFloat());
 
-        ObjectMapper objectMapper = new ObjectMapper();
+        ObjectMapper objectMapper = JsonMapper.shared();
         String json = objectMapper.writeValueAsString(result.getSeries());
         Map<?, ?> serialized = objectMapper.readValue(json, Map.class);
         assertEquals(expectedNumber, serialized.get("Number"));
@@ -399,13 +401,15 @@ class KoboEntitlementServiceTest {
         assertEquals(1.0, result.getSeries().getNumberFloat());
     }
 
-    @Test
-    void mapToKoboMetadata_shouldReturnEmptySeriesWhenSeriesNameMissing() {
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t"})
+    void mapToKoboMetadata_shouldReturnEmptySeriesWhenSeriesNameMissingOrBlank(String seriesName) {
         BookLoreUser user = BookLoreUser.builder().build();
         long bookId = 1L;
         String token = "test-token";
         BookEntity epubBook = createEpubBookEntity(bookId);
-        epubBook.getMetadata().setSeriesName(null);
+        epubBook.getMetadata().setSeriesName(seriesName);
         epubBook.getMetadata().setSeriesNumber(1.4f);
 
         when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
@@ -422,6 +426,7 @@ class KoboEntitlementServiceTest {
 
         assertNotNull(result);
         assertNotNull(result.getSeries());
+        assertEquals("", result.getSeries().getId());
         assertEquals("", result.getSeries().getName());
         assertEquals("", result.getSeries().getNumber());
         assertEquals(0.0, result.getSeries().getNumberFloat());
