@@ -249,13 +249,14 @@ public class BookFileAttachmentService {
                     String resolvedPath = PathPatternResolver.resolvePattern(targetBook, existingFile, fileNamingPattern);
                     String newFileName = Paths.get(resolvedPath).getFileName().toString();
                     newFileName = resolveFilenameConflict(targetDirectory, newFileName);
-                    Path destinationPath = FileUtils.resolvePathWithinBase(
-                            targetDirectory,
-                            newFileName
+
+                    Path destinationPath = FileUtils.requirePathWithinBase(
+                            targetDirectory.resolve(newFileName),
+                            libraryRootPath
                     );
 
 
-                    if (!currentPath.normalize().equals(destinationPath.normalize())) {
+                    if (!isSameFile(currentPath, destinationPath.normalize())) {
                         try {
                             Files.move(currentPath, destinationPath);
                             completedMoves.add(new CompletedMove(currentPath, destinationPath));
@@ -312,17 +313,17 @@ public class BookFileAttachmentService {
                     }
                     extensionCounts.merge(extension, 1, Integer::sum);
 
-                    Path targetFilePath = FileUtils.resolvePathWithinBase(
-                            targetDirectory,
-                            targetFileName
+                    Path targetFilePath = FileUtils.requirePathWithinBase(
+                            targetDirectory.resolve(targetFileName),
+                            libraryRootPath
                     );
 
                     if (!isSameFile(sourceFilePath, targetFilePath)) {
                         targetFileName = resolveFilenameConflict(targetDirectory, targetFileName);
 
-                        targetFilePath = FileUtils.resolvePathWithinBase(
-                                targetDirectory,
-                                targetFileName
+                        targetFilePath = FileUtils.requirePathWithinBase(
+                                targetDirectory.resolve(targetFileName),
+                                libraryRootPath
                         );
 
                         try {
