@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -148,6 +149,8 @@ public class BookFileAttachmentService {
     private boolean isSameFile(Path a, Path b) {
         try {
             return Files.isSameFile(a, b);
+        } catch (NoSuchFileException e) {
+            return false;
         } catch (IOException e) {
             log.error("Unable to check if same file", e);
             return false;
