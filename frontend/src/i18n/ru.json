@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "Посмотреть документацию",
     "save": "Сохранить",
     "cancel": "Отмена",
     "delete": "Удалить",
@@ -25,19 +26,18 @@
     "discard": "Отменить изменения",
     "review": "Просмотреть",
     "libraryPathInaccessible": "",
-    "displaySettings": "Настройки отображения",
-    "cardSize": "Размер карточки",
-    "decreaseCardSize": "",
-    "increaseCardSize": "",
-    "cardSizeControls": "",
     "on": "",
     "off": "",
     "moreActionsFor": "",
+    "loadError": "",
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
     "metadata": "Метаданные",
-    "openInNewTab": ""
+    "openInNewTab": "",
+    "clearAll": "",
+    "lockAll": "Заблокировать все",
+    "unlockAll": "Разблокировать все"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Настройки обновлены",
       "preferencesUpdatedDetail": "Ваши настройки успешно сохранены."
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "Библиотека пользовательских шрифтов",
       "sectionDesc": "Персонализируйте чтение, загрузив пользовательские шрифты для форматов электронных книг (EPUB, FB2, MOBI, AZW3). Загрузите до 10 пользовательских шрифтов, которые будут доступны для выбора в настройках eBook-читалки.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "Конфигурация сортировки сохранена для {{entityType}}.",
       "editSort": "Изменить сортировку",
       "tableSortConfig": "Конфигурация сортировки"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Сортировка библиотек и полок в боковой панели",
-      "sectionDesc": "Настройте параметры сортировки названий библиотек и полок, отображаемых в левом меню боковой панели.",
-      "library": "Библиотека",
-      "libraryDesc": "Выберите, как сортируются и отображаются названия библиотек в боковой панели.",
-      "shelf": "Полка",
-      "shelfDesc": "Выберите, как сортируются и отображаются названия полок в боковой панели.",
-      "magicShelf": "Умная полка",
-      "magicShelfDesc": "Выберите, как сортируются и отображаются названия умных полок в боковой панели.",
-      "selectSorting": "Выберите сортировку",
-      "nameAsc": "Название | По возрастанию",
-      "nameDesc": "Название | По убыванию",
-      "creationAsc": "Дата создания | По возрастанию",
-      "creationDesc": "Дата создания | По убыванию",
-      "prefsUpdated": "Настройки обновлены",
-      "prefsUpdatedDetail": "Ваши настройки успешно сохранены."
     },
     "metaCenter": {
       "sectionTitle": "Настройки просмотра",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "Выполняется",
       "stale": "Зависла",
-      "neverRun": "Не запускалась",
-      "justNow": "Только что"
+      "neverRun": "Не запускалась"
     },
     "cron": {
       "noSchedule": "Без расписания",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "Cron-выражение должно содержать ровно 6 полей (секунды, минуты, часы, день, месяц, день недели)",
       "invalidField": "Неверное поле {{name}}: {{value}}",
       "updateSuccess": "Конфигурация запланированной задачи успешно обновлена.",
-      "updateError": "Не удалось обновить конфигурацию запланированной задачи."
+      "updateError": "Не удалось обновить конфигурацию запланированной задачи.",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "Запустить",
@@ -1191,6 +1204,58 @@
       "action": "Действие",
       "description": "Описание",
       "ip": "IP-адрес"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "",
       "adminLabel": "",
       "permissionsLabel": "",
-      "librariesLabel": ""
+      "librariesLabel": "",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "{{ count }} папок будет выбрано",
       "selectDirectoriesBtn": "Выбрать каталоги"
     },
-    "liveNotification": {
-      "defaultMessage": "Нет последних уведомлений..."
-    },
-    "metadataProgress": {
-      "taskStalled": "Задача зависла или сервер недоступен",
-      "taskCancelled": "Задача отменена пользователем",
-      "cancellationScheduledSummary": "Отмена запланирована",
-      "cancellationScheduledDetail": "Отмена задачи успешно запланирована",
-      "cancelFailedSummary": "Ошибка отмены",
-      "cancelFailedDetail": "Не удалось отменить задачу. Попробуйте снова.",
-      "taskTitle": "Задача получения метаданных",
-      "tagReview": "Просмотр",
-      "tagAuto": "Авто",
-      "bookProgress": "Книга <strong>{{ current }}</strong> из {{ total }}",
-      "reviewBtn": "Просмотреть",
-      "discardBtn": "Отклонить",
-      "dismissBtn": "Закрыть",
-      "discardTooltip": "Сохранить текущие метаданные, отклонить новые полученные метаданные",
-      "cancelBtn": "Отмена",
-      "cancelTooltip": "Отменить эту задачу",
-      "statusInProgress": "Выполняется",
-      "statusCompleted": "Завершено",
-      "statusError": "Ошибка",
-      "statusCancelled": "Отменено"
-    },
     "reader": {
       "failedToLoadPages": "Не удалось загрузить страницы",
-      "failedToLoadBook": "Не удалось загрузить книгу"
+      "failedToLoadBook": "Не удалось загрузить книгу",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Настройки сохранены",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "Изменить ширину боковой панели",
-      "home": "Главная",
       "dashboard": "Панель управления",
       "allBooks": "Все книги",
       "libraries": "Библиотеки",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
-      "tools": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "notifications": "",
       "primaryNav": "",
       "resizeSidebar": "",
+      "sidebarCollapsed": "",
       "search": "",
-      "add": "",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
       "more": "",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "",
       "settings": "",
       "libraryStats": "",
@@ -1779,6 +1931,32 @@
       "profile": "",
       "logout": "",
       "toggleNavigation": ""
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "Закрыть навигацию",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Предпочитать сопроводительные",
       "metadataSourcePreferEmbedded": "Предпочитать встроенные",
       "metadataSourceNone": "Нет",
+      "audiobook": "",
       "organizationMode": "",
       "organizationModeTooltip": "",
       "organizationModeLockedTooltip": "",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Ошибка создания",
         "createFailedDetail": "Произошла ошибка при создании библиотеки. Попробуйте снова."
       }
-    },
-    "loading": {
-      "title": "Загрузка библиотеки",
-      "processing": "Обработка:",
-      "complete": "Загрузка библиотеки завершена!",
-      "openLibrary": "Открыть библиотеку"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Просмотр файлов Bookdrop",
-      "viewDocumentationTooltip": "Посмотреть документацию",
-      "description": "Эти файлы были загружены в <strong>папку Bookdrop</strong>. Проверьте полученные метаданные, назначьте библиотеку и подпапку, а затем определите их место в Вашей коллекции.",
       "rescan": "Пересканировать",
       "rescanTooltip": "Запустить повторное сканирование папки Bookdrop вручную",
       "loadingMessage": "Загрузка файлов Bookdrop. Пожалуйста, подождите...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Извлечь метаданные из имён файлов"
       }
     },
-    "filesWidget": {
-      "title": "Ожидающие файлы Bookdrop",
-      "lastUpdated": "Последнее обновление:",
-      "reviewBtn": "Просмотреть"
-    },
     "finalizeResult": {
       "panelTitle": "Сводка импорта",
       "panelDescription": "Результаты импорта книг",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "Детали книги",
-      "description": "Просмотр и редактирование метаданных книги",
       "tabView": "Детали книги",
       "tabEdit": "Редактировать метаданные",
       "tabSearch": "Поиск метаданных",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "Загрузить обложку аудиокниги",
       "regenerateAudiobookCoverTooltip": "Перегенерировать обложку аудиокниги (из файла)",
       "generateCustomAudiobookCoverTooltip": "Сгенерировать пользовательскую обложку аудиокниги",
-      "title": "Название",
-      "subtitle": "Подзаголовок",
-      "language": "Язык",
-      "authors": "Авторы",
-      "publisher": "Издательство",
-      "publishDate": "Дата публикации",
-      "genres": "Жанры",
-      "moods": "Настроения",
-      "tags": "Теги",
-      "seriesName": "Название серии",
-      "seriesNumber": "Серия #",
-      "seriesTotal": "Всего в серии",
-      "publicReviews": "Публичные рецензии",
       "noValue": "Нет значения",
-      "isbn10": "",
-      "isbn13": "",
-      "ageRating": "Возрастной рейтинг",
-      "contentRating": "Рейтинг контента",
-      "pages": "Страницы",
-      "description": "Описание",
       "audiobookDetails": "Детали аудиокниги",
       "comicBookDetails": "Детали комикса",
       "providerMetadata": "Метаданные провайдера",
       "autoFetchBtn": "Автоматическое получение",
       "fetchingBtn": "Получение...",
-      "unlockAllBtn": "Разблокировать все",
-      "lockAllBtn": "Заблокировать все",
       "saveBtn": "Сохранить",
       "fetchFromFileBtn": "Из файла",
       "fetchFromFileTooltip": "Загрузить метаданные, встроенные в файл книги",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "Неизвестно",
       "booleanYes": "Да",
       "booleanNo": "Нет",
-      "contentRatingEveryone": "Для всех",
-      "contentRatingTeen": "Подростки",
-      "contentRatingMature": "Для взрослых",
-      "contentRatingAdult": "Взрослый",
-      "contentRatingExplicit": "Откровенный",
-      "ageRatingAllAges": "Для всех возрастов",
       "selectPlaceholder": "Выберите",
       "toast": {
         "successSummary": "Успешно",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "Скопировать отсутствующие поля",
       "copyAllTooltip": "Скопировать все поля",
       "sectionCoverImage": "Обложка",
-      "sectionBasicInfo": "Основная информация",
-      "sectionTagsCategories": "Теги и жанры",
-      "sectionDescription": "Описание",
-      "sectionSeriesInfo": "Информация о серии",
-      "sectionBookDetails": "Детали книги",
-      "sectionComicDetails": "Детали комикса",
-      "sectionAudiobookDetails": "Детали аудиокниги",
-      "sectionProviderMetadata": "Метаданные провайдера",
       "coverLabelEbook": "Электронная книга",
       "coverLabel": "Обложка",
       "coverLabelAudiobook": "Аудиокнига",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "",
       "abridged": "Сокращённая",
       "unabridged": "Полная",
-      "readBtn": "Читать",
-      "playBtn": "Слушать",
-      "continueReadingBtn": "Продолжить чтение",
-      "continueBtn": "Продолжить",
       "fetchMetadataBtn": "Получить метаданные",
       "fetchingBtn": "Получение...",
       "fetchMetadataTooltip": "Быстро обновить метаданные, используя настройки получения по умолчанию",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "Конфликт",
       "syncStatusMissing": "Отсутствует",
       "syncStatusNA": "Н/Д",
-      "syncStatusUnknown": "Неизвестно",
-      "toast": {
-        "exportSuccessSummary": "Экспорт успешен",
-        "exportSuccessDetail": "Сопроводительный файл метаданных создан.",
-        "exportFailedSummary": "Ошибка экспорта",
-        "exportFailedDetail": "Не удалось создать сопроводительный файл метаданных.",
-        "importSuccessSummary": "Импорт успешен",
-        "importSuccessDetail": "Метаданные импортированы из сопроводительного файла.",
-        "importFailedSummary": "Ошибка импорта",
-        "importFailedDetail": "Не удалось импортировать метаданные из сопроводительного файла."
-      }
+      "syncStatusUnknown": "Неизвестно"
     },
     "coverSearch": {
       "searchAudiobookCover": "Поиск обложки аудиокниги",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": ""
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "Начать обновление"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "Записная книжка",
-    "pageDescription": "Все ваши выделения, заметки и закладки из библиотеки в одном месте.",
     "searchPlaceholder": "Поиск аннотаций...",
     "filterAll": "Все",
     "filterHighlights": "Выделения",
@@ -2794,20 +2946,27 @@
       "none": ""
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "Вы уверены, что хотите удалить заметку «{{ title }}»?",
         "deleteHeader": "Подтверждение удаления"
       },
       "toast": {
-        "loadFailedDetail": "Не удалось загрузить заметки для этой книги.",
         "validationSummary": "Ошибка валидации",
-        "validationDetail": "Необходимо заполнить и заголовок, и содержание.",
-        "createSuccessDetail": "Заметка успешно создана.",
-        "createFailedDetail": "Не удалось создать заметку.",
-        "updateSuccessDetail": "Заметка успешно обновлена.",
-        "updateFailedDetail": "Не удалось обновить заметку.",
-        "deleteSuccessDetail": "Заметка успешно удалена.",
-        "deleteFailedDetail": "Не удалось удалить заметку."
+        "validationDetail": "Необходимо заполнить и заголовок, и содержание."
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "Подтверждение удаления всех",
         "deleteMessage": "Вы уверены, что хотите удалить этот отзыв от {{ reviewer }}?",
         "deleteHeader": "Подтверждение удаления"
-      },
-      "toast": {
-        "loadFailedSummary": "Не удалось загрузить отзывы",
-        "loadFailedDetail": "Не удалось загрузить отзывы для этой книги.",
-        "reviewsUpdatedSummary": "Отзывы обновлены",
-        "reviewsUpdatedDetail": "Последние отзывы успешно получены.",
-        "fetchFailedSummary": "Ошибка получения",
-        "fetchFailedDetail": "Не удалось получить новые отзывы для этой книги.",
-        "allDeletedSummary": "Все отзывы удалены",
-        "allDeletedDetail": "Все отзывы были успешно удалены.",
-        "deleteAllFailedSummary": "Ошибка удаления",
-        "deleteAllFailedDetail": "Не удалось удалить все отзывы.",
-        "deleteSuccessSummary": "Отзыв удалён",
-        "deleteSuccessDetail": "Отзыв был успешно удалён.",
-        "deleteFailedSummary": "Ошибка удаления",
-        "deleteFailedDetail": "Не удалось удалить отзыв.",
-        "lockedSummary": "Отзывы заблокированы",
-        "lockedDetail": "",
-        "unlockedSummary": "Отзывы разблокированы",
-        "unlockedDetail": "",
-        "lockFailedSummary": "Ошибка переключения блокировки",
-        "lockFailedDetail": "Не удалось изменить статус блокировки отзывов."
       },
       "labels": {
         "loadingReviews": "Получение последних отзывов...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "Заблокировать или разблокировать метаданные",
-      "selectedCount": "{{ count }} книг(а/и) выбрано",
+      "thumbnail": "",
       "reset": "Сброс",
-      "lockAll": "Заблокировать все",
-      "unlockAll": "Разблокировать все",
       "save": "Сохранить",
       "saving": "Сохранение...",
       "locked": "Заблокировано",
@@ -3519,13 +3654,7 @@
       "placeholder": "Напишите вашу заметку здесь...",
       "noteColor": "Цвет заметки",
       "updateNote": "Обновить заметку",
-      "saveNote": "Сохранить заметку",
-      "colorAmber": "Янтарный",
-      "colorGreen": "Зелёный",
-      "colorBlue": "Синий",
-      "colorPink": "Розовый",
-      "colorPurple": "Фиолетовый",
-      "colorDeepOrange": "Тёмно-оранжевый"
+      "saveNote": "Сохранить заметку"
     },
     "shortcutsHelp": {
       "title": "Горячие клавиши",
@@ -3792,7 +3921,36 @@
       "addNote": "Добавить заметку",
       "goToLink": "",
       "removeLink": "",
-      "deleteAnnotation": "Удалить аннотацию"
+      "deleteAnnotation": "Удалить аннотацию",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "Горячие клавиши",
@@ -3882,7 +4040,9 @@
       "deselectTool": "",
       "pan": "",
       "moreOptions": "",
-      "closeSearch": ""
+      "closeSearch": "",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "",
@@ -3909,7 +4069,13 @@
       "annotationHint": "",
       "deleteBookmark": "",
       "deleteAnnotation": "",
-      "page": ""
+      "page": "",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "Не удалось загрузить книгу",
@@ -3924,7 +4090,8 @@
       "dismiss": "",
       "saveDocument": "",
       "changesSaved": "",
-      "saveFailed": ""
+      "saveFailed": "",
+      "loadFailed": ""
     }
   },
   "stats": {
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "Серии",
-    "browseAllSeries": "Обзор всех серий",
     "searchPlaceholder": "Поиск по названию серии или автору...",
     "readNext": "Читать далее",
     "booksRead": "книг прочитано",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "",
       "lockField": "",
       "unlockField": "",
-      "lockAllBtn": "",
-      "unlockAllBtn": "",
       "searchPhotoTooltip": "",
       "searchPhotoTitle": "",
       "toast": {

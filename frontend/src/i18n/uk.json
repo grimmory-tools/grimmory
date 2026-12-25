@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "Переглянути документацію",
     "save": "Зберегти",
     "cancel": "Відмінити",
     "delete": "Видалити",
@@ -25,19 +26,18 @@
     "discard": "Відкинути",
     "review": "Перевірити",
     "libraryPathInaccessible": "Шлях до бібліотеки недоступний",
-    "displaySettings": "Налаштування відображення",
-    "cardSize": "Розмір картки",
-    "decreaseCardSize": "",
-    "increaseCardSize": "",
-    "cardSizeControls": "",
     "on": "",
     "off": "",
     "moreActionsFor": "",
+    "loadError": "",
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
     "metadata": "Метадані",
-    "openInNewTab": ""
+    "openInNewTab": "",
+    "clearAll": "",
+    "lockAll": "Заблокувати все",
+    "unlockAll": "Розблокувати все"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Налаштування оновлено",
       "preferencesUpdatedDetail": "Ваші налаштування успішно збережено."
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "Бібліотека користувацьких шрифтів",
       "sectionDesc": "Персоналізуйте своє читання, завантажуючи власні шрифти для використання з електронними книгами (EPUB, FB2, MOBI, AZW3). Ви можете завантажити до 10 файлів шрифтів, які стануть доступними для вибору в налаштуваннях рідера.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "Конфігурацію сортування збережено для цього {{entityType}}.",
       "editSort": "Редагувати сортування",
       "tableSortConfig": "Конфігурація сортування"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Налаштування сортування бібліотек і полиць у бічній панелі",
-      "sectionDesc": "Налаштуйте параметри сортування назв бібліотек і полиць, що відображаються в лівому меню бічної панелі.",
-      "library": "Бібліотека",
-      "libraryDesc": "Виберіть, як назви бібліотек сортуються та відображаються в бічній панелі.",
-      "shelf": "Полиця",
-      "shelfDesc": "Виберіть, як назви полиць сортуються та відображаються в бічній панелі.",
-      "magicShelf": "Магічна полиця",
-      "magicShelfDesc": "Виберіть, як назви магічних полиць сортуються та відображаються в бічній панелі.",
-      "selectSorting": "Виберіть сортування",
-      "nameAsc": "Назва | За зростанням",
-      "nameDesc": "Назва | За спаданням",
-      "creationAsc": "Дата створення | За зростанням",
-      "creationDesc": "Дата створення | За спаданням",
-      "prefsUpdated": "Налаштування оновлено",
-      "prefsUpdatedDetail": "Ваші налаштування успішно збережено."
     },
     "metaCenter": {
       "sectionTitle": "Налаштування перегляду",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "Виконується",
       "stale": "Зависло",
-      "neverRun": "Ніколи не запускалося",
-      "justNow": "Щойно"
+      "neverRun": "Ніколи не запускалося"
     },
     "cron": {
       "noSchedule": "Без розкладу",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "Cron-вираз має містити рівно 6 полів (секунди, хвилини, години, день, місяць, день тижня)",
       "invalidField": "Недійсне поле {{name}}: {{value}}",
       "updateSuccess": "Конфігурацію запланованого завдання успішно оновлено.",
-      "updateError": "Не вдалося оновити конфігурацію запланованого завдання."
+      "updateError": "Не вдалося оновити конфігурацію запланованого завдання.",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "Запустити",
@@ -1191,6 +1204,58 @@
       "action": "Дія",
       "description": "Опис",
       "ip": "IP-адреса"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "Необов'язковий опис",
       "adminLabel": "Надати права адміністратора",
       "permissionsLabel": "Дозволи",
-      "librariesLabel": "Доступ до бібліотек"
+      "librariesLabel": "Доступ до бібліотек",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "Довідка з налаштування провайдера",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "Буде вибрано {{ count }} папок",
       "selectDirectoriesBtn": "Вибрати каталоги"
     },
-    "liveNotification": {
-      "defaultMessage": "Немає нещодавніх сповіщень..."
-    },
-    "metadataProgress": {
-      "taskStalled": "Завдання зависло або бекенд недоступний",
-      "taskCancelled": "Завдання скасовано користувачем",
-      "cancellationScheduledSummary": "Скасування заплановано",
-      "cancellationScheduledDetail": "Скасування завдання успішно заплановано",
-      "cancelFailedSummary": "Не вдалося скасувати",
-      "cancelFailedDetail": "Не вдалося скасувати завдання. Спробуйте ще раз.",
-      "taskTitle": "Завдання отримання метаданих",
-      "tagReview": "Огляд",
-      "tagAuto": "Авто",
-      "bookProgress": "Книга <strong>{{ current }}</strong> із {{ total }}",
-      "reviewBtn": "Переглянути",
-      "discardBtn": "Відхилити",
-      "dismissBtn": "Закрити",
-      "discardTooltip": "Зберегти поточні метадані, відхилити нові отримані метадані",
-      "cancelBtn": "Скасувати",
-      "cancelTooltip": "Скасувати це завдання",
-      "statusInProgress": "У процесі",
-      "statusCompleted": "Завершено",
-      "statusError": "Помилка",
-      "statusCancelled": "Скасовано"
-    },
     "reader": {
       "failedToLoadPages": "Не вдалося завантажити сторінки",
-      "failedToLoadBook": "Не вдалося завантажити книгу"
+      "failedToLoadBook": "Не вдалося завантажити книгу",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Налаштування збережено",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "Налаштувати ширину бічної панелі",
-      "home": "Головна",
       "dashboard": "Панель керування",
       "allBooks": "Усі книги",
       "libraries": "Бібліотеки",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
-      "tools": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "notifications": "",
       "primaryNav": "",
       "resizeSidebar": "",
+      "sidebarCollapsed": "",
       "search": "",
-      "add": "",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
       "more": "",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "",
       "settings": "",
       "libraryStats": "",
@@ -1779,6 +1931,32 @@
       "profile": "",
       "logout": "",
       "toggleNavigation": ""
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "Закрити навігацію",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Пріоритет зовнішніх",
       "metadataSourcePreferEmbedded": "Пріоритет вбудованих",
       "metadataSourceNone": "Жодного",
+      "audiobook": "",
       "organizationMode": "Режим організації",
       "organizationModeTooltip": "Як файли групуються в книги під час сканування",
       "organizationModeLockedTooltip": "Режим організації не можна змінити після створення бібліотеки. Щоб використати інший режим, створіть нову бібліотеку.",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Помилка створення",
         "createFailedDetail": "Під час створення бібліотеки виникла помилка. Будь ласка, спробуйте ще раз."
       }
-    },
-    "loading": {
-      "title": "Завантаження бібліотеки",
-      "processing": "Обробка:",
-      "complete": "Завантаження бібліотеки завершено!",
-      "openLibrary": "Відкрити бібліотеку"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Перевірка файлів Bookdrop",
-      "viewDocumentationTooltip": "Переглянути документацію",
-      "description": "Ці файли було завантажено до <strong>папки Bookdrop</strong>. Перевірте їхні отримані метадані, призначте бібліотеку та підшлях і підтвердьте, де вони мають бути у вашій колекції.",
       "rescan": "Пересканувати",
       "rescanTooltip": "Вручну запустити повторне сканування папки Bookdrop",
       "loadingMessage": "Завантаження файлів Bookdrop. Зачекайте...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Видобути метадані з назв файлів"
       }
     },
-    "filesWidget": {
-      "title": "Файли Bookdrop в очікуванні",
-      "lastUpdated": "Останнє оновлення:",
-      "reviewBtn": "Перевірити"
-    },
     "finalizeResult": {
       "panelTitle": "Підсумок імпорту",
       "panelDescription": "Результати імпорту ваших книг",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "Деталі книги",
-      "description": "Перегляд і редагування метаданих книги",
       "tabView": "Деталі книги",
       "tabEdit": "Редагувати метадані",
       "tabSearch": "Пошук метаданих",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "Завантажити обкладинку аудіокниги",
       "regenerateAudiobookCoverTooltip": "Оновити обкладинку аудіокниги (з файлу)",
       "generateCustomAudiobookCoverTooltip": "Згенерувати власну обкладинку аудіокниги",
-      "title": "Назва",
-      "subtitle": "Підзаголовок",
-      "language": "Мова",
-      "authors": "Автори",
-      "publisher": "Видавець",
-      "publishDate": "Дата публікації",
-      "genres": "Жанри",
-      "moods": "Настрої",
-      "tags": "Теги",
-      "seriesName": "Назва серії",
-      "seriesNumber": "№ у серії",
-      "seriesTotal": "Всього в серії",
-      "publicReviews": "Публічні відгуки",
       "noValue": "Немає значення",
-      "isbn10": "",
-      "isbn13": "",
-      "ageRating": "Віковий рейтинг",
-      "contentRating": "Рейтинг контенту",
-      "pages": "Сторінки",
-      "description": "Опис",
       "audiobookDetails": "Деталі аудіокниги",
       "comicBookDetails": "Деталі коміксу",
       "providerMetadata": "Метадані провайдера",
       "autoFetchBtn": "Автозавантаження",
       "fetchingBtn": "Отримання...",
-      "unlockAllBtn": "Розблокувати все",
-      "lockAllBtn": "Заблокувати все",
       "saveBtn": "Зберегти",
       "fetchFromFileBtn": "З файлу",
       "fetchFromFileTooltip": "Завантажити метадані, вбудовані у файл книги",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "Невідомо",
       "booleanYes": "Так",
       "booleanNo": "Ні",
-      "contentRatingEveryone": "Для всіх",
-      "contentRatingTeen": "Підлітки",
-      "contentRatingMature": "Зрілі",
-      "contentRatingAdult": "Дорослі",
-      "contentRatingExplicit": "Відвертий",
-      "ageRatingAllAges": "Для всіх вікових категорій",
       "selectPlaceholder": "Вибрати",
       "toast": {
         "successSummary": "Успішно",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "Скопіювати відсутні поля",
       "copyAllTooltip": "Скопіювати всі поля",
       "sectionCoverImage": "Зображення обкладинки",
-      "sectionBasicInfo": "Основна інформація",
-      "sectionTagsCategories": "Теги та категорії",
-      "sectionDescription": "Опис",
-      "sectionSeriesInfo": "Інформація про серію",
-      "sectionBookDetails": "Деталі книги",
-      "sectionComicDetails": "Деталі коміксу",
-      "sectionAudiobookDetails": "Деталі аудіокниги",
-      "sectionProviderMetadata": "Метадані провайдера",
       "coverLabelEbook": "",
       "coverLabel": "Обкладинка",
       "coverLabelAudiobook": "Аудіокнига",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "Скорочено",
       "abridged": "Скорочена",
       "unabridged": "Повна",
-      "readBtn": "Читати",
-      "playBtn": "Відтворити",
-      "continueReadingBtn": "Продовжити читання",
-      "continueBtn": "Продовжити",
       "fetchMetadataBtn": "Отримати метадані",
       "fetchingBtn": "Отримання...",
       "fetchMetadataTooltip": "Швидко оновити метадані, використовуючи налаштування отримання за замовчуванням",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "Конфлікт",
       "syncStatusMissing": "Відсутній",
       "syncStatusNA": "Н/Д",
-      "syncStatusUnknown": "Невідомо",
-      "toast": {
-        "exportSuccessSummary": "Експорт успішний",
-        "exportSuccessDetail": "Sidecar-файл метаданих створено.",
-        "exportFailedSummary": "Експорт не вдався",
-        "exportFailedDetail": "Не вдалося створити sidecar-файл метаданих.",
-        "importSuccessSummary": "Імпорт успішний",
-        "importSuccessDetail": "Метадані імпортовано з sidecar-файлу.",
-        "importFailedSummary": "Імпорт не вдався",
-        "importFailedDetail": "Не вдалося імпортувати метадані з sidecar-файлу."
-      }
+      "syncStatusUnknown": "Невідомо"
     },
     "coverSearch": {
       "searchAudiobookCover": "Пошук обкладинки аудіокниги",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": ""
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "Почати оновлення"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "Нотатник",
-    "pageDescription": "Усі ваші виділення, нотатки та закладки з усієї бібліотеки в одному місці.",
     "searchPlaceholder": "Пошук анотацій...",
     "filterAll": "Усі",
     "filterHighlights": "Виділення",
@@ -2794,20 +2946,27 @@
       "none": ""
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "Ви впевнені, що хочете видалити нотатку \"{{ title }}\"?",
         "deleteHeader": "Підтвердження видалення"
       },
       "toast": {
-        "loadFailedDetail": "Не вдалося завантажити нотатки для цієї книги.",
         "validationSummary": "Помилка валідації",
-        "validationDetail": "Назва та зміст є обов'язковими.",
-        "createSuccessDetail": "Нотатку успішно створено.",
-        "createFailedDetail": "Не вдалося створити нотатку.",
-        "updateSuccessDetail": "Нотатку успішно оновлено.",
-        "updateFailedDetail": "Не вдалося оновити нотатку.",
-        "deleteSuccessDetail": "Нотатку успішно видалено.",
-        "deleteFailedDetail": "Не вдалося видалити нотатку."
+        "validationDetail": "Назва та зміст є обов'язковими."
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "Підтвердити видалення всіх",
         "deleteMessage": "Ви впевнені, що хочете видалити цей відгук від {{ reviewer }}?",
         "deleteHeader": "Підтвердження видалення"
-      },
-      "toast": {
-        "loadFailedSummary": "Не вдалося завантажити відгуки",
-        "loadFailedDetail": "Не вдалося завантажити відгуки для цієї книги.",
-        "reviewsUpdatedSummary": "Відгуки оновлено",
-        "reviewsUpdatedDetail": "Останні відгуки успішно отримано.",
-        "fetchFailedSummary": "Не вдалося отримати",
-        "fetchFailedDetail": "Не вдалося отримати нові відгуки для цієї книги.",
-        "allDeletedSummary": "Усі відгуки видалено",
-        "allDeletedDetail": "Усі відгуки успішно видалено.",
-        "deleteAllFailedSummary": "Не вдалося видалити",
-        "deleteAllFailedDetail": "Не вдалося видалити всі відгуки.",
-        "deleteSuccessSummary": "Відгук видалено",
-        "deleteSuccessDetail": "Відгук успішно видалено.",
-        "deleteFailedSummary": "Не вдалося видалити",
-        "deleteFailedDetail": "Не вдалося видалити відгук.",
-        "lockedSummary": "Відгуки заблоковано",
-        "lockedDetail": "",
-        "unlockedSummary": "Відгуки розблоковано",
-        "unlockedDetail": "",
-        "lockFailedSummary": "Не вдалося змінити блокування",
-        "lockFailedDetail": "Не вдалося змінити статус блокування відгуків."
       },
       "labels": {
         "loadingReviews": "Отримання останніх відгуків...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "Блокування або розблокування метаданих",
-      "selectedCount": "Вибрано {{ count }} кн.",
+      "thumbnail": "",
       "reset": "Скинути",
-      "lockAll": "Заблокувати все",
-      "unlockAll": "Розблокувати все",
       "save": "Зберегти",
       "saving": "Збереження...",
       "locked": "Заблоковано",
@@ -3519,13 +3654,7 @@
       "placeholder": "Напишіть вашу нотатку тут...",
       "noteColor": "Колір нотатки",
       "updateNote": "Оновити нотатку",
-      "saveNote": "Зберегти нотатку",
-      "colorAmber": "Бурштиновий",
-      "colorGreen": "Зелений",
-      "colorBlue": "Синій",
-      "colorPink": "Рожевий",
-      "colorPurple": "Фіолетовий",
-      "colorDeepOrange": "Темно-помаранчевий"
+      "saveNote": "Зберегти нотатку"
     },
     "shortcutsHelp": {
       "title": "Гарячі клавіші",
@@ -3792,7 +3921,36 @@
       "addNote": "Додати нотатку",
       "goToLink": "",
       "removeLink": "",
-      "deleteAnnotation": "Видалити анотацію"
+      "deleteAnnotation": "Видалити анотацію",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "Гарячі клавіші",
@@ -3882,7 +4040,9 @@
       "deselectTool": "",
       "pan": "",
       "moreOptions": "",
-      "closeSearch": ""
+      "closeSearch": "",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "",
@@ -3909,7 +4069,13 @@
       "annotationHint": "",
       "deleteBookmark": "",
       "deleteAnnotation": "",
-      "page": ""
+      "page": "",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "Не вдалося завантажити книгу",
@@ -3924,7 +4090,8 @@
       "dismiss": "",
       "saveDocument": "",
       "changesSaved": "",
-      "saveFailed": ""
+      "saveFailed": "",
+      "loadFailed": ""
     }
   },
   "stats": {
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "Серії",
-    "browseAllSeries": "Переглянути всі серії",
     "searchPlaceholder": "Пошук за назвою серії або автором...",
     "readNext": "Читати далі",
     "booksRead": "книг прочитано",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "Завантажити фото",
       "lockField": "Заблокувати поле",
       "unlockField": "Розблокувати поле",
-      "lockAllBtn": "Заблокувати все",
-      "unlockAllBtn": "Розблокувати все",
       "searchPhotoTooltip": "Пошук фото",
       "searchPhotoTitle": "Пошук фото автора",
       "toast": {

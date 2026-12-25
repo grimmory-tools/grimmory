@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "Mostra la documentació",
     "save": "Desa",
     "cancel": "Cancel·la",
     "delete": "Elimina",
@@ -25,19 +26,18 @@
     "discard": "Descarta",
     "review": "Revisa",
     "libraryPathInaccessible": "El camí de la biblioteca no és accessible",
-    "displaySettings": "Configuració de visualització",
-    "cardSize": "Mida de les targetes",
-    "decreaseCardSize": "Redueix la mida de les targetes",
-    "increaseCardSize": "Augmenta la mida de les targetes",
-    "cardSizeControls": "Controls de mida de les targetes",
     "on": "Activat",
     "off": "Desactivat",
     "moreActionsFor": "Més accions per a {{label}}",
+    "loadError": "",
     "dialogLoadError": "S'ha produït un error en carregar el diàleg. Torna-ho a provar.",
     "commandFailed": "",
     "serverUnreachable": "",
     "metadata": "Metadades",
-    "openInNewTab": "Obre els detalls en una pestanya nova"
+    "openInNewTab": "Obre els detalls en una pestanya nova",
+    "clearAll": "",
+    "lockAll": "Bloca-ho tot",
+    "unlockAll": "Desbloca-ho tot"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Preferències actualitzades",
       "preferencesUpdatedDetail": "S'han desat correctament les teves preferències."
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "Biblioteca de tipus de lletra personalitzats",
       "sectionDesc": "Personalitza la teva experiència de lectura pujant tipus de lletra personalitzats per fer-los servir amb els formats de llibre electrònic (EPUB, FB2, MOBI, AZW3). Puja fins a 10 fitxers de tipus de lletra personalitzats, que es podran seleccionar a la configuració del lector de llibres electrònics.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "S'ha desat la configuració d'ordenació per a aquest {{entityType}}.",
       "editSort": "Edita l'ordenació",
       "tableSortConfig": "Configuració d'ordenació"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Preferència d'ordenació de biblioteques i prestatges a la barra lateral",
-      "sectionDesc": "Configura les opcions d'ordenació dels noms de les biblioteques i els prestatges que es mostren a la barra lateral del menú esquerre.",
-      "library": "Biblioteca",
-      "libraryDesc": "Tria com s'ordenen i es mostren els noms de les biblioteques a la barra lateral.",
-      "shelf": "Prestatge",
-      "shelfDesc": "Tria com s'ordenen i es mostren els noms dels prestatges a la barra lateral.",
-      "magicShelf": "Prestatge màgic",
-      "magicShelfDesc": "Tria com s'ordenen i es mostren els noms dels prestatges màgics a la barra lateral.",
-      "selectSorting": "Selecciona l'ordenació",
-      "nameAsc": "Nom | Ascendent",
-      "nameDesc": "Nom | Descendent",
-      "creationAsc": "Data de creació | Ascendent",
-      "creationDesc": "Data de creació | Descendent",
-      "prefsUpdated": "Preferències actualitzades",
-      "prefsUpdatedDetail": "S'han desat correctament les teves preferències."
     },
     "metaCenter": {
       "sectionTitle": "Preferències de visualització",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "En execució",
       "stale": "Obsoleta",
-      "neverRun": "Mai executada",
-      "justNow": "Ara mateix"
+      "neverRun": "Mai executada"
     },
     "cron": {
       "noSchedule": "Sense programació",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "L'expressió cron ha de tenir exactament 6 camps (segons, minuts, hores, dia, mes, dia de la setmana)",
       "invalidField": "El camp {{name}} no és vàlid: {{value}}",
       "updateSuccess": "S'ha actualitzat correctament la configuració de la tasca programada.",
-      "updateError": "No s'ha pogut actualitzar la configuració de la tasca programada."
+      "updateError": "No s'ha pogut actualitzar la configuració de la tasca programada.",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "Executa",
@@ -1191,6 +1204,58 @@
       "action": "Acció",
       "description": "Descripció",
       "ip": "Adreça IP"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "Descripció opcional",
       "adminLabel": "Concedeix permisos d'administrador",
       "permissionsLabel": "Permisos",
-      "librariesLabel": "Accés a les biblioteques"
+      "librariesLabel": "Accés a les biblioteques",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "Referència de configuració del proveïdor",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "Se seleccionaran {{ count }} carpetes",
       "selectDirectoriesBtn": "Selecciona directoris"
     },
-    "liveNotification": {
-      "defaultMessage": "No hi ha notificacions recents..."
-    },
-    "metadataProgress": {
-      "taskStalled": "La tasca s'ha encallat o el servidor no està disponible",
-      "taskCancelled": "L'usuari ha cancel·lat la tasca",
-      "cancellationScheduledSummary": "Cancel·lació programada",
-      "cancellationScheduledDetail": "S'ha programat correctament la cancel·lació de la tasca",
-      "cancelFailedSummary": "Cancel·lació fallida",
-      "cancelFailedDetail": "No s'ha pogut cancel·lar la tasca. Torna-ho a provar.",
-      "taskTitle": "Tasca d'obtenció de metadades",
-      "tagReview": "Revisió",
-      "tagAuto": "Automàtic",
-      "bookProgress": "Llibre <strong>{{ current }}</strong> de {{ total }}",
-      "reviewBtn": "Revisa",
-      "discardBtn": "Descarta",
-      "dismissBtn": "Descarta",
-      "discardTooltip": "Conserva les metadades actuals i descarta les metadades noves obtingudes",
-      "cancelBtn": "Cancel·la",
-      "cancelTooltip": "Cancel·la aquesta tasca",
-      "statusInProgress": "En curs",
-      "statusCompleted": "Completada",
-      "statusError": "Error",
-      "statusCancelled": "Cancel·lada"
-    },
     "reader": {
       "failedToLoadPages": "No s'han pogut carregar les pàgines",
-      "failedToLoadBook": "No s'ha pogut carregar el llibre"
+      "failedToLoadBook": "No s'ha pogut carregar el llibre",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Configuració desada",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "",
-      "home": "",
       "dashboard": "",
       "allBooks": "",
       "libraries": "",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
-      "tools": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "notifications": "",
       "primaryNav": "",
       "resizeSidebar": "",
+      "sidebarCollapsed": "",
       "search": "",
-      "add": "",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
       "more": "",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "Compte",
       "settings": "Configuració",
       "libraryStats": "Estadístiques de la biblioteca",
@@ -1779,6 +1931,32 @@
       "profile": "Perfil",
       "logout": "Tanca la sessió",
       "toggleNavigation": "Commuta la navegació"
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "Tanca la navegació",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Prioritza el sidecar",
       "metadataSourcePreferEmbedded": "Prioritza les incrustades",
       "metadataSourceNone": "Cap",
+      "audiobook": "",
       "organizationMode": "Mode d'organització",
       "organizationModeTooltip": "Com s'agrupen els fitxers en llibres durant l'exploració",
       "organizationModeLockedTooltip": "El mode d'organització no es pot canviar després de crear la biblioteca. Per fer servir un mode diferent, crea una biblioteca nova.",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Error en crear",
         "createFailedDetail": "S'ha produït un error en crear la biblioteca. Torna-ho a provar."
       }
-    },
-    "loading": {
-      "title": "S'està carregant la biblioteca",
-      "processing": "S'està processant:",
-      "complete": "S'ha acabat de carregar la biblioteca!",
-      "openLibrary": "Obre la biblioteca"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Revisa els fitxers de Bookdrop",
-      "viewDocumentationTooltip": "Mostra la documentació",
-      "description": "Aquests fitxers s'han pujat a la <strong>carpeta de Bookdrop</strong>. Revisa'n les metadades obtingudes, assigna'ls una biblioteca i un subcamí i decideix on van dins la teva col·lecció.",
       "rescan": "Torna a explorar",
       "rescanTooltip": "Inicia manualment una nova exploració de la carpeta de Bookdrop",
       "loadingMessage": "S'estan carregant els fitxers de Bookdrop. Espera...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Extreu metadades dels noms de fitxer"
       }
     },
-    "filesWidget": {
-      "title": "Fitxers de Bookdrop pendents",
-      "lastUpdated": "Última actualització:",
-      "reviewBtn": "Revisa"
-    },
     "finalizeResult": {
       "panelTitle": "Resum de la importació",
       "panelDescription": "Resultats de la importació de llibres",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "Detalls del llibre",
-      "description": "Consulta i edita les metadades del llibre",
       "tabView": "Detalls del llibre",
       "tabEdit": "Edita les metadades",
       "tabSearch": "Cerca metadades",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "Puja una coberta per a l'audiollibre",
       "regenerateAudiobookCoverTooltip": "Regenera la coberta de l'audiollibre (des del fitxer)",
       "generateCustomAudiobookCoverTooltip": "Genera una coberta personalitzada per a l'audiollibre",
-      "title": "Títol",
-      "subtitle": "Subtítol",
-      "language": "Llengua",
-      "authors": "Autors",
-      "publisher": "Editorial",
-      "publishDate": "Data de publicació",
-      "genres": "Gèneres",
-      "moods": "Estats d'ànim",
-      "tags": "Etiquetes",
-      "seriesName": "Nom de la sèrie",
-      "seriesNumber": "Núm. de la sèrie",
-      "seriesTotal": "Total de la sèrie",
-      "publicReviews": "Ressenyes públiques",
       "noValue": "Sense valor",
-      "isbn10": "ISBN 10",
-      "isbn13": "ISBN 13",
-      "ageRating": "Classificació per edats",
-      "contentRating": "Classificació del contingut",
-      "pages": "Pàgines",
-      "description": "Descripció",
       "audiobookDetails": "Detalls de l'audiollibre",
       "comicBookDetails": "Detalls del còmic",
       "providerMetadata": "Metadades del proveïdor",
       "autoFetchBtn": "Obtenció automàtica",
       "fetchingBtn": "S'estan obtenint...",
-      "unlockAllBtn": "Desbloca-ho tot",
-      "lockAllBtn": "Bloca-ho tot",
       "saveBtn": "Desa",
       "fetchFromFileBtn": "Del fitxer",
       "fetchFromFileTooltip": "Carrega les metadades incrustades al fitxer del llibre",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "Desconegut",
       "booleanYes": "Sí",
       "booleanNo": "No",
-      "contentRatingEveryone": "Tots els públics",
-      "contentRatingTeen": "Adolescents",
-      "contentRatingMature": "Madur",
-      "contentRatingAdult": "Adults",
-      "contentRatingExplicit": "Explícit",
-      "ageRatingAllAges": "Totes les edats",
       "selectPlaceholder": "Selecciona",
       "toast": {
         "successSummary": "Fet",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "Copia els camps que falten",
       "copyAllTooltip": "Copia tots els camps",
       "sectionCoverImage": "Imatge de coberta",
-      "sectionBasicInfo": "Informació bàsica",
-      "sectionTagsCategories": "Etiquetes i categories",
-      "sectionDescription": "Descripció",
-      "sectionSeriesInfo": "Informació de la sèrie",
-      "sectionBookDetails": "Detalls del llibre",
-      "sectionComicDetails": "Detalls del còmic",
-      "sectionAudiobookDetails": "Detalls de l'audiollibre",
-      "sectionProviderMetadata": "Metadades del proveïdor",
       "coverLabelEbook": "Llibre electrònic",
       "coverLabel": "Coberta",
       "coverLabelAudiobook": "Audiollibre",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "Abreujat",
       "abridged": "Abreujat",
       "unabridged": "Íntegre",
-      "readBtn": "Llegeix",
-      "playBtn": "Reprodueix",
-      "continueReadingBtn": "Continua llegint",
-      "continueBtn": "Continua",
       "fetchMetadataBtn": "Obtén les metadades",
       "fetchingBtn": "S'estan obtenint...",
       "fetchMetadataTooltip": "Actualitza ràpidament les metadades amb la teva configuració d'obtenció per defecte",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "Conflicte",
       "syncStatusMissing": "Absent",
       "syncStatusNA": "N/D",
-      "syncStatusUnknown": "Desconegut",
-      "toast": {
-        "exportSuccessSummary": "Exportació correcta",
-        "exportSuccessDetail": "S'ha creat el fitxer de metadades sidecar.",
-        "exportFailedSummary": "Exportació fallida",
-        "exportFailedDetail": "No s'ha pogut crear el fitxer de metadades sidecar.",
-        "importSuccessSummary": "Importació correcta",
-        "importSuccessDetail": "S'han importat les metadades del fitxer sidecar.",
-        "importFailedSummary": "Importació fallida",
-        "importFailedDetail": "No s'han pogut importar les metadades del fitxer sidecar."
-      }
+      "syncStatusUnknown": "Desconegut"
     },
     "coverSearch": {
       "searchAudiobookCover": "Cerca una coberta d'audiollibre",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": "{{provider}} (desactivat)"
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "Inicia l'actualització"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "Open Library",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "Llibreta",
-    "pageDescription": "Tots els teus subratllats, notes i marcadors de la biblioteca en un sol lloc.",
     "searchPlaceholder": "Cerca anotacions...",
     "filterAll": "Tot",
     "filterHighlights": "Subratllats",
@@ -2794,20 +2946,27 @@
       "none": ""
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "Segur que vols eliminar la nota \"{{ title }}\"?",
         "deleteHeader": "Confirma l'eliminació"
       },
       "toast": {
-        "loadFailedDetail": "No s'han pogut carregar les notes d'aquest llibre.",
         "validationSummary": "Error de validació",
-        "validationDetail": "Cal el títol i el contingut.",
-        "createSuccessDetail": "La nota s'ha creat correctament.",
-        "createFailedDetail": "No s'ha pogut crear la nota.",
-        "updateSuccessDetail": "La nota s'ha actualitzat correctament.",
-        "updateFailedDetail": "No s'ha pogut actualitzar la nota.",
-        "deleteSuccessDetail": "La nota s'ha eliminat correctament.",
-        "deleteFailedDetail": "No s'ha pogut eliminar la nota."
+        "validationDetail": "Cal el títol i el contingut."
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "Confirma l'eliminació de tot",
         "deleteMessage": "Segur que vols eliminar aquesta ressenya de {{ reviewer }}?",
         "deleteHeader": "Confirma l'eliminació"
-      },
-      "toast": {
-        "loadFailedSummary": "Error en carregar les ressenyes",
-        "loadFailedDetail": "No s'han pogut carregar les ressenyes d'aquest llibre.",
-        "reviewsUpdatedSummary": "Ressenyes actualitzades",
-        "reviewsUpdatedDetail": "S'han obtingut correctament les ressenyes més recents.",
-        "fetchFailedSummary": "Error en obtenir",
-        "fetchFailedDetail": "No s'han pogut obtenir ressenyes noves per a aquest llibre.",
-        "allDeletedSummary": "Totes les ressenyes eliminades",
-        "allDeletedDetail": "S'han eliminat correctament totes les ressenyes.",
-        "deleteAllFailedSummary": "Error en eliminar",
-        "deleteAllFailedDetail": "No s'han pogut eliminar totes les ressenyes.",
-        "deleteSuccessSummary": "Ressenya eliminada",
-        "deleteSuccessDetail": "La ressenya s'ha eliminat correctament.",
-        "deleteFailedSummary": "Error en eliminar",
-        "deleteFailedDetail": "No s'ha pogut eliminar la ressenya.",
-        "lockedSummary": "Ressenyes blocades",
-        "lockedDetail": "",
-        "unlockedSummary": "Ressenyes desblocades",
-        "unlockedDetail": "",
-        "lockFailedSummary": "Error en commutar el bloqueig",
-        "lockFailedDetail": "No s'ha pogut canviar l'estat de bloqueig de les ressenyes."
       },
       "labels": {
         "loadingReviews": "S'estan obtenint les ressenyes més recents...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "Bloca o desbloca les metadades",
-      "selectedCount": "{{ count }} llibre(s) seleccionat(s)",
+      "thumbnail": "",
       "reset": "Restableix",
-      "lockAll": "Bloca-ho tot",
-      "unlockAll": "Desbloca-ho tot",
       "save": "Desa",
       "saving": "S'està desant...",
       "locked": "Blocat",
@@ -3519,13 +3654,7 @@
       "placeholder": "Escriu aquí la teva nota...",
       "noteColor": "Color de la nota",
       "updateNote": "Actualitza la nota",
-      "saveNote": "Desa la nota",
-      "colorAmber": "Ambre",
-      "colorGreen": "Verd",
-      "colorBlue": "Blau",
-      "colorPink": "Rosa",
-      "colorPurple": "Lila",
-      "colorDeepOrange": "Taronja fosc"
+      "saveNote": "Desa la nota"
     },
     "shortcutsHelp": {
       "title": "Dreceres de teclat",
@@ -3792,7 +3921,36 @@
       "addNote": "Afegeix una nota",
       "goToLink": "Vés a l'enllaç",
       "removeLink": "Treu l'enllaç",
-      "deleteAnnotation": "Elimina l'anotació"
+      "deleteAnnotation": "Elimina l'anotació",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "Dreceres de teclat",
@@ -3882,7 +4040,9 @@
       "deselectTool": "Desselecciona l'eina",
       "pan": "Mode de desplaçament manual",
       "moreOptions": "Més opcions",
-      "closeSearch": "Tanca la cerca"
+      "closeSearch": "Tanca la cerca",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "Primera pàgina",
@@ -3909,7 +4069,13 @@
       "annotationHint": "Fes servir l'eina de subratllat per anotar text",
       "deleteBookmark": "Elimina el marcador",
       "deleteAnnotation": "Elimina l'anotació",
-      "page": "Pàgina"
+      "page": "Pàgina",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "No s'ha pogut carregar el llibre",
@@ -3924,7 +4090,8 @@
       "dismiss": "Descarta",
       "saveDocument": "Desa els canvis",
       "changesSaved": "S'han desat els canvis correctament.",
-      "saveFailed": "No s'han pogut desar els canvis."
+      "saveFailed": "No s'han pogut desar els canvis.",
+      "loadFailed": ""
     }
   },
   "stats": {
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "Sèries",
-    "browseAllSeries": "Explora totes les sèries",
     "searchPlaceholder": "Cerca per nom de sèrie o autor...",
     "readNext": "Llegeix el següent",
     "booksRead": "llibres llegits",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "Puja una foto",
       "lockField": "Bloca el camp",
       "unlockField": "Desbloca el camp",
-      "lockAllBtn": "Bloca-ho tot",
-      "unlockAllBtn": "Desbloca-ho tot",
       "searchPhotoTooltip": "Cerca una foto",
       "searchPhotoTitle": "Cerca una foto de l'autor",
       "toast": {
