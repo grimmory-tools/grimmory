@@ -233,11 +233,11 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       '@openng/optimus-ui':
-        specifier: ^2.2.1
-        version: 2.2.1(1de1f9d107208042ae8224634f14195c)
+        specifier: ^2.2.3
+        version: 2.2.3(1de1f9d107208042ae8224634f14195c)
       '@openng/optimus-ui-themes':
-        specifier: ^2.2.1
-        version: 2.2.1
+        specifier: ^2.2.3
+        version: 2.2.3
       '@stomp/rx-stomp':
         specifier: ^2.4.0
         version: 2.4.0(@stomp/stompjs@7.5.0)(rxjs@7.8.2)(uuid@14.0.3)
@@ -312,8 +312,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@8.1.1))
       '@openng/optimus-ui-tailwindcss':
-        specifier: ^2.2.1
-        version: 2.2.1(tailwindcss@4.3.5)
+        specifier: ^2.2.3
+        version: 2.2.3(tailwindcss@4.3.5)
       '@oxlint/plugins':
         specifier: 1.98.0
         version: 1.98.0
@@ -1761,31 +1761,31 @@ packages:
   '@openng/icons@1.0.0':
     resolution: {integrity: sha512-BdTSHu74S3WRfbmfoT2WfmvaM3Ei32K3WiZBJTw7nVTlCvQbpCNsBqzrD5rAe4nb5IoTPjeuRb5WTG2gzrTQtw==}
 
-  '@openng/optimus-ui-motion@2.2.1':
-    resolution: {integrity: sha512-4PfUgSE6NEShxFgJKPoNg6+RvkFg2/Io7MV9ljkbc5auPHEqAOJ0hynUx6dcr85z7pGnepN7Rq0hNOy/bGuxEw==}
+  '@openng/optimus-ui-motion@2.2.3':
+    resolution: {integrity: sha512-usJtu27YIsdzxGsrx4QZSGO1aa0HluU2Cs5maMkk1vekuKsXLNRlz/GzlZd7xBAyck5lUz4/kQuOluU21uosQw==}
     engines: {node: '>=12.11.0'}
 
-  '@openng/optimus-ui-styled@2.2.1':
-    resolution: {integrity: sha512-bI9qOAYY+Fz9NWJoWqbXP8qsRLQejnjzUzlatEylidlevHm4+VIu/eugoKxV2bESUpWgxGyk32AoQxIa/FhZaw==}
+  '@openng/optimus-ui-styled@2.2.3':
+    resolution: {integrity: sha512-tv8Ouq2zY/C6J0T1EeXTsroS26EH6A3ZS4YoC5U4B6zMvhe8rs3ir/lqMB89Mgnp0QGSI87r1lCy97fr/3o3BQ==}
     engines: {node: '>=12.11.0'}
 
-  '@openng/optimus-ui-styles@2.2.1':
-    resolution: {integrity: sha512-R4Ard13eszZmnRv9qPyylU6SIrhOLzLEAdwH2UThUf2hEW7+jhGxfYFfOwsobW6B2iphDlVjRmnT7qWUWY9IRw==}
+  '@openng/optimus-ui-styles@2.2.3':
+    resolution: {integrity: sha512-beESqE1p/y1zjb2d9S0d6THp+N7VkgP7y2c6/ezmZObI4NUjguA+uZk2mq/yBuY8TI3K6O4xkFZgLoTx0ptEJQ==}
 
-  '@openng/optimus-ui-tailwindcss@2.2.1':
-    resolution: {integrity: sha512-H1curxlvmxGxEVG/gwMfCLk0BApcC/fTOJfwYfuTSTkJDMY8FcWd8ml+om6ld5j83aOhfHttf3lNUvN+Vo10ew==}
+  '@openng/optimus-ui-tailwindcss@2.2.3':
+    resolution: {integrity: sha512-nlocgmqUbc2KbUCVaU+3UTtoErkwCio70G5eWTNb4RySTMOFJOsAgkYijfJvnMC8zZypyCtjcHwp+vX+bcuWtA==}
     peerDependencies:
       tailwindcss: '>=3.1.0'
 
-  '@openng/optimus-ui-themes@2.2.1':
-    resolution: {integrity: sha512-czQ1Zf/oYgm9ie+BqC2pfky4G5owN1Zi/Nv8q/cPxNR7eJ6A8vsNh4K/oYh0upXd6K0wGPoDQ2L4KDFWnqzj4w==}
+  '@openng/optimus-ui-themes@2.2.3':
+    resolution: {integrity: sha512-iLr6SYkHAuTMTZtbrPFmGp0GT6dhH1RGOFlFWFowWKbiEW4Vi5rQB3fvPAeb0OQez4sgrkB1W1fnQS7PkhDnbw==}
 
-  '@openng/optimus-ui-utils@2.2.1':
-    resolution: {integrity: sha512-KMJKBVQs9iXdcZZmg3G5Xx2l8LZQF0SQC9mwcJ/R8X9s4VBTCaDeUHGLGHC1LeX9cWELTd1BmQmID/VCd4WK2Q==}
+  '@openng/optimus-ui-utils@2.2.3':
+    resolution: {integrity: sha512-yhSgEw2QOa3aTVoSuivdtdnizU/CdkNdgvnb10aa+TYdslVx7US52jQghfGQo6/W7UMeqI4X+f29q6ix3nL1ww==}
     engines: {node: '>=12.11.0'}
 
-  '@openng/optimus-ui@2.2.1':
-    resolution: {integrity: sha512-rroj1K8ZF/2ywPOKIY+LgBi9Q3QnNOY5jBXoCEiD0T6NVxh7HZzolFIdwj0zsJUPpEmZ5kcAS5DSHdxZpRm+Tw==}
+  '@openng/optimus-ui@2.2.3':
+    resolution: {integrity: sha512-9OBRtZh9xTuNMt3MVtFwPCsTOwqJqZro4ngAiNmes2YsUfLFENx9LXMRRGku5ErRuzHo4x4+R9kHq2RgCc2xcA==}
     peerDependencies:
       '@angular/cdk': ^22.3.0
       '@angular/common': ^22.3.0
@@ -5920,29 +5920,29 @@ snapshots:
 
   '@openng/icons@1.0.0': {}
 
-  '@openng/optimus-ui-motion@2.2.1':
+  '@openng/optimus-ui-motion@2.2.3':
     dependencies:
-      '@openng/optimus-ui-utils': 2.2.1
+      '@openng/optimus-ui-utils': 2.2.3
 
-  '@openng/optimus-ui-styled@2.2.1':
+  '@openng/optimus-ui-styled@2.2.3':
     dependencies:
-      '@openng/optimus-ui-utils': 2.2.1
+      '@openng/optimus-ui-utils': 2.2.3
 
-  '@openng/optimus-ui-styles@2.2.1':
+  '@openng/optimus-ui-styles@2.2.3':
     dependencies:
-      '@openng/optimus-ui-styled': 2.2.1
+      '@openng/optimus-ui-styled': 2.2.3
 
-  '@openng/optimus-ui-tailwindcss@2.2.1(tailwindcss@4.3.5)':
+  '@openng/optimus-ui-tailwindcss@2.2.3(tailwindcss@4.3.5)':
     dependencies:
       tailwindcss: 4.3.5
 
-  '@openng/optimus-ui-themes@2.2.1':
+  '@openng/optimus-ui-themes@2.2.3':
     dependencies:
-      '@openng/optimus-ui-styled': 2.2.1
+      '@openng/optimus-ui-styled': 2.2.3
 
-  '@openng/optimus-ui-utils@2.2.1': {}
+  '@openng/optimus-ui-utils@2.2.3': {}
 
-  '@openng/optimus-ui@2.2.1(1de1f9d107208042ae8224634f14195c)':
+  '@openng/optimus-ui@2.2.3(1de1f9d107208042ae8224634f14195c)':
     dependencies:
       '@angular/cdk': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/forms@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -5950,10 +5950,10 @@ snapshots:
       '@angular/forms': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/platform-browser': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))
       '@angular/router': 22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(@angular/platform-browser@22.3.3(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)))(rxjs@7.8.2)
-      '@openng/optimus-ui-motion': 2.2.1
-      '@openng/optimus-ui-styled': 2.2.1
-      '@openng/optimus-ui-styles': 2.2.1
-      '@openng/optimus-ui-utils': 2.2.1
+      '@openng/optimus-ui-motion': 2.2.3
+      '@openng/optimus-ui-styled': 2.2.3
+      '@openng/optimus-ui-styles': 2.2.3
+      '@openng/optimus-ui-utils': 2.2.3
       rxjs: 7.8.2
       tslib: 2.9.1
 
