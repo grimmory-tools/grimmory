@@ -457,6 +457,11 @@ public class CfiConverter {
       throw new IllegalArgumentException("Cannot parse DocFragment index from: " + xpointer);
     }
 
+    if (matcher.group("fragmentIndex") == null) {
+      // If the fragment index is omitted, it's implicitly index 0
+      return 0;
+    }
+
     return Integer.parseInt(matcher.group("fragmentIndex")) - 1;
   }
 
