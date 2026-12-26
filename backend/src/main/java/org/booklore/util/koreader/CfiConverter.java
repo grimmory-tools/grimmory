@@ -47,9 +47,25 @@ public class CfiConverter {
           """
           ^
           (?<prefix>/body(?:\\[1])?/DocFragment(?:\\[(?<fragmentIndex>\\d+)])?/body) # The prefix we always expect to have
-          (?<elementPath>(/[^/.]+)*?) # The element path, anything to select within the XHTML document
-          (?<lastText>/text\\(\\)(?:\\[\\d+])?)? # The text indicator and optional match counter
-          (?:\\.(?<lastOffset>[0-9]+)){0,2} # The node offset and text offset, or the text offset.
+          (?<elementPath>(/[^/.]+)*) # The element path, anything to select within the XHTML document
+          (\\.(?<caret>[0-9]+))? # Text offset or child element
+          $""",
+          Pattern.CASE_INSENSITIVE | Pattern.COMMENTS
+  );
+
+    private static final Pattern XPOINTER_OFFSET_SUFFIX_PATTERN = Pattern.compile(
+            """
+            ^(.*) # The rest of the xpointer
+            \\.(?<caret>[0-9]+) # Text offset or child element
+            $""",
+            Pattern.CASE_INSENSITIVE | Pattern.COMMENTS
+    );
+
+  private static final Pattern XPOINTER_TEXT_SUFFIX_PATTERN = Pattern.compile(
+          """
+          ^(.*) # The rest of the xpointer
+          (?<textIndicator>/text\\(\\)(?:\\[\\d+])?) # The text indicator and optional index
+          (?:\\.(?<caret>[0-9]+))? # Offset in the text xpointer
           $""",
           Pattern.CASE_INSENSITIVE | Pattern.COMMENTS
   );
@@ -102,11 +118,19 @@ public class CfiConverter {
   public static String normalizeProgressXPointer(String xpointer) {
     if (xpointer == null) return null;
 
-    // Remove "/text().N" / "/text()[N].N" suffix
     var matcher = XPOINTER_PATTERN.matcher(xpointer);
+    if (!matcher.matches()) {
+      return null;
+    }
 
-    if (matcher.matches()) {
-      xpointer = matcher.group("prefix") + matcher.group("elementPath");
+    var textSuffixMatcher = XPOINTER_TEXT_SUFFIX_PATTERN.matcher(xpointer);
+    if (textSuffixMatcher.matches()) {
+      xpointer = textSuffixMatcher.replaceAll("$1");
+    } else {
+      var offsetSuffixMatcher = XPOINTER_OFFSET_SUFFIX_PATTERN.matcher(xpointer);
+      if (offsetSuffixMatcher.matches()) {
+        xpointer = offsetSuffixMatcher.replaceAll("$1");
+      }
     }
 
     return xpointer;
@@ -227,21 +251,30 @@ public class CfiConverter {
     Integer textOffset = null;
     String pathStr = xpointer;
 
-    var matcher = XPOINTER_PATTERN.matcher(xpointer);
-
+    var matcher = XPOINTER_PATTERN.matcher(pathStr);
     if (!matcher.matches()) {
-      throw new IllegalArgumentException("Cannot resolve XPointer path: " + pathStr);
+      throw new IllegalArgumentException("Cannot resolve XPointer path: " + xpointer);
     }
 
-    if (matcher.group("lastText") != null && matcher.group("lastOffset") != null) {
-      String digits = matcher.group("lastOffset");
-      textOffset = Integer.parseInt(digits);
-      pathStr = matcher.group("prefix") + matcher.group("elementPath");
+    var textSuffixMatcher = XPOINTER_TEXT_SUFFIX_PATTERN.matcher(pathStr);
+    if (textSuffixMatcher.matches()) {
+      if (textSuffixMatcher.group("caret") != null) {
+        textOffset = Integer.parseInt(textSuffixMatcher.group("caret"));
+      }
+
+      pathStr = textSuffixMatcher.replaceAll("$1");
+    } else {
+      var offsetSuffixMatcher = XPOINTER_OFFSET_SUFFIX_PATTERN.matcher(xpointer);
+      if (offsetSuffixMatcher.matches()) {
+        // This would have to be a child node offset so we can ignore it for now.
+
+        pathStr = offsetSuffixMatcher.replaceAll("$1");
+      }
     }
 
     Object element = locateXPointerElement(pathStr);
     if (element == null) {
-      throw new IllegalArgumentException("Cannot resolve XPointer path: " + pathStr);
+      throw new IllegalArgumentException("Cannot resolve XPointer path: " + xpointer);
     }
     return new XPointerParts(element, textOffset);
   }
@@ -257,10 +290,10 @@ public class CfiConverter {
    */
   private Object locateXPointerElement(String path) {
     var match = XPOINTER_PATTERN.matcher(path);
-
     if (!match.matches()) {
       throw new IllegalArgumentException("Invalid XPointer format (missing DocFragment): " + path);
     }
+
     String elementPath = match.group("elementPath");
 
     Object body = nav.getBody();

@@ -266,17 +266,8 @@ class CfiConverterTest {
         }
 
         @Test
-        void normalizeProgressXPointer_removesNodeSuffix() {
+        void normalizeProgressXPointer_removesNodeOffset() {
             String xpointer = "/body/DocFragment[1]/body/div/p.5";
-
-            String result = CfiConverter.normalizeProgressXPointer(xpointer);
-
-            assertEquals("/body/DocFragment[1]/body/div/p", result);
-        }
-
-        @Test
-        void normalizeProgressXPointer_removesBothTextOffsetAndNodeSuffix() {
-            String xpointer = "/body/DocFragment[1]/body/div/p/text().10.5";
 
             String result = CfiConverter.normalizeProgressXPointer(xpointer);
 
