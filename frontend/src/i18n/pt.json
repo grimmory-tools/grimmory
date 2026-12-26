@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "Ver documentação",
     "save": "Salvar",
     "cancel": "Cancelar",
     "delete": "Excluir",
@@ -25,19 +26,18 @@
     "discard": "Descartar",
     "review": "Revisar",
     "libraryPathInaccessible": "",
-    "displaySettings": "Configurações de exibição",
-    "cardSize": "Tamanho do Cartão",
-    "decreaseCardSize": "",
-    "increaseCardSize": "",
-    "cardSizeControls": "",
     "on": "",
     "off": "",
     "moreActionsFor": "",
+    "loadError": "",
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
     "metadata": "Metadados",
-    "openInNewTab": ""
+    "openInNewTab": "",
+    "clearAll": "",
+    "lockAll": "Bloquear Todos",
+    "unlockAll": "Desbloquear Todos"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Preferências Atualizadas",
       "preferencesUpdatedDetail": "Suas preferências foram salvas com sucesso."
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "Biblioteca de Fontes Personalizadas",
       "sectionDesc": "Personalize sua experiência de leitura enviando fontes personalizadas para usar com formatos de eBook (EPUB, FB2, MOBI, AZW3). Envie até 10 arquivos de fontes personalizadas que estarão disponíveis para seleção nas configurações do leitor de eBook.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "Configuração de ordenação salva para este(a) {{entityType}}.",
       "editSort": "Editar Ordenação",
       "tableSortConfig": "Configuração de Ordenação"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Preferência de Ordenação de Biblioteca e Prateleira na Barra Lateral",
-      "sectionDesc": "Configure opções de ordenação para nomes de bibliotecas e prateleiras exibidos no menu lateral esquerdo.",
-      "library": "Biblioteca",
-      "libraryDesc": "Escolha como os nomes das bibliotecas são ordenados e exibidos na barra lateral.",
-      "shelf": "Prateleira",
-      "shelfDesc": "Escolha como os nomes das prateleiras são ordenados e exibidos na barra lateral.",
-      "magicShelf": "Prateleira Mágica",
-      "magicShelfDesc": "Escolha como os nomes das prateleiras mágicas são ordenados e exibidos na barra lateral.",
-      "selectSorting": "Selecionar Ordenação",
-      "nameAsc": "Nome | Ascendente",
-      "nameDesc": "Nome | Descendente",
-      "creationAsc": "Data de Criação | Ascendente",
-      "creationDesc": "Data de Criação | Descendente",
-      "prefsUpdated": "Preferências Atualizadas",
-      "prefsUpdatedDetail": "Suas preferências foram salvas com sucesso."
     },
     "metaCenter": {
       "sectionTitle": "Preferências de Visualização",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "Em Execução",
       "stale": "Parada",
-      "neverRun": "Nunca executada",
-      "justNow": "Agora mesmo"
+      "neverRun": "Nunca executada"
     },
     "cron": {
       "noSchedule": "Sem agendamento",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "A expressão cron deve ter exatamente 6 campos (segundos, minutos, horas, dia, mês, dia da semana)",
       "invalidField": "Campo {{name}} inválido: {{value}}",
       "updateSuccess": "A configuração da tarefa agendada foi atualizada com sucesso.",
-      "updateError": "Falha ao atualizar a configuração da tarefa agendada."
+      "updateError": "Falha ao atualizar a configuração da tarefa agendada.",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "Executar",
@@ -1191,6 +1204,58 @@
       "action": "Ação",
       "description": "Descrição",
       "ip": "Endereço IP"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "",
       "adminLabel": "",
       "permissionsLabel": "",
-      "librariesLabel": ""
+      "librariesLabel": "",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "{{ count }} pastas serão selecionadas",
       "selectDirectoriesBtn": "Selecionar Diretórios"
     },
-    "liveNotification": {
-      "defaultMessage": "Nenhuma notificação recente..."
-    },
-    "metadataProgress": {
-      "taskStalled": "Tarefa parada ou backend indisponível",
-      "taskCancelled": "Tarefa cancelada pelo usuário",
-      "cancellationScheduledSummary": "Cancelamento Agendado",
-      "cancellationScheduledDetail": "O cancelamento da tarefa foi agendado com sucesso",
-      "cancelFailedSummary": "Cancelamento Falhou",
-      "cancelFailedDetail": "Falha ao cancelar a tarefa. Tente novamente.",
-      "taskTitle": "Tarefa de Busca de Metadados",
-      "tagReview": "Revisão",
-      "tagAuto": "",
-      "bookProgress": "Livro <strong>{{ current }}</strong> de {{ total }}",
-      "reviewBtn": "Revisar",
-      "discardBtn": "Descartar",
-      "dismissBtn": "Dispensar",
-      "discardTooltip": "Manter metadados atuais, descartar novos metadados obtidos",
-      "cancelBtn": "Cancelar",
-      "cancelTooltip": "Cancelar esta tarefa",
-      "statusInProgress": "Em Andamento",
-      "statusCompleted": "Concluído",
-      "statusError": "Erro",
-      "statusCancelled": "Cancelado"
-    },
     "reader": {
       "failedToLoadPages": "Falha ao carregar páginas",
-      "failedToLoadBook": "Falha ao carregar o livro"
+      "failedToLoadBook": "Falha ao carregar o livro",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Configurações Salvas",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "Ajustar largura da barra lateral",
-      "home": "Início",
       "dashboard": "Painel",
       "allBooks": "Todos os Livros",
       "libraries": "Bibliotecas",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
-      "tools": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "notifications": "",
       "primaryNav": "",
       "resizeSidebar": "",
+      "sidebarCollapsed": "",
       "search": "",
-      "add": "",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
       "more": "",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "",
       "settings": "",
       "libraryStats": "",
@@ -1779,6 +1931,32 @@
       "profile": "",
       "logout": "",
       "toggleNavigation": ""
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "Fechar navegação",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Preferir Sidecar",
       "metadataSourcePreferEmbedded": "Preferir Incorporado",
       "metadataSourceNone": "Nenhum",
+      "audiobook": "",
       "organizationMode": "",
       "organizationModeTooltip": "",
       "organizationModeLockedTooltip": "",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Criação Falhou",
         "createFailedDetail": "Ocorreu um erro ao criar a biblioteca. Tente novamente."
       }
-    },
-    "loading": {
-      "title": "Carregando Biblioteca",
-      "processing": "Processando:",
-      "complete": "Carregamento da Biblioteca Concluído!",
-      "openLibrary": "Abrir Biblioteca"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Revisar Arquivos do Bookdrop",
-      "viewDocumentationTooltip": "Ver documentação",
-      "description": "Estes arquivos foram enviados para a <strong>Pasta do Bookdrop</strong>. Revise os metadados obtidos, atribua uma biblioteca e subcaminho, e defina onde eles pertencem na sua coleção.",
       "rescan": "Reescanear",
       "rescanTooltip": "Acionar manualmente uma nova varredura da pasta Bookdrop",
       "loadingMessage": "Carregando arquivos do Bookdrop. Aguarde...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Extrair Metadados dos Nomes de Arquivo"
       }
     },
-    "filesWidget": {
-      "title": "Arquivos Pendentes do Bookdrop",
-      "lastUpdated": "Última atualização:",
-      "reviewBtn": "Revisar"
-    },
     "finalizeResult": {
       "panelTitle": "Resumo da Importação",
       "panelDescription": "Resultados da sua importação de livros",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "Detalhes do Livro",
-      "description": "Visualizar e editar metadados do livro",
       "tabView": "Detalhes do Livro",
       "tabEdit": "Editar Metadados",
       "tabSearch": "Pesquisar Metadados",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "Enviar capa do audiolivro",
       "regenerateAudiobookCoverTooltip": "Regenerar capa do audiolivro (do arquivo)",
       "generateCustomAudiobookCoverTooltip": "Gerar Capa Personalizada do Audiolivro",
-      "title": "Título",
-      "subtitle": "Subtítulo",
-      "language": "Idioma",
-      "authors": "Autores",
-      "publisher": "Editora",
-      "publishDate": "Data de Publicação",
-      "genres": "Gêneros",
-      "moods": "Humores",
-      "tags": "",
-      "seriesName": "Nome da Série",
-      "seriesNumber": "Série #",
-      "seriesTotal": "Total da Série",
-      "publicReviews": "Avaliações Públicas",
       "noValue": "Sem Valor",
-      "isbn10": "",
-      "isbn13": "",
-      "ageRating": "Classificação Etária",
-      "contentRating": "Classificação de Conteúdo",
-      "pages": "Páginas",
-      "description": "Descrição",
       "audiobookDetails": "Detalhes do Audiolivro",
       "comicBookDetails": "Detalhes de Quadrinhos",
       "providerMetadata": "Metadados do Provedor",
       "autoFetchBtn": "Busca Automática",
       "fetchingBtn": "Buscando...",
-      "unlockAllBtn": "Desbloquear Todos",
-      "lockAllBtn": "Bloquear Todos",
       "saveBtn": "Salvar",
       "fetchFromFileBtn": "Do Arquivo",
       "fetchFromFileTooltip": "Carregar metadados incorporados no arquivo do livro",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "Desconhecido",
       "booleanYes": "Sim",
       "booleanNo": "Não",
-      "contentRatingEveryone": "Todos",
-      "contentRatingTeen": "Adolescente",
-      "contentRatingMature": "Maduro",
-      "contentRatingAdult": "Adulto",
-      "contentRatingExplicit": "Explícito",
-      "ageRatingAllAges": "Todas as Idades",
       "selectPlaceholder": "Selecionar",
       "toast": {
         "successSummary": "Sucesso",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "Copiar campos ausentes",
       "copyAllTooltip": "Copiar todos os campos",
       "sectionCoverImage": "Imagem de Capa",
-      "sectionBasicInfo": "Informações Básicas",
-      "sectionTagsCategories": "Tags e Categorias",
-      "sectionDescription": "Descrição",
-      "sectionSeriesInfo": "Informações da Série",
-      "sectionBookDetails": "Detalhes do Livro",
-      "sectionComicDetails": "Detalhes de Quadrinhos",
-      "sectionAudiobookDetails": "Detalhes do Audiolivro",
-      "sectionProviderMetadata": "Metadados do Provedor",
       "coverLabelEbook": "E-book",
       "coverLabel": "Capa",
       "coverLabelAudiobook": "Audiolivro",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "",
       "abridged": "Resumido",
       "unabridged": "Integral",
-      "readBtn": "Ler",
-      "playBtn": "Reproduzir",
-      "continueReadingBtn": "Continuar Lendo",
-      "continueBtn": "Continuar",
       "fetchMetadataBtn": "Buscar Metadados",
       "fetchingBtn": "Buscando...",
       "fetchMetadataTooltip": "Atualizar rapidamente os metadados usando as configurações padrão de busca",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "Conflito",
       "syncStatusMissing": "Ausente",
       "syncStatusNA": "N/D",
-      "syncStatusUnknown": "Desconhecido",
-      "toast": {
-        "exportSuccessSummary": "Exportação Bem-sucedida",
-        "exportSuccessDetail": "O arquivo de metadados sidecar foi criado.",
-        "exportFailedSummary": "Exportação Falhou",
-        "exportFailedDetail": "Falha ao criar o arquivo de metadados sidecar.",
-        "importSuccessSummary": "Importação Bem-sucedida",
-        "importSuccessDetail": "Os metadados foram importados do arquivo sidecar.",
-        "importFailedSummary": "Importação Falhou",
-        "importFailedDetail": "Falha ao importar metadados do arquivo sidecar."
-      }
+      "syncStatusUnknown": "Desconhecido"
     },
     "coverSearch": {
       "searchAudiobookCover": "Pesquisar Capa do Audiolivro",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": ""
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "Iniciar Atualização"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "Caderno",
-    "pageDescription": "Todos os seus destaques, notas e marcadores de toda a sua biblioteca em um só lugar.",
     "searchPlaceholder": "Pesquisar anotações...",
     "filterAll": "Todos",
     "filterHighlights": "Destaques",
@@ -2794,20 +2946,27 @@
       "none": ""
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "Tem certeza de que deseja excluir a nota \"{{ title }}\"?",
         "deleteHeader": "Confirmar Exclusão"
       },
       "toast": {
-        "loadFailedDetail": "Falha ao carregar notas deste livro.",
         "validationSummary": "Erro de Validação",
-        "validationDetail": "Título e conteúdo são obrigatórios.",
-        "createSuccessDetail": "Nota criada com sucesso.",
-        "createFailedDetail": "Falha ao criar nota.",
-        "updateSuccessDetail": "Nota atualizada com sucesso.",
-        "updateFailedDetail": "Falha ao atualizar nota.",
-        "deleteSuccessDetail": "Nota excluída com sucesso.",
-        "deleteFailedDetail": "Falha ao excluir nota."
+        "validationDetail": "Título e conteúdo são obrigatórios."
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "Confirmar Exclusão de Todas",
         "deleteMessage": "Tem certeza de que deseja excluir esta avaliação de {{ reviewer }}?",
         "deleteHeader": "Confirmar Exclusão"
-      },
-      "toast": {
-        "loadFailedSummary": "Falha ao Carregar Avaliações",
-        "loadFailedDetail": "Não foi possível carregar as avaliações deste livro.",
-        "reviewsUpdatedSummary": "Avaliações Atualizadas",
-        "reviewsUpdatedDetail": "As avaliações mais recentes foram obtidas com sucesso.",
-        "fetchFailedSummary": "Busca Falhou",
-        "fetchFailedDetail": "Não foi possível buscar novas avaliações para este livro.",
-        "allDeletedSummary": "Todas as Avaliações Excluídas",
-        "allDeletedDetail": "Todas as avaliações foram excluídas com sucesso.",
-        "deleteAllFailedSummary": "Exclusão Falhou",
-        "deleteAllFailedDetail": "Não foi possível excluir todas as avaliações.",
-        "deleteSuccessSummary": "Avaliação Excluída",
-        "deleteSuccessDetail": "A avaliação foi excluída com sucesso.",
-        "deleteFailedSummary": "Exclusão Falhou",
-        "deleteFailedDetail": "Não foi possível excluir a avaliação.",
-        "lockedSummary": "Avaliações Bloqueadas",
-        "lockedDetail": "",
-        "unlockedSummary": "Avaliações Desbloqueadas",
-        "unlockedDetail": "",
-        "lockFailedSummary": "Falha na Alteração do Bloqueio",
-        "lockFailedDetail": "Não foi possível alterar o status de bloqueio das avaliações."
       },
       "labels": {
         "loadingReviews": "Obtendo avaliações mais recentes...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "Bloquear ou Desbloquear Metadados",
-      "selectedCount": "{{ count }} livro(s) selecionado(s)",
+      "thumbnail": "",
       "reset": "Redefinir",
-      "lockAll": "Bloquear Todos",
-      "unlockAll": "Desbloquear Todos",
       "save": "Salvar",
       "saving": "Salvando...",
       "locked": "Bloqueado",
@@ -3519,13 +3654,7 @@
       "placeholder": "Escreva sua nota aqui...",
       "noteColor": "Cor da Nota",
       "updateNote": "Atualizar Nota",
-      "saveNote": "Salvar Nota",
-      "colorAmber": "Âmbar",
-      "colorGreen": "Verde",
-      "colorBlue": "Azul",
-      "colorPink": "Rosa",
-      "colorPurple": "Roxo",
-      "colorDeepOrange": "Laranja Escuro"
+      "saveNote": "Salvar Nota"
     },
     "shortcutsHelp": {
       "title": "Atalhos de Teclado",
@@ -3792,7 +3921,36 @@
       "addNote": "Adicionar Nota",
       "goToLink": "",
       "removeLink": "",
-      "deleteAnnotation": "Excluir Anotação"
+      "deleteAnnotation": "Excluir Anotação",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "Atalhos de Teclado",
@@ -3882,7 +4040,9 @@
       "deselectTool": "",
       "pan": "",
       "moreOptions": "",
-      "closeSearch": ""
+      "closeSearch": "",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "",
@@ -3909,7 +4069,13 @@
       "annotationHint": "",
       "deleteBookmark": "",
       "deleteAnnotation": "",
-      "page": ""
+      "page": "",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "Falha ao carregar o livro",
@@ -3924,7 +4090,8 @@
       "dismiss": "",
       "saveDocument": "",
       "changesSaved": "",
-      "saveFailed": ""
+      "saveFailed": "",
+      "loadFailed": ""
     }
   },
   "stats": {
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "Séries",
-    "browseAllSeries": "Navegar por Todas as Séries",
     "searchPlaceholder": "Pesquisar por nome da série ou autor...",
     "readNext": "Ler Próximo",
     "booksRead": "livros lidos",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "",
       "lockField": "",
       "unlockField": "",
-      "lockAllBtn": "",
-      "unlockAllBtn": "",
       "searchPhotoTooltip": "",
       "searchPhotoTitle": "",
       "toast": {

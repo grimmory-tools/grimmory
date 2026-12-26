@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "ドキュメントを表示",
     "save": "保存",
     "cancel": "キャンセル",
     "delete": "削除",
@@ -25,19 +26,18 @@
     "discard": "破棄",
     "review": "確認",
     "libraryPathInaccessible": "",
-    "displaySettings": "表示設定",
-    "cardSize": "カードサイズ",
-    "decreaseCardSize": "",
-    "increaseCardSize": "",
-    "cardSizeControls": "",
     "on": "",
     "off": "",
     "moreActionsFor": "",
+    "loadError": "",
     "dialogLoadError": "",
     "commandFailed": "",
     "serverUnreachable": "",
     "metadata": "メタデータ",
-    "openInNewTab": ""
+    "openInNewTab": "",
+    "clearAll": "",
+    "lockAll": "すべてロック",
+    "unlockAll": "すべてロック解除"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "設定を更新しました",
       "preferencesUpdatedDetail": "設定が正常に保存されました。"
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "カスタムフォントライブラリ",
       "sectionDesc": "電子書籍形式（EPUB、FB2、MOBI、AZW3）で使用するカスタムフォントをアップロードして、読書体験をパーソナライズします。電子書籍リーダー設定で選択可能なカスタムフォントファイルを最大10個アップロードできます。",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "この{{entityType}}のソート設定が保存されました。",
       "editSort": "ソートを編集",
       "tableSortConfig": "ソート設定"
-    },
-    "sidebarSort": {
-      "sectionTitle": "サイドバーのライブラリとシェルフのソート設定",
-      "sectionDesc": "左メニューサイドバーに表示されるライブラリとシェルフ名のソートオプションを設定します。",
-      "library": "ライブラリ",
-      "libraryDesc": "サイドバーでのライブラリ名のソートと表示方法を選択します。",
-      "shelf": "シェルフ",
-      "shelfDesc": "サイドバーでのシェルフ名のソートと表示方法を選択します。",
-      "magicShelf": "マジックシェルフ",
-      "magicShelfDesc": "サイドバーでのマジックシェルフ名のソートと表示方法を選択します。",
-      "selectSorting": "ソートを選択",
-      "nameAsc": "名前 | 昇順",
-      "nameDesc": "名前 | 降順",
-      "creationAsc": "作成日 | 昇順",
-      "creationDesc": "作成日 | 降順",
-      "prefsUpdated": "設定を更新しました",
-      "prefsUpdatedDetail": "設定が正常に保存されました。"
     },
     "metaCenter": {
       "sectionTitle": "表示設定",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "実行中",
       "stale": "停滞",
-      "neverRun": "未実行",
-      "justNow": "たった今"
+      "neverRun": "未実行"
     },
     "cron": {
       "noSchedule": "スケジュールなし",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "Cron式はちょうど6つのフィールド（秒、分、時、日、月、曜日）が必要です",
       "invalidField": "無効な{{name}}フィールド: {{value}}",
       "updateSuccess": "スケジュールタスクの設定が正常に更新されました。",
-      "updateError": "スケジュールタスクの設定の更新に失敗しました。"
+      "updateError": "スケジュールタスクの設定の更新に失敗しました。",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "実行",
@@ -1191,6 +1204,58 @@
       "action": "アクション",
       "description": "説明",
       "ip": "IPアドレス"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "",
       "adminLabel": "",
       "permissionsLabel": "",
-      "librariesLabel": ""
+      "librariesLabel": "",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "{{ count }}フォルダが選択されます",
       "selectDirectoriesBtn": "ディレクトリを選択"
     },
-    "liveNotification": {
-      "defaultMessage": "最近の通知はありません..."
-    },
-    "metadataProgress": {
-      "taskStalled": "タスクが停止しているか、バックエンドが利用できません",
-      "taskCancelled": "ユーザーによりタスクがキャンセルされました",
-      "cancellationScheduledSummary": "キャンセルがスケジュールされました",
-      "cancellationScheduledDetail": "タスクのキャンセルが正常にスケジュールされました",
-      "cancelFailedSummary": "キャンセルに失敗しました",
-      "cancelFailedDetail": "タスクのキャンセルに失敗しました。もう一度お試しください。",
-      "taskTitle": "メタデータ取得タスク",
-      "tagReview": "確認",
-      "tagAuto": "自動",
-      "bookProgress": "<strong>{{ current }}</strong> / {{ total }}冊目",
-      "reviewBtn": "確認",
-      "discardBtn": "破棄",
-      "dismissBtn": "閉じる",
-      "discardTooltip": "現在のメタデータを保持し、新しく取得したメタデータを破棄",
-      "cancelBtn": "キャンセル",
-      "cancelTooltip": "このタスクをキャンセル",
-      "statusInProgress": "処理中",
-      "statusCompleted": "完了",
-      "statusError": "エラー",
-      "statusCancelled": "キャンセル済み"
-    },
     "reader": {
       "failedToLoadPages": "ページの読み込みに失敗しました",
-      "failedToLoadBook": "本の読み込みに失敗しました"
+      "failedToLoadBook": "本の読み込みに失敗しました",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "設定を保存しました",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "サイドバーの幅を調整",
-      "home": "ホーム",
       "dashboard": "ダッシュボード",
       "allBooks": "すべての本",
       "libraries": "ライブラリ",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
-      "tools": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "notifications": "",
       "primaryNav": "",
       "resizeSidebar": "",
+      "sidebarCollapsed": "",
       "search": "",
-      "add": "",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
       "more": "",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "",
       "settings": "",
       "libraryStats": "",
@@ -1779,6 +1931,32 @@
       "profile": "",
       "logout": "",
       "toggleNavigation": ""
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "ナビゲーションを閉じる",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "サイドカー優先",
       "metadataSourcePreferEmbedded": "埋め込み優先",
       "metadataSourceNone": "なし",
+      "audiobook": "",
       "organizationMode": "",
       "organizationModeTooltip": "",
       "organizationModeLockedTooltip": "",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "作成に失敗しました",
         "createFailedDetail": "ライブラリの作成中にエラーが発生しました。もう一度お試しください。"
       }
-    },
-    "loading": {
-      "title": "ライブラリを読み込み中",
-      "processing": "処理中：",
-      "complete": "ライブラリの読み込みが完了しました！",
-      "openLibrary": "ライブラリを開く"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "ブックドロップファイルを確認",
-      "viewDocumentationTooltip": "ドキュメントを表示",
-      "description": "これらのファイルは<strong>ブックドロップフォルダ</strong>にアップロードされました。取得したメタデータを確認し、ライブラリとサブパスを割り当て、コレクション内の配置場所を決定してください。",
       "rescan": "再スキャン",
       "rescanTooltip": "ブックドロップフォルダの再スキャンを手動でトリガー",
       "loadingMessage": "ブックドロップファイルを読み込み中。お待ちください...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "ファイル名からメタデータを抽出"
       }
     },
-    "filesWidget": {
-      "title": "保留中のブックドロップファイル",
-      "lastUpdated": "最終更新：",
-      "reviewBtn": "確認"
-    },
     "finalizeResult": {
       "panelTitle": "インポートサマリー",
       "panelDescription": "ブックインポートの結果",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "書籍詳細",
-      "description": "ブックメタデータの表示と編集",
       "tabView": "書籍詳細",
       "tabEdit": "メタデータを編集",
       "tabSearch": "メタデータを検索",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "オーディオブックカバーをアップロード",
       "regenerateAudiobookCoverTooltip": "オーディオブックカバーを再生成（ファイルから）",
       "generateCustomAudiobookCoverTooltip": "カスタムオーディオブックカバーを生成",
-      "title": "タイトル",
-      "subtitle": "サブタイトル",
-      "language": "言語",
-      "authors": "著者",
-      "publisher": "出版社",
-      "publishDate": "出版日",
-      "genres": "ジャンル",
-      "moods": "ムード",
-      "tags": "タグ",
-      "seriesName": "シリーズ名",
-      "seriesNumber": "シリーズ #",
-      "seriesTotal": "シリーズ合計",
-      "publicReviews": "パブリックレビュー",
       "noValue": "値なし",
-      "isbn10": "",
-      "isbn13": "",
-      "ageRating": "年齢制限",
-      "contentRating": "コンテンツレーティング",
-      "pages": "ページ数",
-      "description": "説明",
       "audiobookDetails": "オーディオブック詳細",
       "comicBookDetails": "コミックブック詳細",
       "providerMetadata": "プロバイダーメタデータ",
       "autoFetchBtn": "自動取得",
       "fetchingBtn": "取得中...",
-      "unlockAllBtn": "すべてロック解除",
-      "lockAllBtn": "すべてロック",
       "saveBtn": "保存",
       "fetchFromFileBtn": "ファイルから",
       "fetchFromFileTooltip": "ブックファイルに埋め込まれたメタデータを読み込み",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "不明",
       "booleanYes": "はい",
       "booleanNo": "いいえ",
-      "contentRatingEveryone": "全年齢",
-      "contentRatingTeen": "ティーン",
-      "contentRatingMature": "成人向け",
-      "contentRatingAdult": "アダルト",
-      "contentRatingExplicit": "露骨な表現",
-      "ageRatingAllAges": "全年齢",
       "selectPlaceholder": "選択",
       "toast": {
         "successSummary": "成功",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "欠損フィールドをコピー",
       "copyAllTooltip": "すべてのフィールドをコピー",
       "sectionCoverImage": "カバー画像",
-      "sectionBasicInfo": "基本情報",
-      "sectionTagsCategories": "タグとカテゴリ",
-      "sectionDescription": "説明",
-      "sectionSeriesInfo": "シリーズ情報",
-      "sectionBookDetails": "書籍詳細",
-      "sectionComicDetails": "コミックブック詳細",
-      "sectionAudiobookDetails": "オーディオブック詳細",
-      "sectionProviderMetadata": "プロバイダーメタデータ",
       "coverLabelEbook": "電子書籍",
       "coverLabel": "カバー",
       "coverLabelAudiobook": "オーディオブック",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "",
       "abridged": "要約版",
       "unabridged": "完全版",
-      "readBtn": "読む",
-      "playBtn": "再生",
-      "continueReadingBtn": "読書を続ける",
-      "continueBtn": "続ける",
       "fetchMetadataBtn": "メタデータを取得",
       "fetchingBtn": "取得中...",
       "fetchMetadataTooltip": "デフォルトの取得設定を使用してメタデータをすばやく更新",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "競合",
       "syncStatusMissing": "欠落",
       "syncStatusNA": "",
-      "syncStatusUnknown": "不明",
-      "toast": {
-        "exportSuccessSummary": "エクスポート成功",
-        "exportSuccessDetail": "サイドカーメタデータファイルが作成されました。",
-        "exportFailedSummary": "エクスポートに失敗しました",
-        "exportFailedDetail": "サイドカーメタデータファイルの作成に失敗しました。",
-        "importSuccessSummary": "インポート成功",
-        "importSuccessDetail": "サイドカーファイルからメタデータがインポートされました。",
-        "importFailedSummary": "インポートに失敗しました",
-        "importFailedDetail": "サイドカーファイルからのメタデータインポートに失敗しました。"
-      }
+      "syncStatusUnknown": "不明"
     },
     "coverSearch": {
       "searchAudiobookCover": "オーディオブックカバーを検索",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": ""
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "更新を開始"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "ノートブック",
-    "pageDescription": "ライブラリ全体のハイライト、メモ、ブックマークを一か所で確認できます。",
     "searchPlaceholder": "注釈を検索...",
     "filterAll": "すべて",
     "filterHighlights": "ハイライト",
@@ -2794,20 +2946,27 @@
       "none": ""
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "メモ「{{ title }}」を削除してもよろしいですか？",
         "deleteHeader": "削除の確認"
       },
       "toast": {
-        "loadFailedDetail": "この本のメモの読み込みに失敗しました。",
         "validationSummary": "バリデーションエラー",
-        "validationDetail": "タイトルと内容の両方が必要です。",
-        "createSuccessDetail": "メモが正常に作成されました。",
-        "createFailedDetail": "メモの作成に失敗しました。",
-        "updateSuccessDetail": "メモが正常に更新されました。",
-        "updateFailedDetail": "メモの更新に失敗しました。",
-        "deleteSuccessDetail": "メモが正常に削除されました。",
-        "deleteFailedDetail": "メモの削除に失敗しました。"
+        "validationDetail": "タイトルと内容の両方が必要です。"
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "全削除の確認",
         "deleteMessage": "{{ reviewer }}によるこのレビューを削除してもよろしいですか？",
         "deleteHeader": "削除の確認"
-      },
-      "toast": {
-        "loadFailedSummary": "レビューの読み込みに失敗しました",
-        "loadFailedDetail": "この本のレビューを読み込めませんでした。",
-        "reviewsUpdatedSummary": "レビューが更新されました",
-        "reviewsUpdatedDetail": "最新のレビューが正常に取得されました。",
-        "fetchFailedSummary": "取得に失敗しました",
-        "fetchFailedDetail": "この本の新しいレビューを取得できませんでした。",
-        "allDeletedSummary": "すべてのレビューが削除されました",
-        "allDeletedDetail": "すべてのレビューが正常に削除されました。",
-        "deleteAllFailedSummary": "削除に失敗しました",
-        "deleteAllFailedDetail": "すべてのレビューを削除できませんでした。",
-        "deleteSuccessSummary": "レビューが削除されました",
-        "deleteSuccessDetail": "レビューが正常に削除されました。",
-        "deleteFailedSummary": "削除に失敗しました",
-        "deleteFailedDetail": "レビューを削除できませんでした。",
-        "lockedSummary": "レビューがロックされました",
-        "lockedDetail": "",
-        "unlockedSummary": "レビューのロックが解除されました",
-        "unlockedDetail": "",
-        "lockFailedSummary": "ロック切替に失敗しました",
-        "lockFailedDetail": "レビューのロック状態を変更できませんでした。"
       },
       "labels": {
         "loadingReviews": "最新のレビューを取得中...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "メタデータのロック/解除",
-      "selectedCount": "{{ count }}冊選択中",
+      "thumbnail": "",
       "reset": "リセット",
-      "lockAll": "すべてロック",
-      "unlockAll": "すべてロック解除",
       "save": "保存",
       "saving": "保存中...",
       "locked": "ロック済み",
@@ -3519,13 +3654,7 @@
       "placeholder": "ここにメモを書いてください...",
       "noteColor": "メモの色",
       "updateNote": "メモを更新",
-      "saveNote": "メモを保存",
-      "colorAmber": "アンバー",
-      "colorGreen": "グリーン",
-      "colorBlue": "ブルー",
-      "colorPink": "ピンク",
-      "colorPurple": "パープル",
-      "colorDeepOrange": "ディープオレンジ"
+      "saveNote": "メモを保存"
     },
     "shortcutsHelp": {
       "title": "キーボードショートカット",
@@ -3792,7 +3921,36 @@
       "addNote": "メモを追加",
       "goToLink": "",
       "removeLink": "",
-      "deleteAnnotation": "注釈を削除"
+      "deleteAnnotation": "注釈を削除",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "キーボードショートカット",
@@ -3882,7 +4040,9 @@
       "deselectTool": "",
       "pan": "",
       "moreOptions": "",
-      "closeSearch": ""
+      "closeSearch": "",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "",
@@ -3909,7 +4069,13 @@
       "annotationHint": "",
       "deleteBookmark": "",
       "deleteAnnotation": "",
-      "page": ""
+      "page": "",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "本の読み込みに失敗しました",
@@ -3924,7 +4090,8 @@
       "dismiss": "",
       "saveDocument": "",
       "changesSaved": "",
-      "saveFailed": ""
+      "saveFailed": "",
+      "loadFailed": ""
     }
   },
   "stats": {
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "シリーズ",
-    "browseAllSeries": "すべてのシリーズを閲覧",
     "searchPlaceholder": "シリーズ名または著者で検索...",
     "readNext": "次に読む",
     "booksRead": "冊読了",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "",
       "lockField": "",
       "unlockField": "",
-      "lockAllBtn": "",
-      "unlockAllBtn": "",
       "searchPhotoTooltip": "",
       "searchPhotoTitle": "",
       "toast": {

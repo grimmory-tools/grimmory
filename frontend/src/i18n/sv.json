@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "Visa dokumentation",
     "save": "Spara",
     "cancel": "Avbryt",
     "delete": "Radera",
@@ -25,19 +26,18 @@
     "discard": "Förkasta",
     "review": "Granska",
     "libraryPathInaccessible": "Bibliotekssökvägen är otillgänglig",
-    "displaySettings": "Visningsinställningar",
-    "cardSize": "Kortstorlek",
-    "decreaseCardSize": "Minska kortstorleken",
-    "increaseCardSize": "Öka kortstorleken",
-    "cardSizeControls": "Kontroller för kortstorlek",
     "on": "På",
     "off": "Av",
     "moreActionsFor": "Fler åtgärder för {{label}}",
+    "loadError": "",
     "dialogLoadError": "Ett fel inträffade när dialogrutan lästes in. Försök igen.",
     "commandFailed": "Något gick fel",
     "serverUnreachable": "Det gick inte att nå servern.",
     "metadata": "Metadata",
-    "openInNewTab": "Öppna information i ny flik"
+    "openInNewTab": "Öppna information i ny flik",
+    "clearAll": "",
+    "lockAll": "Lås alla",
+    "unlockAll": "Lås upp alla"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Inställningar uppdaterade",
       "preferencesUpdatedDetail": "Dina inställningar har sparats."
     },
+    "localSettings": {
+      "title": "",
+      "description": "",
+      "cacheTitle": "",
+      "cacheDescription": "",
+      "enableCache": "",
+      "enableCacheDescription": "",
+      "cacheUsage": "",
+      "cacheUsageDescription": "",
+      "refresh": "",
+      "clearCache": "",
+      "clearCacheDescription": "",
+      "confirm": {
+        "clearHeader": "",
+        "clearMessage": ""
+      },
+      "toast": {
+        "clearedSummary": "",
+        "clearedDetail": "",
+        "clearFailedSummary": "",
+        "clearFailedDetail": ""
+      }
+    },
     "fonts": {
       "sectionTitle": "Anpassat typsnittsbibliotek",
       "sectionDesc": "Anpassa din läsupplevelse genom att ladda upp egna typsnitt för e-boksformat (EPUB, FB2, MOBI, AZW3). Ladda upp upp till 10 anpassade typsnittsfiler som blir tillgängliga i e-boksläsarens inställningar.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "Sorteringskonfiguration sparad för denna {{entityType}}.",
       "editSort": "Redigera sortering",
       "tableSortConfig": "Sorteringskonfiguration"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Sidopanelens biblioteks- och hyllsortering",
-      "sectionDesc": "Konfigurera sorteringsalternativ för dina biblioteks- och hyllnamn som visas i vänstra menysidopanelen.",
-      "library": "Bibliotek",
-      "libraryDesc": "Välj hur biblioteksnamn sorteras och visas i sidopanelen.",
-      "shelf": "Hylla",
-      "shelfDesc": "Välj hur hyllnamn sorteras och visas i sidopanelen.",
-      "magicShelf": "Magisk hylla",
-      "magicShelfDesc": "Välj hur magiska hyllnamn sorteras och visas i sidopanelen.",
-      "selectSorting": "Välj sortering",
-      "nameAsc": "Namn | Stigande",
-      "nameDesc": "Namn | Fallande",
-      "creationAsc": "Skapelsedatum | Stigande",
-      "creationDesc": "Skapelsedatum | Fallande",
-      "prefsUpdated": "Inställningar uppdaterade",
-      "prefsUpdatedDetail": "Dina inställningar har sparats."
     },
     "metaCenter": {
       "sectionTitle": "Vyinställningar",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "Körs",
       "stale": "Inaktuell",
-      "neverRun": "Aldrig körd",
-      "justNow": "Just nu"
+      "neverRun": "Aldrig körd"
     },
     "cron": {
       "noSchedule": "Inget schema",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "Cron-uttrycket måste ha exakt 6 fält (sekunder, minuter, timmar, dag, månad, veckodag)",
       "invalidField": "Ogiltigt {{name}}-fält: {{value}}",
       "updateSuccess": "Schemalagd uppgiftskonfiguration har uppdaterats.",
-      "updateError": "Kunde inte uppdatera schemalagd uppgiftskonfiguration."
+      "updateError": "Kunde inte uppdatera schemalagd uppgiftskonfiguration.",
+      "fields": {
+        "seconds": "",
+        "minutes": "",
+        "hours": "",
+        "dayOfMonth": "",
+        "month": "",
+        "dayOfWeek": ""
+      }
     },
     "buttons": {
       "run": "Kör",
@@ -1191,6 +1204,58 @@
       "action": "Åtgärd",
       "description": "Beskrivning",
       "ip": "IP-adress"
+    },
+    "allUsers": "",
+    "allActions": "",
+    "actions": {
+      "LOGIN_SUCCESS": "",
+      "LOGIN_FAILED": "",
+      "USER_CREATED": "",
+      "USER_UPDATED": "",
+      "USER_DELETED": "",
+      "PASSWORD_CHANGED": "",
+      "LIBRARY_CREATED": "",
+      "LIBRARY_UPDATED": "",
+      "LIBRARY_DELETED": "",
+      "LIBRARY_SCANNED": "",
+      "BOOK_UPLOADED": "",
+      "BOOK_DELETED": "",
+      "PERMISSIONS_CHANGED": "",
+      "METADATA_UPDATED": "",
+      "SETTINGS_UPDATED": "",
+      "OIDC_CONFIG_CHANGED": "",
+      "TASK_EXECUTED": "",
+      "BOOK_SENT": "",
+      "SHELF_CREATED": "",
+      "SHELF_UPDATED": "",
+      "SHELF_DELETED": "",
+      "MAGIC_SHELF_CREATED": "",
+      "MAGIC_SHELF_UPDATED": "",
+      "MAGIC_SHELF_DELETED": "",
+      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_UPDATED": "",
+      "EMAIL_PROVIDER_DELETED": "",
+      "OPDS_USER_CREATED": "",
+      "OPDS_USER_DELETED": "",
+      "OPDS_USER_UPDATED": "",
+      "NAMING_PATTERN_CHANGED": "",
+      "LOGIN_RATE_LIMITED": "",
+      "REFRESH_RATE_LIMITED": "",
+      "DUPLICATE_BOOKS_MERGED": "",
+      "BOOK_FILE_DETACHED": "",
+      "AUTHOR_METADATA_UPDATED": "",
+      "AUTHOR_DELETED": "",
+      "LOGOUT": "",
+      "BACKCHANNEL_LOGOUT": "",
+      "OIDC_GROUP_MAPPING_CREATED": "",
+      "OIDC_GROUP_MAPPING_UPDATED": "",
+      "OIDC_GROUP_MAPPING_DELETED": "",
+      "OIDC_CONNECTION_TEST": "",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "",
+      "OIDC_LOGIN_SUCCESS": "",
+      "OIDC_LOGIN_FAILED": "",
+      "OIDC_USER_PROVISIONED": "",
+      "OIDC_ACCOUNT_LINKED": ""
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "Frivillig beskrivning",
       "adminLabel": "Beviljandeadmin",
       "permissionsLabel": "Behörigheter",
-      "librariesLabel": "Biblioteksåtkomst"
+      "librariesLabel": "Biblioteksåtkomst",
+      "syncModes": {
+        "disabled": "",
+        "onLoginReplace": "",
+        "onLoginAdditive": ""
+      }
     },
     "infoPanel": {
       "sectionTitle": "Referens för leverantörskonfiguration",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "{{ count }} mappar kommer att väljas",
       "selectDirectoriesBtn": "Välj mappar"
     },
-    "liveNotification": {
-      "defaultMessage": "Inga nya notifikationer..."
-    },
-    "metadataProgress": {
-      "taskStalled": "Uppgiften har stannat eller backend är otillgänglig",
-      "taskCancelled": "Uppgiften avbröts av användaren",
-      "cancellationScheduledSummary": "Avbrytning schemalagd",
-      "cancellationScheduledDetail": "Uppgiftsavbrytning har schemalagts",
-      "cancelFailedSummary": "Avbryt misslyckades",
-      "cancelFailedDetail": "Kunde inte avbryta uppgiften. Försök igen.",
-      "taskTitle": "Metadatahämtningsuppgift",
-      "tagReview": "Granska",
-      "tagAuto": "Automatisk",
-      "bookProgress": "Bok <strong>{{ current }}</strong> av {{ total }}",
-      "reviewBtn": "Granska",
-      "discardBtn": "Förkasta",
-      "dismissBtn": "Stäng",
-      "discardTooltip": "Bevara nuvarande metadata, förkasta ny hämtad metadata",
-      "cancelBtn": "Avbryt",
-      "cancelTooltip": "Avbryt denna uppgift",
-      "statusInProgress": "Pågår",
-      "statusCompleted": "Slutförd",
-      "statusError": "Fel",
-      "statusCancelled": "Avbruten"
-    },
     "reader": {
       "failedToLoadPages": "Kunde inte ladda sidor",
-      "failedToLoadBook": "Kunde inte ladda boken"
+      "failedToLoadBook": "Kunde inte ladda boken",
+      "annotationColors": {
+        "yellow": "",
+        "green": "",
+        "blue": "",
+        "pink": "",
+        "orange": "",
+        "amber": "",
+        "purple": "",
+        "deepOrange": "",
+        "darkGold": "",
+        "forestGreen": "",
+        "dodgerBlue": "",
+        "crimson": "",
+        "darkOrange": ""
+      }
+    },
+    "fileMover": {
+      "title": "",
+      "previewFile": "",
+      "previewFiles": "",
+      "metadataWarning": "",
+      "learnMore": "",
+      "hide": "",
+      "infoOrganize": "",
+      "infoNaming": "",
+      "infoMove": "",
+      "infoMetadata": "",
+      "namingRules": "",
+      "bookCount": "",
+      "booksCount": "",
+      "noPattern": "",
+      "librarySetting": "",
+      "appDefault": "",
+      "unknownLibrary": "",
+      "bulkAssignment": "",
+      "setAllFiles": "",
+      "libraryPlaceholder": "",
+      "pathPlaceholder": "",
+      "filePreview": "",
+      "columns": {
+        "id": "",
+        "currentPath": "",
+        "targetLibrary": "",
+        "libraryPath": "",
+        "newPath": ""
+      },
+      "noPaths": "",
+      "previous": "",
+      "pageInfo": "",
+      "fileMoved": "",
+      "filesMoved": "",
+      "moveFiles": "",
+      "moving": ""
+    },
+    "iconPicker": {
+      "title": "",
+      "description": "",
+      "tabDefault": "",
+      "tabSvgLibrary": "",
+      "tabAddCustom": "",
+      "searchPlaceholder": "",
+      "svgSearchPlaceholder": "",
+      "loading": "",
+      "dropToDelete": "",
+      "svgInput": "",
+      "iconName": "",
+      "iconNamePlaceholder": "",
+      "svgCode": "",
+      "preview": "",
+      "addToQueue": "",
+      "queue": "",
+      "saveAll": "",
+      "errors": {
+        "noContent": "",
+        "noName": "",
+        "invalidName": "",
+        "nameTooLong": "",
+        "missingSvgTag": "",
+        "svgTooLarge": "",
+        "parseFailed": "",
+        "loadFailed": "",
+        "deleteFailed": "",
+        "saveFailed": ""
+      },
+      "toast": {
+        "savedSummary": "",
+        "iconSavedDetail": "",
+        "iconsSavedDetail": "",
+        "partialSummary": "",
+        "iconPartialDetail": "",
+        "iconsPartialDetail": "",
+        "saveFailedSummary": "",
+        "iconFailedDetail": "",
+        "iconsFailedDetail": "",
+        "deletedSummary": "",
+        "deletedDetail": "",
+        "deleteFailedSummary": ""
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Inställningar sparade",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "Justera sidofältets bredd",
-      "home": "Hem",
       "dashboard": "Översikt",
       "allBooks": "Alla böcker",
       "libraries": "Bibliotek",
@@ -1753,24 +1895,34 @@
       "updateAvailable": "Uppdatering tillgänglig",
       "versionCopied": "Version {{ version }} kopierad till urklipp.",
       "versionCopyFailed": "Det gick inte att kopiera version {{ version }}.",
-      "tools": "Verktyg",
       "collapseSidebar": "Fäll ihop sidofältet",
       "expandSidebar": "Expandera sidofältet",
       "goToDashboard": "Grimmory — gå till översikten",
-      "notifications": "Aviseringar",
       "primaryNav": "Primär navigering",
       "resizeSidebar": "Ändra sidofältets storlek",
+      "sidebarCollapsed": "",
       "search": "Sök",
-      "add": "Skapa",
       "createMagicShelf": "Skapa smart hylla",
       "editSidebar": "Redigera sidofält",
       "doneEditing": "Klar med redigeringen",
       "more": "Mer",
+      "less": "",
+      "showItem": "",
+      "resetSidebar": "",
+      "moveItemUp": "",
+      "moveItemDown": "",
+      "sortBy": "",
+      "sortSidebarGroup": "",
+      "sortNameAsc": "",
+      "sortNameDesc": "",
+      "sortCreationAsc": "",
+      "sortCreationDesc": "",
+      "sortManual": "",
       "account": "Konto",
       "settings": "Inställningar",
       "libraryStats": "Biblioteksstatistik",
       "readingStats": "Lässtatistik",
-      "stats": "",
+      "stats": "Statistik",
       "metadataManager": "Metadathanterare",
       "bookdrop": "Bokinkorg",
       "createLibrary": "Skapa bibliotek",
@@ -1779,6 +1931,32 @@
       "profile": "Profil",
       "logout": "Logga ut",
       "toggleNavigation": "Visa eller dölj navigeringen"
+    },
+    "activity": {
+      "title": "",
+      "fetch": {
+        "IN_PROGRESS": "",
+        "ERROR": "",
+        "COMPLETED": "",
+        "CANCELLED": ""
+      },
+      "review": {
+        "COMPLETED": "",
+        "ERROR": ""
+      },
+      "import": {
+        "IN_PROGRESS": "",
+        "COMPLETED": ""
+      },
+      "progress": "",
+      "booksToReview": "",
+      "cancel": "",
+      "openReview": "",
+      "discard": "",
+      "dismiss": "",
+      "openLibrary": "",
+      "cancelScheduledSummary": "",
+      "cancelScheduledDetail": ""
     },
     "closeNavigation": "Stäng navigering",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Föredra sidecar",
       "metadataSourcePreferEmbedded": "Föredra inbäddad",
       "metadataSourceNone": "Ingen",
+      "audiobook": "",
       "organizationMode": "Organisationsläge",
       "organizationModeTooltip": "Hur filer grupperas till böcker under skanning",
       "organizationModeLockedTooltip": "Organisationsläget kan inte ändras efter att biblioteket har skapats. För att använda ett annat läge, skapa ett nytt bibliotek.",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Skapande misslyckades",
         "createFailedDetail": "Ett fel uppstod vid skapande av biblioteket. Försök igen."
       }
-    },
-    "loading": {
-      "title": "Laddar bibliotek",
-      "processing": "Bearbetar:",
-      "complete": "Biblioteksladdning klar!",
-      "openLibrary": "Öppna bibliotek"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Granska Bookdrop-filer",
-      "viewDocumentationTooltip": "Visa dokumentation",
-      "description": "Dessa filer laddades upp till <strong>Bookdrop-mappen</strong>. Granska deras hämtade metadata, tilldela ett bibliotek och undersökväg, och slutför var de hör hemma i din samling.",
       "rescan": "Skanna om",
       "rescanTooltip": "Starta manuellt en omskanning av Bookdrop-mappen",
       "loadingMessage": "Laddar Bookdrop-filer. Vänta...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Extrahera metadata från filnamn"
       }
     },
-    "filesWidget": {
-      "title": "Väntande Bookdrop-filer",
-      "lastUpdated": "Senast uppdaterad:",
-      "reviewBtn": "Granska"
-    },
     "finalizeResult": {
       "panelTitle": "Importsammanfattning",
       "panelDescription": "Resultat av din bokimport",
@@ -2085,7 +2251,6 @@
   "metadata": {
     "center": {
       "title": "Bokdetaljer",
-      "description": "Visa och redigera bokmetadata",
       "tabView": "Bokdetaljer",
       "tabEdit": "Redigera metadata",
       "tabSearch": "Sök metadata",
@@ -2117,33 +2282,12 @@
       "uploadAudiobookCoverTooltip": "Ladda upp ljudboksomslag",
       "regenerateAudiobookCoverTooltip": "Återskapa ljudboksomslag (från fil)",
       "generateCustomAudiobookCoverTooltip": "Generera anpassat ljudboksomslag",
-      "title": "Titel",
-      "subtitle": "Undertitel",
-      "language": "Språk",
-      "authors": "Författare",
-      "publisher": "Förlag",
-      "publishDate": "Utgivningsdatum",
-      "genres": "Genrer",
-      "moods": "Stämningar",
-      "tags": "Taggar",
-      "seriesName": "Serienamn",
-      "seriesNumber": "Serie #",
-      "seriesTotal": "Serie totalt",
-      "publicReviews": "Publika recensioner",
       "noValue": "Inget värde",
-      "isbn10": "ISBN 10",
-      "isbn13": "ISBN 13",
-      "ageRating": "Åldersbetyg",
-      "contentRating": "Innehållsbetyg",
-      "pages": "Sidor",
-      "description": "Beskrivning",
       "audiobookDetails": "Ljudboksdetaljer",
       "comicBookDetails": "Serietidningsdetaljer",
       "providerMetadata": "Leverantörsmetadata",
       "autoFetchBtn": "Auto-hämta",
       "fetchingBtn": "Hämtar...",
-      "unlockAllBtn": "Lås upp alla",
-      "lockAllBtn": "Lås alla",
       "saveBtn": "Spara",
       "fetchFromFileBtn": "Från fil",
       "fetchFromFileTooltip": "Ladda metadata inbäddad i bokfilen",
@@ -2154,12 +2298,6 @@
       "booleanUnknown": "Okänd",
       "booleanYes": "Ja",
       "booleanNo": "Nej",
-      "contentRatingEveryone": "Alla",
-      "contentRatingTeen": "Tonåring",
-      "contentRatingMature": "Mogen",
-      "contentRatingAdult": "Vuxen",
-      "contentRatingExplicit": "Vuxeninnehåll",
-      "ageRatingAllAges": "Alla åldrar",
       "selectPlaceholder": "Välj",
       "toast": {
         "successSummary": "Klart",
@@ -2199,14 +2337,6 @@
       "copyMissingTooltip": "Kopiera saknade fält",
       "copyAllTooltip": "Kopiera alla fält",
       "sectionCoverImage": "Omslagsbild",
-      "sectionBasicInfo": "Grundläggande information",
-      "sectionTagsCategories": "Taggar och kategorier",
-      "sectionDescription": "Beskrivning",
-      "sectionSeriesInfo": "Serieinformation",
-      "sectionBookDetails": "Bokdetaljer",
-      "sectionComicDetails": "Serietidningsdetaljer",
-      "sectionAudiobookDetails": "Ljudboksdetaljer",
-      "sectionProviderMetadata": "Leverantörsmetadata",
       "coverLabelEbook": "E-bok",
       "coverLabel": "Omslag",
       "coverLabelAudiobook": "Ljudbok",
@@ -2359,10 +2489,6 @@
       "audiobookAbridged": "Förkortad",
       "abridged": "Förkortad",
       "unabridged": "Oförkortad",
-      "readBtn": "Läs",
-      "playBtn": "Spela",
-      "continueReadingBtn": "Fortsätt läsa",
-      "continueBtn": "Fortsätt",
       "fetchMetadataBtn": "Hämta metadata",
       "fetchingBtn": "Hämtar...",
       "fetchMetadataTooltip": "Uppdatera metadata snabbt med dina standardhämtningsinställningar",
@@ -2473,17 +2599,7 @@
       "syncStatusConflict": "Konflikt",
       "syncStatusMissing": "Saknas",
       "syncStatusNA": "Ej tillgängligt",
-      "syncStatusUnknown": "Okänd",
-      "toast": {
-        "exportSuccessSummary": "Export lyckades",
-        "exportSuccessDetail": "Sidecar-metadatafil har skapats.",
-        "exportFailedSummary": "Export misslyckades",
-        "exportFailedDetail": "Kunde inte skapa sidecar-metadatafil.",
-        "importSuccessSummary": "Import lyckades",
-        "importSuccessDetail": "Metadata har importerats från sidecar-filen.",
-        "importFailedSummary": "Import misslyckades",
-        "importFailedDetail": "Kunde inte importera metadata från sidecar-filen."
-      }
+      "syncStatusUnknown": "Okänd"
     },
     "coverSearch": {
       "searchAudiobookCover": "Sök ljudboksomslag",
@@ -2657,7 +2773,44 @@
       "inactiveProvider": "{{provider}} (inaktiv)"
     },
     "fetchOptions": {
+      "title": "",
+      "libraryDescription": "",
       "startRefresh": "Starta uppdatering"
+    },
+    "reviewDialog": {
+      "title": "",
+      "description": "",
+      "progress": "",
+      "progressTooltip": "",
+      "acceptAndSave": "",
+      "finishAndClose": ""
+    },
+    "bulkUpdate": {
+      "title": "",
+      "clearWarning": "",
+      "authorsTooltip": "",
+      "genresTooltip": "",
+      "moodsTooltip": "",
+      "tagsTooltip": "",
+      "seriesTotalTooltip": "",
+      "unchangedPlaceholder": "",
+      "mergeGenres": "",
+      "mergeMoods": "",
+      "mergeTags": "",
+      "coverDescription": "",
+      "removeFile": "",
+      "selectImage": "",
+      "applyToSelected": "",
+      "toast": {
+        "updatedSummary": "",
+        "updatedDetail": "",
+        "coverUpdatedSummary": "",
+        "coverUpdatedDetail": "",
+        "coverFailedSummary": "",
+        "coverFailedDetail": "",
+        "updateFailedSummary": "",
+        "updateFailedDetail": ""
+      }
     },
     "providers": {
       "openLibrary": "Open Library",
@@ -2675,7 +2828,6 @@
   },
   "notebook": {
     "pageTitle": "Anteckningsbok",
-    "pageDescription": "Alla dina markeringar, anteckningar och bokmärken från hela ditt bibliotek på ett ställe.",
     "searchPlaceholder": "Sök annoteringar...",
     "filterAll": "Alla",
     "filterHighlights": "Markeringar",
@@ -2794,20 +2946,27 @@
       "none": "Ingen"
     },
     "notes": {
+      "loading": "",
+      "emptyTitle": "",
+      "emptyDescription": "",
+      "updatedAt": "",
+      "createdAt": "",
+      "addNote": "",
+      "editNote": "",
+      "deleteNote": "",
+      "noteTitle": "",
+      "noteTitlePlaceholder": "",
+      "noteContent": "",
+      "noteContentPlaceholder": "",
+      "saveNote": "",
+      "updateNote": "",
       "confirm": {
         "deleteMessage": "Är du säker på att du vill radera anteckningen \"{{ title }}\"?",
         "deleteHeader": "Bekräfta radering"
       },
       "toast": {
-        "loadFailedDetail": "Kunde inte ladda anteckningar för denna bok.",
         "validationSummary": "Valideringsfel",
-        "validationDetail": "Både titel och innehåll krävs.",
-        "createSuccessDetail": "Anteckning skapad.",
-        "createFailedDetail": "Kunde inte skapa anteckning.",
-        "updateSuccessDetail": "Anteckning uppdaterad.",
-        "updateFailedDetail": "Kunde inte uppdatera anteckning.",
-        "deleteSuccessDetail": "Anteckning raderad.",
-        "deleteFailedDetail": "Kunde inte radera anteckning."
+        "validationDetail": "Både titel och innehåll krävs."
       }
     },
     "bookService": {
@@ -2901,28 +3060,6 @@
         "deleteAllHeader": "Bekräfta radering av alla",
         "deleteMessage": "Är du säker på att du vill radera denna recension av {{ reviewer }}?",
         "deleteHeader": "Bekräfta radering"
-      },
-      "toast": {
-        "loadFailedSummary": "Kunde inte ladda recensioner",
-        "loadFailedDetail": "Kunde inte ladda recensioner för denna bok.",
-        "reviewsUpdatedSummary": "Recensioner uppdaterade",
-        "reviewsUpdatedDetail": "Senaste recensionerna har hämtats.",
-        "fetchFailedSummary": "Hämtning misslyckades",
-        "fetchFailedDetail": "Kunde inte hämta nya recensioner för denna bok.",
-        "allDeletedSummary": "Alla recensioner raderade",
-        "allDeletedDetail": "Alla recensioner har raderats.",
-        "deleteAllFailedSummary": "Radering misslyckades",
-        "deleteAllFailedDetail": "Kunde inte radera alla recensioner.",
-        "deleteSuccessSummary": "Recension raderad",
-        "deleteSuccessDetail": "Recensionen har raderats.",
-        "deleteFailedSummary": "Radering misslyckades",
-        "deleteFailedDetail": "Kunde inte radera recensionen.",
-        "lockedSummary": "Recensioner låsta",
-        "lockedDetail": "Recensioner är nu skyddade från uppdateringar.",
-        "unlockedSummary": "Recensioner upplåsta",
-        "unlockedDetail": "Recensioner kan nu uppdateras.",
-        "lockFailedSummary": "Låsväxling misslyckades",
-        "lockFailedDetail": "Kunde inte ändra låsstatus för recensioner."
       },
       "labels": {
         "loadingReviews": "Hämtar senaste recensioner...",
@@ -3177,10 +3314,8 @@
     },
     "lockUnlockDialog": {
       "title": "Lås eller lås upp metadata",
-      "selectedCount": "{{ count }} bok/böcker valda",
+      "thumbnail": "",
       "reset": "Återställ",
-      "lockAll": "Lås alla",
-      "unlockAll": "Lås upp alla",
       "save": "Spara",
       "saving": "Sparar...",
       "locked": "Låst",
@@ -3519,13 +3654,7 @@
       "placeholder": "Skriv din anteckning här...",
       "noteColor": "Anteckningsfärg",
       "updateNote": "Uppdatera anteckning",
-      "saveNote": "Spara anteckning",
-      "colorAmber": "Bärnsten",
-      "colorGreen": "Grön",
-      "colorBlue": "Blå",
-      "colorPink": "Rosa",
-      "colorPurple": "Lila",
-      "colorDeepOrange": "Djup orange"
+      "saveNote": "Spara anteckning"
     },
     "shortcutsHelp": {
       "title": "Tangentbordsgenvägar",
@@ -3792,7 +3921,36 @@
       "addNote": "Lägg till anteckning",
       "goToLink": "Gå till länk",
       "removeLink": "Ta bort länk",
-      "deleteAnnotation": "Radera annotering"
+      "deleteAnnotation": "Radera annotering",
+      "styles": {
+        "highlight": "",
+        "underline": "",
+        "squiggly": "",
+        "strikethrough": ""
+      }
+    },
+    "themes": {
+      "default": "",
+      "gray": "",
+      "sepia": "",
+      "crimson": "",
+      "meadow": "",
+      "rosewood": "",
+      "azure": "",
+      "dawnlight": "",
+      "ember": "",
+      "aurora": "",
+      "ocean": "",
+      "mist": "",
+      "amoled": ""
+    },
+    "fonts": {
+      "default": "",
+      "serif": "",
+      "sans-serif": "",
+      "roboto": "",
+      "monospace": "",
+      "cursive": ""
     },
     "shortcutsHelp": {
       "title": "Tangentbordsgenvägar",
@@ -3882,7 +4040,9 @@
       "deselectTool": "Avmarkera verktyg",
       "pan": "Panoreringsläge",
       "moreOptions": "Fler alternativ",
-      "closeSearch": "Stäng sökning"
+      "closeSearch": "Stäng sökning",
+      "fit-page": "",
+      "fit-width": ""
     },
     "footer": {
       "firstPage": "Första sidan",
@@ -3909,7 +4069,13 @@
       "annotationHint": "Använd markeringsverktyget för att göra anteckningar",
       "deleteBookmark": "Ta bort bokmärke",
       "deleteAnnotation": "Ta bort anteckning",
-      "page": "Sida"
+      "page": "Sida",
+      "annotationTypes": {
+        "highlight": "",
+        "ink": "",
+        "text": "",
+        "annotation": ""
+      }
     },
     "toast": {
       "failedToLoadBook": "Kunde inte ladda boken",
@@ -3924,11 +4090,12 @@
       "dismiss": "Stäng",
       "saveDocument": "Spara ändringar",
       "changesSaved": "Ändringarna har sparats.",
-      "saveFailed": "Det gick inte att spara ändringarna."
+      "saveFailed": "Det gick inte att spara ändringarna.",
+      "loadFailed": ""
     }
   },
   "stats": {
-    "title": "",
+    "title": "Statistik",
     "tabs": {
       "library": "Bibliotek",
       "reading": "Läser"
@@ -4647,7 +4814,6 @@
   },
   "seriesBrowser": {
     "pageTitle": "Serier",
-    "browseAllSeries": "Bläddra bland alla serier",
     "searchPlaceholder": "Sök efter serienamn eller författare...",
     "readNext": "Läs nästa",
     "booksRead": "böcker lästa",
@@ -4679,8 +4845,6 @@
       "uploadPhotoTooltip": "Ladda upp foto",
       "lockField": "Lås fält",
       "unlockField": "Lås upp fält",
-      "lockAllBtn": "Lås alla",
-      "unlockAllBtn": "Lås upp alla",
       "searchPhotoTooltip": "Sök efter foto",
       "searchPhotoTitle": "Sök efter författarfoto",
       "toast": {
