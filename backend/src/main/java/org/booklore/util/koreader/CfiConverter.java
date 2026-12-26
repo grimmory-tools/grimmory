@@ -12,6 +12,7 @@
 package org.booklore.util.koreader;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 /**
  * Bidirectional converter between EPUB CFI expressions and KOReader-style XPointer strings.
@@ -40,9 +41,18 @@ public class CfiConverter {
           "var", "wbr");
 
   /** KOReader XPointer prefix format: {@code /body/DocFragment[<1-based>]/body}. */
-  private static final String XPOINTER_PREFIX = "/body/DocFragment[";
+  private static final String XPOINTER_PREFIX_FORMAT = "/body/DocFragment[%d]/body";
 
-  private static final String XPOINTER_BODY_SUFFIX = "]/body";
+  private static final Pattern XPOINTER_PATTERN = Pattern.compile(
+          """
+          ^
+          (?<prefix>/body(?:\\[1])?/DocFragment(?:\\[(?<fragmentIndex>\\d+)])?/body) # The prefix we always expect to have
+          (?<elementPath>(/[^/.]+)*?) # The element path, anything to select within the XHTML document
+          (?<lastText>/text\\(\\)(?:\\[\\d+])?)? # The text indicator and optional match counter
+          (?:\\.(?<lastOffset>[0-9]+)){0,2} # The node offset and text offset, or the text offset.
+          $""",
+          Pattern.CASE_INSENSITIVE | Pattern.COMMENTS
+  );
 
   private final DocumentNavigator nav;
   private final int spineIdx;
@@ -75,7 +85,7 @@ public class CfiConverter {
       return expr.spineIndex();
     }
 
-    if (locator.startsWith(XPOINTER_PREFIX)) {
+    if (XPOINTER_PATTERN.matcher(locator).matches()) {
       return parseDocFragmentIndex(locator);
     }
 
@@ -92,21 +102,11 @@ public class CfiConverter {
   public static String normalizeProgressXPointer(String xpointer) {
     if (xpointer == null) return null;
 
-    // Remove "/text().N" suffix
-    int textIdx = xpointer.indexOf("/text().");
-    if (textIdx >= 0) {
-      xpointer = xpointer.substring(0, textIdx);
-    }
+    // Remove "/text().N" / "/text()[N].N" suffix
+    var matcher = XPOINTER_PATTERN.matcher(xpointer);
 
-    // Remove trailing ".N" node suffix (e.g. ".5" on the last segment)
-    int lastSlash = xpointer.lastIndexOf('/');
-    String tail = lastSlash >= 0 ? xpointer.substring(lastSlash) : xpointer;
-    int dotIdx = tail.lastIndexOf('.');
-    if (dotIdx > 0) {
-      String afterDot = tail.substring(dotIdx + 1);
-      if (!afterDot.isEmpty() && afterDot.chars().allMatch(Character::isDigit)) {
-        xpointer = xpointer.substring(0, xpointer.length() - afterDot.length() - 1);
-      }
+    if (matcher.matches()) {
+      xpointer = matcher.group("prefix") + matcher.group("elementPath");
     }
 
     return xpointer;
@@ -227,11 +227,16 @@ public class CfiConverter {
     Integer textOffset = null;
     String pathStr = xpointer;
 
-    int textMarker = xpointer.indexOf("/text().");
-    if (textMarker >= 0) {
-      String digits = xpointer.substring(textMarker + "/text().".length());
+    var matcher = XPOINTER_PATTERN.matcher(xpointer);
+
+    if (!matcher.matches()) {
+      throw new IllegalArgumentException("Cannot resolve XPointer path: " + pathStr);
+    }
+
+    if (matcher.group("lastText") != null && matcher.group("lastOffset") != null) {
+      String digits = matcher.group("lastOffset");
       textOffset = Integer.parseInt(digits);
-      pathStr = xpointer.substring(0, textMarker);
+      pathStr = matcher.group("prefix") + matcher.group("elementPath");
     }
 
     Object element = locateXPointerElement(pathStr);
@@ -251,11 +256,12 @@ public class CfiConverter {
    * and intermediate path components, hierarchical child traversal is used.
    */
   private Object locateXPointerElement(String path) {
-    int bodyStart = path.indexOf(XPOINTER_BODY_SUFFIX);
-    if (bodyStart < 0) {
+    var match = XPOINTER_PATTERN.matcher(path);
+
+    if (!match.matches()) {
       throw new IllegalArgumentException("Invalid XPointer format (missing DocFragment): " + path);
     }
-    String elementPath = path.substring(bodyStart + XPOINTER_BODY_SUFFIX.length());
+    String elementPath = match.group("elementPath");
 
     Object body = nav.getBody();
     if (body == null) {
@@ -389,7 +395,7 @@ public class CfiConverter {
       segments.removeFirst();
     }
 
-    var sb = new StringBuilder(XPOINTER_PREFIX).append(spineIdx + 1).append(XPOINTER_BODY_SUFFIX);
+    var sb = new StringBuilder(String.format(Locale.ROOT, XPOINTER_PREFIX_FORMAT, spineIdx + 1));
     if (!segments.isEmpty()) {
       sb.append('/').append(String.join("/", segments));
     }
@@ -445,12 +451,13 @@ public class CfiConverter {
    * index.
    */
   private static int parseDocFragmentIndex(String xpointer) {
-    int open = xpointer.indexOf('[', XPOINTER_PREFIX.length() - 1);
-    int close = xpointer.indexOf(']', open);
-    if (open < 0 || close < 0) {
+    var matcher = XPOINTER_PATTERN.matcher(xpointer);
+
+    if (!matcher.matches()) {
       throw new IllegalArgumentException("Cannot parse DocFragment index from: " + xpointer);
     }
-    return Integer.parseInt(xpointer.substring(open + 1, close)) - 1;
+
+    return Integer.parseInt(matcher.group("fragmentIndex")) - 1;
   }
 
   // -- Value types ------------------------------------------------------------
