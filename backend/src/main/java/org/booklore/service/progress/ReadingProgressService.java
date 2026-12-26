@@ -202,6 +202,8 @@ public class ReadingProgressService {
     public void updateReadProgress(ReadProgressRequest request) {
         BookEntity book = bookRepository.findByIdWithBookFiles(request.getBookId())
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(request.getBookId()));
+        BookFileEntity primaryFile = book.getPrimaryBookFile();
+
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookLoreUserEntity userEntity = findUserOrThrow(user.getId());
         Instant now = Instant.now();
@@ -233,7 +235,6 @@ public class ReadingProgressService {
                         .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book file not found"));
                 updateProgressFromFileProgress(progress, bookFile.getBookType(), fileProgress);
             } else {
-                BookFileEntity primaryFile = book.getPrimaryBookFile();
                 if (primaryFile == null) {
                     throw ApiError.UNSUPPORTED_BOOK_TYPE.createException();
                 }
@@ -246,7 +247,6 @@ public class ReadingProgressService {
 
             if (percentage != null) {
                 progress.setReadStatus(calculateReadStatus(percentage, progress.getReadStatus()));
-                BookFileEntity primaryFile = book.getPrimaryBookFile();
                 if (primaryFile != null) {
                     setProgressPercent(progress, primaryFile.getBookType(), percentage);
                 }
@@ -256,7 +256,6 @@ public class ReadingProgressService {
         if (percentage != null) {
             ReadStatus newStatus = calculateReadStatus(percentage, progress.getReadStatus());
             progress.setReadStatus(newStatus);
-            BookFileEntity primaryFile = book.getPrimaryBookFile();
             if (primaryFile != null) {
                 setProgressPercent(progress, primaryFile.getBookType(), percentage);
             }
@@ -272,7 +271,7 @@ public class ReadingProgressService {
         userBookProgressRepository.save(progress);
 
         if (percentage != null) {
-            koreaderService.syncProgressToKoreader(book.getId(), percentage, user.getId());
+            koreaderService.syncProgressToKoreader(book.getPrimaryBookFile(), percentage, user.getId());
             hardcoverSyncService.syncProgressToHardcover(book.getId(), percentage, user.getId());
         }
     }

@@ -15,6 +15,7 @@ import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
+import org.booklore.repository.BookFileRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserBookFileProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
@@ -45,7 +46,6 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class KoreaderServiceTest {
 
     @Mock
@@ -53,7 +53,7 @@ class KoreaderServiceTest {
     @Mock
     UserBookFileProgressRepository fileProgressRepo;
     @Mock
-    BookRepository bookRepo;
+    BookFileRepository bookFileRepository;
     @Mock
     UserRepository userRepo;
     @Mock
@@ -66,17 +66,22 @@ class KoreaderServiceTest {
     @InjectMocks
     KoreaderService service;
 
-    private KoreaderUserDetails details;
+    void mockAuth(boolean syncEnabled) {
+        mockAuth("u", "md5pwd", syncEnabled);
+    }
 
-    @BeforeEach
-    void setUpAuth() {
-        details = mock(KoreaderUserDetails.class);
-        when(details.getUsername()).thenReturn("u");
-        when(details.getPassword()).thenReturn("md5pwd");
-        when(details.getBookLoreUserId()).thenReturn(42L);
+    void mockAuth(String username, String password, boolean syncEnabled) {
+        KoreaderUserDetails details = new KoreaderUserDetails(
+                username,
+                password,
+                syncEnabled,
+                42L,
+                Set.of()
+        );
+
         Authentication auth = mock(Authentication.class);
-        SecurityContext context = new SecurityContextImpl();
         when(auth.getPrincipal()).thenReturn(details);
+        SecurityContext context = new SecurityContextImpl();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
     }
@@ -89,11 +94,12 @@ class KoreaderServiceTest {
 
     @Test
     void authorizeUser_success() {
+        mockAuth("u", "MD5PWD", true);
+
         var userEntity = new KoreaderUserEntity();
         userEntity.setPasswordMD5("MD5PWD");
         when(koreaderUserRepo.findByUsername("u"))
                 .thenReturn(Optional.of(userEntity));
-        when(details.getPassword()).thenReturn("MD5PWD");
 
         ResponseEntity<Map<String, String>> resp = service.authorizeUser();
         assertEquals(200, resp.getStatusCode().value());
@@ -102,6 +108,8 @@ class KoreaderServiceTest {
 
     @Test
     void authorizeUser_notFound() {
+        mockAuth(true);
+
         when(koreaderUserRepo.findByUsername("u")).thenReturn(Optional.empty());
         APIException ex = assertThrows(APIException.class, () -> service.authorizeUser());
         assertTrue(ex.getStatus().is4xxClientError());
@@ -109,19 +117,22 @@ class KoreaderServiceTest {
 
     @Test
     void authorizeUser_badPassword() {
+        mockAuth(true);
+
         var userEntity = new KoreaderUserEntity();
         userEntity.setPasswordMD5("OTHER");
-        when(koreaderUserRepo.findByUsername("u"))
-                .thenReturn(Optional.of(userEntity));
+        when(koreaderUserRepo.findByUsername("u")).thenReturn(Optional.of(userEntity));
         assertThrows(APIException.class, () -> service.authorizeUser());
     }
 
     @Test
     void getProgress_success() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
@@ -137,10 +148,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_includesDefaultDeviceId() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
@@ -155,10 +168,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_includesSpecifiedDeviceId() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
@@ -175,10 +190,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_includesOnlyPartialDeviceInfo() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
@@ -204,10 +221,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_doesNotPresentMissingTimestamp() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(null);
         prog.setKoreaderProgress("p");
@@ -222,10 +241,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_doesNotPresentMissingPercent() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress("p");
@@ -240,10 +261,12 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_doesNotPresentMissingProgress() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(99L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var prog = new UserBookProgressEntity();
         prog.setKoreaderLastSyncTime(Instant.now());
         prog.setKoreaderProgress(null);
@@ -258,33 +281,40 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_bookNotFound() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.empty());
+        mockAuth(true);
+
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.empty());
+
         assertThrows(APIException.class, () -> service.getProgress("h"));
     }
 
     @Test
     void getProgress_noProgress() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        when(bookRepo.findByCurrentHash("h"))
-                .thenReturn(Optional.of(new BookEntity()));
-        when(progressRepo.findByUserIdAndBookId(anyLong(), isNull()))
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(99L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
+        when(progressRepo.findByUserIdAndBookId(anyLong(), any()))
                 .thenReturn(Optional.empty());
         assertThrows(APIException.class, () -> service.getProgress("h"));
     }
 
     @Test
     void getProgress_syncDisabled() {
-        when(details.isSyncEnabled()).thenReturn(false);
+        mockAuth(true);
+
         assertThrows(APIException.class, () -> service.getProgress("h"));
     }
 
     @Test
     void getProgress_includesTimestamp() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(100L);
-        when(bookRepo.findByCurrentHash("hash123")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(100L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("hash123")).thenReturn(Optional.of(bookFile));
 
         var prog = new UserBookProgressEntity();
         prog.setKoreaderProgress("progress/path");
@@ -303,10 +333,11 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_nullTimestamp() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(101L);
-        when(bookRepo.findByCurrentHash("hash456")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(101L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("hash456")).thenReturn(Optional.of(bookFile));
 
         var prog = new UserBookProgressEntity();
         prog.setKoreaderProgress("progress/path2");
@@ -320,10 +351,12 @@ class KoreaderServiceTest {
 
     @Test
     void saveProgress_createsNew() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(7L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(7L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var user = new BookLoreUserEntity();
         user.setId(42L);
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
@@ -346,10 +379,16 @@ class KoreaderServiceTest {
 
     @Test
     void saveProgress_updatesExisting() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(8L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(8L).build();
+        var bookFile = BookFileEntity
+                .builder()
+                .book(book)
+                .build();
+
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var user = new BookLoreUserEntity();
         user.setId(42L);
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
@@ -357,8 +396,15 @@ class KoreaderServiceTest {
         when(progressRepo.findByUserIdAndBookId(42L, 8L))
                 .thenReturn(Optional.of(existing));
 
-        var dto = KoreaderProgress.builder()
-                .document("h").progress("y").percentage(0.4F).device("d").device_id("id").build();
+        var dto = KoreaderProgress
+                .builder()
+                .document("h")
+                .progress("y")
+                .percentage(0.4F)
+                .device("d")
+                .device_id("id")
+                .build();
+
         service.saveProgress("h", dto);
 
         verify(progressRepo).save(existing);
@@ -368,10 +414,12 @@ class KoreaderServiceTest {
 
     @Test
     void saveProgress_updatesExistingNoProgressChange_noHardcoverUpdate() {
-        when(details.isSyncEnabled()).thenReturn(true);
-        var book = new BookEntity();
-        book.setId(8L);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        mockAuth(true);
+
+        var book = BookEntity.builder().id(8L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(bookFile));
+
         var user = new BookLoreUserEntity();
         user.setId(42L);
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
@@ -381,8 +429,15 @@ class KoreaderServiceTest {
         when(progressRepo.findByUserIdAndBookId(42L, 8L))
                 .thenReturn(Optional.of(existing));
 
-        var dto = KoreaderProgress.builder()
-                .document("h").progress("y").percentage(0.4F).device("d").device_id("id").build();
+        var dto = KoreaderProgress
+                .builder()
+                .document("h")
+                .progress("y")
+                .percentage(0.4F)
+                .device("d")
+                .device_id("id")
+                .build();
+
         service.saveProgress("h", dto);
 
         verify(progressRepo).save(existing);
@@ -393,7 +448,8 @@ class KoreaderServiceTest {
 
     @Test
     void saveProgress_syncDisabled() {
-        when(details.isSyncEnabled()).thenReturn(false);
+        mockAuth(false);
+
         var dto = KoreaderProgress.builder().document("h").build();
         assertThrows(APIException.class, () -> service.saveProgress("h", dto));
     }
@@ -418,12 +474,14 @@ class KoreaderServiceTest {
             Integer cbxPage,
             Float cbxPercentage
     ) {
+        mockAuth(true);
+
         var book = bookWithPrimaryFile(7L, bookFileType);
         var user = new BookLoreUserEntity();
         user.setId(42L);
 
-        when(details.isSyncEnabled()).thenReturn(true);
-        when(bookRepo.findByCurrentHash("h")).thenReturn(Optional.of(book));
+        when(bookFileRepository.findByCurrentHash("h")).thenReturn(Optional.of(book.getPrimaryBookFile()));
+
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 7L))
                 .thenReturn(Optional.empty());
@@ -455,13 +513,12 @@ class KoreaderServiceTest {
         UserBookProgressEntity progress = new UserBookProgressEntity();
         progress.setEpubProgress("epubcfi(/6/8!/4/2/6)");
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
         when(epubCfiService.convertCfiToProgressXPointer(any(Path.class), eq("epubcfi(/6/8!/4/2/6)")))
                 .thenReturn("/6/8!/4/2/6/1:15");
 
-        service.syncProgressToKoreader(11L, 75f, 42L);
+        service.syncProgressToKoreader(book.getPrimaryBookFile(), 75f, 42L);
 
         assertEquals(0.75f, progress.getKoreaderProgressPercent());
         assertEquals("/6/8!/4/2/6/1:15", progress.getKoreaderProgress());
@@ -492,12 +549,11 @@ class KoreaderServiceTest {
         progress.setCbxProgressPercent(cbxPercentage);
 
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
 
         Float percentage = pdfPercentage == null ? cbxPercentage : pdfPercentage;
-        service.syncProgressToKoreader(11L, percentage, 42L);
+        service.syncProgressToKoreader(book.getPrimaryBookFile(), percentage, 42L);
 
         assertEquals(koreaderPercentage, progress.getKoreaderProgressPercent());
 
@@ -520,13 +576,12 @@ class KoreaderServiceTest {
         progress.setEpubProgress("epubcfi(/6/8!/4/2/6)");
         progress.setKoreaderProgress("/old/xpointer");
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
         when(epubCfiService.convertCfiToProgressXPointer(any(Path.class), eq("epubcfi(/6/8!/4/2/6)")))
                 .thenThrow(new RuntimeException("conversion failed"));
 
-        service.syncProgressToKoreader(11L, 100f, 42L);
+        service.syncProgressToKoreader(book.getPrimaryBookFile(), 100f, 42L);
 
         assertEquals(1.0f, progress.getKoreaderProgressPercent());
         assertNull(progress.getKoreaderProgress());
@@ -537,21 +592,26 @@ class KoreaderServiceTest {
 
     @Test
     void syncProgressToKoreader_whenGlobalSyncDisabled_skipsUpdate() {
+        var book = BookEntity.builder().id(101L).build();
+        var bookFile = BookFileEntity.builder().book(book).build();
+
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(false)));
 
-        service.syncProgressToKoreader(11L, 75f, 42L);
+        service.syncProgressToKoreader(bookFile, 75f, 42L);
 
-        verifyNoInteractions(bookRepo, userRepo, epubCfiService);
+        verifyNoInteractions(bookFileRepository, userRepo, epubCfiService);
         verify(progressRepo, never()).save(any());
     }
 
     @Test
-    void syncProgressToKoreader_whenBookOrUserMissing_logsAndSkipsSave() {
-        when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.empty());
-        when(userRepo.findById(42L)).thenReturn(Optional.of(user(42L)));
+    void syncProgressToKoreader_UserMissing_logsAndSkipsSave() {
+        var book = BookEntity.builder().build();
+        var bookFile = BookFileEntity.builder().book(book).build();
 
-        assertDoesNotThrow(() -> service.syncProgressToKoreader(11L, 75f, 42L));
+        when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
+        when(userRepo.findById(42L)).thenReturn(Optional.empty());
+
+        assertDoesNotThrow(() -> service.syncProgressToKoreader(bookFile, 75f, 42L));
 
         verify(progressRepo, never()).save(any());
     }
@@ -564,11 +624,10 @@ class KoreaderServiceTest {
         progress.setEpubProgress("epubcfi(/6/8!/4/2/6)");
         progress.setKoreaderProgress("/old/xpointer");
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
 
-        service.syncProgressToKoreader(11L, 50f, 42L);
+        service.syncProgressToKoreader(book.getPrimaryBookFile(), 50f, 42L);
 
         assertEquals(0.5f, progress.getKoreaderProgressPercent());
         assertNull(progress.getKoreaderProgress());
@@ -585,11 +644,10 @@ class KoreaderServiceTest {
         progress.setKoreaderDeviceId("EXAMPLE-ID");
         progress.setKoreaderDevice("EXAMPLE-DEVICE");
         when(koreaderUserRepo.findByBookLoreUserId(42L)).thenReturn(Optional.of(koreaderUser(true)));
-        when(bookRepo.findById(11L)).thenReturn(Optional.of(book));
         when(userRepo.findById(42L)).thenReturn(Optional.of(user));
         when(progressRepo.findByUserIdAndBookId(42L, 11L)).thenReturn(Optional.of(progress));
 
-        service.syncProgressToKoreader(11L, 50f, 42L);
+        service.syncProgressToKoreader(book.getPrimaryBookFile(), 50f, 42L);
 
         assertEquals("Grimmory", progress.getKoreaderDevice());
         assertEquals("Grimmory", progress.getKoreaderDeviceId());

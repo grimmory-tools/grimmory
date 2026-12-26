@@ -1138,7 +1138,7 @@ class KoboReadingStateServiceTest {
 
         service.saveReadingState(List.of(readingState));
 
-        verify(koreaderService).syncProgressToKoreader(eq(100L), eq(50f), eq(1L));
+        verify(koreaderService).syncProgressToKoreader(any(), eq(50f), eq(1L));
         verify(hardcoverSyncService).syncProgressToHardcover(eq(100L), eq(50f), eq(1L));
     }
 

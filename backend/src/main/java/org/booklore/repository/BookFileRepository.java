@@ -1,6 +1,7 @@
 package org.booklore.repository;
 
 import org.booklore.model.entity.BookFileEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -41,4 +42,12 @@ public interface BookFileRepository extends JpaRepository<BookFileEntity, Long> 
             WHERE bf.id = :id
             """)
     Optional<BookFileEntity> findByIdWithBookAndLibraryPath(@Param("id") Long id);
+
+    @EntityGraph(attributePaths = {"book", "book.metadata", "book.library", "book.libraryPath"})
+    @Query("""
+            SELECT bf FROM BookFileEntity bf
+            LEFT JOIN FETCH bf.book b
+            WHERE bf.currentHash = :currentHash
+            """)
+    Optional<BookFileEntity> findByCurrentHash(@Param("currentHash") String currentHash);
 }

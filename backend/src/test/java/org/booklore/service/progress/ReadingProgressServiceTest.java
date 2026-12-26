@@ -321,7 +321,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService).syncProgressToKoreader(bookId, 100f, 2L);
+        verify(koreaderService).syncProgressToKoreader(primaryFile, 100f, 2L);
     }
 
     @Test
@@ -356,7 +356,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService).syncProgressToKoreader(bookId, 50f, 2L);
+        verify(koreaderService).syncProgressToKoreader(primaryFile, 50f, 2L);
     }
 
     @Test
@@ -386,7 +386,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService, never()).syncProgressToKoreader(anyLong(), anyFloat(), anyLong());
+        verify(koreaderService, never()).syncProgressToKoreader(any(), anyFloat(), anyLong());
     }
 
     @Test
