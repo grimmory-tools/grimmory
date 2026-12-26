@@ -36,11 +36,17 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -215,6 +221,140 @@ class KoboEntitlementServiceTest {
 
         assertNotNull(result);
         assertEquals(subtitle, result.getSubtitle());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1.4, 1.4, 1.4",
+            "5.1, 5.1, 5.1",
+            "5.2, 5.2, 5.2",
+            "5.3, 5.3, 5.3",
+            "1.0, 1, 1.0",
+            "10.0, 10, 10.0",
+            "0.0, 0, 0.0",
+            "2.25, 2.25, 2.25"
+    })
+    void mapToKoboMetadata_shouldPreserveSeriesNumberPrecision(
+            float seriesNumber,
+            String expectedNumber,
+            double expectedNumberFloat
+    ) {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        String token = "test-token";
+        BookEntity epubBook = createEpubBookEntity(bookId);
+        epubBook.getMetadata().setSeriesName("The Expanse");
+        epubBook.getMetadata().setSeriesNumber(seriesNumber);
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(epubBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
+                .thenReturn("http://test.com/download/" + epubBook.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        assertNotNull(result);
+        assertNotNull(result.getSeries());
+        assertEquals("The Expanse", result.getSeries().getName());
+        assertEquals(expectedNumber, result.getSeries().getNumber());
+        assertEquals(expectedNumberFloat, result.getSeries().getNumberFloat());
+
+        ObjectMapper objectMapper = JsonMapper.shared();
+        String json = objectMapper.writeValueAsString(result.getSeries());
+        Map<?, ?> serialized = objectMapper.readValue(json, Map.class);
+        assertEquals(expectedNumber, serialized.get("Number"));
+        assertEquals(expectedNumberFloat, serialized.get("NumberFloat"));
+    }
+
+    @Test
+    void mapToKoboMetadata_shouldDefaultSeriesNumberToOneWhenNull() {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        String token = "test-token";
+        BookEntity epubBook = createEpubBookEntity(bookId);
+        epubBook.getMetadata().setSeriesName("Dune");
+        epubBook.getMetadata().setSeriesNumber(null);
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(epubBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
+                .thenReturn("http://test.com/download/" + epubBook.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        assertNotNull(result);
+        assertNotNull(result.getSeries());
+        assertEquals("1", result.getSeries().getNumber());
+        assertEquals(1.0, result.getSeries().getNumberFloat());
+    }
+
+    @ParameterizedTest
+    @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
+    void mapToKoboMetadata_shouldDefaultSeriesNumberToOneWhenNonFinite(float nonFiniteSeriesNumber) {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        String token = "test-token";
+        BookEntity epubBook = createEpubBookEntity(bookId);
+        epubBook.getMetadata().setSeriesName("Dune");
+        epubBook.getMetadata().setSeriesNumber(nonFiniteSeriesNumber);
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(epubBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
+                .thenReturn("http://test.com/download/" + epubBook.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        assertNotNull(result);
+        assertNotNull(result.getSeries());
+        assertEquals("1", result.getSeries().getNumber());
+        assertEquals(1.0, result.getSeries().getNumberFloat());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "\t"})
+    void mapToKoboMetadata_shouldReturnEmptySeriesWhenSeriesNameMissingOrBlank(String seriesName) {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        String token = "test-token";
+        BookEntity epubBook = createEpubBookEntity(bookId);
+        epubBook.getMetadata().setSeriesName(seriesName);
+        epubBook.getMetadata().setSeriesNumber(1.4f);
+
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(bookId)))
+                .thenReturn(List.of(epubBook));
+        when(koboCompatibilityService.isBookSupportedForKobo(epubBook))
+                .thenReturn(true);
+        when(koboUrlBuilder.downloadUrl(token, epubBook.getId()))
+                .thenReturn("http://test.com/download/" + epubBook.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+        when(bookAccessService.isAccessible(user, epubBook)).thenReturn(true);
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        assertNotNull(result);
+        assertNotNull(result.getSeries());
+        assertEquals("", result.getSeries().getId());
+        assertEquals("", result.getSeries().getName());
+        assertEquals("", result.getSeries().getNumber());
+        assertEquals(0.0, result.getSeries().getNumberFloat());
     }
 
     private BookEntity createCbxBookEntity(Long id) {
