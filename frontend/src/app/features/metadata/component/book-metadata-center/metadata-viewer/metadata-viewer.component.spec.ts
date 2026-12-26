@@ -85,7 +85,7 @@ describe('MetadataViewerComponent', () => {
   const messageAdd = vi.fn();
   const translate = vi.fn((key: string, params?: Record<string, unknown>) => {
     const translatedKey = langChanges.value === 'en' ? key : `${langChanges.value}:${key}`;
-    if (!params) {
+    if (!params || Object.keys(params).length === 0) {
       return translatedKey;
     }
     return `${translatedKey}:${Object.entries(params).map(([paramKey, value]) => `${paramKey}=${String(value)}`).join(',')}`;
@@ -278,6 +278,7 @@ describe('MetadataViewerComponent', () => {
 
     const readItems = component.readMenuItems();
     expect(readItems.map(item => item.separator ? 'separator' : item.label)).toEqual([
+      'book.menu.readIncognito',
       'metadata.viewer.menuStreamingReader',
       'separator',
       'EPUB',
@@ -285,9 +286,21 @@ describe('MetadataViewerComponent', () => {
     ]);
     expect(readItems[0].command).toBeDefined();
     runMenuCommand(readItems[0].command);
-    expect(readBook).toHaveBeenCalledWith(richBook, {streaming: true});
-    runMenuCommand(readItems[2].items?.[0].command);
+    expect(readBook).toHaveBeenCalledWith(richBook, {peek: true});
+    runMenuCommand(readItems[1].command);
+    expect(readBook).toHaveBeenLastCalledWith(richBook, {streaming: true});
+    runMenuCommand(readItems[3].items?.[0].command);
     expect(readBook).toHaveBeenLastCalledWith(richBook, {bookType: 'EPUB'});
+
+    langChanges.next('fr');
+    const translatedReadItems = component.readMenuItems();
+    expect(translatedReadItems[0].label).toBe('fr:book.menu.readIncognito');
+    expect(translatedReadItems[1].label).toBe('fr:metadata.viewer.menuStreamingReader');
+    expect(translatedReadItems[3].items?.map(item => item.label)).toEqual([
+      'fr:metadata.viewer.menuStandardReader',
+      'fr:metadata.viewer.menuStreamingReader',
+    ]);
+    langChanges.next('en');
 
     const downloadItems = component.downloadMenuItems();
     expect(downloadItems.some(item => item.separator)).toBe(true);

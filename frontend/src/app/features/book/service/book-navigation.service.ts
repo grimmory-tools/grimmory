@@ -13,6 +13,25 @@ export interface ReadableBook {
 export interface ReadOptions {
   readonly bookType?: BookFileType;
   readonly streaming?: boolean;
+  readonly peek?: boolean;
+}
+
+export interface BookNavigationState {
+  bookIds: number[];
+  currentIndex: number;
+}
+
+export const PEEKABLE_BOOK_TYPES: ReadonlySet<BookFileType> = new Set([
+  'PDF',
+  'EPUB',
+  'CBX',
+  'FB2',
+  'MOBI',
+  'AZW3',
+]);
+
+export function isPeekableBookType(bookType: BookFileType | undefined): boolean {
+  return bookType != null && PEEKABLE_BOOK_TYPES.has(bookType);
 }
 
 @Service()
@@ -24,7 +43,7 @@ export class BookNavigationService {
   private readonly _contextBookIds = signal<readonly number[]>([]);
   readonly contextBookIds = this._contextBookIds.asReadonly();
 
-  readBook(book: ReadableBook, {bookType = book.primaryFile?.bookType, streaming = false}: ReadOptions = {}): void {
+  readBook(book: ReadableBook, {bookType = book.primaryFile?.bookType, streaming = false, peek = false}: ReadOptions = {}): void {
     const baseUrl = this.readerRoute(bookType);
     if (!baseUrl) {
       return;
@@ -38,7 +57,10 @@ export class BookNavigationService {
       queryParams['streaming'] = true;
     }
 
-    void this.router.navigate([`/${baseUrl}/book/${book.id}`], {queryParams});
+    const readerPath = peek
+      ? `/${baseUrl}/incognito/book/${book.id}`
+      : `/${baseUrl}/book/${book.id}`;
+    void this.router.navigate([readerPath], {queryParams});
   }
 
   openBook(bookId: number, contextIds: readonly number[]): void {
