@@ -66,61 +66,26 @@ class CfiConverterTest {
 
     @Nested
     class ExtractSpineIndexTests {
-
-        @Test
-        void extractSpineIndex_fromCfi_spineIndex0() {
-            String cfi = "epubcfi(/6/2!/4/2)";
-            int result = CfiConverter.extractSpineIndex(cfi);
-            assertEquals(0, result);
+        static Stream<Arguments> spineExtractionExamples() {
+            return Stream.of(
+                    Arguments.argumentSet("From XPointer Spine Index 5", "/body/DocFragment[6]/body/div/p", 5),
+                    Arguments.argumentSet("From XPointer Spine Index 1", "/body/DocFragment[2]/body/div/p", 1),
+                    Arguments.argumentSet("From XPointer Spine Index 0", "/body/DocFragment[1]/body/div/p", 0),
+                    Arguments.argumentSet("From XPointer with Text Offset", "/body/DocFragment[5]/body/p/text().42", 4),
+                    Arguments.argumentSet("From XPointer with Text Index and Offset", "/body/DocFragment[5]/body/p/text()[2].42", 4),
+                    Arguments.argumentSet("From XPointer with Body Index", "/body[1]/DocFragment[5]/body", 4),
+                    Arguments.argumentSet("From XPointer without DocFragment Index", "/body/DocFragment/body", 0),
+                    Arguments.argumentSet("From CFI Spine Index 5", "epubcfi(/6/12!/4/2)", 5),
+                    Arguments.argumentSet("From CFI Spine Index 1", "epubcfi(/6/4!/4/2)", 1),
+                    Arguments.argumentSet("From CFI Spine Index 0", "epubcfi(/6/2!/4/2)", 0)
+            );
         }
 
-        @Test
-        void extractSpineIndex_fromCfi_spineIndex1() {
-            String cfi = "epubcfi(/6/4!/4/2)";
-            int result = CfiConverter.extractSpineIndex(cfi);
-            assertEquals(1, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromCfi_spineIndex5() {
-            String cfi = "epubcfi(/6/12!/4/2:10)";
-            int result = CfiConverter.extractSpineIndex(cfi);
-            assertEquals(5, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromXPointer_spineIndex0() {
-            String xpointer = "/body/DocFragment[1]/body/div/p";
-            int result = CfiConverter.extractSpineIndex(xpointer);
-            assertEquals(0, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromXPointer_spineIndex2() {
-            String xpointer = "/body/DocFragment[3]/body/section/div/p";
-            int result = CfiConverter.extractSpineIndex(xpointer);
-            assertEquals(2, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromXPointer_withTextOffset() {
-            String xpointer = "/body/DocFragment[5]/body/p/text().42";
-            int result = CfiConverter.extractSpineIndex(xpointer);
-            assertEquals(4, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromXPointer_withTextMultipleOffset() {
-            String xpointer = "/body/DocFragment[5]/body/p/text()[1].42";
-            int result = CfiConverter.extractSpineIndex(xpointer);
-            assertEquals(4, result);
-        }
-
-        @Test
-        void extractSpineIndex_fromXPointer_withBodyOffsets() {
-            String xpointer = "/body[1]/DocFragment[5]/body/p/text().42";
-            int result = CfiConverter.extractSpineIndex(xpointer);
-            assertEquals(4, result);
+        @ParameterizedTest
+        @MethodSource("spineExtractionExamples")
+        void extractSpineIndex_expectedValues(String input, int expected) {
+            int actual = CfiConverter.extractSpineIndex(input);
+            assertEquals(expected, actual);
         }
 
         @ParameterizedTest
@@ -131,16 +96,14 @@ class CfiConverterTest {
                     () -> CfiConverter.extractSpineIndex(input));
         }
 
-        @Test
-        void extractSpineIndex_invalidFormat_throwsException() {
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "invalid/path/here",
+                "epubcfi(malformed)",
+        })
+        void extractSpineIndex_invalidFormat_throwsException(String input) {
             assertThrows(IllegalArgumentException.class,
-                    () -> CfiConverter.extractSpineIndex("invalid/path/here"));
-        }
-
-        @Test
-        void extractSpineIndex_malformedCfi_throwsException() {
-            assertThrows(IllegalArgumentException.class,
-                    () -> CfiConverter.extractSpineIndex("epubcfi(malformed)"));
+                    () -> CfiConverter.extractSpineIndex(input));
         }
     }
 
@@ -156,6 +119,7 @@ class CfiConverterTest {
                     Arguments.argumentSet("Body", 0, "/body/DocFragment[3]/body", "epubcfi(/6/2!/4)"),
                     Arguments.argumentSet("Node with Node Offset", 0, "/body/DocFragment[3]/body/div.4", "epubcfi(/6/2!/4/2)"),
                     Arguments.argumentSet("Redundant Body Offset", 0, "/body[1]/DocFragment[1]/body", "epubcfi(/6/2!/4)"),
+                    Arguments.argumentSet("DocFragment without match counter", 0, "/body/DocFragment/body/div.4", "epubcfi(/6/2!/4/2)"),
                     Arguments.argumentSet("Different Spine Index", 3, "/body/DocFragment[3]/body", "epubcfi(/6/8!/4)")
             );
         }
