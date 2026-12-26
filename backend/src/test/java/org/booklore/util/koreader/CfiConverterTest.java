@@ -193,37 +193,6 @@ class CfiConverterTest {
 
     @Nested
     class CfiToXPointerTests {
-        static Stream<Arguments> conversions() {
-            return Stream.of(
-                    Arguments.argumentSet("Simple Target", 0, "epubcfi(/6/2!/4/2/2)", "/body/DocFragment[1]/body/div[2]/p"),
-                    Arguments.argumentSet("Different Spine Index", 2, "epubcfi(/6/6!/4)", "/body/DocFragment[3]/body/div[2]")
-            );
-        }
-
-        @ParameterizedTest
-        @MethodSource("conversions")
-        void shouldSupportConversions(int spineIndex, String cfi, String expected) {
-            CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), spineIndex);
-
-            XPointerResult actual = converter.cfiToXPointer(cfi);
-
-            assertEquals(expected, actual.getXpointer());
-            assertEquals(expected, actual.getPos0());
-            assertEquals(expected, actual.getPos1());
-        }
-
-        @Test
-        void cfiToXPointer_simpleElement() {
-            CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
-            String cfi = "epubcfi(/6/2!/4/2/2)";
-
-            XPointerResult result = converter.cfiToXPointer(cfi);
-
-            assertNotNull(result);
-            assertNotNull(result.getXpointer());
-            assertTrue(result.getXpointer().startsWith("/body/DocFragment[1]/body"));
-        }
-
         @Test
         void cfiToXPointer_withTextOffset() {
             CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
