@@ -8,7 +8,7 @@ import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {injectQuery, QueryClient} from '@tanstack/angular-query';
 
-import {Book} from '../../../../book/model/book.model';
+import type {BookDetail} from '../../../../book/data/book-response.models';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {MetadataPickerComponent} from '../metadata-picker/metadata-picker.component';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
@@ -43,7 +43,7 @@ export class MetadataSearcherComponent {
   private readonly catalog = inject(MetadataCatalogService);
   private readonly queryClient = inject(QueryClient);
   private readonly t = inject(TranslocoService);
-  readonly book = input<Book | null>(null);
+  readonly book = input<BookDetail | null>(null);
   readonly isActiveTab = input(false);
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
   private readonly search = signal<MetadataSearchParams | null>(null);
@@ -246,7 +246,7 @@ export class MetadataSearcherComponent {
     this.form.patchValue({title: '', author: '', isbn: ''});
   }
 
-  private resetForBook(book: Book): void {
+  private resetForBook(book: BookDetail): void {
     this.resetSearchState();
     this.form.patchValue({
       title: book.metadata?.title ?? '',

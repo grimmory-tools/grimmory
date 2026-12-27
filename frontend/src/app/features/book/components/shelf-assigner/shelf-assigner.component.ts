@@ -1,6 +1,6 @@
 import {Component, computed, effect, inject} from '@angular/core';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {Book} from '../../model/book.model';
+import type {BookDetail} from '../../data/book-response.models';
 import {MessageService} from '@openng/optimus-ui/api';
 import {ShelfService} from '../../service/shelf.service';
 import {finalize} from 'rxjs';
@@ -51,7 +51,7 @@ export class ShelfAssignerComponent {
   searchQuery = '';
   private readonly currentUser = this.userService.currentUser;
 
-  book: Book = this.dynamicDialogConfig.data.book;
+  book: BookDetail = this.dynamicDialogConfig.data.book;
   selectedShelves: Shelf[] = [];
   bookIds: Set<number> = this.dynamicDialogConfig.data.bookIds;
   isMultiBooks: boolean = this.dynamicDialogConfig.data.isMultiBooks;
@@ -103,11 +103,11 @@ export class ShelfAssignerComponent {
       });
   }
 
-  private getIdsToUnAssign(book: Book, idsToAssign: Set<number | undefined>): Set<number> {
+  private getIdsToUnAssign(book: BookDetail, idsToAssign: Set<number | undefined>): Set<number> {
     const idsToUnassign = new Set<number>();
     book.shelves?.forEach(shelf => {
       if (!idsToAssign.has(shelf.id)) {
-        idsToUnassign.add(shelf.id!);
+        idsToUnassign.add(shelf.id);
       }
     });
     return idsToUnassign;

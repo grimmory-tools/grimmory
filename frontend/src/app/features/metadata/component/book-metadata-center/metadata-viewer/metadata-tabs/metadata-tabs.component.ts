@@ -1,7 +1,7 @@
 import {ChangeDetectionStrategy, computed, Component, inject, input, linkedSignal, output} from '@angular/core';
 import {UpperCasePipe} from '@angular/common';
 import {injectInfiniteQuery, injectQuery} from '@tanstack/angular-query';
-import {Book, FileInfo} from '../../../../../book/model/book.model';
+import type {BookDetail, BookFileResponse} from '../../../../../book/data/book-response.models';
 import {
   bookActionPermissions,
   bookAllFiles,
@@ -31,20 +31,20 @@ import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/tran
 import {ReadingQueryService} from '../../../../../reading/data/reading-query.service';
 
 export interface DownloadEvent {
-  book: Book;
+  book: BookDetail;
 }
 
 export interface DownloadAdditionalFileEvent {
-  book: Book;
+  book: BookDetail;
   fileId: number;
 }
 
 export interface DownloadAllFilesEvent {
-  book: Book;
+  book: BookDetail;
 }
 
 export interface DeleteBookFileEvent {
-  book: Book;
+  book: BookDetail;
   fileId: number;
   fileName: string;
   isPrimary: boolean;
@@ -58,7 +58,7 @@ export interface DeleteSupplementaryFileEvent {
 }
 
 export interface DetachBookFileEvent {
-  book: Book;
+  book: BookDetail;
   fileId: number;
   fileName: string;
 }
@@ -110,7 +110,7 @@ export class MetadataTabsComponent {
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
   private readonly readingQueries = inject(ReadingQueryService);
   private readonly t = inject(TranslocoService);
-  readonly book = input.required<Book>();
+  readonly book = input.required<BookDetail>();
 
   readonly openBook = output<number>();
   readonly downloadBook = output<DownloadEvent>();
@@ -176,23 +176,23 @@ export class MetadataTabsComponent {
     enabled: this.activeTab() === 'chapters',
   }));
 
-  protected readBook(book: Book, options?: ReadOptions): void {
+  protected readBook(book: BookDetail, options?: ReadOptions): void {
     this.bookNavigation.readBook(book, options);
   }
 
-  download(book: Book): void {
+  download(book: BookDetail): void {
     this.downloadBook.emit({ book });
   }
 
-  downloadAdditionalFile(book: Book, fileId: number): void {
+  downloadAdditionalFile(book: BookDetail, fileId: number): void {
     this.downloadFile.emit({ book, fileId });
   }
 
-  downloadAll(book: Book): void {
+  downloadAll(book: BookDetail): void {
     this.downloadAllFiles.emit({ book });
   }
 
-  deleteFile(book: Book, fileId: number, fileName: string, isPrimary: boolean): void {
+  deleteFile(book: BookDetail, fileId: number, fileName: string, isPrimary: boolean): void {
     this.deleteBookFile.emit({ book, fileId, fileName, isPrimary, isOnlyFormat: isOnlyContentFile(book, fileId) });
   }
 
@@ -200,11 +200,11 @@ export class MetadataTabsComponent {
     this.deleteSupplementaryFile.emit({ bookId, fileId, fileName });
   }
 
-  detachFile(book: Book, fileId: number, fileName: string): void {
+  detachFile(book: BookDetail, fileId: number, fileName: string): void {
     this.detachBookFile.emit({ book, fileId, fileName });
   }
 
-  getFileSizeInMB(fileInfo: FileInfo | null | undefined): string {
+  getFileSizeInMB(fileInfo: Pick<BookFileResponse, 'fileSizeKb'> | null | undefined): string {
     const sizeKb = fileInfo?.fileSizeKb;
     return sizeKb != null ? `${(sizeKb / 1024).toFixed(2)} MB` : '-';
   }

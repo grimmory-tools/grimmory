@@ -1,14 +1,18 @@
+import {HttpTestingController} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
 import {of, throwError} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {QueryClient, queryOptions} from '@tanstack/angular-query';
+import {QueryClient} from '@tanstack/angular-query';
 
-import {BookService} from '../../../book/service/book.service';
+import {API_CONFIG} from '../../../../core/config/api-config';
+import {AuthService} from '../../../../shared/service/auth.service';
+import {bookQueryKeys} from '../../../book/data/book-query-keys';
+import type {BookDetail} from '../../../book/data/book-response.models';
 import {FetchedMetadataProposalStatus, FetchedProposal, MetadataTaskService} from '../../../book/service/metadata-task';
-import {Book, BookMetadata} from '../../../book/model/book.model';
+import {BookMetadata} from '../../../book/model/book.model';
 import {metadataSourceQueryKeys} from '../../sources/metadata-source-query-keys';
-import {createQueryClientHarness, flushQueryAsync} from '../../../../core/testing/query-testing';
+import {createAuthServiceStub, createQueryClientHarness, flushQueryAsync} from '../../../../core/testing/query-testing';
 import {MetadataPickerComponent} from '../book-metadata-center/metadata-picker/metadata-picker.component';
 import {MetadataReviewDialogComponent} from './metadata-review-dialog-component';
 
@@ -17,10 +21,6 @@ describe('MetadataReviewDialogComponent', () => {
   const getTaskWithProposals = vi.fn();
   const updateProposalStatus = vi.fn(() => of(void 0));
   const deleteTask = vi.fn(() => of(void 0));
-  const bookDetailQueryOptions = (bookId: number) => queryOptions({
-    queryKey: ['books', 'detail', bookId, true],
-    queryFn: async (): Promise<Book> => ({id: bookId} as Book),
-  });
 
   beforeEach(() => {
     close.mockClear();
@@ -58,7 +58,7 @@ describe('MetadataReviewDialogComponent', () => {
         {provide: DynamicDialogConfig, useValue: {data: taskId ? {taskId} : {}}},
         {provide: DynamicDialogRef, useValue: {close}},
         {provide: MetadataTaskService, useValue: {getTaskWithProposals, updateProposalStatus, deleteTask}},
-        {provide: BookService, useValue: {bookDetailQueryOptions}},
+        {provide: AuthService, useValue: createAuthServiceStub()},
       ]
     });
 
@@ -81,13 +81,32 @@ describe('MetadataReviewDialogComponent', () => {
     }));
 
     const component = createComponent('task-1');
+    const book: BookDetail = {id: 11, libraryId: 1, libraryName: 'Library'};
+    TestBed.inject(QueryClient).setQueryData(bookQueryKeys.detail(11, true), book);
     component.ngOnInit();
     await flushQueryAsync();
 
     expect(getTaskWithProposals).toHaveBeenCalledWith('task-1');
     expect(component.currentProposal).toEqual(createProposal({proposalId: 5}));
-    expect(component.currentBook()).toEqual({id: 11});
+    expect(component.currentBook()).toEqual(book);
     expect(component.loading()).toBe(false);
+  });
+
+  it('skips a missing book and displays the next proposal', async () => {
+    getTaskWithProposals.mockReturnValue(of({
+      proposals: [createProposal({bookId: 11}), createProposal({proposalId: 2, bookId: 12})],
+    }));
+    const component = createComponent('task-1');
+    TestBed.inject(QueryClient).setQueryData<BookDetail>(bookQueryKeys.detail(12, true), {id: 12, libraryId: 1, libraryName: 'Library'});
+
+    component.ngOnInit();
+    await flushQueryAsync();
+    TestBed.inject(HttpTestingController).expectOne(`${API_CONFIG.BASE_URL}/api/v1/books/11?withDescription=true`)
+      .flush(null, {status: 404, statusText: 'Not Found'});
+    await flushQueryAsync();
+
+    expect(component.currentBook()?.id).toBe(12);
+    expect(component.currentProposal?.proposalId).toBe(2);
   });
 
   it('closes when loading the task proposals fails', () => {

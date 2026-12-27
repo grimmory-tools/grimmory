@@ -7,7 +7,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {ConfirmationService, MessageService, MenuItem} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
 
-import {Book, BookFile, BookMetadata, ReadStatus} from '../../../../book/model/book.model';
+import type {BookDetail, BookDetailMetadata, BookFileResponse} from '../../../../book/data/book-response.models';
 import {BookService} from '../../../../book/service/book.service';
 import {BookFileService} from '../../../../book/service/book-file.service';
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
@@ -96,11 +96,13 @@ describe('MetadataViewerComponent', () => {
 
   function createFile(
     id: number,
-    overrides: Partial<BookFile> = {},
-  ): BookFile {
+    overrides: Partial<BookFileResponse> = {},
+  ): BookFileResponse {
     return {
       id,
       bookId: 21,
+      book: true,
+      folderBased: false,
       fileName: `file-${id}.epub`,
       filePath: `/books/file-${id}.epub`,
       fileSizeKb: 100,
@@ -108,7 +110,7 @@ describe('MetadataViewerComponent', () => {
     };
   }
 
-  function createMetadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
+  function createMetadata(overrides: Partial<BookDetailMetadata> = {}): BookDetailMetadata {
     return {
       bookId: 21,
       title: 'Original Title',
@@ -120,9 +122,9 @@ describe('MetadataViewerComponent', () => {
   }
 
   function createBook(
-    overrides: Partial<Book> = {},
-    metadataOverrides: Partial<BookMetadata> = {},
-  ): Book {
+    overrides: Partial<BookDetail> = {},
+    metadataOverrides: Partial<BookDetailMetadata> = {},
+  ): BookDetail {
     return {
       id: 21,
       libraryId: 1,
@@ -133,7 +135,7 @@ describe('MetadataViewerComponent', () => {
       supplementaryFiles: [],
       isPhysical: false,
       ...overrides,
-    } as Book;
+    };
   }
 
   function createComponent(): MetadataViewerComponent {
@@ -245,7 +247,7 @@ describe('MetadataViewerComponent', () => {
           createFile(3, {bookId: 21, bookType: 'PDF', fileName: 'art.pdf', filePath: '/books/art.pdf', fileSizeKb: 5120}),
         ],
         supplementaryFiles: [
-          createFile(4, {bookId: 21, fileName: 'appendix.txt', filePath: '/books/appendix.txt', fileSizeKb: 12}),
+          createFile(4, {bookId: 21, book: false, fileName: 'appendix.txt', filePath: '/books/appendix.txt', fileSizeKb: 12}),
         ],
       },
       {
@@ -423,12 +425,12 @@ describe('MetadataViewerComponent', () => {
     expect(component.getFileIcon('audiobook')).toBe('pi pi-headphones');
     expect(component.getFileTypeBgColor('PDF')).toBe('var(--book-type-pdf-color, var(--p-gray-500))');
     expect(component.getRatingPercent(4.5)).toBe(90);
-    expect(component.getStatusLabel(ReadStatus.READING)).toBe('book.filter.readStatus.reading');
-    expect(component.getStatusLabel(ReadStatus.UNSET)).toBe('book.filter.readStatus.unset');
+    expect(component.getStatusLabel('READING')).toBe('book.filter.readStatus.reading');
+    expect(component.getStatusLabel('UNSET')).toBe('book.filter.readStatus.unset');
     expect(component.getBookCoverUrl(createBook())).toBe('cover:21:2026-03-26');
     expect(component.getBookCoverUrl(createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})}))).toBe('audio:21:2026-03-26');
     expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: false}))).toBe(false);
-    expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: true, allMetadataLocked: true}))).toBe(true);
+    expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: true}))).toBe(true);
     expect(component.hasComicMetadata(createBook({metadata: createMetadata({comicMetadata: {issueNumber: '7'}})}))).toBe(true);
     expect(component.hasAnyCreators({pencillers: ['A']})).toBe(true);
     expect(component.formatWebLink('https://example.com/books/very/long/path/segment/that/exceeds/limit')).toContain('example.com');

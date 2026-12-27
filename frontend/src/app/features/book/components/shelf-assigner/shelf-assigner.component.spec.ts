@@ -9,8 +9,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {LoadingService} from '../../../../core/services/loading.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import type {SidebarSettings} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
+import type {BookDetail} from '../../data/book-response.models';
 import {Book} from '../../model/book.model';
-import {Shelf} from '../../model/shelf.model';
+import type {Shelf} from '../../../shelf/data/shelf-query.models';
 import {BookService} from '../../service/book.service';
 import {ShelfService} from '../../service/shelf.service';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
@@ -26,14 +27,13 @@ describe('ShelfAssignerComponent', () => {
     return {
       id: 1,
       name: 'Shelf',
-      icon: null,
-      iconType: null,
+      publicShelf: false,
       userId: 7,
       ...overrides,
     };
   }
 
-  function createBook(overrides: Partial<Book> = {}): Book {
+  function createBook(overrides: Partial<BookDetail> = {}): BookDetail {
     return {
       id: 101,
       libraryId: 1,
@@ -44,7 +44,7 @@ describe('ShelfAssignerComponent', () => {
   }
 
   function createHarness(options: {
-    book?: Book;
+    book?: BookDetail;
     bookIds?: Set<number>;
     isMultiBooks?: boolean;
     shelves?: Shelf[];

@@ -6,7 +6,7 @@ import {Divider} from "@openng/optimus-ui/divider";
 import {FormControl, FormRecord, ReactiveFormsModule} from "@angular/forms";
 import {Observable, sample} from "rxjs";
 import {MessageService} from "@openng/optimus-ui/api";
-import {Book, BookMetadata, MetadataClearFlags, MetadataUpdateWrapper,} from "../../../../book/model/book.model";
+import {BookMetadata, MetadataClearFlags, MetadataUpdateWrapper} from "../../../../book/model/book.model";
 import {UrlHelperService} from "../../../../../shared/service/url-helper.service";
 import {CoverComponent} from "../../../../../shared/components/cover/cover.component";
 import {hasMetadataWriter, METADATA_FIELD_GROUPS, METADATA_FIELDS, METADATA_PROVIDER_FIELDS, type MetadataField} from '../../../../../shared/metadata';
@@ -26,7 +26,7 @@ import {AppSettingsService} from '../../../../../shared/service/app-settings.ser
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
-import type {BookDetailComicMetadata} from '../../../../book/data/book-response.models';
+import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../../../../book/data/book-response.models';
 import {QueryClient} from '@tanstack/angular-query';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 
@@ -97,10 +97,10 @@ export class MetadataEditorComponent implements OnInit {
     const visible = this.appSettingsService.appSettings()?.metadataProviderSpecificFields;
     return visible ? METADATA_PROVIDER_FIELDS.filter(field => visible[field.name]) : METADATA_PROVIDER_FIELDS;
   });
-  private currentBook: Book | null = null;
+  private currentBook: BookDetail | null = null;
 
   @Input()
-  set book(value: Book | null) {
+  set book(value: BookDetail | null) {
     this.currentBook = value;
 
     const metadata = value?.metadata;
@@ -115,7 +115,7 @@ export class MetadataEditorComponent implements OnInit {
     this.populateFormFromMetadata(metadata);
   }
 
-  get book(): Book | null {
+  get book(): BookDetail | null {
     return this.currentBook;
   }
 
@@ -155,7 +155,7 @@ export class MetadataEditorComponent implements OnInit {
     }
   }
 
-  private populateFormFromMetadata(metadata: BookMetadata): void {
+  private populateFormFromMetadata(metadata: BookDetailMetadata | BookMetadata): void {
     const comicMetadata: BookDetailComicMetadata | undefined = metadata.comicMetadata;
     const values: Record<string, MetadataFormValue> = {};
     for (const field of METADATA_FIELDS) {
@@ -506,7 +506,7 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   // Cover type detection methods
-  hasEbookFormat(book: Book): boolean {
+  hasEbookFormat(book: BookDetail): boolean {
     if (book.isPhysical) {
       return true;
     }
@@ -514,24 +514,24 @@ export class MetadataEditorComponent implements OnInit {
     return allFiles.some(f => f!.bookType !== 'AUDIOBOOK');
   }
 
-  hasAudiobookFormat(book: Book): boolean {
+  hasAudiobookFormat(book: BookDetail): boolean {
     const allFiles = [book.primaryFile, ...(book.alternativeFormats ?? [])].filter(f => f?.bookType);
     return allFiles.some(f => f!.bookType === 'AUDIOBOOK');
   }
 
-  supportsDualCovers(book: Book): boolean {
+  supportsDualCovers(book: BookDetail): boolean {
     return this.bookMetadataManageService.supportsDualCovers(book);
   }
 
-  isCBX(book: Book): boolean {
+  isCBX(book: BookDetail): boolean {
     return book.primaryFile?.bookType === 'CBX';
   }
 
-  isAudiobook(book: Book): boolean {
+  isAudiobook(book: BookDetail): boolean {
     return book.primaryFile?.bookType === 'AUDIOBOOK';
   }
 
-  hasWriter(book: Book): boolean {
+  hasWriter(book: BookDetail): boolean {
     return hasMetadataWriter(book.primaryFile?.bookType);
   }
 

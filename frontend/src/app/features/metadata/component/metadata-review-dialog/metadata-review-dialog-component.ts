@@ -1,7 +1,7 @@
 import {Component, computed, effect, inject, OnInit, signal, untracked, ViewChild} from '@angular/core';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {FetchedProposal, MetadataTaskService} from '../../../book/service/metadata-task';
-import {BookService} from '../../../book/service/book.service';
+import {BookQueryService} from '../../../book/data/book-query.service';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {Button} from '@openng/optimus-ui/button';
 import {Divider} from '@openng/optimus-ui/divider';
@@ -12,7 +12,6 @@ import {MetadataPickerComponent} from '../book-metadata-center/metadata-picker/m
 import {DecimalPipe} from '@angular/common';
 import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {injectQuery, QueryClient} from '@tanstack/angular-query';
-import {retryTransientQueryError} from '../../../../core/data/query-transport';
 
 @Component({
   selector: 'app-metadata-review-dialog-component',
@@ -26,7 +25,7 @@ export class MetadataReviewDialogComponent implements OnInit {
   private readonly config = inject(DynamicDialogConfig);
   private readonly dialogRef = inject(DynamicDialogRef);
   private readonly metadataTaskService = inject(MetadataTaskService);
-  private readonly bookService = inject(BookService);
+  private readonly bookQueryService = inject(BookQueryService);
   private readonly queryClient = inject(QueryClient);
 
   @ViewChild(MetadataPickerComponent)
@@ -36,9 +35,9 @@ export class MetadataReviewDialogComponent implements OnInit {
   readonly currentIndex = signal(0);
   private readonly currentBookId = computed(() => this.proposals()[this.currentIndex()]?.bookId ?? null);
   private readonly bookDetailQuery = injectQuery(() => ({
-    ...this.bookService.bookDetailQueryOptions(this.currentBookId() ?? -1, true),
+    ...this.bookQueryService.detail(this.currentBookId() ?? -1, {withDescription: true}),
     enabled: this.currentBookId() != null,
-    retry: retryTransientQueryError,
+    refetchOnWindowFocus: false,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly loading = computed(() => this.currentBook() === null);

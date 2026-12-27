@@ -9,7 +9,8 @@ import {getTranslocoModule} from '../../../../../core/testing/transloco-testing'
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
-import {Book, BookMetadata} from '../../../../book/model/book.model';
+import type {BookDetail} from '../../../../book/data/book-response.models';
+import {BookMetadata} from '../../../../book/model/book.model';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 import type {MetadataSearchParams, MetadataSearchResult} from '../../../sources/metadata-source-query.models';
 import {MetadataPickerComponent} from '../metadata-picker/metadata-picker.component';
@@ -18,7 +19,7 @@ import {MetadataSearcherComponent} from './metadata-searcher.component';
 @Component({selector: 'app-metadata-picker', template: '', standalone: true})
 class PickerStub {
   readonly fetchedMetadata = input<BookMetadata>();
-  readonly book = input<Book | null>();
+  readonly book = input<BookDetail | null>();
   readonly goBack = output<boolean>();
 }
 
@@ -68,9 +69,10 @@ describe('MetadataSearcherComponent', () => {
     },
   });
 
-  const book = (id = 1) => ({
+  const book = (id = 1): BookDetail => ({
     id,
     libraryId: 1,
+    libraryName: 'Library',
     metadata: {bookId: id, title: 'Dune', authors: ['Frank Herbert'], isbn13: '9780441013593'},
   });
 

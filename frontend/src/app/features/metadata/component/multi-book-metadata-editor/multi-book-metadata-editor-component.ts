@@ -2,7 +2,7 @@ import {Component, computed, inject, signal} from '@angular/core';
 import {Tab, TabList, TabPanel, TabPanels, Tabs} from '@openng/optimus-ui/tabs';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {bookActionPermissions} from '../../../book/data/book-actions';
-import {BookService} from '../../../book/service/book.service';
+import {BookQueryService} from '../../../book/data/book-query.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {MetadataEditorComponent} from '../book-metadata-center/metadata-editor/metadata-editor.component';
 import {MetadataSearcherComponent} from '../book-metadata-center/metadata-searcher/metadata-searcher.component';
@@ -32,7 +32,7 @@ export class MultiBookMetadataEditorComponent {
 
   private readonly config = inject(DynamicDialogConfig);
   readonly ref = inject(DynamicDialogRef);
-  private readonly bookService = inject(BookService);
+  private readonly bookQueryService = inject(BookQueryService);
   private readonly userService = inject(UserService);
   bookIds: number[] = this.config.data?.bookIds ?? [];
   loading = false;
@@ -40,8 +40,9 @@ export class MultiBookMetadataEditorComponent {
   private readonly currentIndex = signal(0);
   private readonly currentBookId = computed(() => this.bookIds[this.currentIndex()] ?? null);
   private readonly bookDetailQuery = injectQuery(() => ({
-    ...this.bookService.bookDetailQueryOptions(this.currentBookId() ?? -1, true),
+    ...this.bookQueryService.detail(this.currentBookId() ?? -1, {withDescription: true}),
     enabled: this.currentBookId() != null,
+    refetchOnWindowFocus: false,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly position = computed(() => ({current: this.currentIndex() + 1, total: this.bookIds.length}));

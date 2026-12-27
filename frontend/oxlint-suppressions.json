@@ -224,9 +224,6 @@
     }
   },
   "src/app/features/book/components/shelf-assigner/shelf-assigner.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
     "typescript/no-floating-promises": {
       "count": 1
     },
@@ -511,9 +508,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 2
-    },
-    "typescript/require-await": {
-      "count": 1
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {

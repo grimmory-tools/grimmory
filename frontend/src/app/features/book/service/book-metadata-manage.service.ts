@@ -3,6 +3,7 @@ import {Observable, of} from 'rxjs';
 import {HttpClient, HttpEventType, HttpParams, HttpRequest} from '@angular/common/http';
 import {catchError, filter, map, tap, mergeMap} from 'rxjs/operators';
 import {Book, BookMetadata, BulkMetadataUpdateRequest, MetadataUpdateWrapper} from '../model/book.model';
+import type {BookDetail} from '../data/book-response.models';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
@@ -190,7 +191,7 @@ export class BookMetadataManageService {
     );
   }
 
-  supportsDualCovers(book: Book): boolean {
+  supportsDualCovers(book: BookDetail): boolean {
     const allFiles = [book.primaryFile, ...(book.alternativeFormats ?? [])].filter(f => f?.bookType);
     const hasAudiobook = allFiles.some(f => f!.bookType === 'AUDIOBOOK');
     const hasEbook = allFiles.some(f => f!.bookType !== 'AUDIOBOOK');

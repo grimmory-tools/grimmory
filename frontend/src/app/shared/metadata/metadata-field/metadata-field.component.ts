@@ -13,7 +13,7 @@ import {Textarea} from '@openng/optimus-ui/textarea';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 
 import {FacetSuggestionsDirective} from '../../../features/book/components/facet-suggestions.directive';
-import type {Book} from '../../../features/book/model/book.model';
+import type {BookDetail} from '../../../features/book/data/book-response.models';
 import {isFieldEmbeddable} from '../embeddable-fields.config';
 import type {MetadataField} from '../metadata-fields';
 
@@ -49,7 +49,7 @@ export class MetadataFieldComponent {
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
 
   readonly field = input.required<MetadataField>();
-  readonly book = input.required<Book>();
+  readonly book = input.required<BookDetail>();
   readonly size = input<'small'>();
   readonly rows = input(4);
   readonly controlOnly = input(false);

@@ -6,7 +6,7 @@ import {Button} from '@openng/optimus-ui/button';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {BookService} from '../../../book/service/book.service';
+import {BookQueryService} from '../../../book/data/book-query.service';
 import {BookMetadataManageService} from '../../../book/service/book-metadata-manage.service';
 import {MetadataSourceQueryService} from '../../sources/metadata-source-query.service';
 import type {CoverImage, CoverSearchParams} from '../../sources/metadata-source-query.models';
@@ -34,7 +34,7 @@ export class CoverSearchComponent {
   private readonly fb = inject(FormBuilder);
   private readonly dynamicDialogConfig = inject(DynamicDialogConfig);
   protected readonly dynamicDialogRef = inject(DynamicDialogRef);
-  private readonly bookService = inject(BookService);
+  private readonly bookQueryService = inject(BookQueryService);
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
   private readonly sources = inject(MetadataSourceQueryService);
   private readonly queryClient = inject(QueryClient);
@@ -60,7 +60,10 @@ export class CoverSearchComponent {
 
   constructor() {
     const explicitCoverType = this.dynamicDialogConfig.data.coverType;
-    this.bookService.ensureBookDetail(this.bookId, true).then(book => {
+    this.queryClient.query({
+      ...this.bookQueryService.detail(this.bookId, {withDescription: true}),
+      staleTime: 'static',
+    }).then(book => {
       if (!explicitCoverType && book.primaryFile?.bookType === 'AUDIOBOOK') {
         this.coverType = 'audiobook';
       }

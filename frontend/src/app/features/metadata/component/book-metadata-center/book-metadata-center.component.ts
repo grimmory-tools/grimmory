@@ -4,9 +4,8 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationSkipped, NavigationStart, Router} from '@angular/router';
 import {UserService} from '../../../settings/user-management/user.service';
 import {bookActionPermissions} from '../../../book/data/book-actions';
-import {Book} from '../../../book/model/book.model';
 import {filter, map, take} from 'rxjs/operators';
-import {BookService} from '../../../book/service/book.service';
+import {BookQueryService} from '../../../book/data/book-query.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {translateSignal, TranslocoPipe} from '@jsverse/transloco';
@@ -59,7 +58,7 @@ enum BookMetadataTab {
 export class BookMetadataCenterComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly bookService = inject(BookService);
+  private readonly bookQueryService = inject(BookQueryService);
   private readonly userService = inject(UserService);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly destroyRef = inject(DestroyRef);
@@ -74,18 +73,11 @@ export class BookMetadataCenterComponent implements OnInit {
   private readonly currentBookId = signal<number | null>(this.config?.data?.bookId ?? null);
   private readonly bookQuery = injectQuery(() => {
     const bookId = this.currentBookId();
-
-    if (bookId == null) {
-      return {
-        queryKey: ['books', 'detail', -1, true] as const,
-        queryFn: async (): Promise<Book> => {
-          throw new Error('No book selected');
-        },
-        enabled: false,
-      };
-    }
-
-    return this.bookService.bookDetailQueryOptions(bookId, true);
+    return {
+      ...this.bookQueryService.detail(bookId ?? -1, {withDescription: true}),
+      enabled: bookId != null,
+      refetchOnWindowFocus: false,
+    };
   });
   readonly book = computed(() => this.bookQuery.data() ?? null);
   protected readonly libraryPosition = computed(() => {

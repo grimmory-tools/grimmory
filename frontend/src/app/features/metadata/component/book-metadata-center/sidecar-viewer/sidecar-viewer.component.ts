@@ -1,7 +1,7 @@
 import {Component, computed, inject, input} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {injectMutation, injectQuery, QueryClient} from '@tanstack/angular-query';
-import {Book} from '../../../../book/model/book.model';
+import type {BookDetail} from '../../../../book/data/book-response.models';
 import {withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
 import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
 import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
@@ -26,7 +26,7 @@ export class SidecarViewerComponent {
   private readonly sources = inject(MetadataSourceQueryService);
   private readonly queryClient = inject(QueryClient);
   private readonly t = inject(TranslocoService);
-  readonly book = input<Book | null>(null);
+  readonly book = input<BookDetail | null>(null);
   readonly currentBookId = computed(() => this.book()?.id ?? null);
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
 

@@ -2,7 +2,8 @@ import {inject, Service} from '@angular/core';
 import {Observable, throwError, from} from 'rxjs';
 import {HttpClient, HttpEventType, HttpRequest} from '@angular/common/http';
 import {catchError, filter, map, tap} from 'rxjs/operators';
-import {AdditionalFile, AdditionalFileType, Book, DetachBookFileResponse} from '../model/book.model';
+import {AdditionalFile, AdditionalFileType, DetachBookFileResponse} from '../model/book.model';
+import type {BookDetail} from '../data/book-response.models';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
 import {FileDownloadService} from '../../../shared/service/file-download.service';
@@ -35,12 +36,12 @@ export class BookFileService {
     return this.http.get<Blob>(url, {responseType: 'blob' as 'json'});
   }
 
-  downloadFile(book: Book): void {
+  downloadFile(book: BookDetail): void {
     const downloadUrl = `${this.url}/${book.id}/download`;
     this.fileDownloadService.downloadFile(downloadUrl, book.primaryFile?.fileName ?? 'book');
   }
 
-  downloadAllFiles(book: Book): void {
+  downloadAllFiles(book: BookDetail): void {
     const downloadUrl = `${this.url}/${book.id}/download-all`;
     const filename = book.metadata?.title
       ? `${book.metadata.title.replace(/[^a-zA-Z0-9\-_]/g, '_')}.zip`
@@ -161,7 +162,7 @@ export class BookFileService {
     );
   }
 
-  downloadAdditionalFile(book: Book, fileId: number): void {
+  downloadAdditionalFile(book: BookDetail, fileId: number): void {
     const additionalFile = [
       ...(book.alternativeFormats ?? []),
       ...(book.supplementaryFiles ?? [])

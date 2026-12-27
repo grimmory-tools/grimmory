@@ -8,7 +8,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {API_CONFIG} from '../../../../../core/config/api-config';
 import {flushQueryAsync} from '../../../../../core/testing/query-testing';
-import {Book} from '../../../../book/model/book.model';
+import type {BookDetail} from '../../../../book/data/book-response.models';
+import {bookQueryKeys} from '../../../../book/data/book-query-keys';
 import {bookDetailQueryKey} from '../../../../book/service/book-query-keys';
 import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
 import {metadataSourceQueryKeys} from '../../../sources/metadata-source-query-keys';
@@ -42,7 +43,7 @@ describe('SidecarViewerComponent', () => {
   }));
   const translate = vi.fn((key: string) => `${langChanges.value === 'en' ? 'translated' : langChanges.value}:${key}`);
 
-  const book = (id: number): Book => ({id, libraryId: 1, libraryName: 'Library'});
+  const book = (id: number): BookDetail => ({id, libraryId: 1, libraryName: 'Library'});
 
   beforeEach(() => {
     langChanges = new BehaviorSubject('en');
@@ -192,6 +193,7 @@ describe('SidecarViewerComponent', () => {
     status = 'CONFLICT';
     const component = await createComponent(12);
     queryClient.setQueryData(bookDetailQueryKey(12, true), book(12));
+    queryClient.setQueryData(bookQueryKeys.detail(12, true), book(12));
 
     component.importFromSidecar();
     await flushQueryAsync();
@@ -202,5 +204,6 @@ describe('SidecarViewerComponent', () => {
 
     expect(component.syncStatus()).toBe('IN_SYNC');
     expect(queryClient.getQueryState(bookDetailQueryKey(12, true))?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(bookQueryKeys.detail(12, true))?.isInvalidated).toBe(true);
   });
 });
