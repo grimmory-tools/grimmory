@@ -36,7 +36,7 @@ function resolveModifierPlaceholders(block: string, values: Record<string, strin
   });
 }
 
-function checkAllPlaceholdersPresent(block: string, values: Record<string, string>): boolean {
+function checkAllPlaceholdersPresent(block: string, values: Partial<Record<string, string>>): boolean {
   const matches = [...block.matchAll(MODIFIER_PLACEHOLDER_REGEX)];
   return matches.every(m => values[m[1]]?.trim());
 }

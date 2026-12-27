@@ -115,7 +115,7 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
       this.reviewBeforeApply = this.currentMetadataOptions.reviewBeforeApply || false;
       this.replaceMode = this.currentMetadataOptions.replaceMode || 'REPLACE_MISSING';
 
-      const backendFieldOptions = this.deepCloneFieldOptions(this.currentMetadataOptions.fieldOptions as FieldOptions || {});
+      const backendFieldOptions = this.deepCloneFieldOptions(this.currentMetadataOptions.fieldOptions ?? {});
       for (const field of this.fields) {
         if (!backendFieldOptions[field]) {
           backendFieldOptions[field] = {p1: null, p2: null, p3: null, p4: null};
@@ -133,7 +133,7 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     }
   }
 
-  private deepCloneFieldOptions(fieldOptions: FieldOptions): FieldOptions {
+  private deepCloneFieldOptions(fieldOptions: Partial<FieldOptions>): FieldOptions {
     const cloned = {} as FieldOptions;
     for (const field of this.fields) {
       cloned[field] = {

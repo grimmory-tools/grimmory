@@ -457,7 +457,7 @@ export class UserService {
     };
     this.http.put<void>(`${this.userUrl}/${userId}/settings`, payload, {
       headers: { 'Content-Type': 'application/json' },
-      responseType: 'text' as 'json'
+      responseType: 'text'
     }).subscribe({
       next: () => {
         const currentUser = this.currentUser();
