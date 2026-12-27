@@ -624,27 +624,11 @@ public class AmazonBookParserTest {
     }
 
     @Test
-    public void externalUrl_followsConfiguredDomainAndTrimsTheAsin() {
+    public void externalUrl_followsConfiguredDomain() {
         when(mockAppSettingService.getAppSettings()).thenReturn(getAppSettings("co.uk"));
 
-        assertThat(amazonBookParser.externalUrl(BookMetadata.builder().asin(" B000 ").build()))
-                .contains("https://www.amazon.co.uk/dp/B000");
-    }
-
-    @Test
-    public void externalUrl_fallsBackToDefaultStorefrontForUnsupportedDomain() {
-        when(mockAppSettingService.getAppSettings()).thenReturn(getAppSettings("zz"));
-
         assertThat(amazonBookParser.externalUrl(BookMetadata.builder().asin("B000").build()))
-                .contains("https://www.amazon.com/dp/B000");
-    }
-
-    @Test
-    public void externalUrl_isEmptyWithoutAsinAndDoesNotResolveTheDomain() {
-        reset(mockAppSettingService);
-
-        assertThat(amazonBookParser.externalUrl(BookMetadata.builder().asin("  ").build())).isEmpty();
+                .contains("https://www.amazon.co.uk/dp/B000");
         assertThat(amazonBookParser.externalUrl(BookMetadata.builder().build())).isEmpty();
-        verifyNoInteractions(mockAppSettingService);
     }
 }

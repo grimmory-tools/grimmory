@@ -344,7 +344,7 @@ public class HardcoverParser implements BookParser {
 
     @Override
     public Optional<String> externalUrl(BookMetadata stored) {
-        return ParserUtils.trimmedOrEmpty(stored.getHardcoverId()).map(this::buildExternalUrl);
+        return Optional.ofNullable(stored.getHardcoverId()).map(this::buildExternalUrl);
     }
 
     private String buildExternalUrl(String slug) {

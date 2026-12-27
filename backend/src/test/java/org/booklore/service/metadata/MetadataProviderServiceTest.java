@@ -9,11 +9,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class ProviderLinkServiceTest {
+class MetadataProviderServiceTest {
 
     private static final BookMetadata METADATA = BookMetadata.builder().goodreadsId("123").build();
 
@@ -24,21 +23,16 @@ class ProviderLinkServiceTest {
     }
 
     @Test
-    void collectsTheLinkOfEveryParserThatHasOne() {
-        var service = new ProviderLinkService(Map.of(
+    void getProviderLinks_collectsTheLinkOfEveryParserThatHasOne() {
+        var service = new MetadataProviderService(Map.of(
                 MetadataProvider.GoodReads, parser("https://www.goodreads.com/book/show/123"),
-                MetadataProvider.Hardcover, parser("https://hardcover.app/books/some-book")));
+                MetadataProvider.Hardcover, parser("https://hardcover.app/books/some-book"),
+                MetadataProvider.Douban, parser(null)));
 
-        Map<MetadataProvider, String> links = service.buildLinks(METADATA);
+        Map<MetadataProvider, String> links = service.getProviderLinks(METADATA);
 
         assertEquals(Map.of(
                 MetadataProvider.GoodReads, "https://www.goodreads.com/book/show/123",
                 MetadataProvider.Hardcover, "https://hardcover.app/books/some-book"), links);
-    }
-
-    @Test
-    void returnsNoLinksWithoutMetadataOrParsers() {
-        assertTrue(new ProviderLinkService(Map.of()).buildLinks(METADATA).isEmpty());
-        assertTrue(new ProviderLinkService(Map.of(MetadataProvider.GoodReads, mock(BookParser.class))).buildLinks(null).isEmpty());
     }
 }

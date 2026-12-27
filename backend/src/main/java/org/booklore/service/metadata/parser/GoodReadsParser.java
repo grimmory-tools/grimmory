@@ -284,7 +284,7 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
 
     @Override
     public Optional<String> externalUrl(BookMetadata stored) {
-        return ParserUtils.trimmedOrEmpty(stored.getGoodreadsId()).map(this::buildExternalUrl);
+        return Optional.ofNullable(stored.getGoodreadsId()).map(this::buildExternalUrl);
     }
 
     private String buildExternalUrl(String goodreadsId) {

@@ -15,6 +15,7 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.*;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.metadata.MetadataProviderService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
@@ -25,7 +26,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
-import org.booklore.service.metadata.ProviderLinkService;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -87,7 +87,7 @@ class BookServiceTest {
     @Mock
     private EntityManager entityManager;
     @Mock
-    private ProviderLinkService providerLinkService;
+    private MetadataProviderService metadataProviderService;
 
     @InjectMocks
     private BookService bookService;
@@ -145,7 +145,7 @@ class BookServiceTest {
         when(bookMapper.toBook(entity)).thenReturn(mappedBook);
         when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
         Map<MetadataProvider, String> providerLinks = Map.of(MetadataProvider.GoodReads, "https://www.goodreads.com/book/show/123");
-        when(providerLinkService.buildLinks(mappedBook.getMetadata())).thenReturn(providerLinks);
+        when(metadataProviderService.getProviderLinks(mappedBook.getMetadata())).thenReturn(providerLinks);
 
         try (MockedStatic<FileUtils> fileUtilsMock = mockStatic(FileUtils.class)) {
             fileUtilsMock.when(() -> FileUtils.getBookFullPath(entity)).thenReturn(pdfPath);

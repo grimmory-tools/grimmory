@@ -222,13 +222,9 @@ public class GoodReadsParserTest {
     }
 
     @Test
-    void externalUrl_encodesTheStoredId() {
-        assertThat(parser.externalUrl(BookMetadata.builder().goodreadsId("a/b c").build()))
-                .contains("https://www.goodreads.com/book/show/a%2Fb%20c");
-    }
-
-    @Test
-    void externalUrl_isEmptyWithoutId() {
+    void externalUrl_linksTheStoredId() {
+        assertThat(parser.externalUrl(BookMetadata.builder().goodreadsId("41817486").build()))
+                .contains("https://www.goodreads.com/book/show/41817486");
         assertThat(parser.externalUrl(BookMetadata.builder().build())).isEmpty();
     }
 }

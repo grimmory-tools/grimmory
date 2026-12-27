@@ -453,7 +453,7 @@ public class GoogleParser implements BookParser {
 
     @Override
     public Optional<String> externalUrl(BookMetadata stored) {
-        return ParserUtils.trimmedOrEmpty(stored.getGoogleId())
+        return Optional.ofNullable(stored.getGoogleId())
                 .map(id -> UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE).build(id).toString());
     }
 

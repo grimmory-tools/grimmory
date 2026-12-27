@@ -36,10 +36,6 @@ public class BookMetadata {
     private AudiobookMetadata audiobookMetadata;
     private ComicMetadata comicMetadata;
 
-    /**
-     * Read-only links to this book's page on each metadata provider, built by the server from the
-     * stored provider IDs. Only filled by the single-book endpoint.
-     */
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
     private Map<MetadataProvider, String> providerLinks;
 

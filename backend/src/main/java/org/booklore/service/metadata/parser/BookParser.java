@@ -22,11 +22,7 @@ public interface BookParser {
 
     BookMetadata fetchTopMetadata(Book book, FetchMetadataRequest fetchMetadataRequest);
 
-    /**
-     * Link to a stored book's page on this provider, built from the provider ID saved on the book and
-     * from the provider's settings (for example its regional domain). Empty when the book has no ID for
-     * this provider, or the provider has no public page to link to.
-     */
+    /** Link to the book's page on this provider, or empty if it has no ID for it or links aren't supported. */
     default Optional<String> externalUrl(BookMetadata stored) {
         return Optional.empty();
     }

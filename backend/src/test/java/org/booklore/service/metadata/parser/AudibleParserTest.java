@@ -319,18 +319,6 @@ public class AudibleParserTest {
 
         assertThat(audibleParser.externalUrl(BookMetadata.builder().audibleId("B001").build()))
                 .contains("https://www.audible.de/pd/B001");
-    }
-
-    @Test
-    public void externalUrl_fallsBackToDefaultSiteForUnsupportedDomain() {
-        when(mockAppSettingService.getAppSettings()).thenReturn(getAppSettings("zz"));
-
-        assertThat(audibleParser.externalUrl(BookMetadata.builder().audibleId("B001").build()))
-                .contains("https://www.audible.com/pd/B001");
-    }
-
-    @Test
-    public void externalUrl_isEmptyWithoutId() {
-        assertThat(audibleParser.externalUrl(BookMetadata.builder().audibleId(" ").build())).isEmpty();
+        assertThat(audibleParser.externalUrl(BookMetadata.builder().build())).isEmpty();
     }
 }

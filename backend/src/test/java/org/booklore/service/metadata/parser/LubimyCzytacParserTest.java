@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.net.ConnectException;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -292,6 +293,13 @@ class LubimyCzytacParserTest {
 
             return new String(is.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    @Test
+    void externalUrl_linksTheStoredId() {
+        assertEquals(Optional.of("https://lubimyczytac.pl/ksiazka/240310/ksiazka"),
+                parser.externalUrl(BookMetadata.builder().lubimyczytacId("240310").build()));
+        assertTrue(parser.externalUrl(BookMetadata.builder().build()).isEmpty());
     }
 
     private void mockResponseThrow(String urlPrefix, Throwable exception) throws Exception {

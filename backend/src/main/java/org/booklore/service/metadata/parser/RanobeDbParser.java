@@ -65,7 +65,7 @@ public class RanobeDbParser implements BookParser {
 
     @Override
     public Optional<String> externalUrl(BookMetadata stored) {
-        return ParserUtils.trimmedOrEmpty(stored.getRanobedbId()).map(this::buildExternalUrl);
+        return Optional.ofNullable(stored.getRanobedbId()).map(this::buildExternalUrl);
     }
 
     private String buildExternalUrl(String id) {

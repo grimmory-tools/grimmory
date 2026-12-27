@@ -177,7 +177,7 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
 
     @Override
     public Optional<String> externalUrl(BookMetadata stored) {
-        return ParserUtils.trimmedOrEmpty(stored.getAudibleId()).map(this::buildExternalURI);
+        return Optional.ofNullable(stored.getAudibleId()).map(this::buildExternalURI);
     }
 
     private String buildExternalURI(String asin) {
