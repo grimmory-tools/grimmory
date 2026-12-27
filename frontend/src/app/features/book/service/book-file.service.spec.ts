@@ -101,7 +101,7 @@ describe('BookFileService', () => {
 
     const request = httpTestingController.expectOne(req => req.urlWithParams.endsWith('/api/v1/books/7/content?bookType=EPUB'));
     expect(request.request.method).toBe('GET');
-    expect(request.request.urlWithParams).toBe('http://localhost:6060/api/v1/books/7/content?bookType=EPUB');
+    expect(request.request.urlWithParams).toBe(`${window.location.origin}/api/v1/books/7/content?bookType=EPUB`);
     expect(request.request.responseType).toBe('blob');
 
     request.flush(responseBlob);
@@ -131,17 +131,17 @@ describe('BookFileService', () => {
 
     expect(fileDownloadService.downloadFile).toHaveBeenNthCalledWith(
       1,
-      'http://localhost:6060/api/v1/books/5/download',
+      `${window.location.origin}/api/v1/books/5/download`,
       'main.epub',
     );
     expect(fileDownloadService.downloadFile).toHaveBeenNthCalledWith(
       2,
-      'http://localhost:6060/api/v1/books/5/download-all',
+      `${window.location.origin}/api/v1/books/5/download-all`,
       'Title__Volume_1.zip',
     );
     expect(fileDownloadService.downloadFile).toHaveBeenNthCalledWith(
       3,
-      'http://localhost:6060/api/v1/books/5/files/53/download',
+      `${window.location.origin}/api/v1/books/5/files/53/download`,
       'notes.pdf',
     );
   });

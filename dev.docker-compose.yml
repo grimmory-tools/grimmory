@@ -46,6 +46,7 @@ services:
         pnpm install --frozen-lockfile --ignore-scripts
         pnpm -C frontend exec ng serve --host 0.0.0.0 --watch --configuration development
     environment:
+      - BACKEND_HOST=backend
       - NODE_ENV=development
       - PNPM_HOME=/pnpm
       - PNPM_CONFIG_STORE_DIR=/workspace/node_modules/.pnpm-store

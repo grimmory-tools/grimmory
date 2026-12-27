@@ -31,7 +31,7 @@ describe('BookdropService', () => {
     service.getPendingFiles().subscribe();
 
     const request = httpTestingController.expectOne(
-      'http://localhost:6060/api/v1/bookdrop/files?status=pending&page=0&size=50'
+      `${window.location.origin}/api/v1/bookdrop/files?status=pending&page=0&size=50`
     );
     expect(request.request.method).toBe('GET');
     request.flush({content: [], page: {totalElements: 0, totalPages: 0, number: 0, size: 50}});
