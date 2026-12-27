@@ -686,9 +686,12 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
                 comic.getTeamCredits(), comic.getStoryArcCredits(),
                 comic.getLocationCredits(), comic.getSiteDetailUrl());
 
+        String comicvineUrl = comic.getSiteDetailUrl();
+
         BookMetadata metadata = BookMetadata.builder()
                 .provider(MetadataProvider.Comicvine)
                 .comicvineId(PREFIX_ISSUE + comic.getId())
+                .comicvineUrl(comicvineUrl)
                 .title(formattedTitle)
                 .authors(authors)
                 .thumbnailUrl(comic.getImage() != null ? comic.getImage().getMediumUrl() : null)
@@ -698,7 +701,7 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
                 .seriesTotal(seriesTotal)
                 .publisher(publisher)
                 .publishedDate(safeParseDate(dateToUse))
-                .externalUrl(comic.getSiteDetailUrl())
+                .externalUrl(comicvineUrl)
                 .comicMetadata(comicMetadata)
                 .build();
 

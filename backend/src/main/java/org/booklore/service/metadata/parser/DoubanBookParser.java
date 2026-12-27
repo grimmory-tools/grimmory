@@ -245,14 +245,17 @@ public class DoubanBookParser implements BookParser {
                     }
 
                     if (doubanId != null && !title.isEmpty()) {
+                        String doubanUrl = getBookUri(doubanId);
+
                         BookMetadata metadata = BookMetadata.builder()
                                 .provider(MetadataProvider.Douban)
-                                .externalUrl(getBookUri(doubanId))
+                                .externalUrl(doubanUrl)
                                 .title(title)
                                 .doubanId(doubanId)
                                 .thumbnailUrl(coverUrl)
                                 .publisher(publisher)
                                 .doubanRating(rating)
+                                .doubanUrl(doubanUrl)
                                 .authors(authors)
                                 .build();
 

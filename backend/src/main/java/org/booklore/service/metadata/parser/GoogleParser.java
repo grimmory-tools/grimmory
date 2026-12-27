@@ -274,13 +274,14 @@ public class GoogleParser implements BookParser {
             pageCount = null;
         }
 
-        String externalUrl = getExternalUrl(volumeInfo);
+        String externalUrl = buildExternalUrl(volumeInfo);
         
         SeriesData seriesData = extractSeriesInfo(volumeInfo);
 
         return BookMetadata.builder()
                 .provider(MetadataProvider.Google)
                 .googleId(item.getId())
+                .googleUrl(externalUrl)
                 .title(cleanTitle(volumeInfo.getTitle()))
                 .subtitle(volumeInfo.getSubtitle())
                 .publisher(volumeInfo.getPublisher())
@@ -457,7 +458,7 @@ public class GoogleParser implements BookParser {
                 .map(id -> UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE).build(id).toString());
     }
 
-    private String getExternalUrl(GoogleBooksApiResponse.Item.VolumeInfo volumeInfo) {
+    private String buildExternalUrl(GoogleBooksApiResponse.Item.VolumeInfo volumeInfo) {
         // Prefer canonical volume link, then info link
         if (volumeInfo.getCanonicalVolumeLink() != null && !volumeInfo.getCanonicalVolumeLink().isBlank()) {
             return volumeInfo.getCanonicalVolumeLink();

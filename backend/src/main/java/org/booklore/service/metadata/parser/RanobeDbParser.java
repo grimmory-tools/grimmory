@@ -396,6 +396,7 @@ public class RanobeDbParser implements BookParser {
                     .externalUrl(externalUrl)
                     .ranobedbId(String.valueOf(book.getId()))
                     .ranobedbRating(book.getRating() != null ? book.getRating().getScore() / 2.0 : null)
+                    .ranobedbUrl(externalUrl)
                     .title(title) 
                     .subtitle(subtitle)
                     .authors(authors)
