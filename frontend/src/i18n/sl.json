@@ -18,7 +18,7 @@
     "next": "Naprej",
     "submit": "Pošlji",
     "remove": "Odstrani",
-    "clear": "",
+    "clear": "Počisti",
     "edit": "Uredi",
     "info": "Informacije",
     "select": "Izberi",
@@ -26,8 +26,8 @@
     "discard": "Zavrzi",
     "review": "Preglej",
     "libraryPathInaccessible": "Pot do knjižnice ni dostopna",
-    "on": "",
-    "off": "",
+    "on": "Vklopljeno",
+    "off": "Izklopljeno",
     "moreActionsFor": "",
     "loadError": "",
     "dialogLoadError": "",
@@ -292,7 +292,7 @@
       "maxWidthDesc": "Omeji največjo širino bralnega območja za lažje sledenje vrsticam.",
       "maxHeight": "Največja višina",
       "maxHeightDesc": "Omeji največjo višino bralnega območja, da ustreza tvojemu zaslonu.",
-      "navigation": "",
+      "navigation": "Navigacija",
       "tapToTurnPage": "",
       "tapToTurnPageDesc": ""
     },
@@ -341,7 +341,7 @@
       "automatic": "Samodejno",
       "paginated": "Strani",
       "infinite": "Neskončno",
-      "longStrip": "",
+      "longStrip": "Dolg trak (Long Strip)",
       "gray": "Siva",
       "black": "Črna",
       "white": "Bela"
@@ -455,7 +455,7 @@
     "description": "Prilagodi način prikaza knjig v svoji knjižnici, vključno z mrežo, možnostmi razvrščanja in obnašanjem stranske vrstice.",
     "saveFailedDetail": "",
     "language": {
-      "label": "",
+      "label": "Jezik",
       "savedDetail": ""
     },
     "uiFont": {
@@ -464,7 +464,7 @@
       "savedDetail": ""
     },
     "theme": {
-      "sectionTitle": "",
+      "sectionTitle": "Prikaz",
       "sectionDesc": "",
       "oledDarkMode": "",
       "savedDetail": "",
@@ -473,20 +473,20 @@
       "customPrimaryColors": {
         "red": "",
         "orange": "",
-        "amber": "",
+        "amber": "Jantarna",
         "yellow": "",
         "lime": "",
-        "green": "",
+        "green": "Zelena",
         "emerald": "",
         "teal": "",
         "cyan": "",
         "sky": "",
-        "blue": "",
+        "blue": "Modra",
         "indigo": "",
         "violet": "",
-        "purple": "",
+        "purple": "Vijolična",
         "fuchsia": "",
-        "pink": "",
+        "pink": "Rožnata",
         "rose": ""
       }
     },
@@ -504,8 +504,8 @@
       "selectDirection": "Izberi smer",
       "addScroller": "Dodaj drsnik",
       "resetToDefault": "Ponastavi na privzeto",
-      "saveSettings": "",
-      "saveSuccess": "",
+      "saveSettings": "Shrani nastavitve",
+      "saveSuccess": "Nastavitve shranjene",
       "saveSuccessDetail": "",
       "scrollerTypes": {
         "lastRead": "Nadaljuj z branjem",
@@ -513,8 +513,8 @@
         "latestAdded": "Zadnje dodano",
         "recentlyFinished": "",
         "random": "Odkrij nekaj novega",
-        "library": "",
-        "shelf": "",
+        "library": "Knjižnica",
+        "shelf": "Polica",
         "magicShelf": "Čarobna polica",
         "default": "Drsnik"
       },
@@ -1098,7 +1098,7 @@
     "deleteSuccess": "Uporabnik uspešno izbrisan",
     "deleteError": "Brisanje uporabnika ni uspelo",
     "opdsCopied": "Končna točka OPDS skopirana v odložišče",
-    "copyFailed": "",
+    "copyFailed": "Kopiranje ni uspelo",
     "komgaCopied": "Končna točka Komga API skopirana v odložišče",
     "sortUpdateSuccess": "Vrstni red razvrščanja uspešno posodobljen",
     "sortUpdateError": "Posodobitev vrstnega reda razvrščanja ni uspela",
@@ -1138,8 +1138,8 @@
         "minutes": "",
         "hours": "",
         "dayOfMonth": "",
-        "month": "",
-        "dayOfWeek": ""
+        "month": "Mesec",
+        "dayOfWeek": "Dan v tednu"
       }
     },
     "buttons": {
@@ -1214,25 +1214,25 @@
       "USER_UPDATED": "",
       "USER_DELETED": "",
       "PASSWORD_CHANGED": "",
-      "LIBRARY_CREATED": "",
-      "LIBRARY_UPDATED": "",
+      "LIBRARY_CREATED": "Knjižnica ustvarjena",
+      "LIBRARY_UPDATED": "Knjižnica posodobljena",
       "LIBRARY_DELETED": "",
       "LIBRARY_SCANNED": "",
       "BOOK_UPLOADED": "",
       "BOOK_DELETED": "",
       "PERMISSIONS_CHANGED": "",
       "METADATA_UPDATED": "",
-      "SETTINGS_UPDATED": "",
+      "SETTINGS_UPDATED": "Nastavitve posodobljene",
       "OIDC_CONFIG_CHANGED": "",
       "TASK_EXECUTED": "",
       "BOOK_SENT": "",
       "SHELF_CREATED": "",
-      "SHELF_UPDATED": "",
+      "SHELF_UPDATED": "Polica posodobljena",
       "SHELF_DELETED": "",
       "MAGIC_SHELF_CREATED": "",
       "MAGIC_SHELF_UPDATED": "",
       "MAGIC_SHELF_DELETED": "",
-      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_CREATED": "Ponudnik e-pošte ustvarjen",
       "EMAIL_PROVIDER_UPDATED": "",
       "EMAIL_PROVIDER_DELETED": "",
       "OPDS_USER_CREATED": "",
@@ -1244,7 +1244,7 @@
       "DUPLICATE_BOOKS_MERGED": "",
       "BOOK_FILE_DETACHED": "",
       "AUTHOR_METADATA_UPDATED": "",
-      "AUTHOR_DELETED": "",
+      "AUTHOR_DELETED": "Avtor izbrisan",
       "LOGOUT": "",
       "BACKCHANNEL_LOGOUT": "",
       "OIDC_GROUP_MAPPING_CREATED": "",
@@ -1253,7 +1253,7 @@
       "OIDC_CONNECTION_TEST": "",
       "OIDC_FORCE_ONLY_MODE_CHANGED": "",
       "OIDC_LOGIN_SUCCESS": "",
-      "OIDC_LOGIN_FAILED": "",
+      "OIDC_LOGIN_FAILED": "Prijava OIDC ni uspela",
       "OIDC_USER_PROVISIONED": "",
       "OIDC_ACCOUNT_LINKED": ""
     }
@@ -1338,7 +1338,7 @@
       "syncModeHint": "Nadzira, kako se skupine OIDC sinhronizirajo z uporabniškimi dovoljenji ob prijavi.",
       "addMapping": "Dodaj preslikavo",
       "colGroupClaim": "Zahteva skupine",
-      "colAdmin": "",
+      "colAdmin": "Skrbnik",
       "colPermissions": "Dovoljenja",
       "colLibraries": "Knjižnice",
       "colDescription": "Opis",
@@ -1352,7 +1352,7 @@
       "permissionsLabel": "Dovoljenja",
       "librariesLabel": "Dostop do knjižnice",
       "syncModes": {
-        "disabled": "",
+        "disabled": "Onemogočeno",
         "onLoginReplace": "",
         "onLoginAdditive": ""
       }
@@ -1668,13 +1668,13 @@
       "failedToLoadBook": "Nalaganje knjige ni uspelo",
       "annotationColors": {
         "yellow": "",
-        "green": "",
-        "blue": "",
-        "pink": "",
+        "green": "Zelena",
+        "blue": "Modra",
+        "pink": "Rožnata",
         "orange": "",
-        "amber": "",
-        "purple": "",
-        "deepOrange": "",
+        "amber": "Jantarna",
+        "purple": "Vijolična",
+        "deepOrange": "Temno oranžna",
         "darkGold": "",
         "forestGreen": "",
         "dodgerBlue": "",
@@ -1683,7 +1683,7 @@
       }
     },
     "fileMover": {
-      "title": "",
+      "title": "Premikanje/organizacija datotek",
       "previewFile": "",
       "previewFiles": "",
       "metadataWarning": "",
@@ -1694,36 +1694,36 @@
       "infoMove": "",
       "infoMetadata": "",
       "namingRules": "",
-      "bookCount": "",
-      "booksCount": "",
+      "bookCount": "{{ count }} knjiga",
+      "booksCount": "{{ count }} knjig",
       "noPattern": "",
       "librarySetting": "",
       "appDefault": "",
       "unknownLibrary": "",
       "bulkAssignment": "",
       "setAllFiles": "",
-      "libraryPlaceholder": "",
+      "libraryPlaceholder": "Izberi knjižnico",
       "pathPlaceholder": "",
       "filePreview": "",
       "columns": {
         "id": "",
-        "currentPath": "",
+        "currentPath": "Trenutna pot",
         "targetLibrary": "",
         "libraryPath": "",
         "newPath": ""
       },
       "noPaths": "",
       "previous": "",
-      "pageInfo": "",
+      "pageInfo": "Stran {{ current }} od {{ total }}",
       "fileMoved": "",
       "filesMoved": "",
       "moveFiles": "",
       "moving": ""
     },
     "iconPicker": {
-      "title": "",
+      "title": "Izberi ikono",
       "description": "",
-      "tabDefault": "",
+      "tabDefault": "Privzeto",
       "tabSvgLibrary": "",
       "tabAddCustom": "",
       "searchPlaceholder": "",
@@ -1734,7 +1734,7 @@
       "iconName": "",
       "iconNamePlaceholder": "",
       "svgCode": "",
-      "preview": "",
+      "preview": "Predogled",
       "addToQueue": "",
       "queue": "",
       "saveAll": "",
@@ -1754,15 +1754,15 @@
         "savedSummary": "",
         "iconSavedDetail": "",
         "iconsSavedDetail": "",
-        "partialSummary": "",
+        "partialSummary": "Delni uspeh",
         "iconPartialDetail": "",
         "iconsPartialDetail": "",
-        "saveFailedSummary": "",
+        "saveFailedSummary": "Shranjevanje ni uspelo",
         "iconFailedDetail": "",
         "iconsFailedDetail": "",
         "deletedSummary": "",
         "deletedDetail": "",
-        "deleteFailedSummary": ""
+        "deleteFailedSummary": "Izbris ni uspel"
       }
     },
     "settingsHelper": {
@@ -1830,7 +1830,7 @@
       "select": {
         "clearSelection": "",
         "noResults": "",
-        "search": "",
+        "search": "Iskanje",
         "selectedCount": ""
       },
       "shelfMenu": {
@@ -1867,17 +1867,17 @@
       "empty": "",
       "bookSearchError": "",
       "hintNavigate": "",
-      "hintSelect": "",
+      "hintSelect": "izberi",
       "ariaLabel": "",
       "groups": {
-        "action": "",
-        "page": "",
-        "book": "",
-        "author": "",
-        "series": "",
-        "shelf": "",
-        "magicShelf": "",
-        "library": ""
+        "action": "Dejanja",
+        "page": "Navigacija",
+        "book": "Knjig",
+        "author": "Avtorji",
+        "series": "Zbirke",
+        "shelf": "Police",
+        "magicShelf": "Čarobne police",
+        "library": "Knjižnice"
       }
     },
     "menu": {
@@ -1898,32 +1898,32 @@
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "primaryNav": "",
+      "primaryNav": "Primarno",
       "resizeSidebar": "",
       "sidebarCollapsed": "",
-      "search": "",
+      "search": "Iskanje",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
-      "more": "",
+      "more": "Več",
       "less": "",
       "showItem": "",
-      "resetSidebar": "",
+      "resetSidebar": "Ponastavi",
       "moveItemUp": "",
       "moveItemDown": "",
-      "sortBy": "",
+      "sortBy": "Razvrsti po",
       "sortSidebarGroup": "",
       "sortNameAsc": "",
       "sortNameDesc": "",
-      "sortCreationAsc": "",
-      "sortCreationDesc": "",
+      "sortCreationAsc": "Najstarejše najprej",
+      "sortCreationDesc": "Najnovejše najprej",
       "sortManual": "",
       "account": "",
-      "settings": "",
+      "settings": "Nastavitve",
       "libraryStats": "",
       "readingStats": "",
       "stats": "",
-      "metadataManager": "",
+      "metadataManager": "Upravitelj metapodatkov",
       "bookdrop": "",
       "createLibrary": "",
       "uploadBook": "",
@@ -1948,15 +1948,15 @@
         "IN_PROGRESS": "",
         "COMPLETED": ""
       },
-      "progress": "",
+      "progress": "{{ done }} od {{ total }}",
       "booksToReview": "",
-      "cancel": "",
-      "openReview": "",
-      "discard": "",
-      "dismiss": "",
-      "openLibrary": "",
-      "cancelScheduledSummary": "",
-      "cancelScheduledDetail": ""
+      "cancel": "Prekliči",
+      "openReview": "Pregled",
+      "discard": "Zavrzi",
+      "dismiss": "Opusti",
+      "openLibrary": "Odpri knjižnico",
+      "cancelScheduledSummary": "Preklic načrtovan",
+      "cancelScheduledDetail": "Preklic opravila je bil uspešno načrtovan"
     },
     "closeNavigation": "Zapri navigacijo",
     "pageHeader": {
@@ -1972,13 +1972,13 @@
       "empty": "Ni novih posodobitev."
     },
     "theme": {
-      "theme": "",
+      "theme": "Tema",
       "primary": "Primarna",
       "surface": "Površina",
-      "mode": "",
-      "appearance": "",
-      "light": "",
-      "dark": "",
+      "mode": "Način",
+      "appearance": "Videz",
+      "light": "Svetla",
+      "dark": "Temna",
       "system": "",
       "customPrimary": "",
       "syncAcrossDevices": "",
@@ -1995,7 +1995,7 @@
         "violet": "",
         "fuchsia": "",
         "slate": "",
-        "custom": ""
+        "custom": "Po meri"
       }
     }
   },
@@ -2025,7 +2025,7 @@
       "metadataSourcePreferSidecar": "Prednost stranskim datotekam",
       "metadataSourcePreferEmbedded": "Prednost vgrajenim",
       "metadataSourceNone": "Brez",
-      "audiobook": "",
+      "audiobook": "Zvočna knjiga",
       "organizationMode": "Organizacijski način",
       "organizationModeTooltip": "Kako so datoteke med skeniranjem združene v knjige",
       "organizationModeLockedTooltip": "Načina organizacije ni mogoče spremeniti po ustvarjanju knjižnice. Če želiš uporabiti drug način, ustvari novo knjižnico.",
@@ -2428,7 +2428,7 @@
       "moodsLabel": "Vzdušja:",
       "tagsLabel": "Oznake:",
       "libraryLabel": "Knjižnica:",
-      "shelvesLabel": "",
+      "shelvesLabel": "Police:",
       "publisherLabel": "Založba:",
       "publishedLabel": "Izdano:",
       "languageLabel": "Jezik:",
@@ -2786,7 +2786,7 @@
       "finishAndClose": ""
     },
     "bulkUpdate": {
-      "title": "",
+      "title": "Množično urejanje metapodatkov",
       "clearWarning": "",
       "authorsTooltip": "",
       "genresTooltip": "",
@@ -2800,22 +2800,22 @@
       "coverDescription": "",
       "removeFile": "",
       "selectImage": "",
-      "applyToSelected": "",
+      "applyToSelected": "Uporabi na izbranem",
       "toast": {
         "updatedSummary": "",
         "updatedDetail": "",
         "coverUpdatedSummary": "",
         "coverUpdatedDetail": "",
-        "coverFailedSummary": "",
+        "coverFailedSummary": "Delni uspeh",
         "coverFailedDetail": "",
-        "updateFailedSummary": "",
+        "updateFailedSummary": "Posodobitev ni uspela",
         "updateFailedDetail": ""
       }
     },
     "providers": {
-      "openLibrary": "",
+      "openLibrary": "Odpri knjižnico",
       "amazon": "",
-      "google": "",
+      "google": "Google knjige",
       "goodReads": "",
       "hardcover": "",
       "comicvine": "",
@@ -2871,8 +2871,8 @@
     "card": {
       "book": {
         "physical": "",
-        "seriesBookCount": "",
-        "seriesBooksCount": "",
+        "seriesBookCount": "{{ count }} knjiga",
+        "seriesBooksCount": "{{ count }} knjig",
         "unknownTitle": "Neznan naslov"
       },
       "aria": {
@@ -2920,7 +2920,7 @@
     },
     "readAction": {
       "read": {
-        "short": "",
+        "short": "Prebrano",
         "long": "Beri knjigo"
       },
       "continueReading": {
@@ -2943,7 +2943,7 @@
     },
     "cardDetail": {
       "label": "",
-      "none": ""
+      "none": "Brez"
     },
     "notes": {
       "loading": "",
@@ -2952,14 +2952,14 @@
       "updatedAt": "",
       "createdAt": "",
       "addNote": "",
-      "editNote": "",
-      "deleteNote": "",
-      "noteTitle": "",
+      "editNote": "Uredi opombo",
+      "deleteNote": "Izbriši opombo",
+      "noteTitle": "Naslov",
       "noteTitlePlaceholder": "",
-      "noteContent": "",
+      "noteContent": "Vsebina",
       "noteContentPlaceholder": "",
-      "saveNote": "",
-      "updateNote": "",
+      "saveNote": "Shrani opombo",
+      "updateNote": "Posodobi opombo",
       "confirm": {
         "deleteMessage": "Ali si prepričan, da želiš izbrisati opombo \"{{ title }}\"?",
         "deleteHeader": "Potrdi brisanje"
@@ -3281,7 +3281,7 @@
       "chooseIcon": "Izberi ikono",
       "chooseIconSubtitle": "Izberi med razpoložljivimi ikonami",
       "selectedIcon": "Izbrana ikona",
-      "customSvg": "",
+      "customSvg": "SVG po meri",
       "removeIconTooltip": "Odstrani ikono",
       "visibilityLabel": "Vidnost",
       "makePublicLabel": "Naredi to polico javno (drugi jo lahko vidijo)",
@@ -3472,7 +3472,7 @@
     "fields": {
       "random": "Naključno",
       "title": "Naslov",
-      "subtitle": "",
+      "subtitle": "Podnaslov",
       "author": "Avtor",
       "authorSurname": "Avtor (Priimek)",
       "genre": "Žanr",
@@ -3515,63 +3515,63 @@
       "comicCreator": "Stripovski ustvarjalec",
       "lubimyczytacRating": "",
       "audibleReviewCount": "Število Audible mnenj",
-      "audibleRating": "",
+      "audibleRating": "Audible ocena",
       "applebooksRating": "",
       "applebooksReviewCount": "",
       "openlibraryId": "",
       "asin": "",
       "goodreadsId": "",
-      "googleId": "",
+      "googleId": "Google knjige ID",
       "hardcoverId": "",
-      "hardcoverBookId": "",
+      "hardcoverBookId": "Hardcover ID knjige",
       "comicvineId": "",
       "doubanId": "",
-      "doubanRating": "",
+      "doubanRating": "Douban ocena",
       "doubanReviewCount": "",
       "lubimyczytacId": "",
       "ranobedbId": "",
       "audibleId": "",
       "applebooksId": "",
-      "seriesTotal": "",
+      "seriesTotal": "Skupaj v zbirki",
       "isbn10": "",
       "isbn13": "",
-      "description": "",
-      "abridged": "",
-      "cover": "",
-      "audiobookCover": "",
-      "reviews": "",
+      "description": "Opis",
+      "abridged": "Skrajšano",
+      "cover": "Naslovnica",
+      "audiobookCover": "Naslovnica zvočne knjige",
+      "reviews": "Javna mnenja",
       "comicIssueNumber": "",
       "comicVolume": "",
       "comicVolumeNumber": "",
-      "comicStoryArc": "",
+      "comicStoryArc": "Zgodba (Story Arc)",
       "comicStoryArcNumber": "",
       "comicAlternateSeries": "",
       "comicAlternateIssue": "",
-      "comicImprint": "",
+      "comicImprint": "Založniška znamka",
       "comicFormat": "",
-      "comicReadingDirection": "",
+      "comicReadingDirection": "Smer branja",
       "comicWebLink": "",
       "comicBlackAndWhite": "",
       "comicManga": "",
-      "comicPenciller": "",
-      "comicInker": "",
-      "comicColorist": "",
-      "comicLetterer": "",
-      "comicCoverArtist": "",
-      "comicEditor": "",
-      "comicNotes": ""
+      "comicPenciller": "Risar",
+      "comicInker": "Črnilo",
+      "comicColorist": "Barvalec",
+      "comicLetterer": "Pisec",
+      "comicCoverArtist": "Avtor naslovnice",
+      "comicEditor": "Urednik",
+      "comicNotes": "Opombe"
     },
     "fieldGroups": {
       "core": "",
-      "series": "",
+      "series": "Zbirke",
       "publishing": "",
       "categorization": "",
-      "audiobook": "",
-      "comicDetails": "",
+      "audiobook": "Zvočna knjiga",
+      "comicDetails": "Podrobnosti o stripu",
       "comicCreators": "",
       "comicUniverse": "",
-      "providers": "",
-      "reviews": ""
+      "providers": "Ponudniki metapodatkov",
+      "reviews": "Javna mnenja"
     }
   },
   "readerAudiobook": {
@@ -3923,15 +3923,15 @@
       "removeLink": "",
       "deleteAnnotation": "Izbriši anotacijo",
       "styles": {
-        "highlight": "",
+        "highlight": "Poudarek",
         "underline": "",
         "squiggly": "",
         "strikethrough": ""
       }
     },
     "themes": {
-      "default": "",
-      "gray": "",
+      "default": "Privzeto",
+      "gray": "Sivo",
       "sepia": "",
       "crimson": "",
       "meadow": "",
@@ -4012,27 +4012,27 @@
       "switchToLightMode": "Preklopi na svetli način",
       "switchToDarkMode": "Preklopi na temni način",
       "closePdfReader": "Zapri PDF bralnik",
-      "fullscreen": "",
-      "exitFullscreen": "",
-      "sidebar": "",
-      "search": "",
+      "fullscreen": "Celozaslonski način",
+      "exitFullscreen": "Izhod iz celozaslona",
+      "sidebar": "Vsebina",
+      "search": "Iskanje",
       "searchPlaceholder": "",
       "searchNext": "",
       "searchPrevious": "",
       "zoomIn": "",
       "zoomOut": "",
       "zoomPreset": "",
-      "spreadMode": "",
+      "spreadMode": "Postavitev strani",
       "scrollLayout": "",
       "scrollLayoutVertical": "",
       "scrollLayoutHorizontal": "",
       "rotatePage": "",
-      "bookmarkAdd": "",
-      "bookmarkRemove": "",
-      "addBookmark": "",
-      "removeBookmark": "",
+      "bookmarkAdd": "Dodaj zaznamek",
+      "bookmarkRemove": "Odstrani zaznamek",
+      "addBookmark": "Dodaj zaznamek",
+      "removeBookmark": "Odstrani zaznamek",
       "freeText": "",
-      "highlight": "",
+      "highlight": "Poudarek",
       "textNote": "",
       "ink": "",
       "draw": "",
@@ -4041,45 +4041,45 @@
       "pan": "",
       "moreOptions": "",
       "closeSearch": "",
-      "fit-page": "",
-      "fit-width": ""
+      "fit-page": "Prilagodi strani",
+      "fit-width": "Prilagodi širini"
     },
     "footer": {
-      "firstPage": "",
-      "previousPage": "",
-      "nextPage": "",
-      "lastPage": "",
-      "of": "",
-      "pageSlider": "",
-      "pagePlaceholder": "",
-      "go": "",
+      "firstPage": "Prva stran",
+      "previousPage": "Prejšnja stran",
+      "nextPage": "Naslednja stran",
+      "lastPage": "Zadnja stran",
+      "of": "od",
+      "pageSlider": "Drsnik strani",
+      "pagePlaceholder": "Stran",
+      "go": "Pojdi",
       "bookViewer": "",
       "docViewer": ""
     },
     "sidebar": {
       "title": "",
       "close": "",
-      "contentsTab": "",
-      "bookmarksTab": "",
+      "contentsTab": "Vsebina",
+      "bookmarksTab": "Zaznamki",
       "annotationsTab": "",
       "noContents": "",
-      "noBookmarks": "",
-      "bookmarkHint": "",
-      "noAnnotations": "",
+      "noBookmarks": "Ni še zaznamkov",
+      "bookmarkHint": "Klikni ikono zaznamka, da shraniš svoje mesto",
+      "noAnnotations": "Ni še nobenih anotacij",
       "annotationHint": "",
-      "deleteBookmark": "",
+      "deleteBookmark": "Izbriši zaznamek",
       "deleteAnnotation": "",
-      "page": "",
+      "page": "Stran",
       "annotationTypes": {
-        "highlight": "",
+        "highlight": "Poudarek",
         "ink": "",
         "text": "",
-        "annotation": ""
+        "annotation": "Anotacija"
       }
     },
     "toast": {
       "failedToLoadBook": "Nalaganje knjige ni uspelo",
-      "bookmarkAdded": "",
+      "bookmarkAdded": "Zaznamek dodan",
       "bookmarkRemoved": "",
       "bookmarkExists": "",
       "annotationSaved": "",
@@ -4087,8 +4087,8 @@
     },
     "docViewer": {
       "changesSavedInfo": "",
-      "dismiss": "",
-      "saveDocument": "",
+      "dismiss": "Prezri",
+      "saveDocument": "Shrani spremembe",
       "changesSaved": "",
       "saveFailed": "",
       "loadFailed": ""
@@ -4107,7 +4107,7 @@
     },
     "sizeKey": "",
     "heatmapLess": "",
-    "heatmapMore": "",
+    "heatmapMore": "Več",
     "config": {
       "title": "Konfiguracija grafov",
       "resetOrder": "Ponastavi vrstni red",
@@ -4116,7 +4116,7 @@
       "moveChartLater": "",
       "removeChart": "",
       "chartMoved": "",
-      "done": ""
+      "done": "Končano"
     },
     "filter": {
       "allYears": "Vsa leta",
@@ -4132,16 +4132,16 @@
       "measureSelectorLabel": "",
       "dataTypes": {
         "authors": "Avtorji",
-        "genres": "",
+        "genres": "Žanri",
         "series": "Zbirke",
         "publishers": "Založniki",
         "tags": "Oznake",
         "moods": "Razpoloženja"
       },
       "measures": {
-        "books": "",
-        "read": "",
-        "rating": ""
+        "books": "Število knjig",
+        "read": "Status branja",
+        "rating": "Osebna ocena"
       }
     }
   },
@@ -4161,12 +4161,12 @@
     },
     "bookFormats": {
       "title": "Formati knjig",
-      "unknown": ""
+      "unknown": "Neznano"
     },
     "languages": {
       "title": "Jeziki",
-      "other": "",
-      "unknown": ""
+      "other": "Drugo",
+      "unknown": "Neznano"
     },
     "metadataScore": {
       "title": "Kakovost metapodatkov",
@@ -4191,7 +4191,7 @@
       "insightNewest": "Najnovejša",
       "insightMostBooks": "",
       "booksCount": "{{ count }} knjig",
-      "bookCount": "",
+      "bookCount": "{{ count }} knjiga",
       "insightNoYear": "",
       "insightNoYearDetail": "",
       "decadeLabel": "",
@@ -4201,11 +4201,11 @@
     "topItems": {
       "axisNumberOfBooks": "Število knjig",
       "axisAverageRating": "",
-      "averageRating": "",
+      "averageRating": "Povprečna ocena",
       "readStatus": {
-        "other": ""
+        "other": "Drugo"
       },
-      "title": "",
+      "title": "Najboljši {{ kind }}",
       "chartLabels": {
         "books": "",
         "read": "",
@@ -4222,13 +4222,13 @@
       "titleBarTitle": "Bralna statistika"
     },
     "chartNames": {
-      "sessionActivity": "",
+      "sessionActivity": "Aktivnost bralnih sej",
       "favoriteDays": "Najljubši dnevi za branje",
       "sessionTimeline": "Časovnica bralnih sej",
       "booksFinished": "",
       "personalRating": "",
       "readStatus": "",
-      "readingByGenre": "",
+      "readingByGenre": "Branje po žanrih",
       "readingClock": "Bralna ura",
       "daysToFinish": "",
       "readingDropOff": "",
@@ -4262,7 +4262,7 @@
       "title": "Branje po žanrih",
       "axisGenres": "Žanri",
       "readingTime": "Čas branja",
-      "pageInfo": ""
+      "pageInfo": "Stran {{ current }} od {{ total }}"
     },
     "favoriteDays": {
       "title": "Najljubši dnevi za branje",
@@ -4399,13 +4399,13 @@
     "booksFinished": {
       "title": "",
       "chartLabel": "",
-      "booksFinished": "",
+      "booksFinished": "Dokončane knjige",
       "pagesFinished": "",
-      "thisYear": "",
+      "thisYear": "To leto",
       "thisYearDetail": "",
       "bestMonth": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} knjiga",
+      "booksCount": "{{ count }} knjig"
     },
     "booksAddedVsFinished": {
       "title": "",
@@ -4417,7 +4417,7 @@
       "legendBooksFinished": "Dokončane knjige",
       "insightCurrentBacklog": "Trenutni zaostanek",
       "legendBacklog": "Zaostanek",
-      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonths": "Zadnji 12 meseci",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
     },
@@ -4426,21 +4426,21 @@
       "description": "",
       "chartLabel": "",
       "axisOtherReaders": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Osebna ocena",
+      "books": "Knjige",
       "rateHigher": "",
       "rateLower": "",
       "averageLabel": "",
       "averageHigher": "",
       "averageLower": "",
-      "averageSame": "",
+      "averageSame": "Brez",
       "averageSameDetail": "",
       "higher": "",
       "same": "",
       "sameDetail": "",
       "lower": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} knjiga",
+      "booksCount": "{{ count }} knjig"
     },
     "seriesProgress": {
       "title": "",
@@ -4470,27 +4470,27 @@
       "chartLabel": "",
       "averageProgress": "",
       "acrossSeries": "",
-      "axisNumberOfBooks": "",
-      "axisSeries": "",
+      "axisNumberOfBooks": "Knjige",
+      "axisSeries": "Zbirke",
       "readOfBooks": "",
-      "personalRating": "",
+      "personalRating": "Osebna ocena",
       "personalRatingValue": ""
     },
     "daysToFinish": {
       "title": "",
       "chartLabel": "",
       "axisTimeToFinish": "",
-      "axisNumberOfBooks": "",
+      "axisNumberOfBooks": "Knjige",
       "underAWeek": "",
       "oneToTwoWeeks": "",
       "twoToFourWeeks": "",
       "oneToTwoMonths": "",
       "twoToThreeMonths": "",
       "threeMonthsOrMore": "",
-      "books": "",
-      "untitled": "",
+      "books": "Knjig",
+      "untitled": "Brez naslova",
       "andMore": "",
-      "booksFinished": "",
+      "booksFinished": "Dokončane knjige",
       "withSessions": "",
       "median": "",
       "quickest": "",
@@ -4504,7 +4504,7 @@
       "stoppedBooks": "",
       "stoppedBook": "",
       "booksRemaining": "",
-      "axisProgress": "",
+      "axisProgress": "Napredek",
       "axisBooksRemaining": "",
       "tooltipProgress": "{{ label }} napredek"
     },
@@ -4514,7 +4514,7 @@
       "everyDay": "",
       "allTime": "",
       "peakHour": "Najbolj aktivna ura",
-      "readingTime": ""
+      "readingTime": "Čas branja"
     },
     "ratingsByLength": {
       "title": "",
@@ -4522,31 +4522,31 @@
       "bestLength": "",
       "axisPageCount": "Število strani",
       "axisPersonalRating": "Osebna ocena",
-      "averageRating": "",
-      "pageCount": "",
-      "books": "",
+      "averageRating": "Povprečna ocena",
+      "pageCount": "{{ count }} strani",
+      "books": "Knjige",
       "averageHere": "",
       "highestAverage": "",
       "bestLengthDetail": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} knjiga",
+      "booksCount": "{{ count }} knjig"
     },
     "bookFlow": {
       "title": "Tok knjig",
       "description": "",
       "chartLabel": "",
       "totalBooks": "Skupaj knjig",
-      "read": "",
+      "read": "Prebrano",
       "readOfLibrary": "",
       "readOfLibraryBook": "",
       "colAdded": "Dodano",
       "colStatus": "",
       "colRating": "Ocena",
-      "statusRead": "",
-      "statusReading": "",
-      "statusUnread": "",
-      "statusPaused": "",
-      "statusAbandoned": "",
+      "statusRead": "Prebrano",
+      "statusReading": "Berem",
+      "statusUnread": "Neprebrano",
+      "statusPaused": "Na premoru",
+      "statusAbandoned": "Opuščeno",
       "ratingHigh": "",
       "ratingMid": "",
       "ratingLow": "",
@@ -4555,22 +4555,22 @@
       "busiestYearBooks": "",
       "busiestYearBook": "",
       "earlierYears": "",
-      "unknownYear": ""
+      "unknownYear": "Neznano"
     },
     "ratingsByDecade": {
       "title": "",
       "chartLabel": "",
       "bestDecade": "Najboljše desetletje",
       "axisDecade": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Osebna ocena",
+      "books": "Knjig",
       "averageHere": "",
-      "averageRating": "",
+      "averageRating": "Povprečna ocena",
       "highestAverage": "",
       "bestDecadeDetail": "",
       "decadeLabel": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} knjiga",
+      "booksCount": "{{ count }} knjig"
     }
   },
   "magicShelf": {
@@ -4937,14 +4937,14 @@
       "minUnit": "",
       "maxUnit": "",
       "min": "",
-      "max": "",
+      "max": "Največ",
       "excluded": "",
       "exclude": "",
       "excludeValue": "",
       "matchOptions": "",
       "matchAny": "",
       "matchAll": "",
-      "all": ""
+      "all": "Vse"
     },
     "book": {
       "empty": "",
@@ -4957,7 +4957,7 @@
     },
     "toolbar": {
       "columnGroups": {
-        "reading": "",
+        "reading": "Berem",
         "publishing": "",
         "file": "Datoteka",
         "categorization": "",
@@ -5007,7 +5007,7 @@
     "bulk": {
       "autoMatch": "",
       "autoMatchResult": "",
-      "deleteHeader": "",
+      "deleteHeader": "Potrdi brisanje",
       "deleteMessage": ""
     },
     "menu": {
@@ -5022,7 +5022,7 @@
       "seriesCount": "Število serij",
       "hasPhoto": "Slika",
       "hasAsin": "",
-      "hasDescription": ""
+      "hasDescription": "Opis"
     },
     "quickMatch": {
       "successSummary": "Hitro ujemanje končano",

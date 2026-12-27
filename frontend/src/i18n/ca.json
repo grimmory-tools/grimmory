@@ -513,8 +513,8 @@
         "latestAdded": "Afegits recentment",
         "recentlyFinished": "",
         "random": "Descobreix alguna cosa nova",
-        "library": "",
-        "shelf": "",
+        "library": "Biblioteca",
+        "shelf": "Prestatge",
         "magicShelf": "Prestatge màgic",
         "default": "Carrusel"
       },
@@ -1138,8 +1138,8 @@
         "minutes": "",
         "hours": "",
         "dayOfMonth": "",
-        "month": "",
-        "dayOfWeek": ""
+        "month": "Mes",
+        "dayOfWeek": "Dia de la setmana"
       }
     },
     "buttons": {
@@ -1214,25 +1214,25 @@
       "USER_UPDATED": "",
       "USER_DELETED": "",
       "PASSWORD_CHANGED": "",
-      "LIBRARY_CREATED": "",
-      "LIBRARY_UPDATED": "",
+      "LIBRARY_CREATED": "Biblioteca creada",
+      "LIBRARY_UPDATED": "Biblioteca actualitzada",
       "LIBRARY_DELETED": "",
       "LIBRARY_SCANNED": "",
       "BOOK_UPLOADED": "",
       "BOOK_DELETED": "",
       "PERMISSIONS_CHANGED": "",
       "METADATA_UPDATED": "",
-      "SETTINGS_UPDATED": "",
+      "SETTINGS_UPDATED": "Configuració actualitzada",
       "OIDC_CONFIG_CHANGED": "",
       "TASK_EXECUTED": "",
       "BOOK_SENT": "",
       "SHELF_CREATED": "",
-      "SHELF_UPDATED": "",
+      "SHELF_UPDATED": "Prestatge actualitzat",
       "SHELF_DELETED": "",
       "MAGIC_SHELF_CREATED": "",
       "MAGIC_SHELF_UPDATED": "",
       "MAGIC_SHELF_DELETED": "",
-      "EMAIL_PROVIDER_CREATED": "",
+      "EMAIL_PROVIDER_CREATED": "Proveïdor de correu creat",
       "EMAIL_PROVIDER_UPDATED": "",
       "EMAIL_PROVIDER_DELETED": "",
       "OPDS_USER_CREATED": "",
@@ -1244,7 +1244,7 @@
       "DUPLICATE_BOOKS_MERGED": "",
       "BOOK_FILE_DETACHED": "",
       "AUTHOR_METADATA_UPDATED": "",
-      "AUTHOR_DELETED": "",
+      "AUTHOR_DELETED": "Autor eliminat",
       "LOGOUT": "",
       "BACKCHANNEL_LOGOUT": "",
       "OIDC_GROUP_MAPPING_CREATED": "",
@@ -1253,7 +1253,7 @@
       "OIDC_CONNECTION_TEST": "",
       "OIDC_FORCE_ONLY_MODE_CHANGED": "",
       "OIDC_LOGIN_SUCCESS": "",
-      "OIDC_LOGIN_FAILED": "",
+      "OIDC_LOGIN_FAILED": "Inici de sessió OIDC fallit",
       "OIDC_USER_PROVISIONED": "",
       "OIDC_ACCOUNT_LINKED": ""
     }
@@ -1352,7 +1352,7 @@
       "permissionsLabel": "Permisos",
       "librariesLabel": "Accés a les biblioteques",
       "syncModes": {
-        "disabled": "",
+        "disabled": "Desactivat",
         "onLoginReplace": "",
         "onLoginAdditive": ""
       }
@@ -1667,23 +1667,23 @@
       "failedToLoadPages": "No s'han pogut carregar les pàgines",
       "failedToLoadBook": "No s'ha pogut carregar el llibre",
       "annotationColors": {
-        "yellow": "",
-        "green": "",
-        "blue": "",
-        "pink": "",
-        "orange": "",
-        "amber": "",
-        "purple": "",
-        "deepOrange": "",
+        "yellow": "Groc",
+        "green": "Verd",
+        "blue": "Blau",
+        "pink": "Rosa",
+        "orange": "Taronja",
+        "amber": "Ambre",
+        "purple": "Lila",
+        "deepOrange": "Taronja fosc",
         "darkGold": "",
         "forestGreen": "",
         "dodgerBlue": "",
-        "crimson": "",
+        "crimson": "Carmesí",
         "darkOrange": ""
       }
     },
     "fileMover": {
-      "title": "",
+      "title": "Moure/organitzar fitxers",
       "previewFile": "",
       "previewFiles": "",
       "metadataWarning": "",
@@ -1694,36 +1694,36 @@
       "infoMove": "",
       "infoMetadata": "",
       "namingRules": "",
-      "bookCount": "",
-      "booksCount": "",
+      "bookCount": "{{ count }} llibre",
+      "booksCount": "{{ count }} llibres",
       "noPattern": "",
       "librarySetting": "",
       "appDefault": "",
       "unknownLibrary": "",
       "bulkAssignment": "",
       "setAllFiles": "",
-      "libraryPlaceholder": "",
+      "libraryPlaceholder": "Selecciona una biblioteca",
       "pathPlaceholder": "",
       "filePreview": "",
       "columns": {
         "id": "",
-        "currentPath": "",
+        "currentPath": "Camí actual",
         "targetLibrary": "",
         "libraryPath": "",
         "newPath": ""
       },
       "noPaths": "",
       "previous": "",
-      "pageInfo": "",
+      "pageInfo": "Pàgina {{ current }} de {{ total }}",
       "fileMoved": "",
       "filesMoved": "",
       "moveFiles": "",
       "moving": ""
     },
     "iconPicker": {
-      "title": "",
+      "title": "Tria una icona",
       "description": "",
-      "tabDefault": "",
+      "tabDefault": "Per defecte",
       "tabSvgLibrary": "",
       "tabAddCustom": "",
       "searchPlaceholder": "",
@@ -1734,7 +1734,7 @@
       "iconName": "",
       "iconNamePlaceholder": "",
       "svgCode": "",
-      "preview": "",
+      "preview": "Previsualització",
       "addToQueue": "",
       "queue": "",
       "saveAll": "",
@@ -1754,15 +1754,15 @@
         "savedSummary": "",
         "iconSavedDetail": "",
         "iconsSavedDetail": "",
-        "partialSummary": "",
+        "partialSummary": "Èxit parcial",
         "iconPartialDetail": "",
         "iconsPartialDetail": "",
-        "saveFailedSummary": "",
+        "saveFailedSummary": "Error en desar",
         "iconFailedDetail": "",
         "iconsFailedDetail": "",
         "deletedSummary": "",
         "deletedDetail": "",
-        "deleteFailedSummary": ""
+        "deleteFailedSummary": "Error en eliminar"
       }
     },
     "settingsHelper": {
@@ -1864,59 +1864,59 @@
   "layout": {
     "commandPalette": {
       "placeholder": "",
-      "empty": "",
+      "empty": "No hi ha coincidències",
       "bookSearchError": "Error en cercar llibres",
       "hintNavigate": "",
-      "hintSelect": "",
+      "hintSelect": "selecciona",
       "ariaLabel": "",
       "groups": {
-        "action": "",
-        "page": "",
-        "book": "",
-        "author": "",
-        "series": "",
-        "shelf": "",
+        "action": "Accions",
+        "page": "Navegació",
+        "book": "Llibres",
+        "author": "Autors",
+        "series": "Sèries",
+        "shelf": "Prestatges",
         "magicShelf": "",
-        "library": ""
+        "library": "Biblioteques"
       }
     },
     "menu": {
       "adjustSidebarWidth": "",
-      "dashboard": "",
-      "allBooks": "",
-      "libraries": "",
-      "shelves": "",
+      "dashboard": "Tauler",
+      "allBooks": "Tots els llibres",
+      "libraries": "Biblioteques",
+      "shelves": "Prestatges",
       "magicShelves": "",
-      "unshelved": "",
-      "series": "",
-      "authors": "",
-      "notebook": "",
-      "update": "",
+      "unshelved": "Sense prestatge",
+      "series": "Sèries",
+      "authors": "Autors",
+      "notebook": "Llibreta",
+      "update": "(Actualitza)",
       "updateAvailable": "",
       "versionCopied": "",
       "versionCopyFailed": "",
       "collapseSidebar": "",
       "expandSidebar": "",
       "goToDashboard": "",
-      "primaryNav": "",
+      "primaryNav": "Principal",
       "resizeSidebar": "",
       "sidebarCollapsed": "",
-      "search": "",
+      "search": "Cerca",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
-      "more": "",
+      "more": "Més",
       "less": "",
       "showItem": "",
-      "resetSidebar": "",
+      "resetSidebar": "Restableix",
       "moveItemUp": "",
       "moveItemDown": "",
-      "sortBy": "",
+      "sortBy": "Ordena per",
       "sortSidebarGroup": "",
       "sortNameAsc": "",
       "sortNameDesc": "",
-      "sortCreationAsc": "",
-      "sortCreationDesc": "",
+      "sortCreationAsc": "Més antics primer",
+      "sortCreationDesc": "Més recents primer",
       "sortManual": "",
       "account": "Compte",
       "settings": "Configuració",
@@ -1948,15 +1948,15 @@
         "IN_PROGRESS": "",
         "COMPLETED": ""
       },
-      "progress": "",
+      "progress": "{{ done }} de {{ total }}",
       "booksToReview": "",
-      "cancel": "",
-      "openReview": "",
-      "discard": "",
-      "dismiss": "",
-      "openLibrary": "",
-      "cancelScheduledSummary": "",
-      "cancelScheduledDetail": ""
+      "cancel": "Cancel·la",
+      "openReview": "Revisió",
+      "discard": "Descarta",
+      "dismiss": "Descarta",
+      "openLibrary": "Obre la biblioteca",
+      "cancelScheduledSummary": "Cancel·lació programada",
+      "cancelScheduledDetail": "S'ha programat correctament la cancel·lació de la tasca"
     },
     "closeNavigation": "Tanca la navegació",
     "pageHeader": {
@@ -2025,7 +2025,7 @@
       "metadataSourcePreferSidecar": "Prioritza el sidecar",
       "metadataSourcePreferEmbedded": "Prioritza les incrustades",
       "metadataSourceNone": "Cap",
-      "audiobook": "",
+      "audiobook": "Audiollibre",
       "organizationMode": "Mode d'organització",
       "organizationModeTooltip": "Com s'agrupen els fitxers en llibres durant l'exploració",
       "organizationModeLockedTooltip": "El mode d'organització no es pot canviar després de crear la biblioteca. Per fer servir un mode diferent, crea una biblioteca nova.",
@@ -2674,8 +2674,8 @@
       "allValuesExcept": "",
       "allMatching": "",
       "allMatchingExcept": "",
-      "mergeSplitAllDescription": "",
-      "deleteAllWarning": "",
+      "mergeSplitAllDescription": "Estàs fusionant/dividint {{ selection }}.",
+      "deleteAllWarning": "Estàs a punt d'eliminar {{ selection }}.",
       "tabs": {
         "author": "Autor",
         "authors": "Autors",
@@ -2786,7 +2786,7 @@
       "finishAndClose": ""
     },
     "bulkUpdate": {
-      "title": "",
+      "title": "Edició en bloc de metadades",
       "clearWarning": "",
       "authorsTooltip": "",
       "genresTooltip": "",
@@ -2800,15 +2800,15 @@
       "coverDescription": "",
       "removeFile": "",
       "selectImage": "",
-      "applyToSelected": "",
+      "applyToSelected": "Aplica als seleccionats",
       "toast": {
         "updatedSummary": "",
         "updatedDetail": "",
         "coverUpdatedSummary": "",
         "coverUpdatedDetail": "",
-        "coverFailedSummary": "",
+        "coverFailedSummary": "Èxit parcial",
         "coverFailedDetail": "",
-        "updateFailedSummary": "",
+        "updateFailedSummary": "Actualització fallida",
         "updateFailedDetail": ""
       }
     },
@@ -2871,8 +2871,8 @@
     "card": {
       "book": {
         "physical": "FÍS",
-        "seriesBookCount": "",
-        "seriesBooksCount": "",
+        "seriesBookCount": "{{ count }} llibre",
+        "seriesBooksCount": "{{ count }} llibres",
         "unknownTitle": "Títol desconegut"
       },
       "aria": {
@@ -2943,7 +2943,7 @@
     },
     "cardDetail": {
       "label": "",
-      "none": ""
+      "none": "Cap"
     },
     "notes": {
       "loading": "",
@@ -2952,14 +2952,14 @@
       "updatedAt": "",
       "createdAt": "",
       "addNote": "",
-      "editNote": "",
-      "deleteNote": "",
-      "noteTitle": "",
+      "editNote": "Edita la nota",
+      "deleteNote": "Elimina la nota",
+      "noteTitle": "Títol",
       "noteTitlePlaceholder": "",
-      "noteContent": "",
+      "noteContent": "Contingut",
       "noteContentPlaceholder": "",
-      "saveNote": "",
-      "updateNote": "",
+      "saveNote": "Desa la nota",
+      "updateNote": "Actualitza la nota",
       "confirm": {
         "deleteMessage": "Segur que vols eliminar la nota \"{{ title }}\"?",
         "deleteHeader": "Confirma l'eliminació"
@@ -3472,7 +3472,7 @@
     "fields": {
       "random": "Aleatori",
       "title": "Títol",
-      "subtitle": "",
+      "subtitle": "Subtítol",
       "author": "Autor",
       "authorSurname": "Autor (cognom)",
       "genre": "Gènere",
@@ -3526,52 +3526,52 @@
       "hardcoverBookId": "ID del llibre a Hardcover",
       "comicvineId": "",
       "doubanId": "",
-      "doubanRating": "",
+      "doubanRating": "Valoració de Douban",
       "doubanReviewCount": "",
       "lubimyczytacId": "",
       "ranobedbId": "",
       "audibleId": "",
       "applebooksId": "",
-      "seriesTotal": "",
-      "isbn10": "",
-      "isbn13": "",
-      "description": "",
-      "abridged": "",
-      "cover": "",
-      "audiobookCover": "",
-      "reviews": "",
+      "seriesTotal": "Total de la sèrie",
+      "isbn10": "ISBN-10",
+      "isbn13": "ISBN-13",
+      "description": "Descripció",
+      "abridged": "Abreujat",
+      "cover": "Coberta",
+      "audiobookCover": "Coberta de l'audiollibre",
+      "reviews": "Ressenyes públiques",
       "comicIssueNumber": "",
       "comicVolume": "",
       "comicVolumeNumber": "",
-      "comicStoryArc": "",
+      "comicStoryArc": "Arc argumental",
       "comicStoryArcNumber": "",
       "comicAlternateSeries": "",
       "comicAlternateIssue": "",
-      "comicImprint": "",
-      "comicFormat": "",
-      "comicReadingDirection": "",
+      "comicImprint": "Segell editorial",
+      "comicFormat": "Format:",
+      "comicReadingDirection": "Direcció de lectura",
       "comicWebLink": "",
       "comicBlackAndWhite": "",
-      "comicManga": "",
+      "comicManga": "Manga",
       "comicPenciller": "",
       "comicInker": "",
       "comicColorist": "",
       "comicLetterer": "",
       "comicCoverArtist": "",
       "comicEditor": "",
-      "comicNotes": ""
+      "comicNotes": "Notes"
     },
     "fieldGroups": {
       "core": "",
-      "series": "",
-      "publishing": "",
-      "categorization": "",
-      "audiobook": "",
-      "comicDetails": "",
+      "series": "Sèries",
+      "publishing": "Publicació",
+      "categorization": "Categorització",
+      "audiobook": "Audiollibre",
+      "comicDetails": "Detalls del còmic",
       "comicCreators": "",
       "comicUniverse": "",
-      "providers": "",
-      "reviews": ""
+      "providers": "Proveïdors de metadades",
+      "reviews": "Ressenyes públiques"
     }
   },
   "readerAudiobook": {
@@ -3923,22 +3923,22 @@
       "removeLink": "Treu l'enllaç",
       "deleteAnnotation": "Elimina l'anotació",
       "styles": {
-        "highlight": "",
+        "highlight": "Subratllat",
         "underline": "",
         "squiggly": "",
         "strikethrough": ""
       }
     },
     "themes": {
-      "default": "",
-      "gray": "",
+      "default": "Per defecte",
+      "gray": "Gris",
       "sepia": "",
-      "crimson": "",
-      "meadow": "",
+      "crimson": "Carmesí",
+      "meadow": "Prat",
       "rosewood": "",
       "azure": "",
       "dawnlight": "",
-      "ember": "",
+      "ember": "Brasa",
       "aurora": "",
       "ocean": "",
       "mist": "",
@@ -4041,8 +4041,8 @@
       "pan": "Mode de desplaçament manual",
       "moreOptions": "Més opcions",
       "closeSearch": "Tanca la cerca",
-      "fit-page": "",
-      "fit-width": ""
+      "fit-page": "Ajusta a la pàgina",
+      "fit-width": "Ajusta a l'amplada"
     },
     "footer": {
       "firstPage": "Primera pàgina",
@@ -4071,10 +4071,10 @@
       "deleteAnnotation": "Elimina l'anotació",
       "page": "Pàgina",
       "annotationTypes": {
-        "highlight": "",
+        "highlight": "Subratllat",
         "ink": "",
         "text": "",
-        "annotation": ""
+        "annotation": "Anotació"
       }
     },
     "toast": {
@@ -4107,16 +4107,16 @@
     },
     "sizeKey": "",
     "heatmapLess": "",
-    "heatmapMore": "",
+    "heatmapMore": "Més",
     "config": {
       "title": "Configuració dels gràfics",
       "resetOrder": "Restableix l'ordre",
       "addChart": "",
       "moveChartEarlier": "",
       "moveChartLater": "",
-      "removeChart": "",
+      "removeChart": "Treu {{ name }}",
       "chartMoved": "",
-      "done": ""
+      "done": "Fet"
     },
     "filter": {
       "allYears": "Tots els anys",
@@ -4132,16 +4132,16 @@
       "measureSelectorLabel": "",
       "dataTypes": {
         "authors": "Autors",
-        "genres": "",
+        "genres": "Gèneres",
         "series": "Sèries",
         "publishers": "Editorials",
         "tags": "Etiquetes",
         "moods": "Estats d'ànim"
       },
       "measures": {
-        "books": "",
-        "read": "",
-        "rating": ""
+        "books": "Nombre de llibres",
+        "read": "Estat de lectura",
+        "rating": "Valoració personal"
       }
     }
   },
@@ -4161,12 +4161,12 @@
     },
     "bookFormats": {
       "title": "Formats de llibre",
-      "unknown": ""
+      "unknown": "Desconegut"
     },
     "languages": {
       "title": "Llengües",
-      "other": "",
-      "unknown": ""
+      "other": "Altres",
+      "unknown": "Desconegut"
     },
     "metadataScore": {
       "title": "Puntuació de les metadades",
@@ -4178,7 +4178,7 @@
       "averageLabel": ""
     },
     "pageCount": {
-      "title": "",
+      "title": "Nombre de pàgines",
       "tooltipTitle": "{{ label }} pàgines",
       "axisPageCount": "Nombre de pàgines",
       "axisBooks": "Llibres"
@@ -4190,8 +4190,8 @@
       "insightOldest": "El més antic",
       "insightNewest": "El més recent",
       "insightMostBooks": "",
-      "booksCount": "",
-      "bookCount": "",
+      "booksCount": "{{ count }} llibres",
+      "bookCount": "{{ count }} llibre",
       "insightNoYear": "",
       "insightNoYearDetail": "",
       "decadeLabel": "",
@@ -4201,11 +4201,11 @@
     "topItems": {
       "axisNumberOfBooks": "Nombre de llibres",
       "axisAverageRating": "",
-      "averageRating": "",
+      "averageRating": "Valoració mitjana",
       "readStatus": {
-        "other": ""
+        "other": "Altres"
       },
-      "title": "",
+      "title": "{{ kind }} principals",
       "chartLabels": {
         "books": "",
         "read": "",
@@ -4222,13 +4222,13 @@
       "titleBarTitle": "Estadístiques de lectura"
     },
     "chartNames": {
-      "sessionActivity": "",
+      "sessionActivity": "Activitat de sessions de lectura",
       "favoriteDays": "Dies de lectura preferits",
       "sessionTimeline": "Cronologia de sessions de lectura",
       "booksFinished": "",
       "personalRating": "",
       "readStatus": "",
-      "readingByGenre": "",
+      "readingByGenre": "Lectura per gènere",
       "readingClock": "Rellotge de lectura",
       "daysToFinish": "",
       "readingDropOff": "",
@@ -4262,7 +4262,7 @@
       "title": "Lectura per gènere",
       "axisGenres": "Gèneres",
       "readingTime": "Temps de lectura",
-      "pageInfo": ""
+      "pageInfo": "Pàgina {{ current }} de {{ total }}"
     },
     "favoriteDays": {
       "title": "Dies de lectura preferits",
@@ -4399,13 +4399,13 @@
     "booksFinished": {
       "title": "",
       "chartLabel": "",
-      "booksFinished": "",
+      "booksFinished": "Llibres acabats",
       "pagesFinished": "",
-      "thisYear": "",
+      "thisYear": "Aquest any",
       "thisYearDetail": "",
       "bestMonth": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} llibre",
+      "booksCount": "{{ count }} llibres"
     },
     "booksAddedVsFinished": {
       "title": "",
@@ -4417,7 +4417,7 @@
       "legendBooksFinished": "Llibres acabats",
       "insightCurrentBacklog": "Pendents actuals",
       "legendBacklog": "Pendents",
-      "insightLastTwelveMonths": "",
+      "insightLastTwelveMonths": "Últims 12 mesos",
       "insightLastTwelveMonthsDetail": "",
       "insightMostAdded": ""
     },
@@ -4426,21 +4426,21 @@
       "description": "",
       "chartLabel": "",
       "axisOtherReaders": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Valoració personal",
+      "books": "Llibres",
       "rateHigher": "",
       "rateLower": "",
       "averageLabel": "",
       "averageHigher": "",
       "averageLower": "",
-      "averageSame": "",
+      "averageSame": "Cap",
       "averageSameDetail": "",
       "higher": "",
       "same": "",
       "sameDetail": "",
       "lower": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} llibre",
+      "booksCount": "{{ count }} llibres"
     },
     "seriesProgress": {
       "title": "",
@@ -4470,27 +4470,27 @@
       "chartLabel": "",
       "averageProgress": "",
       "acrossSeries": "",
-      "axisNumberOfBooks": "",
-      "axisSeries": "",
+      "axisNumberOfBooks": "Llibres",
+      "axisSeries": "Sèries",
       "readOfBooks": "",
-      "personalRating": "",
+      "personalRating": "Valoració personal",
       "personalRatingValue": ""
     },
     "daysToFinish": {
       "title": "",
       "chartLabel": "",
       "axisTimeToFinish": "",
-      "axisNumberOfBooks": "",
+      "axisNumberOfBooks": "Llibres",
       "underAWeek": "",
       "oneToTwoWeeks": "",
       "twoToFourWeeks": "",
       "oneToTwoMonths": "",
       "twoToThreeMonths": "",
       "threeMonthsOrMore": "",
-      "books": "",
-      "untitled": "",
+      "books": "Llibres",
+      "untitled": "Sense títol",
       "andMore": "",
-      "booksFinished": "",
+      "booksFinished": "Llibres acabats",
       "withSessions": "",
       "median": "",
       "quickest": "",
@@ -4504,7 +4504,7 @@
       "stoppedBooks": "",
       "stoppedBook": "",
       "booksRemaining": "",
-      "axisProgress": "",
+      "axisProgress": "Progrés",
       "axisBooksRemaining": "",
       "tooltipProgress": "Progrés: {{ label }}"
     },
@@ -4514,7 +4514,7 @@
       "everyDay": "",
       "allTime": "",
       "peakHour": "Hora punta",
-      "readingTime": ""
+      "readingTime": "Temps de lectura"
     },
     "ratingsByLength": {
       "title": "",
@@ -4522,31 +4522,31 @@
       "bestLength": "",
       "axisPageCount": "Nombre de pàgines",
       "axisPersonalRating": "Valoració personal",
-      "averageRating": "",
-      "pageCount": "",
-      "books": "",
+      "averageRating": "Valoració mitjana",
+      "pageCount": "{{ count }} pàgines",
+      "books": "Llibres",
       "averageHere": "",
       "highestAverage": "",
       "bestLengthDetail": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} llibre",
+      "booksCount": "{{ count }} llibres"
     },
     "bookFlow": {
       "title": "Flux de llibres",
       "description": "",
       "chartLabel": "",
       "totalBooks": "Total de llibres",
-      "read": "",
+      "read": "Llegeix",
       "readOfLibrary": "",
       "readOfLibraryBook": "",
       "colAdded": "Afegit",
       "colStatus": "Estat",
       "colRating": "Valoració",
-      "statusRead": "",
-      "statusReading": "",
-      "statusUnread": "",
-      "statusPaused": "",
-      "statusAbandoned": "",
+      "statusRead": "Llegeix",
+      "statusReading": "Lectura",
+      "statusUnread": "No llegit",
+      "statusPaused": "En pausa",
+      "statusAbandoned": "Abandonades",
       "ratingHigh": "",
       "ratingMid": "",
       "ratingLow": "",
@@ -4555,22 +4555,22 @@
       "busiestYearBooks": "",
       "busiestYearBook": "",
       "earlierYears": "",
-      "unknownYear": ""
+      "unknownYear": "Desconegut"
     },
     "ratingsByDecade": {
       "title": "",
       "chartLabel": "",
       "bestDecade": "Millor dècada",
       "axisDecade": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Valoració personal",
+      "books": "Llibres",
       "averageHere": "",
-      "averageRating": "",
+      "averageRating": "Valoració mitjana",
       "highestAverage": "",
       "bestDecadeDetail": "",
       "decadeLabel": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} llibre",
+      "booksCount": "{{ count }} llibres"
     }
   },
   "magicShelf": {
@@ -4944,7 +4944,7 @@
       "matchOptions": "",
       "matchAny": "",
       "matchAll": "",
-      "all": ""
+      "all": "Tots"
     },
     "book": {
       "empty": "Encara no hi ha cap llibre.",
@@ -5007,7 +5007,7 @@
     "bulk": {
       "autoMatch": "",
       "autoMatchResult": "",
-      "deleteHeader": "",
+      "deleteHeader": "Confirma l'eliminació",
       "deleteMessage": ""
     },
     "menu": {
@@ -5021,8 +5021,8 @@
       "bookCount": "Nombre de llibres",
       "seriesCount": "Nombre de sèries",
       "hasPhoto": "Foto",
-      "hasAsin": "",
-      "hasDescription": ""
+      "hasAsin": "ASIN",
+      "hasDescription": "Descripció"
     },
     "quickMatch": {
       "successSummary": "Coincidència ràpida completada",
