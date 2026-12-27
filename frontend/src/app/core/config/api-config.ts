@@ -1,3 +1,7 @@
-import {environment} from '../../../environments/environment';
-
-export const API_CONFIG = environment.API_CONFIG;
+export const API_CONFIG = {
+  BASE_URL: window.location.origin,
+  BROKER_URL:
+    window.location.protocol === 'https:'
+      ? `wss://${window.location.host}/ws`
+      : `ws://${window.location.host}/ws`,
+};

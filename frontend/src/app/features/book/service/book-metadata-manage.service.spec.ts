@@ -159,7 +159,7 @@ describe('BookMetadataManageService', () => {
   });
 
   it('returns stable upload URLs for ebook and audiobook cover endpoints', () => {
-    expect(service.getUploadCoverUrl(9)).toBe('http://localhost:6060/api/v1/books/9/metadata/cover/upload');
-    expect(service.getUploadAudiobookCoverUrl(9)).toBe('http://localhost:6060/api/v1/books/9/metadata/audiobook-cover/upload');
+    expect(service.getUploadCoverUrl(9)).toBe(`${window.location.origin}/api/v1/books/9/metadata/cover/upload`);
+    expect(service.getUploadAudiobookCoverUrl(9)).toBe(`${window.location.origin}/api/v1/books/9/metadata/audiobook-cover/upload`);
   });
 });
