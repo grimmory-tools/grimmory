@@ -1,5 +1,7 @@
 import {HttpClient} from '@angular/common/http';
 import {inject, Service} from '@angular/core';
+import {TranslocoService} from '@jsverse/transloco';
+import {MessageService} from '@openng/optimus-ui/api';
 import {mutationOptions} from '@tanstack/angular-query';
 import {lastValueFrom} from 'rxjs';
 
@@ -61,6 +63,8 @@ const RESET_PROGRESS_BACKEND_TYPES = {
 @Service()
 export class BookCommandService {
   private readonly http = inject(HttpClient);
+  private readonly messages = inject(MessageService, {optional: true});
+  private readonly t = inject(TranslocoService, {optional: true});
   private readonly booksUrl = `${API_CONFIG.BASE_URL}/api/v1/books`;
   private readonly reviewsUrl = `${API_CONFIG.BASE_URL}/api/v1/reviews`;
   private readonly emailUrl = `${API_CONFIG.BASE_URL}/api/v1/email`;
@@ -86,6 +90,16 @@ export class BookCommandService {
       scope: bookCommandScopes.deletion,
       mutationFn: (variables: DeleteBooksVariables) =>
         this.deleteBookRecordsInChunks(requireBookIds(variables.bookIds)),
+      onSuccess: ({fileCleanupFailedBookIds}) => {
+        if (fileCleanupFailedBookIds.length === 0) return;
+        this.messages?.add({
+          severity: 'warn',
+          summary: this.t?.translate('book.bookService.toast.someFilesNotDeletedSummary'),
+          detail: this.t?.translate('book.bookService.toast.someFilesNotDeletedDetail', {
+            fileNames: fileCleanupFailedBookIds.join(', '),
+          }),
+        });
+      },
       onSettled: (data, error, {bookIds}, _onMutateResult, {client}) => applyBookQueryChangeSet(client, {
         changedBookIds: bookIds,
         deletedBookIds: data?.removedBookIds

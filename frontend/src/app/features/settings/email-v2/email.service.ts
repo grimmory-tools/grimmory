@@ -12,8 +12,4 @@ export class EmailService {
   emailBook(request: { bookId: number, providerId: number, recipientId: number, bookFileId?: number }): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/book`, request);
   }
-
-  emailBookQuick(bookId: number): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/book/${bookId}`, {});
-  }
 }

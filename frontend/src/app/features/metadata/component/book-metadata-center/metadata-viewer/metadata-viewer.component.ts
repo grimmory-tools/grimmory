@@ -1,32 +1,31 @@
 import {Component, computed, inject, Input, input, output, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
-import {BookService} from '../../../../book/service/book.service';
+import type {BookProgressSource} from '../../../../book/data/book-command.models';
+import {BookCommandService} from '../../../../book/data/book-command.service';
+import {legacyBookCachePatches, withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
 import {BookFileService} from '../../../../book/service/book-file.service';
 import {FormsModule} from '@angular/forms';
-import {ReadStatus} from '../../../../book/model/book.model';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
 import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
 import {UserService} from '../../../../settings/user-management/user.service';
 import {SplitButton} from '@openng/optimus-ui/splitbutton';
-import {ConfirmationService, MenuItem, MessageService} from '@openng/optimus-ui/api';
+import {ConfirmationService, MenuItem} from '@openng/optimus-ui/api';
 import {DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {EmailService} from '../../../../settings/email-v2/email.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
-import {MetadataRefreshType} from '../../../model/request/metadata-refresh-type.enum';
+import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {Router} from '@angular/router';
 import {Menu} from '@openng/optimus-ui/menu';
-import {ResetProgressType, ResetProgressTypes} from '../../../../../shared/constants/reset-progress-type';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TieredMenu} from '@openng/optimus-ui/tieredmenu';
 import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
 import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
-import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
 import {formatRangeToken} from '../../../../../shared/browse/facet-ranges';
 import {
   bookActionPermissions,
@@ -62,7 +61,7 @@ import {LanguageResolverService} from '../../../../../shared/service/language-re
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
 import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import {QueryClient} from '@tanstack/angular-query';
+import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
@@ -98,14 +97,12 @@ const PAGE_COUNT_RANGES = [
   imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent {
-  private readonly bookService = inject(BookService);
+  private readonly bookCommands = inject(BookCommandService);
+  private readonly metadataSourceCommands = inject(MetadataSourceCommandService);
   private readonly t = inject(TranslocoService);
   private readonly libraryService = inject(LibraryService);
   private readonly bookDialogHelperService = inject(BookDialogHelperService)
-  private readonly emailService = inject(EmailService);
-  private readonly messageService = inject(MessageService);
   private readonly bookFileService = inject(BookFileService);
-  private readonly taskHelperService = inject(TaskHelperService);
   private readonly authorQueries = inject(AuthorQueryService);
   private readonly queryClient = inject(QueryClient);
   protected urlHelper = inject(UrlHelperService);
@@ -118,6 +115,27 @@ export class MetadataViewerComponent {
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
   private readonly currentBook = signal<BookDetail | null>(null);
+
+  private readonly setPhysicalMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setPhysical(), invalidateAllLegacyBooks));
+  private readonly deleteBooksMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.deleteBooks(), legacyBookCachePatches.deleteBooks));
+  private readonly detachFileMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.detachFile(), invalidateAllLegacyBooks));
+  private readonly deleteAdditionalFileMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.deleteAdditionalFile(), invalidateAllLegacyBooks));
+  private readonly refreshMetadataMutation = injectMutation(() => this.metadataSourceCommands.refreshMetadata());
+  private readonly quickSendMutation = injectMutation(() => this.bookCommands.quickSend());
+  private readonly readStatusMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setReadStatus(), legacyBookCachePatches.readStatus));
+  private readonly resetProgressMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.resetProgress(), legacyBookCachePatches.resetProgress));
+  private readonly setPersonalRatingMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setPersonalRating(), invalidateAllLegacyBooks));
+  private readonly resetPersonalRatingMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.resetPersonalRating(), invalidateAllLegacyBooks));
+  private readonly setDateFinishedMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setDateFinished(), invalidateAllLegacyBooks));
 
   @Input()
   set book(value: BookDetail | null) {
@@ -316,7 +334,7 @@ export class MetadataViewerComponent {
           : this.t.translate('metadata.viewer.menuMarkPhysical'),
         icon: isPhysical ? 'pi pi-times-circle' : 'pi pi-book',
         command: () => {
-          this.bookService.togglePhysicalFlag(book.id, !isPhysical).subscribe();
+          this.setPhysicalMutation.mutate({bookId: book.id, physical: !isPhysical});
         }
       });
     }
@@ -459,8 +477,8 @@ export class MetadataViewerComponent {
             acceptButtonStyleClass: 'p-button-danger',
             rejectButtonStyleClass: 'p-button-outlined',
             accept: () => {
-              this.bookService.deleteBooks(new Set([book.id])).subscribe({
-                next: () => {
+              this.deleteBooksMutation.mutate({bookIds: [book.id]}, {
+                onSuccess: () => {
                   if (this.dialogRef) {
                     this.dialogRef.close();
                   } else {
@@ -485,7 +503,7 @@ export class MetadataViewerComponent {
   showFilePath = false;
   isAutoFetching = false;
   selectedReadStatus: BookReadStatus = 'UNREAD';
-  isEditingDateFinished = false;
+  readonly isEditingDateFinished = signal(false);
   editDateFinished: Date | null = null;
   showDetachDialog = false;
   detachCopyMetadata = true;
@@ -550,7 +568,11 @@ export class MetadataViewerComponent {
 
   confirmDetach(): void {
     this.showDetachDialog = false;
-    this.bookFileService.detachBookFile(this.detachBookId, this.detachFileId, this.detachCopyMetadata).subscribe();
+    this.detachFileMutation.mutate({
+      bookId: this.detachBookId,
+      fileId: this.detachFileId,
+      copyMetadata: this.detachCopyMetadata,
+    });
   }
 
   deleteAdditionalFile(bookId: number, fileId: number, fileName: string) {
@@ -562,24 +584,7 @@ export class MetadataViewerComponent {
       rejectIcon: 'pi pi-times',
       rejectButtonStyleClass: 'p-button-secondary',
       acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
-        this.bookFileService.deleteAdditionalFile(bookId, fileId).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: this.t.translate('metadata.viewer.toast.deleteSupplementarySuccessSummary'),
-              detail: this.t.translate('metadata.viewer.toast.deleteSupplementarySuccessDetail', { fileName })
-            });
-          },
-          error: (error) => {
-            this.messageService.add({
-              severity: 'error',
-              summary: this.t.translate('metadata.viewer.toast.deleteSupplementaryErrorSummary'),
-              detail: this.t.translate('metadata.viewer.toast.deleteSupplementaryErrorDetail', { error: error.message || 'Unknown error' })
-            });
-          }
-        });
-      }
+      accept: () => this.deleteAdditionalFileMutation.mutate({bookId, fileId}),
     });
   }
 
@@ -608,34 +613,14 @@ export class MetadataViewerComponent {
       rejectLabel: this.t.translate('common.cancel'),
       rejectButtonStyleClass: 'p-button-secondary',
       acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
-        this.bookFileService.deleteBookFile(book.id, fileId, isPrimary).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: this.t.translate('metadata.viewer.toast.deleteFormatSuccessSummary'),
-              detail: this.t.translate('metadata.viewer.toast.deleteFormatSuccessDetail', { fileName })
-            });
-          },
-          error: (error) => {
-            this.messageService.add({
-              severity: 'error',
-              summary: this.t.translate('metadata.viewer.toast.deleteFormatErrorSummary'),
-              detail: this.t.translate('metadata.viewer.toast.deleteFormatErrorDetail', { error: error.message || 'Unknown error' })
-            });
-          }
-        });
-      }
+      accept: () => this.deleteAdditionalFileMutation.mutate({bookId: book.id, fileId}),
     });
   }
 
   quickRefresh(bookId: number) {
     this.isAutoFetching = true;
 
-    this.taskHelperService.refreshMetadataTask({
-      refreshType: MetadataRefreshType.BOOKS,
-      bookIds: [bookId],
-    }).subscribe();
+    this.refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [bookId]});
 
     setTimeout(() => {
       this.isAutoFetching = false;
@@ -643,20 +628,7 @@ export class MetadataViewerComponent {
   }
 
   quickSend(book: BookDetail) {
-    const doSend = () => {
-      this.emailService.emailBookQuick(book.id).subscribe({
-        next: () => this.messageService.add({
-          severity: 'info',
-          summary: this.t.translate('metadata.viewer.toast.quickSendSuccessSummary'),
-          detail: this.t.translate('metadata.viewer.toast.quickSendSuccessDetail'),
-        }),
-        error: (err) => this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.quickSendErrorSummary'),
-          detail: err?.error?.message || this.t.translate('metadata.viewer.toast.quickSendErrorDetail'),
-        })
-      });
-    };
+    const doSend = () => this.quickSendMutation.mutate({bookId: book.id});
 
     if (exceedsEmailSizeLimit(book.primaryFile)) {
       this.confirmationService.confirm({
@@ -688,29 +660,10 @@ export class MetadataViewerComponent {
       return;
     }
 
-    this.bookService.updateBookReadStatus(book.id, ReadStatus[status]).subscribe({
-      next: () => {
-        this.selectedReadStatus = status;
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.viewer.toast.readStatusUpdatedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.readStatusUpdatedDetail', { status: this.getStatusLabel(status) }),
-          life: 2000
-        });
-      },
-      error: (err) => {
-        console.error('Failed to update read status:', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.readStatusFailedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.readStatusFailedDetail'),
-          life: 3000
-        });
-      }
-    });
+    this.readStatusMutation.mutate({bookIds: [book.id], status});
   }
 
-  resetProgress(book: BookDetail, type: ResetProgressType): void {
+  resetProgress(book: BookDetail, source: BookProgressSource): void {
     this.confirmationService.confirm({
       message: this.t.translate('metadata.viewer.confirm.resetProgressMessage', { title: book.metadata?.title }),
       header: this.t.translate('metadata.viewer.confirm.resetProgressHeader'),
@@ -718,26 +671,7 @@ export class MetadataViewerComponent {
       acceptLabel: this.t.translate('common.yes'),
       rejectLabel: this.t.translate('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
-      accept: () => {
-        this.bookService.resetProgress(book.id, type).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: this.t.translate('metadata.viewer.toast.progressResetSummary'),
-              detail: this.t.translate('metadata.viewer.toast.progressResetDetail'),
-              life: 1500
-            });
-          },
-          error: () => {
-            this.messageService.add({
-              severity: 'error',
-              summary: this.t.translate('metadata.viewer.toast.progressResetFailedSummary'),
-              detail: this.t.translate('metadata.viewer.toast.progressResetFailedDetail'),
-              life: 1500
-            });
-          }
-        });
-      }
+      accept: () => this.resetProgressMutation.mutate({bookIds: [book.id], source}),
     });
   }
 
@@ -746,43 +680,11 @@ export class MetadataViewerComponent {
       this.resetPersonalRating(book);
       return;
     }
-    this.bookService.updatePersonalRating(book.id, stars * 2).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.viewer.toast.ratingSavedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.ratingSavedDetail')
-        });
-      },
-      error: err => {
-        console.error('Failed to update personal rating:', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.ratingFailedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.ratingFailedDetail')
-        });
-      }
-    });
+    this.setPersonalRatingMutation.mutate({bookId: book.id, rating: stars * 2});
   }
 
   resetPersonalRating(book: BookDetail): void {
-    this.bookService.resetPersonalRating(book.id).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'info',
-          summary: this.t.translate('metadata.viewer.toast.ratingResetSummary'),
-          detail: this.t.translate('metadata.viewer.toast.ratingResetDetail')
-        });
-      },
-      error: err => {
-        console.error('Failed to reset personal rating:', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.ratingResetFailedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.ratingResetFailedDetail')
-        });
-      }
-    });
+    this.resetPersonalRatingMutation.mutate({bookId: book.id});
   }
 
   goToAuthorBooks(author: string): void {
@@ -1078,52 +980,34 @@ export class MetadataViewerComponent {
   }
 
   toggleDateFinishedEdit(book: BookDetail): void {
-    if (this.isEditingDateFinished) {
-      this.isEditingDateFinished = false;
+    if (this.isEditingDateFinished()) {
+      this.isEditingDateFinished.set(false);
       this.editDateFinished = null;
     } else {
-      this.isEditingDateFinished = true;
+      this.isEditingDateFinished.set(true);
       this.editDateFinished = book.dateFinished ? new Date(book.dateFinished) : new Date();
     }
   }
 
   saveDateFinished(book: BookDetail): void {
-    if (!book) return;
+    if (!book || !this.editDateFinished) return;
 
-    const dateToSave = this.editDateFinished ? this.editDateFinished.toISOString() : null;
-
-    this.bookService.updateDateFinished(book.id, dateToSave).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.viewer.toast.dateUpdatedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.dateUpdatedDetail'),
-          life: 1500
-        });
-        this.isEditingDateFinished = false;
+    this.setDateFinishedMutation.mutate({bookId: book.id, dateFinished: this.editDateFinished.toISOString()}, {
+      onSuccess: () => {
+        this.isEditingDateFinished.set(false);
         this.editDateFinished = null;
       },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.dateUpdateFailedSummary'),
-          detail: this.t.translate('metadata.viewer.toast.dateUpdateFailedDetail'),
-          life: 3000
-        });
-      }
     });
   }
 
   cancelDateFinishedEdit(): void {
-    this.isEditingDateFinished = false;
+    this.isEditingDateFinished.set(false);
     this.editDateFinished = null;
   }
 
   async openFileMoverDialog(bookId: number) {
     await this.bookDialogHelperService.openFileMoverDialog(new Set([bookId]));
   }
-
-  protected readonly ResetProgressTypes = ResetProgressTypes;
 
   getBookCoverUrl(book: BookDetail): string | null {
     const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';

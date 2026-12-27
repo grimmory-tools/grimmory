@@ -1,24 +1,26 @@
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {METADATA_PROVIDER_LIST} from '../../../../../shared/metadata/metadata-providers';
+import {provideHttpClient} from '@angular/common/http';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
-import {BehaviorSubject, of, throwError} from 'rxjs';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {ConfirmationService, MessageService, MenuItem} from '@openng/optimus-ui/api';
+import {BehaviorSubject} from 'rxjs';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {ConfirmationService, MenuItem} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
 
+import {API_CONFIG} from '../../../../../core/config/api-config';
+import {flushQueryAsync} from '../../../../../core/testing/query-testing';
 import type {BookDetail, BookDetailMetadata, BookFileResponse} from '../../../../book/data/book-response.models';
-import {BookService} from '../../../../book/service/book.service';
 import {BookFileService} from '../../../../book/service/book-file.service';
+import {BOOKS_QUERY_KEY} from '../../../../book/service/book-query-keys';
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {UserService} from '../../../../settings/user-management/user.service';
-import {EmailService} from '../../../../settings/email-v2/email.service';
 import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
-import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
-import {QueryClient} from '@tanstack/angular-query';
+import {provideTanStackQuery, QueryClient} from '@tanstack/angular-query';
 import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import {Router} from '@angular/router';
 import {BookNavigationService} from '../../../../book/service/book-navigation.service';
@@ -45,35 +47,25 @@ interface ConfirmationLike {
 }
 
 describe('MetadataViewerComponent', () => {
+  const api = `${API_CONFIG.BASE_URL}/api/v1`;
+  let http: HttpTestingController;
+  let queryClient: QueryClient;
   let langChanges: BehaviorSubject<string>;
   const providers = signal(METADATA_PROVIDER_LIST);
   const currentUser = signal<CurrentUser | null>(null);
   const appSettings = signal<AppSettings | null>(null);
 
   const readBook = vi.fn();
-  const togglePhysicalFlag = vi.fn(() => of(void 0));
-  const deleteBooks = vi.fn(() => of(void 0));
-  const updateDateFinished = vi.fn(() => of(void 0));
-  const updateBookReadStatus = vi.fn(() => of(void 0));
-  const resetProgress = vi.fn(() => of(void 0));
-  const updatePersonalRating = vi.fn(() => of(void 0));
-  const resetPersonalRating = vi.fn(() => of(void 0));
 
   const downloadFile = vi.fn();
   const downloadAdditionalFile = vi.fn();
   const downloadAllFiles = vi.fn();
-  const deleteAdditionalFile = vi.fn(() => of(void 0));
-  const deleteBookFile = vi.fn(() => of(void 0));
-  const detachBookFile = vi.fn(() => of(void 0));
 
   const openAdditionalFileUploaderDialog = vi.fn(() => Promise.resolve(null));
   const openCustomSendDialog = vi.fn(() => Promise.resolve(null));
   const openBookFileAttacherDialog = vi.fn(() => Promise.resolve(null));
   const openFileMoverDialog = vi.fn(() => Promise.resolve(null));
   const openShelfAssignerDialog = vi.fn(() => Promise.resolve(null));
-
-  const emailBookQuick = vi.fn(() => of(void 0));
-  const refreshMetadataTask = vi.fn(() => of(void 0));
 
   const findLibraryById = vi.fn(() => ({allowedFormats: ['PDF', 'EPUB']}));
   const routerNavigate = vi.fn(() => Promise.resolve(true));
@@ -82,7 +74,6 @@ describe('MetadataViewerComponent', () => {
   const confirm = vi.fn((confirmation: ConfirmationLike) => {
     lastConfirmation = confirmation;
   });
-  const messageAdd = vi.fn();
   const translate = vi.fn((key: string, params?: Record<string, unknown>) => {
     const translatedKey = langChanges.value === 'en' ? key : `${langChanges.value}:${key}`;
     if (!params) {
@@ -153,20 +144,10 @@ describe('MetadataViewerComponent', () => {
     appSettings.set(null);
 
     readBook.mockClear();
-    togglePhysicalFlag.mockClear();
-    deleteBooks.mockClear();
-    updateDateFinished.mockClear();
-    updateBookReadStatus.mockClear();
-    resetProgress.mockClear();
-    updatePersonalRating.mockClear();
-    resetPersonalRating.mockClear();
 
     downloadFile.mockClear();
     downloadAdditionalFile.mockClear();
     downloadAllFiles.mockClear();
-    deleteAdditionalFile.mockClear();
-    deleteBookFile.mockClear();
-    detachBookFile.mockClear();
 
     openAdditionalFileUploaderDialog.mockClear();
     openCustomSendDialog.mockClear();
@@ -174,14 +155,10 @@ describe('MetadataViewerComponent', () => {
     openFileMoverDialog.mockClear();
     openShelfAssignerDialog.mockClear();
 
-    emailBookQuick.mockClear();
-    refreshMetadataTask.mockClear();
-
     findLibraryById.mockClear();
     routerNavigate.mockClear();
 
     confirm.mockClear();
-    messageAdd.mockClear();
     translate.mockClear();
     getCoverUrl.mockClear();
     getAudiobookCoverUrl.mockClear();
@@ -203,24 +180,11 @@ describe('MetadataViewerComponent', () => {
             openShelfAssignerDialog,
           },
         },
-        {provide: EmailService, useValue: {emailBookQuick}},
-        {provide: MessageService, useValue: {add: messageAdd}},
-        {
-          provide: BookService,
-          useValue: {
-            togglePhysicalFlag,
-            deleteBooks,
-            updateDateFinished,
-            updateBookReadStatus,
-            resetProgress,
-            updatePersonalRating,
-            resetPersonalRating,
-          },
-        },
-        {provide: BookFileService, useValue: {downloadFile, downloadAdditionalFile, downloadAllFiles, deleteAdditionalFile, deleteBookFile, detachBookFile}},
-        {provide: TaskHelperService, useValue: {refreshMetadataTask}},
+        {provide: BookFileService, useValue: {downloadFile, downloadAdditionalFile, downloadAllFiles}},
         {provide: AuthorQueryService, useValue: {byName: vi.fn()}},
-        {provide: QueryClient, useValue: {query: vi.fn()}},
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTanStackQuery(() => new QueryClient()),
         {provide: UrlHelperService, useValue: {getCoverUrl, getAudiobookCoverUrl, getThumbnailUrl}},
         {provide: UserService, useValue: {currentUser}},
         {provide: AppSettingsService, useValue: {appSettings}},
@@ -234,9 +198,16 @@ describe('MetadataViewerComponent', () => {
         },
       ],
     });
+    http = TestBed.inject(HttpTestingController);
+    queryClient = TestBed.inject(QueryClient);
   });
 
-  it('builds the read, download, and other menus from the current book', () => {
+  afterEach(() => {
+    http.verify();
+    queryClient.clear();
+  });
+
+  it('builds the read, download, and other menus from the current book', async () => {
     const component = createComponent();
     const richBook = createBook(
       {
@@ -315,8 +286,11 @@ describe('MetadataViewerComponent', () => {
     runMenuCommand(otherItems[0].command);
     expect(openShelfAssignerDialog).toHaveBeenCalledWith(richBook, null);
 
+    queryClient.setQueryData(BOOKS_QUERY_KEY, [richBook]);
     runMenuCommand(otherItems[1].command);
-    expect(togglePhysicalFlag).toHaveBeenCalledWith(21, true);
+    await flushQueryAsync(1);
+    http.expectOne({method: 'PATCH', url: `${api}/books/21/physical?physical=true`}).flush({...richBook, isPhysical: true});
+    await expect.poll(() => queryClient.getQueryState(BOOKS_QUERY_KEY)?.isInvalidated).toBe(true);
 
     runMenuCommand(otherItems[2].command);
     expect(openAdditionalFileUploaderDialog).toHaveBeenCalledWith(richBook);
@@ -326,7 +300,9 @@ describe('MetadataViewerComponent', () => {
 
     const sendBookItem = otherItems[4];
     runMenuCommand(sendBookItem.items?.[0].command);
-    expect(emailBookQuick).toHaveBeenCalledWith(21);
+    await flushQueryAsync(1);
+    http.expectOne({method: 'POST', url: `${api}/email/book/21`}).flush(null);
+    await flushQueryAsync(1);
     runMenuCommand(sendBookItem.items?.[1].command);
     expect(openCustomSendDialog).toHaveBeenCalledWith(richBook);
 
@@ -339,9 +315,13 @@ describe('MetadataViewerComponent', () => {
     expect(confirm).toHaveBeenCalledTimes(2);
   });
 
-  it('chooses confirmation copy for file deletion branches and runs the accept callbacks', () => {
+  it('chooses confirmation copy for file deletion branches and runs the accept callbacks', async () => {
     const component = createComponent();
-    const book = createBook();
+    const book = createBook({
+      alternativeFormats: [createFile(3)],
+      supplementaryFiles: [createFile(9, {book: false})],
+    });
+    queryClient.setQueryData(BOOKS_QUERY_KEY, [book]);
 
     component.deleteBookFile(book, 1, 'primary.epub', true, true);
     expect(lastConfirmation).toMatchObject({
@@ -361,24 +341,19 @@ describe('MetadataViewerComponent', () => {
       header: 'metadata.viewer.confirm.deleteAltFormatHeader',
     });
     lastConfirmation?.accept?.();
-    expect(deleteBookFile).toHaveBeenCalledWith(21, 3, false);
-    expect(messageAdd).toHaveBeenLastCalledWith(expect.objectContaining({
-      severity: 'success',
-      summary: 'metadata.viewer.toast.deleteFormatSuccessSummary',
-    }));
+    await flushQueryAsync(1);
+    http.expectOne({method: 'DELETE', url: `${api}/books/21/files/3`}).flush(null);
+    await flushQueryAsync(1);
 
-    deleteAdditionalFile.mockReturnValueOnce(throwError(() => new Error('boom')));
     component.deleteAdditionalFile(21, 9, 'appendix.txt');
     expect(lastConfirmation).toMatchObject({
       message: 'metadata.viewer.confirm.deleteSupplementaryMessage:fileName=appendix.txt',
       header: 'metadata.viewer.confirm.deleteSupplementaryHeader',
     });
     lastConfirmation?.accept?.();
-    expect(deleteAdditionalFile).toHaveBeenCalledWith(21, 9);
-    expect(messageAdd).toHaveBeenLastCalledWith(expect.objectContaining({
-      severity: 'error',
-      summary: 'metadata.viewer.toast.deleteSupplementaryErrorSummary',
-    }));
+    await flushQueryAsync(1);
+    http.expectOne({method: 'DELETE', url: `${api}/books/21/files/9`}).flush(null);
+    await expect.poll(() => queryClient.getQueryState(BOOKS_QUERY_KEY)?.isInvalidated).toBe(true);
   });
 
   it('links provider badges to the provider page sent by the server, including providers with only a link', () => {

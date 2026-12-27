@@ -4,8 +4,7 @@ import {TestBed} from '@angular/core/testing';
 import {QueryClient} from '@tanstack/angular-query';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
-import {ResetProgressTypes} from '../../../shared/constants/reset-progress-type';
-import {Book, ReadStatus} from '../model/book.model';
+import {Book} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookPatchService} from './book-patch.service';
 import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
@@ -99,97 +98,6 @@ describe('BookPatchService', () => {
 
     httpTestingController.expectNone(req => req.url.endsWith('/api/v1/books/progress'));
     expect(cachedBook(7).epubProgress).toEqual({cfi: 'epubcfi(/6/2)', percentage: 15});
-  });
-
-  it('clears only kobo progress on a kobo reset, ignoring the fabricated status fields', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [
-      buildBook(1, {
-        koboProgress: {percentage: 40},
-        epubProgress: {cfi: 'epubcfi(/6/2)', percentage: 15},
-        readStatus: ReadStatus.READING,
-        lastReadTime: '2026-02-01T00:00:00Z',
-      }),
-    ]);
-
-    service.resetProgress([1], ResetProgressTypes.KOBO).subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/reset-progress'));
-    expect(request.request.method).toBe('POST');
-    expect(request.request.params.get('type')).toBe(ResetProgressTypes.KOBO);
-    expect(request.request.body).toEqual([1]);
-    request.flush([
-      {bookId: 1, readStatus: null, readStatusModifiedTime: null, dateFinished: null},
-    ]);
-
-    const book = cachedBook(1);
-    expect(book.koboProgress).toBeUndefined();
-    expect(book.epubProgress).toEqual({cfi: 'epubcfi(/6/2)', percentage: 15});
-    expect(book.readStatus).toBe(ReadStatus.READING);
-    expect(book.lastReadTime).toBe('2026-02-01T00:00:00Z');
-  });
-
-  it('clears reading progress and applies the returned status on a grimmory reset', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [
-      buildBook(1, {
-        epubProgress: {cfi: 'epubcfi(/6/2)', percentage: 15},
-        koboProgress: {percentage: 40},
-        readStatus: ReadStatus.READ,
-        dateFinished: '2026-01-01',
-        lastReadTime: '2026-02-01T00:00:00Z',
-      }),
-    ]);
-
-    service.resetProgress([1], ResetProgressTypes.GRIMMORY).subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/reset-progress'));
-    expect(request.request.params.get('type')).toBe(ResetProgressTypes.GRIMMORY);
-    request.flush([
-      {bookId: 1, readStatus: ReadStatus.UNREAD, readStatusModifiedTime: '2026-03-01T00:00:00Z', dateFinished: null},
-    ]);
-
-    const book = cachedBook(1);
-    expect(book.epubProgress).toBeUndefined();
-    expect(book.koboProgress).toEqual({percentage: 40});
-    expect(book.readStatus).toBe(ReadStatus.UNREAD);
-    expect(book['readStatusModifiedTime']).toBe('2026-03-01T00:00:00Z');
-    expect(book.dateFinished).toBeNull();
-    expect(book.lastReadTime).toBeUndefined();
-  });
-
-  it('updates cached date finished after the backend accepts the change', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [buildBook(5, {dateFinished: '2026-01-01'})]);
-
-    service.updateDateFinished(5, '2026-03-10').subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/progress'));
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({
-      bookId: 5,
-      dateFinished: '2026-03-10',
-    });
-    request.flush(null);
-
-    expect(cachedBook(5).dateFinished).toBe('2026-03-10');
-  });
-
-  it('updates the read status for multiple books and patches cached fields', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [buildBook(1), buildBook(2)]);
-
-    service.updateBookReadStatus([1, 2], ReadStatus.READ).subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/status'));
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({
-      bookIds: [1, 2],
-      status: ReadStatus.READ,
-    });
-    request.flush([
-      {bookId: 1, readStatus: ReadStatus.READ, readStatusModifiedTime: '2026-03-04T00:00:00Z', dateFinished: '2026-03-04'},
-      {bookId: 2, readStatus: ReadStatus.READ, readStatusModifiedTime: '2026-03-05T00:00:00Z', dateFinished: '2026-03-05'},
-    ]);
-
-    expect(cachedBook(1)).toMatchObject({readStatus: ReadStatus.READ, dateFinished: '2026-03-04'});
-    expect(cachedBook(2)).toMatchObject({readStatus: ReadStatus.READ, dateFinished: '2026-03-05'});
   });
 
   it('refreshes shelf counts after changing book membership', () => {

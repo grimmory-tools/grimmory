@@ -4,7 +4,6 @@ import {
   AdditionalFileType,
   Book,
   BookMetadata,
-  BookStatusUpdateResponse,
   BulkMetadataUpdateRequest,
   computeSeriesReadStatus,
   CreatePhysicalBookRequest,
@@ -54,16 +53,10 @@ describe('book.model', () => {
       genres: ['Fantasy'],
       mergeCategories: true
     };
-    const statusUpdate: BookStatusUpdateResponse = {
-      bookId: 1,
-      readStatus: ReadStatus.READ,
-      readStatusModifiedTime: '2026-03-26T10:00:00Z'
-    };
 
     expect(metadata.authors).toEqual(['Ursula K. Le Guin']);
     expect(createRequest.libraryId).toBe(2);
     expect(bulkUpdate.mergeCategories).toBe(true);
-    expect(statusUpdate.readStatus).toBe(ReadStatus.READ);
     expectTypeOf(metadata.pageCount).toEqualTypeOf<number | null | undefined>();
   });
 });

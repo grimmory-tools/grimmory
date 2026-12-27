@@ -40,15 +40,4 @@ describe('EmailService', () => {
     expect(request.request.body).toEqual(payload);
     request.flush(null);
   });
-
-  it('emails a book quickly', () => {
-    service.emailBookQuick(99).subscribe(result => {
-      expect(result).toBeNull();
-    });
-
-    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/email/book/99`);
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({});
-    request.flush(null);
-  });
 });

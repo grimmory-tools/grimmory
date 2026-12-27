@@ -8,7 +8,7 @@ import {MessageService} from '@openng/optimus-ui/api';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {BookDetail} from '../data/book-response.models';
-import type {AdditionalFile, Book, BookMetadata, DetachBookFileResponse} from '../model/book.model';
+import type {AdditionalFile, Book, BookMetadata} from '../model/book.model';
 import {AdditionalFileType} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookFileService} from './book-file.service';
@@ -142,103 +142,6 @@ describe('BookFileService', () => {
     );
   });
 
-  it('deletes an additional file, patches the cached lists, and shows a success toast', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [
-      buildBook(7, {
-        alternativeFormats: [buildAdditionalFile(70, {bookId: 7, fileName: 'alt.epub'})],
-        supplementaryFiles: [
-          buildAdditionalFile(71, {
-            bookId: 7,
-            fileName: 'notes.pdf',
-            additionalFileType: AdditionalFileType.SUPPLEMENTARY,
-          }),
-        ],
-      }),
-    ]);
-
-    service.deleteAdditionalFile(7, 71).subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/7/files/71'));
-    expect(request.request.method).toBe('DELETE');
-    request.flush(null);
-
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)).toEqual([
-      buildBook(7, {
-        alternativeFormats: [buildAdditionalFile(70, {bookId: 7, fileName: 'alt.epub'})],
-        supplementaryFiles: [],
-      }),
-    ]);
-    expect(messageService.add).toHaveBeenCalledWith({
-      severity: 'success',
-      summary: 'book.bookService.toast.fileDeletedSummary',
-      detail: 'book.bookService.toast.additionalFileDeletedDetail',
-    });
-  });
-
-  it('promotes the next alternative format when deleting the primary book file', () => {
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [
-      buildBook(9, {
-        primaryFile: buildAdditionalFile(90, {bookId: 9, fileName: 'main.epub'}),
-        alternativeFormats: [
-          buildAdditionalFile(91, {bookId: 9, fileName: 'alt-one.pdf', bookType: 'PDF'}),
-          buildAdditionalFile(92, {bookId: 9, fileName: 'alt-two.fb2', bookType: 'FB2'}),
-        ],
-      }),
-    ]);
-
-    service.deleteBookFile(9, 90, true).subscribe();
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/9/files/90'));
-    expect(request.request.method).toBe('DELETE');
-    request.flush(null);
-
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)).toEqual([
-      buildBook(9, {
-        primaryFile: buildAdditionalFile(91, {bookId: 9, fileName: 'alt-one.pdf', bookType: 'PDF'}),
-        alternativeFormats: [
-          buildAdditionalFile(92, {bookId: 9, fileName: 'alt-two.fb2', bookType: 'FB2'}),
-        ],
-      }),
-    ]);
-    expect(messageService.add).toHaveBeenCalledWith({
-      severity: 'success',
-      summary: 'book.bookService.toast.fileDeletedSummary',
-      detail: 'book.bookService.toast.bookFileDeletedDetail',
-    });
-  });
-
-  it('surfaces delete failures through an error toast and preserves cached files', () => {
-    const cachedBook = buildBook(11, {
-      supplementaryFiles: [
-        buildAdditionalFile(111, {
-          bookId: 11,
-          fileName: 'appendix.pdf',
-          additionalFileType: AdditionalFileType.SUPPLEMENTARY,
-        }),
-      ],
-    });
-    let thrown: unknown;
-
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [cachedBook]);
-
-    service.deleteAdditionalFile(11, 111).subscribe({
-      error: error => {
-        thrown = error;
-      },
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/11/files/111'));
-    request.flush({message: 'cannot delete'}, {status: 500, statusText: 'Server Error'});
-
-    expect(thrown).toBeTruthy();
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)).toEqual([cachedBook]);
-    expect(messageService.add).toHaveBeenCalledWith({
-      severity: 'error',
-      summary: 'book.bookService.toast.fileDeleteFailedSummary',
-      detail: 'cannot delete',
-    });
-  });
-
   it('uploads alternative-format files with inferred bookType and patches cached formats', () => {
     const upload = new File(['epub'], 'edition.epub', {type: 'application/epub+zip'});
     const uploadedFile = buildAdditionalFile(121, {
@@ -275,36 +178,4 @@ describe('BookFileService', () => {
       detail: 'book.bookService.toast.fileUploadedDetail',
     });
   });
-
-  it('detaches a book file with copyMetadata and patches both returned books in cache', () => {
-    const sourceBook = buildBook(20, {
-      alternativeFormats: [buildAdditionalFile(201, {bookId: 20, fileName: 'source.epub'})],
-    });
-    const response: DetachBookFileResponse = {
-      sourceBook: buildBook(20, {alternativeFormats: []}),
-      newBook: buildBook(21, {
-        primaryFile: buildAdditionalFile(201, {bookId: 21, fileName: 'source.epub'}),
-        metadata: {title: 'Detached Copy'},
-      }),
-    };
-
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [sourceBook]);
-
-    service.detachBookFile(20, 201, true).subscribe(result => {
-      expect(result).toEqual(response);
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/20/files/201/detach'));
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({copyMetadata: true});
-    request.flush(response);
-
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)).toEqual([response.sourceBook, response.newBook]);
-    expect(messageService.add).toHaveBeenCalledWith({
-      severity: 'success',
-      summary: 'metadata.viewer.toast.detachFileSuccessSummary',
-      detail: 'metadata.viewer.toast.detachFileSuccessDetail',
-    });
-  });
-
 });

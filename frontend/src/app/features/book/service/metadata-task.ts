@@ -46,14 +46,4 @@ export class MetadataTaskService {
         map(response => response.task)
       );
   }
-
-  deleteTask(taskId: string): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${taskId}`);
-  }
-
-  updateProposalStatus(taskId: string, proposalId: number, status: string): Observable<void> {
-    return this.http.post<void>(`${this.url}/${taskId}/proposals/${proposalId}/status`, null, {
-      params: {status}
-    });
-  }
 }
