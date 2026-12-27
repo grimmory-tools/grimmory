@@ -36,10 +36,9 @@ public class EpubCfiService {
     }
 
     public XPointerResult convertCfiToXPointer(File epubFile, String cfi) {
-        String normalizedCfi = normalizeContentDocumentCfi(cfi);
-        int spineIndex = CfiConverter.extractSpineIndex(normalizedCfi);
+        int spineIndex = CfiConverter.extractSpineIndex(cfi);
         CfiConverter converter = createConverter(epubFile, spineIndex);
-        return converter.cfiToXPointer(normalizedCfi);
+        return converter.cfiToXPointer(cfi);
     }
 
     public XPointerResult convertCfiToXPointer(Path epubPath, String cfi) {
@@ -87,8 +86,7 @@ public class EpubCfiService {
         }
 
         try {
-            String normalizedCfi = normalizeContentDocumentCfi(cfi);
-            CfiExpression expression = CfiParser.parse(normalizedCfi);
+            CfiExpression expression = CfiParser.parse(cfi);
             int spineIndex = expression.spineIndex();
             String href = EpubContentReader.getSpineItemHref(epubFile, spineIndex);
             if (href == null || href.isBlank()) {
@@ -118,10 +116,9 @@ public class EpubCfiService {
 
     public boolean validateCfi(File epubFile, String cfi) {
         try {
-            String normalizedCfi = normalizeContentDocumentCfi(cfi);
-            int spineIndex = CfiConverter.extractSpineIndex(normalizedCfi);
+            int spineIndex = CfiConverter.extractSpineIndex(cfi);
             CfiConverter converter = createConverter(epubFile, spineIndex);
-            return converter.validateCfi(normalizedCfi);
+            return converter.validateCfi(cfi);
         } catch (Exception e) {
             log.debug("CFI validation failed: {}", e.getMessage());
             return false;
@@ -185,13 +182,6 @@ public class EpubCfiService {
 
     public void clearCache() {
         documentCache.invalidateAll();
-    }
-
-    private String normalizeContentDocumentCfi(String cfi) {
-        if (cfi == null) {
-            return null;
-        }
-        return CFI_CLEANER_PATTERN.matcher(cfi).replaceFirst("!");
     }
 
     private Integer resolveSourceOffset(Document document, CfiExpression expression) {

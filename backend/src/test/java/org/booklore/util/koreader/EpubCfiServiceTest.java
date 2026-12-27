@@ -482,8 +482,7 @@ class EpubCfiServiceTest {
             String cfi = service.convertXPointerToCfi(testEpubFile, originalXPointer);
             XPointerResult result = service.convertCfiToXPointer(testEpubFile, cfi);
 
-            assertNotNull(result.getXpointer());
-            assertTrue(result.getXpointer().contains("/body/DocFragment[1]/body"));
+            assertEquals("/body/DocFragment[1]/body/div/p[1]", result.getXpointer());
         }
 
         @Test
