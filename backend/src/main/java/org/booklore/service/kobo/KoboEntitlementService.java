@@ -376,7 +376,7 @@ public class KoboEntitlementService {
 
         KoboBookMetadata.Series series = null;
         if (metadata.getSeriesName() != null && !metadata.getSeriesName().isBlank()) {
-            BigDecimal seriesNumber = metadata.getSeriesNumber() != null && !metadata.getSeriesNumber().isInfinite()
+            BigDecimal seriesNumber = metadata.getSeriesNumber() != null && Float.isFinite(metadata.getSeriesNumber())
                     ? new BigDecimal(metadata.getSeriesNumber().toString())
                     : BigDecimal.ONE;
 
