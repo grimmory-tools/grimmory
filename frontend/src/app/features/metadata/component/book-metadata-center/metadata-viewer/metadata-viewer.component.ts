@@ -68,7 +68,7 @@ import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
-import {METADATA_PROVIDER_SCORE_FIELDS} from '../../../../../shared/metadata/metadata-fields';
+import {METADATA_PROVIDER_SCORE_FIELDS, METADATA_PROVIDER_URL_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
 interface ProviderBadge {
@@ -197,8 +197,14 @@ export class MetadataViewerComponent {
         const field = METADATA_PROVIDER_SCORE_FIELDS.find(candidate => candidate.provider === provider.id && candidate.providerRole === role);
         return (field ? metadata[field.name] : null) ?? null;
       };
+
+      const urlField = METADATA_PROVIDER_URL_FIELDS
+        .find(candidate => candidate.provider == provider.id);
+      const urlFieldName = urlField?.name
+
       const rating = score('rating');
-      const url = metadata.providerLinks?.[provider.id] ?? null;
+
+      const url = (urlFieldName !== undefined ? metadata[urlFieldName] : null) ?? null;
 
       return {
         id: provider.id,

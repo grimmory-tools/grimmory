@@ -362,11 +362,9 @@ describe('MetadataViewerComponent', () => {
       goodreadsRating: 4.2,
       amazonRating: 4.5,
       hardcoverRating: 3,
-      providerLinks: {
-        Amazon: 'https://www.amazon.co.uk/dp/B000',
-        GoodReads: 'https://www.goodreads.com/book/show/123',
-        Audible: 'https://www.audible.de/pd/B001',
-      },
+      amazonUrl: 'https://www.amazon.co.uk/dp/B000',
+      goodreadsUrl: 'https://www.goodreads.com/book/show/123',
+      audibleUrl: 'https://www.audible.de/pd/B001',
     });
 
     const badges = component.providerBadges().map(({id, rating, url}) => ({id, rating, url}));
