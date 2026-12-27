@@ -47,7 +47,11 @@ public interface BookFileRepository extends JpaRepository<BookFileEntity, Long> 
     @Query("""
             SELECT bf FROM BookFileEntity bf
             LEFT JOIN FETCH bf.book b
-            WHERE bf.currentHash = :currentHash
+            WHERE
+                bf.currentHash = :currentHash
+                AND
+                (b.deleted IS NULL OR b.deleted = false)
+            ORDER BY bf.id DESC LIMIT 1
             """)
     Optional<BookFileEntity> findByCurrentHash(@Param("currentHash") String currentHash);
 }
