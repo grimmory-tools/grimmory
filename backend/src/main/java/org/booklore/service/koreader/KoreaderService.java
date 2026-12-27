@@ -191,6 +191,9 @@ public class KoreaderService {
 
             // Map progress based on book type
             switch (bookFile.getBookType()) {
+                case null -> {
+                    // Null has to be first to prevent a NPE
+                }
                 case EPUB, FB2, MOBI, AZW3 -> {
                     fileProgress.setPositionData(progress.getEpubProgress());
                     fileProgress.setPositionHref(progress.getEpubProgressHref());
@@ -205,6 +208,9 @@ public class KoreaderService {
                     fileProgress.setPositionData(progress.getCbxProgress() != null ?
                             String.valueOf(progress.getCbxProgress()) : null);
                     fileProgress.setProgressPercent(progress.getCbxProgressPercent());
+                }
+                default -> {
+                    // Do nothing.
                 }
             }
 
@@ -253,6 +259,9 @@ public class KoreaderService {
                 .floatValue();;
 
         switch (bookFile.getBookType()) {
+            case null -> {
+                // Null has to be first to prevent a NPE
+            }
             case EPUB -> {
                 userProgress.setEpubProgress(parseXpointer(progress, bookFile.getFullFilePath()));
                 userProgress.setEpubProgressHref(null);
@@ -270,6 +279,9 @@ public class KoreaderService {
             case CBX -> {
                 userProgress.setCbxProgress(parsePage(progress));
                 userProgress.setCbxProgressPercent(percent);
+            }
+            default -> {
+                // Do nothing
             }
         }
 
