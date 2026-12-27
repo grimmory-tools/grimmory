@@ -261,11 +261,6 @@ export class DuplicateMergerComponent {
     try {
       const result = await this.deleteMutation.mutateAsync({bookIds});
       this.applyConfirmedDeletion(group, result.removedBookIds);
-      if (!this.isClosed() && result.fileCleanupFailedBookIds.length) {
-        this.feedback.show('warn', 'book.bookService.toast.someFilesNotDeleted', {
-          fileNames: result.fileCleanupFailedBookIds.join(', '),
-        });
-      }
     } catch (error) {
       if (error instanceof DeleteBooksPartialError) this.applyConfirmedDeletion(group, error.completed.removedBookIds);
     }
