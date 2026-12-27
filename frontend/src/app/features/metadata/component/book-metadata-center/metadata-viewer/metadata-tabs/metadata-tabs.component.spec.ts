@@ -12,7 +12,7 @@ import {ReadingQueryService} from '../../../../../reading/data/reading-query.ser
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../../shared/service/url-helper.service';
 import {MetadataTabsComponent} from './metadata-tabs.component';
-import {Book} from '../../../../../book/model/book.model';
+import type {BookDetail} from '../../../../../book/data/book-response.models';
 import {getTranslocoModule} from '../../../../../../core/testing/transloco-testing';
 
 describe('MetadataTabsComponent default tab selection', () => {
@@ -65,7 +65,7 @@ describe('MetadataTabsComponent default tab selection', () => {
       metadata: {bookId: 21, title: 'Test Book', authors: [], seriesName},
       alternativeFormats: [],
       supplementaryFiles: [],
-    } satisfies Book);
+    } satisfies BookDetail);
     fixture.detectChanges();
 
     return fixture;

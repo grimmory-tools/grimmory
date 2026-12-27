@@ -5,7 +5,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {MessageService} from '@openng/optimus-ui/api';
 import {QueryClient} from '@tanstack/angular-query';
 
-import {Book, BookMetadata} from '../../../../book/model/book.model';
+import type {BookDetail, BookDetailMetadata} from '../../../../book/data/book-response.models';
 import {BookQueryService} from '../../../../book/data/book-query.service';
 import {BookMetadataManageService} from '../../../../book/service/book-metadata-manage.service';
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
@@ -24,7 +24,7 @@ describe('MetadataPickerComponent', () => {
   const getCoverUrl = vi.fn((bookId: number, updatedOn?: string) => `cover:${bookId}:${updatedOn ?? 'none'}`);
   const getAudiobookCoverUrl = vi.fn((bookId: number, updatedOn?: string) => `audio-cover:${bookId}:${updatedOn ?? 'none'}`);
 
-  function createMetadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
+  function createMetadata(overrides: Partial<BookDetailMetadata> = {}) {
     return {
       bookId: 21,
       title: 'Original Title',
@@ -42,18 +42,18 @@ describe('MetadataPickerComponent', () => {
     };
   }
 
-  function createBook(metadata: Partial<BookMetadata> = {}, overrides: Partial<Book> = {}): Book {
+  function createBook(metadata: Partial<BookDetailMetadata> = {}, overrides: Partial<BookDetail> = {}): BookDetail {
     return {
       id: 21,
       libraryId: 1,
       libraryName: 'Library',
       metadata: createMetadata(metadata),
-      primaryFile: {id: 1, bookId: 21, bookType: 'EPUB'},
+      primaryFile: {id: 1, bookId: 21, book: true, folderBased: false, bookType: 'EPUB'},
       alternativeFormats: [],
       supplementaryFiles: [],
       isPhysical: false,
       ...overrides,
-    } as Book;
+    };
   }
 
   beforeEach(async () => {
@@ -241,7 +241,7 @@ describe('MetadataPickerComponent', () => {
     const book = createBook({}, {
       isPhysical: true,
       primaryFile: undefined,
-      alternativeFormats: [{id: 2, bookId: 21, bookType: 'AUDIOBOOK'}],
+      alternativeFormats: [{id: 2, bookId: 21, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
     });
     component.fetchedMetadata = createMetadata({provider: 'Comicvine'});
 

@@ -1,5 +1,5 @@
 import {Component, computed, inject, Input, output, signal} from '@angular/core';
-import {Book, BookMetadata, MetadataClearFlags, MetadataUpdateWrapper} from '../../../../book/model/book.model';
+import {BookMetadata, MetadataClearFlags, MetadataUpdateWrapper} from '../../../../book/model/book.model';
 import {MessageService} from '@openng/optimus-ui/api';
 import {Button} from '@openng/optimus-ui/button';
 import {FormControl, FormRecord, FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -17,7 +17,7 @@ import {AppSettingsService} from '../../../../../shared/service/app-settings.ser
 import {METADATA_FIELD_GROUPS, METADATA_FIELDS, type MetadataField} from '../../../../../shared/metadata';
 import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import type {BookDetailComicMetadata} from '../../../../book/data/book-response.models';
+import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../../../../book/data/book-response.models';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
 type MetadataValueField = Exclude<MetadataField, {readonly kind: 'image' | 'reviews'}>;
@@ -46,7 +46,7 @@ function isEmpty(value: MetadataFormValue | undefined): boolean {
   return value == null || value === '' || (Array.isArray(value) && value.length === 0);
 }
 
-function fieldValue(metadata: BookMetadata, field: MetadataValueField): MetadataFormValue {
+function fieldValue(metadata: BookDetailMetadata | BookMetadata, field: MetadataValueField): MetadataFormValue {
   const value = field.model === 'comic' ? metadata.comicMetadata?.[field.name] : metadata[field.name];
   if (field.kind !== 'list' && field.kind !== 'set') return value ?? null;
   if (!Array.isArray(value)) return [];
@@ -80,7 +80,7 @@ export class MetadataPickerComponent {
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly t = inject(TranslocoService);
 
-  private readonly currentBookSignal = signal<Book | null>(null);
+  private readonly currentBookSignal = signal<BookDetail | null>(null);
   private readonly fetchedMetadataSignal = signal<BookMetadata>({bookId: 0});
 
   @Input() reviewMode!: boolean;
@@ -96,7 +96,7 @@ export class MetadataPickerComponent {
   }
 
   @Input()
-  set book(value: Book | null) {
+  set book(value: BookDetail | null) {
     this.currentBookSignal.set(value);
     this.expanded = {};
 
@@ -122,7 +122,7 @@ export class MetadataPickerComponent {
     }
   }
 
-  get book(): Book | null {
+  get book(): BookDetail | null {
     return this.currentBookSignal();
   }
 
@@ -356,7 +356,7 @@ export class MetadataPickerComponent {
   }
 
   // Cover type detection methods
-  hasEbookFormat(book: Book): boolean {
+  hasEbookFormat(book: BookDetail): boolean {
     if (book.isPhysical) {
       return true;
     }
@@ -364,12 +364,12 @@ export class MetadataPickerComponent {
     return allFiles.some(f => f!.bookType !== 'AUDIOBOOK');
   }
 
-  hasAudiobookFormat(book: Book): boolean {
+  hasAudiobookFormat(book: BookDetail): boolean {
     const allFiles = [book.primaryFile, ...(book.alternativeFormats ?? [])].filter(f => f?.bookType);
     return allFiles.some(f => f!.bookType === 'AUDIOBOOK');
   }
 
-  supportsDualCovers(book: Book): boolean {
+  supportsDualCovers(book: BookDetail): boolean {
     return this.hasEbookFormat(book) && this.hasAudiobookFormat(book);
   }
 }

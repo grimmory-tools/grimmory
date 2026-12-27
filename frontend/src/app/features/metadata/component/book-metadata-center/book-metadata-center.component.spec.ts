@@ -1,18 +1,16 @@
 import {signal, type WritableSignal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, NavigationSkipped, NavigationSkippedCode, Router, type Event as RouterEvent} from '@angular/router';
-import {queryOptions} from '@tanstack/angular-query';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {BehaviorSubject, of, Subject} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {createQueryClientHarness} from '../../../../core/testing/query-testing';
+import {createAuthServiceStub, createQueryClientHarness} from '../../../../core/testing/query-testing';
 import {AppSettings, type MetadataPersistenceSettings} from '../../../../shared/model/app-settings.model';
 import {LayoutService} from '../../../../shared/layout/layout.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
-import {Book} from '../../../book/model/book.model';
+import {AuthService} from '../../../../shared/service/auth.service';
 import {BookDialogHelperService} from '../../../book/service/book-dialog-helper.service';
-import {BookService} from '../../../book/service/book.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {BookMetadataCenterComponent} from './book-metadata-center.component';
 import {TranslocoService} from '@jsverse/transloco';
@@ -43,15 +41,7 @@ describe('BookMetadataCenterComponent', () => {
           }
         },
         {provide: Router, useValue: {navigate: routerNavigate}},
-        {
-          provide: BookService,
-          useValue: {
-            bookDetailQueryOptions: (bookId: number) => queryOptions({
-              queryKey: ['books', 'detail', bookId, true],
-              queryFn: async (): Promise<Book> => ({id: bookId} as Book),
-            }),
-          }
-        },
+        {provide: AuthService, useValue: createAuthServiceStub()},
         {provide: UserService, useValue: {currentUser: currentUserSignal}},
         {provide: AppSettingsService, useValue: {appSettings: appSettingsSignal}},
         {provide: TranslocoService, useValue: {translate: (key: string) => key, selectTranslate: (key: string) => of(key)}},

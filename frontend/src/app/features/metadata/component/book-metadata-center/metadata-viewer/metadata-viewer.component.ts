@@ -4,7 +4,7 @@ import {DecimalPipe} from '@angular/common';
 import {BookService} from '../../../../book/service/book.service';
 import {BookFileService} from '../../../../book/service/book-file.service';
 import {FormsModule} from '@angular/forms';
-import {Book, BookFile, BookMetadata, BookType, ComicMetadata, FileInfo, ReadStatus} from '../../../../book/model/book.model';
+import {ReadStatus} from '../../../../book/model/book.model';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
 import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
@@ -39,7 +39,15 @@ import {
   exceedsEmailSizeLimit,
   isOnlyContentFile,
 } from '../../../../book/data/book-actions';
-import {BOOK_READ_STATUSES} from '../../../../book/data/book-response.models';
+import {
+  BOOK_READ_STATUSES,
+  type BookDetail,
+  type BookDetailComicMetadata,
+  type BookDetailMetadata,
+  type BookFileResponse,
+  type BookFileType,
+  type BookReadStatus,
+} from '../../../../book/data/book-response.models';
 import {
   BOOK_READ_STATUS_LABEL_KEYS,
   bookAgeRatingLabelKey,
@@ -109,10 +117,10 @@ export class MetadataViewerComponent {
   private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly catalog = inject(MetadataCatalogService);
   private readonly bookNavigationService = inject(BookNavigationService);
-  private readonly currentBook = signal<Book | null>(null);
+  private readonly currentBook = signal<BookDetail | null>(null);
 
   @Input()
-  set book(value: Book | null) {
+  set book(value: BookDetail | null) {
     this.currentBook.set(value);
 
     if (!value?.metadata) {
@@ -120,10 +128,10 @@ export class MetadataViewerComponent {
     }
 
     this.isAutoFetching = false;
-    this.selectedReadStatus = value.readStatus ?? ReadStatus.UNREAD;
+    this.selectedReadStatus = value.readStatus ?? 'UNREAD';
   }
 
-  get book(): Book | null {
+  get book(): BookDetail | null {
     return this.currentBook();
   }
 
@@ -476,7 +484,7 @@ export class MetadataViewerComponent {
   isComicSectionExpanded = true;
   showFilePath = false;
   isAutoFetching = false;
-  selectedReadStatus: ReadStatus = ReadStatus.UNREAD;
+  selectedReadStatus: BookReadStatus = 'UNREAD';
   isEditingDateFinished = false;
   editDateFinished: Date | null = null;
   showDetachDialog = false;
@@ -486,7 +494,7 @@ export class MetadataViewerComponent {
   detachFileName = '';
 
   readStatusOptions = BOOK_READ_STATUSES.map(status => ({
-    value: ReadStatus[status],
+    value: status,
     labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
   }));
   readonly position = input<{current: number; total: number} | null>(null);
@@ -499,15 +507,15 @@ export class MetadataViewerComponent {
     return html ? DOMPurify.sanitize(html) : '';
   }
 
-  protected readBook(book: Book, options?: ReadOptions): void {
+  protected readBook(book: BookDetail, options?: ReadOptions): void {
     this.bookNavigationService.readBook(book, options);
   }
 
-  download(book: Book) {
+  download(book: BookDetail) {
     this.bookFileService.downloadFile(book);
   }
 
-  downloadAdditionalFile(book: Book, fileId: number) {
+  downloadAdditionalFile(book: BookDetail, fileId: number) {
     this.bookFileService.downloadAdditionalFile(book, fileId);
   }
 
@@ -575,7 +583,7 @@ export class MetadataViewerComponent {
     });
   }
 
-  deleteBookFile(book: Book, fileId: number, fileName: string, isPrimary: boolean, isOnlyFormat: boolean) {
+  deleteBookFile(book: BookDetail, fileId: number, fileName: string, isPrimary: boolean, isOnlyFormat: boolean) {
     let message: string;
     let header: string;
 
@@ -634,7 +642,7 @@ export class MetadataViewerComponent {
     }, 15000);
   }
 
-  quickSend(book: Book) {
+  quickSend(book: BookDetail) {
     const doSend = () => {
       this.emailService.emailBookQuick(book.id).subscribe({
         next: () => this.messageService.add({
@@ -666,11 +674,11 @@ export class MetadataViewerComponent {
     }
   }
 
-  async assignShelf(book: Book) {
+  async assignShelf(book: BookDetail) {
     await this.bookDialogHelperService.openShelfAssignerDialog(book, null);
   }
 
-  updateReadStatus(status: ReadStatus): void {
+  updateReadStatus(status: BookReadStatus): void {
     if (!status) {
       return;
     }
@@ -680,7 +688,7 @@ export class MetadataViewerComponent {
       return;
     }
 
-    this.bookService.updateBookReadStatus(book.id, status).subscribe({
+    this.bookService.updateBookReadStatus(book.id, ReadStatus[status]).subscribe({
       next: () => {
         this.selectedReadStatus = status;
         this.messageService.add({
@@ -702,7 +710,7 @@ export class MetadataViewerComponent {
     });
   }
 
-  resetProgress(book: Book, type: ResetProgressType): void {
+  resetProgress(book: BookDetail, type: ResetProgressType): void {
     this.confirmationService.confirm({
       message: this.t.translate('metadata.viewer.confirm.resetProgressMessage', { title: book.metadata?.title }),
       header: this.t.translate('metadata.viewer.confirm.resetProgressHeader'),
@@ -733,7 +741,7 @@ export class MetadataViewerComponent {
     });
   }
 
-  onPersonalRatingChange(book: Book, stars: number): void {
+  onPersonalRatingChange(book: BookDetail, stars: number): void {
     if (stars === 0) {
       this.resetPersonalRating(book);
       return;
@@ -757,7 +765,7 @@ export class MetadataViewerComponent {
     });
   }
 
-  resetPersonalRating(book: Book): void {
+  resetPersonalRating(book: BookDetail): void {
     this.bookService.resetPersonalRating(book.id).subscribe({
       next: () => {
         this.messageService.add({
@@ -841,7 +849,7 @@ export class MetadataViewerComponent {
     }
   }
 
-  goToReadStatus(status: ReadStatus): void {
+  goToReadStatus(status: BookReadStatus): void {
     this.navigateToFilteredBooks('read_status', status);
   }
 
@@ -893,12 +901,12 @@ export class MetadataViewerComponent {
     });
   }
 
-  isMetadataFullyLocked(metadata: BookMetadata): boolean {
-    const lockedKeys = Object.keys(metadata).filter(k => k.endsWith('Locked'));
-    return lockedKeys.length > 0 && lockedKeys.every(k => metadata[k] === true);
+  isMetadataFullyLocked(metadata: BookDetailMetadata): boolean {
+    const locks = Object.entries(metadata).filter(([key]) => key.endsWith('Locked'));
+    return locks.length > 0 && locks.every(([, value]) => value === true);
   }
 
-  formatFileSize(fileInfo: FileInfo | null | undefined): string {
+  formatFileSize(fileInfo: Pick<BookFileResponse, 'fileSizeKb'> | null | undefined): string {
     const sizeKb = fileInfo?.fileSizeKb;
     if (sizeKb == null) return '-';
 
@@ -943,10 +951,10 @@ export class MetadataViewerComponent {
     return parts.pop()?.toUpperCase() || null;
   }
 
-  getUniqueAlternativeFormatTypes(book: Book): BookType[] {
+  getUniqueAlternativeFormatTypes(book: BookDetail): BookFileType[] {
     if (!book.alternativeFormats?.length) return [];
     const primaryType = book.primaryFile?.bookType;
-    const uniqueTypes = new Set<BookType>();
+    const uniqueTypes = new Set<BookFileType>();
     for (const format of book.alternativeFormats) {
       if (format.bookType && format.bookType !== primaryType) {
         uniqueTypes.add(format.bookType);
@@ -955,14 +963,14 @@ export class MetadataViewerComponent {
     return [...uniqueTypes];
   }
 
-  getDisplayFormat(bookFile?: BookFile | null): string | null {
+  getDisplayFormat(bookFile?: BookFileResponse | null): string | null {
     if (bookFile?.extension) {
       return bookFile.extension.toUpperCase();
     }
     return this.getFileExtension(bookFile?.filePath);
   }
 
-  getUniqueAlternativeFormats(book: Book): string[] {
+  getUniqueAlternativeFormats(book: BookDetail): string[] {
     if (!book.alternativeFormats?.length) return [];
     const primaryFormat = this.getDisplayFormat(book.primaryFile);
     const uniqueFormats = new Set<string>();
@@ -1039,7 +1047,7 @@ export class MetadataViewerComponent {
     return 'amber';
   }
 
-  getKOReaderPercentage(book: Book): number | null {
+  getKOReaderPercentage(book: BookDetail): number | null {
     const p = book?.koreaderProgress?.percentage;
     return p != null ? Math.round(p * 10) / 10 : null;
   }
@@ -1054,7 +1062,7 @@ export class MetadataViewerComponent {
     command: () => this.updateReadStatus(option.value)
   }));
 
-  getStatusLabel(status: ReadStatus): string {
+  getStatusLabel(status: BookReadStatus): string {
     return this.t.translate(bookReadStatusLabelKey(status) ?? BOOK_READ_STATUS_LABEL_KEYS[CLEAR_BOOK_READ_STATUS]);
   }
 
@@ -1069,7 +1077,7 @@ export class MetadataViewerComponent {
     });
   }
 
-  toggleDateFinishedEdit(book: Book): void {
+  toggleDateFinishedEdit(book: BookDetail): void {
     if (this.isEditingDateFinished) {
       this.isEditingDateFinished = false;
       this.editDateFinished = null;
@@ -1079,7 +1087,7 @@ export class MetadataViewerComponent {
     }
   }
 
-  saveDateFinished(book: Book): void {
+  saveDateFinished(book: BookDetail): void {
     if (!book) return;
 
     const dateToSave = this.editDateFinished ? this.editDateFinished.toISOString() : null;
@@ -1116,9 +1124,8 @@ export class MetadataViewerComponent {
   }
 
   protected readonly ResetProgressTypes = ResetProgressTypes;
-  protected readonly ReadStatus = ReadStatus;
 
-  getBookCoverUrl(book: Book): string | null {
+  getBookCoverUrl(book: BookDetail): string | null {
     const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
     return isAudiobook
       ? this.urlHelper.getAudiobookCoverUrl(book.id, book.metadata?.audiobookCoverUpdatedOn)
@@ -1126,11 +1133,11 @@ export class MetadataViewerComponent {
   }
 
   // Comic metadata helpers
-  isComicBook(book: Book): boolean {
+  isComicBook(book: BookDetail): boolean {
     return book?.primaryFile?.bookType === 'CBX';
   }
 
-  hasComicMetadata(book: Book): boolean {
+  hasComicMetadata(book: BookDetail): boolean {
     const comic = book?.metadata?.comicMetadata;
     if (!comic) return false;
     return !!(
@@ -1153,7 +1160,7 @@ export class MetadataViewerComponent {
     );
   }
 
-  hasAnyCreators(comic: ComicMetadata): boolean {
+  hasAnyCreators(comic: BookDetailComicMetadata): boolean {
     return !!(
       comic.pencillers?.length ||
       comic.inkers?.length ||
@@ -1194,11 +1201,11 @@ export class MetadataViewerComponent {
   }
 
   // Audiobook metadata helpers
-  isAudiobook(book: Book): boolean {
+  isAudiobook(book: BookDetail): boolean {
     return book?.primaryFile?.bookType === 'AUDIOBOOK';
   }
 
-  hasAudiobookMetadata(book: Book): boolean {
+  hasAudiobookMetadata(book: BookDetail): boolean {
     const audio = book?.metadata?.audiobookMetadata;
     if (!audio) return false;
     return !!(

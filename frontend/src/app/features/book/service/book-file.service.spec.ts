@@ -7,6 +7,7 @@ import {firstValueFrom} from 'rxjs';
 import {MessageService} from '@openng/optimus-ui/api';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {BookDetail} from '../data/book-response.models';
 import type {AdditionalFile, Book, BookMetadata, DetachBookFileResponse} from '../model/book.model';
 import {AdditionalFileType} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
@@ -110,20 +111,15 @@ describe('BookFileService', () => {
   });
 
   it('delegates direct, aggregate, and additional file downloads with derived filenames', () => {
-    const book = buildBook(5, {
-      primaryFile: buildAdditionalFile(51, {bookId: 5, fileName: 'main.epub'}),
-      metadata: {title: 'Title: Volume 1'},
-      alternativeFormats: [
-        buildAdditionalFile(52, {bookId: 5, fileName: 'alt.epub'}),
-      ],
-      supplementaryFiles: [
-        buildAdditionalFile(53, {
-          bookId: 5,
-          fileName: 'notes.pdf',
-          additionalFileType: AdditionalFileType.SUPPLEMENTARY,
-        }),
-      ],
-    });
+    const book: BookDetail = {
+      id: 5,
+      libraryId: 1,
+      libraryName: 'Library',
+      metadata: {bookId: 5, title: 'Title: Volume 1'},
+      primaryFile: {id: 51, bookId: 5, book: true, folderBased: false, fileName: 'main.epub'},
+      alternativeFormats: [{id: 52, bookId: 5, book: true, folderBased: false, fileName: 'alt.epub'}],
+      supplementaryFiles: [{id: 53, bookId: 5, book: false, folderBased: false, fileName: 'notes.pdf'}],
+    };
 
     service.downloadFile(book);
     service.downloadAllFiles(book);

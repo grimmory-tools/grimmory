@@ -6,6 +6,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {MessageService} from '@openng/optimus-ui/api';
 
+import type {BookDetail} from '../data/book-response.models';
 import {Book, BookMetadata, MetadataUpdateWrapper} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookMetadataManageService} from './book-metadata-manage.service';
@@ -145,14 +146,19 @@ describe('BookMetadataManageService', () => {
   });
 
   it('reports whether a book has both audiobook and ebook files', () => {
-    const dualFormatBook = makeBook(3, {
-      audiobookCoverUpdatedOn: '2026-03-01',
-    });
-    dualFormatBook.primaryFile = {id: 10, bookId: 3, bookType: 'EPUB'};
-    dualFormatBook.alternativeFormats = [{id: 11, bookId: 3, bookType: 'AUDIOBOOK'}];
-
-    const audiobookOnlyBook = makeBook(4);
-    audiobookOnlyBook.primaryFile = {id: 12, bookId: 4, bookType: 'AUDIOBOOK'};
+    const dualFormatBook: BookDetail = {
+      id: 3,
+      libraryId: 1,
+      libraryName: 'Library',
+      primaryFile: {id: 10, bookId: 3, book: true, folderBased: false, bookType: 'EPUB'},
+      alternativeFormats: [{id: 11, bookId: 3, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+    };
+    const audiobookOnlyBook: BookDetail = {
+      id: 4,
+      libraryId: 1,
+      libraryName: 'Library',
+      primaryFile: {id: 12, bookId: 4, book: true, folderBased: false, bookType: 'AUDIOBOOK'},
+    };
 
     expect(service.supportsDualCovers(dualFormatBook)).toBe(true);
     expect(service.supportsDualCovers(audiobookOnlyBook)).toBe(false);
