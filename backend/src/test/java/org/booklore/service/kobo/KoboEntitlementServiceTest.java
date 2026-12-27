@@ -159,6 +159,9 @@ class KoboEntitlementServiceTest {
     static Stream<Arguments> seriesNumberSource() {
         return Stream.of(
                 arguments(null, "1", 1.0d),
+                arguments(Float.NaN, "1", 1.0d),
+                arguments(Float.POSITIVE_INFINITY, "1", 1.0d),
+                arguments(Float.NEGATIVE_INFINITY, "1", 1.0d),
                 arguments(0.0f, "0", 0.0d),
                 arguments(0.1f, "0.1", 0.1d),
                 arguments(0.2f, "0.2", 0.2d),
