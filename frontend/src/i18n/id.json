@@ -18,7 +18,7 @@
     "next": "Berikutnya",
     "submit": "Kirim",
     "remove": "Hapus",
-    "clear": "",
+    "clear": "Bersihkan",
     "edit": "Ubah",
     "info": "",
     "select": "Pilih",
@@ -26,8 +26,8 @@
     "discard": "Buang",
     "review": "Tinjau",
     "libraryPathInaccessible": "",
-    "on": "",
-    "off": "",
+    "on": "Nyala",
+    "off": "Mati",
     "moreActionsFor": "",
     "loadError": "",
     "dialogLoadError": "",
@@ -48,9 +48,9 @@
     "login": {
       "title": "Selamat Datang Kembali",
       "subtitle": "",
-      "usernameLabel": "",
+      "usernameLabel": "Nama Pengguna",
       "usernamePlaceholder": "Masukkan username anda",
-      "passwordLabel": "",
+      "passwordLabel": "Kata Sandi",
       "passwordPlaceholder": "Masukkan password anda",
       "signIn": "Masuk",
       "orContinueWith": "atau lanjut dengan",
@@ -105,7 +105,7 @@
       "patterns": "Pola",
       "authentication": "Autentikasi",
       "tasks": "Tugas",
-      "auditLogs": "",
+      "auditLogs": "Log Audit",
       "opds": "",
       "devices": "Perangkat"
     }
@@ -131,8 +131,8 @@
       "saveChanges": "",
       "host": "",
       "port": "",
-      "username": "",
-      "password": "",
+      "username": "Nama Pengguna",
+      "password": "Kata Sandi",
       "fromAddress": "",
       "hostPlaceholder": "",
       "portPlaceholder": "",
@@ -169,9 +169,9 @@
         "port": "",
         "portPlaceholder": "",
         "portRequired": "",
-        "username": "",
+        "username": "Nama Pengguna",
         "usernamePlaceholder": "",
-        "password": "",
+        "password": "Kata Sandi",
         "passwordPlaceholder": "",
         "fromAddress": "",
         "fromAddressPlaceholder": "",
@@ -199,7 +199,7 @@
       "emptySubtitle": "",
       "default": "",
       "email": "",
-      "name": "",
+      "name": "Nama",
       "emailPlaceholder": "",
       "namePlaceholder": "",
       "editRecipient": "",
@@ -455,7 +455,7 @@
     "description": "",
     "saveFailedDetail": "",
     "language": {
-      "label": "",
+      "label": "Bahasa",
       "savedDetail": ""
     },
     "uiFont": {
@@ -500,7 +500,7 @@
       "selectShelf": "",
       "sortField": "",
       "selectField": "",
-      "direction": "",
+      "direction": "Arah",
       "selectDirection": "",
       "addScroller": "",
       "resetToDefault": "",
@@ -513,8 +513,8 @@
         "latestAdded": "",
         "recentlyFinished": "",
         "random": "",
-        "library": "",
-        "shelf": "",
+        "library": "Perpustakaan",
+        "shelf": "Rak",
         "magicShelf": "",
         "default": ""
       },
@@ -538,12 +538,12 @@
       "overrideManagementDesc": "",
       "addOverride": "",
       "removeOverride": "",
-      "tableType": "",
+      "tableType": "Tipe",
       "tableName": "Nama",
       "tableSortBy": "",
       "tableDirection": "Arah",
       "tableViewMode": "",
-      "tableActions": "",
+      "tableActions": "Aksi",
       "saveSettings": "",
       "saveSuccess": "",
       "saveSuccessDetail": "",
@@ -553,13 +553,13 @@
       "viewGrid": "",
       "viewTable": "Tabel",
       "saveSortDefault": "",
-      "sortSaved": "",
+      "sortSaved": "Pengurutan Disimpan",
       "sortSavedDetail": "",
       "editSort": "",
       "tableSortConfig": ""
     },
     "metaCenter": {
-      "sectionTitle": "",
+      "sectionTitle": "Preferensi Tampilan",
       "sectionDesc": "",
       "displayMode": "",
       "displayModeDesc": "",
@@ -674,18 +674,18 @@
       "recalcSuccess": "",
       "recalcError": "",
       "fields": {
-        "title": "",
-        "subtitle": "",
-        "authors": "",
-        "description": "",
-        "publisher": "",
+        "title": "Judul",
+        "subtitle": "Subjudul",
+        "authors": "Penulis",
+        "description": "Deskripsi",
+        "publisher": "Penerbit",
         "publishedDate": "",
-        "categories": "",
+        "categories": "Kategori",
         "coverImage": "",
         "seriesName": "",
         "seriesNumber": "",
         "seriesTotal": "",
-        "language": "",
+        "language": "Bahasa",
         "isbn13": "",
         "isbn10": "",
         "pageCount": ""
@@ -739,7 +739,7 @@
       "regenerateAllBtn": "",
       "regenerateMissingBtn": "",
       "regenerateDesc": "",
-      "regenerateStarted": "",
+      "regenerateStarted": "Pembuatan Ulang Sampul Dimulai",
       "regenerateStartedDetail": "",
       "regenerateError": "",
       "verticalCropping": "",
@@ -802,7 +802,7 @@
       "title": "",
       "fullName": "",
       "email": "",
-      "libraries": "",
+      "libraries": "Perpustakaan",
       "notSet": "",
       "allLibrariesAdmin": "",
       "noLibrariesAssigned": "",
@@ -821,7 +821,7 @@
     },
     "perms": {
       "fullAdmin": "",
-      "uploadBooks": "",
+      "uploadBooks": "Unggah Buku",
       "downloadBooks": "",
       "deleteBooks": "",
       "manageLibrary": "",
@@ -852,9 +852,9 @@
     "contentRestrictions": {
       "title": "",
       "description": "",
-      "type": "",
+      "type": "Tipe",
       "mode": "",
-      "value": "",
+      "value": "Nilai",
       "selectType": "",
       "selectMode": "",
       "selectValue": "",
@@ -900,11 +900,11 @@
     "createDialog": {
       "title": "",
       "description": "",
-      "basicInfo": "",
+      "basicInfo": "Informasi Dasar",
       "fullName": "",
-      "username": "",
+      "username": "Nama Pengguna",
       "email": "",
-      "password": "",
+      "password": "Kata Sandi",
       "confirmPassword": "",
       "enterFullName": "",
       "enterUsername": "",
@@ -949,7 +949,7 @@
       "sectionTitle": "",
       "sectionDesc": "",
       "placeholder": "",
-      "preview": "",
+      "preview": "Pratinjau:",
       "invalidChars": "",
       "saveSuccess": "",
       "invalidError": "",
@@ -964,7 +964,7 @@
       "usingDefault": "",
       "clearPattern": "",
       "placeholder": "",
-      "preview": "",
+      "preview": "Pratinjau:",
       "saveAll": "",
       "saveSuccess": "",
       "saveError": ""
@@ -980,12 +980,12 @@
       "series": "",
       "seriesIndex": "",
       "language": "",
-      "publisher": "",
+      "publisher": "Penerbit",
       "isbn": "",
       "currentFilename": "",
       "optionalBlocks": "",
       "optionalDesc": "",
-      "pattern": "",
+      "pattern": "Pola:",
       "withIndex": "",
       "without": "",
       "elseClause": "",
@@ -1042,8 +1042,8 @@
       "komgaDesc": "",
       "groupUnknownLabel": "",
       "groupUnknownDesc": "",
-      "enabled": "",
-      "disabled": "",
+      "enabled": "Diaktifkan",
+      "disabled": "Dimatikan",
       "grouped": "",
       "individual": ""
     },
@@ -1067,8 +1067,8 @@
     },
     "createDialog": {
       "title": "",
-      "username": "",
-      "password": "",
+      "username": "Nama Pengguna",
+      "password": "Kata Sandi",
       "sortOrder": "",
       "enterUsername": "",
       "enterPassword": "",
@@ -1127,7 +1127,7 @@
     },
     "cron": {
       "noSchedule": "",
-      "edit": "",
+      "edit": "Ubah",
       "placeholder": "",
       "validationPrefix": "",
       "invalidField": "",
@@ -1138,7 +1138,7 @@
         "minutes": "",
         "hours": "",
         "dayOfMonth": "",
-        "month": "",
+        "month": "Bulan",
         "dayOfWeek": ""
       }
     },
@@ -1157,9 +1157,9 @@
     "progress": {
       "staleWarning": "",
       "statusLabel": "",
-      "progressLabel": "",
-      "startedLabel": "",
-      "processing": "",
+      "progressLabel": "Progres:",
+      "startedLabel": "Dimulai:",
+      "processing": "Memproses...",
       "stuckMessage": ""
     },
     "toast": {
@@ -1202,7 +1202,7 @@
       "timestamp": "",
       "user": "",
       "action": "",
-      "description": "",
+      "description": "Deskripsi",
       "ip": ""
     },
     "allUsers": "",
@@ -1253,7 +1253,7 @@
       "OIDC_CONNECTION_TEST": "",
       "OIDC_FORCE_ONLY_MODE_CHANGED": "",
       "OIDC_LOGIN_SUCCESS": "",
-      "OIDC_LOGIN_FAILED": "",
+      "OIDC_LOGIN_FAILED": "Login OIDC Gagal",
       "OIDC_USER_PROVISIONED": "",
       "OIDC_ACCOUNT_LINKED": ""
     }
@@ -1274,8 +1274,8 @@
       "label": "",
       "description": "",
       "configHint": "",
-      "enabled": "",
-      "disabled": ""
+      "enabled": "Diaktifkan",
+      "disabled": "Dimatikan"
     },
     "providerConfig": {
       "sectionTitle": "",
@@ -1320,8 +1320,8 @@
       "sectionTitle": "",
       "sectionDesc": "",
       "autoLabel": "",
-      "autoEnabled": "",
-      "autoDisabled": "",
+      "autoEnabled": "Diaktifkan",
+      "autoDisabled": "Dimatikan",
       "autoDesc": "",
       "linkLocalLabel": "",
       "linkLocalDesc": "",
@@ -1340,19 +1340,19 @@
       "colGroupClaim": "",
       "colAdmin": "",
       "colPermissions": "",
-      "colLibraries": "",
-      "colDescription": "",
+      "colLibraries": "Perpustakaan",
+      "colDescription": "Deskripsi",
       "addTitle": "",
       "editTitle": "",
       "groupClaimLabel": "",
       "groupClaimPlaceholder": "",
-      "descriptionLabel": "",
+      "descriptionLabel": "Deskripsi",
       "descriptionPlaceholder": "",
       "adminLabel": "",
       "permissionsLabel": "",
       "librariesLabel": "",
       "syncModes": {
-        "disabled": "",
+        "disabled": "Dimatikan",
         "onLoginReplace": "",
         "onLoginAdditive": ""
       }
@@ -1378,8 +1378,8 @@
       "sectionTitle": "",
       "sectionDesc": "",
       "label": "",
-      "enabled": "",
-      "disabled": "",
+      "enabled": "Diaktifkan",
+      "disabled": "Dimatikan",
       "description": "",
       "backdoorHint": "",
       "saved": "",
@@ -1534,8 +1534,8 @@
     "title": "Profil Pengguna",
     "description": "Atur informasi akun Anda dan pengaturan keamanan",
     "basicInfo": "Informasi Dasar",
-    "username": "",
-    "usernamePlaceholder": "",
+    "username": "Nama Pengguna",
+    "usernamePlaceholder": "Nama Pengguna...",
     "fullName": "",
     "fullNamePlaceholder": "",
     "email": "",
@@ -1694,8 +1694,8 @@
       "infoMove": "",
       "infoMetadata": "",
       "namingRules": "",
-      "bookCount": "",
-      "booksCount": "",
+      "bookCount": "{{ count }} buku",
+      "booksCount": "{{ count }} buku",
       "noPattern": "",
       "librarySetting": "",
       "appDefault": "",
@@ -1734,7 +1734,7 @@
       "iconName": "",
       "iconNamePlaceholder": "",
       "svgCode": "",
-      "preview": "",
+      "preview": "Pratinjau",
       "addToQueue": "",
       "queue": "",
       "saveAll": "",
@@ -1771,7 +1771,7 @@
       "saveErrorDetail": ""
     },
     "setup": {
-      "title": "",
+      "title": "Selamat Datang di Grimmory",
       "subtitle": "",
       "usernameLabel": "Nama Pengguna",
       "usernamePlaceholder": "",
@@ -1830,7 +1830,7 @@
       "select": {
         "clearSelection": "",
         "noResults": "",
-        "search": "",
+        "search": "Cari",
         "selectedCount": ""
       },
       "shelfMenu": {
@@ -1867,30 +1867,30 @@
       "empty": "",
       "bookSearchError": "",
       "hintNavigate": "",
-      "hintSelect": "",
+      "hintSelect": "pilih",
       "ariaLabel": "",
       "groups": {
-        "action": "",
+        "action": "Aksi",
         "page": "",
-        "book": "",
-        "author": "",
-        "series": "",
+        "book": "Buku",
+        "author": "Penulis",
+        "series": "Seri",
         "shelf": "",
         "magicShelf": "",
-        "library": ""
+        "library": "Perpustakaan"
       }
     },
     "menu": {
       "adjustSidebarWidth": "Sesuaikan lebar bilah samping",
-      "dashboard": "",
-      "allBooks": "",
-      "libraries": "",
+      "dashboard": "Dasbor",
+      "allBooks": "Semua Buku",
+      "libraries": "Perpustakaan",
       "shelves": "",
       "magicShelves": "",
       "unshelved": "",
-      "series": "",
+      "series": "Seri",
       "authors": "Penulis",
-      "notebook": "",
+      "notebook": "Buku Catatan",
       "update": "",
       "updateAvailable": "",
       "versionCopied": "",
@@ -1901,7 +1901,7 @@
       "primaryNav": "",
       "resizeSidebar": "",
       "sidebarCollapsed": "",
-      "search": "",
+      "search": "Cari",
       "createMagicShelf": "",
       "editSidebar": "",
       "doneEditing": "",
@@ -1919,7 +1919,7 @@
       "sortCreationDesc": "",
       "sortManual": "",
       "account": "",
-      "settings": "",
+      "settings": "Pengaturan",
       "libraryStats": "",
       "readingStats": "",
       "stats": "",
@@ -1950,10 +1950,10 @@
       },
       "progress": "",
       "booksToReview": "",
-      "cancel": "",
-      "openReview": "",
-      "discard": "",
-      "dismiss": "",
+      "cancel": "Batal",
+      "openReview": "Tinjau",
+      "discard": "Buang",
+      "dismiss": "Abaikan",
       "openLibrary": "",
       "cancelScheduledSummary": "",
       "cancelScheduledDetail": ""
@@ -1972,13 +1972,13 @@
       "empty": ""
     },
     "theme": {
-      "theme": "",
+      "theme": "Tema",
       "primary": "",
       "surface": "",
       "mode": "",
-      "appearance": "",
-      "light": "",
-      "dark": "",
+      "appearance": "Tampilan",
+      "light": "Terang",
+      "dark": "Gelap",
       "system": "",
       "customPrimary": "",
       "syncAcrossDevices": "",
@@ -2005,7 +2005,7 @@
       "titleEdit": "Ubah Perpustakaan",
       "subtitle": "",
       "libraryDetails": "",
-      "nameLabel": "",
+      "nameLabel": "Nama",
       "namePlaceholder": "",
       "iconLabel": "",
       "chooseIcon": "",
@@ -2081,7 +2081,7 @@
       "seriesTotal": "",
       "authors": "Penulis",
       "genres": "Genre",
-      "moods": "",
+      "moods": "Suasana Hati",
       "tags": "Tag"
     },
     "metadataPicker": {
@@ -2409,23 +2409,23 @@
       "playTooltip": "Putar",
       "downloadTooltip": "Unduh",
       "deleteTooltip": "Hapus",
-      "detachTooltip": "",
+      "detachTooltip": "Lepaskan",
       "downloadAllTooltip": "",
       "physicalBookHint": "",
-      "chapters": "",
-      "chapterTitle": "",
+      "chapters": "Bab",
+      "chapterTitle": "Judul",
       "startTime": "",
       "endTime": "",
-      "duration": "",
+      "duration": "Durasi",
       "totalDuration": "",
       "noChapters": "",
-      "fileName": ""
+      "fileName": "Berkas"
     },
     "viewer": {
       "metadataLocked": "",
       "metadataUnlocked": "",
       "genresLabel": "Genre:",
-      "moodsLabel": "",
+      "moodsLabel": "Suasana Hati:",
       "tagsLabel": "Tag:",
       "libraryLabel": "Perpustakaan:",
       "shelvesLabel": "",
@@ -2486,7 +2486,7 @@
       "audiobookSampleRate": "",
       "audiobookChannels": "Kanal",
       "audiobookCodec": "Kodek",
-      "audiobookAbridged": "",
+      "audiobookAbridged": "Ringkasan",
       "abridged": "Ringkasan",
       "unabridged": "",
       "fetchMetadataBtn": "",
@@ -2494,7 +2494,7 @@
       "fetchMetadataTooltip": "",
       "goToPreviousBook": "",
       "goToNextBook": "",
-      "personalRating": "",
+      "personalRating": "Peringkat Pribadi",
       "ratingTooltip": "",
       "ratingTooltipNoReviews": "",
       "loadingBookDetails": "",
@@ -2502,13 +2502,13 @@
       "menuStandardReader": "",
       "menuShelf": "Rak",
       "menuUploadFile": "",
-      "menuOrganizeFiles": "",
+      "menuOrganizeFiles": "Atur Berkas",
       "menuSendBook": "",
       "menuQuickSend": "",
       "menuCustomSend": "",
       "menuMarkPhysical": "",
       "menuUnmarkPhysical": "",
-      "menuAttachToAnotherBook": "",
+      "menuAttachToAnotherBook": "Sematkan ke Buku Lainnya",
       "menuDeleteFileFormats": "",
       "menuDeleteSupplementaryFiles": "",
       "menuDeleteBookAllFiles": "",
@@ -2645,7 +2645,7 @@
       "deleteTooltip": "Hapus",
       "mergeSplitDialogTitle": "",
       "mergeSplitDescription": "",
-      "booksCount": "",
+      "booksCount": "({{ count }} buku)",
       "targetValueLabel": "",
       "targetValuesLabel": "",
       "singleValuePlaceholder": "",
@@ -2678,19 +2678,19 @@
       "deleteAllWarning": "",
       "tabs": {
         "author": "Penulis",
-        "authors": "",
+        "authors": "Penulis",
         "genre": "",
-        "genres": "",
+        "genres": "Genre",
         "mood": "",
-        "moods": "",
+        "moods": "Suasana Hati",
         "tag": "",
-        "tags": "",
+        "tags": "Tag",
         "series": "Seri",
-        "seriesPlural": "",
+        "seriesPlural": "Seri",
         "publisher": "Penerbit",
-        "publishers": "",
+        "publishers": "Penerbit",
         "language": "Bahasa",
-        "languages": ""
+        "languages": "Bahasa"
       },
       "placeholders": {
         "searchAuthors": "",
@@ -2834,7 +2834,7 @@
     "filterNotes": "Catatan",
     "filterBookmarks": "Markah",
     "filterByBook": "",
-    "allBooks": "",
+    "allBooks": "Semua Buku",
     "sortNewest": "",
     "sortOldest": "",
     "export": "Expor",
@@ -2871,8 +2871,8 @@
     "card": {
       "book": {
         "physical": "",
-        "seriesBookCount": "",
-        "seriesBooksCount": "",
+        "seriesBookCount": "{{ count }} buku",
+        "seriesBooksCount": "{{ count }} buku",
         "unknownTitle": ""
       },
       "aria": {
@@ -2880,8 +2880,8 @@
         "coverAlt": ""
       },
       "toast": {
-        "coverRegenSuccessSummary": "",
-        "customCoverSuccessSummary": ""
+        "coverRegenSuccessSummary": "Sukses",
+        "customCoverSuccessSummary": "Sukses"
       }
     },
     "row": {
@@ -2895,7 +2895,7 @@
       "send": "",
       "quickSend": "",
       "customSend": "",
-      "download": "",
+      "download": "Unduh",
       "editMetadata": "",
       "fetchMetadata": "",
       "fetchMetadataWithOptions": "",
@@ -2920,7 +2920,7 @@
     },
     "readAction": {
       "read": {
-        "short": "",
+        "short": "Baca",
         "long": ""
       },
       "continueReading": {
@@ -2954,7 +2954,7 @@
       "addNote": "",
       "editNote": "",
       "deleteNote": "",
-      "noteTitle": "",
+      "noteTitle": "Judul",
       "noteTitlePlaceholder": "",
       "noteContent": "",
       "noteContentPlaceholder": "",
@@ -2962,7 +2962,7 @@
       "updateNote": "",
       "confirm": {
         "deleteMessage": "",
-        "deleteHeader": ""
+        "deleteHeader": "Konfirmasi Penghapusan"
       },
       "toast": {
         "validationSummary": "",
@@ -2999,7 +2999,7 @@
         "optionsLabel": "",
         "addPhysicalBook": "",
         "bulkIsbnImport": "",
-        "editLibrary": "",
+        "editLibrary": "Ubah Perpustakaan",
         "rescanLibrary": "",
         "customFetchMetadata": "",
         "autoFetchMetadata": "",
@@ -3026,7 +3026,7 @@
         "deleteShelfMessage": "",
         "deleteMagicShelfMessage": "",
         "header": "",
-        "rescanLabel": ""
+        "rescanLabel": "Pindai Ulang"
       },
       "toast": {
         "libraryRefreshSuccessDetail": "",
@@ -3039,7 +3039,7 @@
         "magicShelfDeleteFailedDetail": "",
         "magicShelfJsonCopiedDetail": "",
         "magicShelfJsonCopyFailedDetail": "",
-        "failedSummary": "",
+        "failedSummary": "Gagal",
         "dialogLoadFailedDetail": ""
       },
       "loading": {
@@ -3059,7 +3059,7 @@
         "deleteAllMessage": "",
         "deleteAllHeader": "",
         "deleteMessage": "",
-        "deleteHeader": ""
+        "deleteHeader": "Konfirmasi Penghapusan"
       },
       "labels": {
         "loadingReviews": "",
@@ -3092,22 +3092,22 @@
     "addPhysicalBook": {
       "title": "",
       "description": "",
-      "closeTooltip": "",
-      "libraryLabel": "",
-      "libraryPlaceholder": "",
-      "titleLabel": "",
+      "closeTooltip": "Tutup",
+      "libraryLabel": "Perpustakaan",
+      "libraryPlaceholder": "Pilih perpustakaan",
+      "titleLabel": "Judul",
       "titlePlaceholder": "",
       "isbnLabel": "",
       "isbnPlaceholder": "",
-      "authorsLabel": "",
+      "authorsLabel": "Penulis",
       "authorsPlaceholder": "",
-      "descriptionLabel": "",
+      "descriptionLabel": "Deskripsi",
       "descriptionPlaceholder": "",
-      "publisherLabel": "",
+      "publisherLabel": "Penerbit",
       "publisherPlaceholder": "",
       "publishedDateLabel": "",
       "publishedDatePlaceholder": "",
-      "languageLabel": "",
+      "languageLabel": "Bahasa",
       "languagePlaceholder": "",
       "pageCountLabel": "",
       "pageCountPlaceholder": "",
@@ -3116,7 +3116,7 @@
       "validationLibraryRequired": "",
       "validationTitleOrIsbn": "",
       "validationReady": "",
-      "cancelButton": "",
+      "cancelButton": "Batal",
       "addButton": "",
       "fetchMetadataTooltip": "",
       "metadataNotFound": "",
@@ -3125,9 +3125,9 @@
     "bulkIsbnImport": {
       "title": "",
       "description": "",
-      "closeTooltip": "",
-      "libraryLabel": "",
-      "libraryPlaceholder": "",
+      "closeTooltip": "Tutup",
+      "libraryLabel": "Perpustakaan",
+      "libraryPlaceholder": "Pilih perpustakaan",
       "tabFile": "",
       "tabPaste": "",
       "chooseFile": "",
@@ -3145,11 +3145,11 @@
         "alreadyExists": ""
       },
       "previewLabel": "",
-      "clearButton": "",
-      "validationLibraryRequired": "",
+      "clearButton": "Bersihkan",
+      "validationLibraryRequired": "Pilih perpustakaan",
       "validationNoIsbns": "",
       "validationReady": "",
-      "cancelButton": "",
+      "cancelButton": "Batal",
       "startImportButton": "",
       "processingLabel": "",
       "lookingUp": "",
@@ -3160,7 +3160,7 @@
       "summaryTitle": "",
       "summaryCreated": "",
       "summaryNoMetadata": "",
-      "summaryFailed": "",
+      "summaryFailed": "Gagal",
       "summaryCancelled": "",
       "failedIsbnsLabel": "",
       "doneButton": ""
@@ -3171,12 +3171,12 @@
       "selectFileType": "",
       "typeAlternativeFormat": "",
       "typeSupplementary": "",
-      "statusUploading": "",
-      "statusUploaded": "",
+      "statusUploading": "Mengunggah",
+      "statusUploaded": "Diunggah",
       "statusUploadFailed": "",
       "statusTooLarge": "",
-      "statusReady": "",
-      "statusFailed": "",
+      "statusReady": "Siap",
+      "statusFailed": "Gagal",
       "dragDropText": "",
       "supportedFormats": "",
       "supplementaryAllFormats": "",
@@ -3193,14 +3193,14 @@
     "filter": {
       "showingFirst100": "",
       "readStatus": {
-        "unread": "",
-        "reading": "",
-        "reReading": "",
-        "partiallyRead": "",
-        "paused": "",
-        "read": "",
+        "unread": "Belum Dibaca",
+        "reading": "Membaca",
+        "reReading": "Baca Kembali",
+        "partiallyRead": "Dibaca Sebagian",
+        "paused": "Jeda",
+        "read": "Baca",
         "wontRead": "",
-        "abandoned": "",
+        "abandoned": "Ditinggalkan",
         "unset": ""
       },
       "matchScore": {
@@ -3241,11 +3241,11 @@
         "21plus": ""
       },
       "contentRating": {
-        "everyone": "",
-        "teen": "",
-        "mature": "",
-        "adult": "",
-        "explicit": ""
+        "everyone": "Semua Orang",
+        "teen": "Remaja",
+        "mature": "Dewasa",
+        "adult": "Dewasa",
+        "explicit": "Eksplisit"
       },
       "shelfStatus": {
         "shelved": "",
@@ -3261,7 +3261,7 @@
       "emptyTitle": "",
       "emptyDescription": "",
       "createShelf": "",
-      "cancelButton": "",
+      "cancelButton": "Batal",
       "saveChanges": "",
       "loading": {
         "updatingShelves": ""
@@ -3274,7 +3274,7 @@
     "shelfCreator": {
       "title": "",
       "description": "",
-      "closeTooltip": "",
+      "closeTooltip": "Tutup",
       "shelfNameLabel": "",
       "shelfNamePlaceholder": "",
       "shelfIconLabel": "",
@@ -3287,7 +3287,7 @@
       "makePublicLabel": "",
       "validationRequired": "",
       "validationReady": "",
-      "cancelButton": "",
+      "cancelButton": "Batal",
       "createButton": "",
       "toast": {
         "createSuccessDetail": "",
@@ -3303,7 +3303,7 @@
       "selectIcon": "",
       "visibilityLabel": "",
       "publicShelfLabel": "",
-      "cancelButton": "",
+      "cancelButton": "Batal",
       "saveChanges": "",
       "toast": {
         "updateSuccessSummary": "",
@@ -3316,9 +3316,9 @@
       "title": "",
       "thumbnail": "",
       "reset": "",
-      "save": "",
+      "save": "Simpan",
       "saving": "",
-      "locked": "",
+      "locked": "Terkunci",
       "unlocked": "",
       "unselected": "",
       "toast": {
@@ -3349,15 +3349,15 @@
       "attachFile": "",
       "attachFilesBulk": "",
       "unknownFile": "",
-      "unknownFormat": "",
+      "unknownFormat": "Tidak Diketahui",
       "unknownFilename": ""
     },
     "searcher": {
-      "placeholder": "",
+      "placeholder": "Judul, Pengarang, Seri, Genre, atau ISBN...",
       "bookCoverAlt": "",
-      "byPrefix": "",
+      "byPrefix": "oleh",
       "noResults": "",
-      "unknownAuthor": ""
+      "unknownAuthor": "Penulis Tidak Dikenal"
     },
     "sender": {
       "title": "",
@@ -3367,7 +3367,7 @@
       "recipient": "",
       "selectRecipient": "",
       "fileFormat": "",
-      "unknownFormat": "",
+      "unknownFormat": "Tidak Diketahui",
       "primaryBadge": "",
       "largeFileWarning": "",
       "sendBook": "",
@@ -3387,13 +3387,13 @@
     "seriesPage": {
       "seriesDetailsTab": "",
       "bookListTab": "",
-      "publisher": "",
-      "years": "",
+      "publisher": "Penerbit:",
+      "years": "Tahun:",
       "numberOfBooks": "",
       "book": "",
-      "books": "",
-      "synopsis": "",
-      "language": "",
+      "books": "Buku",
+      "synopsis": "Sinopsis",
+      "language": "Bahasa:",
       "readStatus": "",
       "noDescription": "",
       "showLess": "",
@@ -3406,18 +3406,18 @@
       "missingBooks": "",
       "nextUp": "",
       "continueReading": "",
-      "readButton": "",
+      "readButton": "Baca",
       "viewDetails": "",
-      "continueButton": "",
+      "continueButton": "Lanjutkan",
       "readPercent": "",
-      "listPages": "",
+      "listPages": "halaman",
       "stats": {
         "totalPages": "",
         "avgPersonalRating": "",
         "avgGoodreads": "",
         "avgAmazon": "",
         "avgHardcover": "",
-        "formats": "",
+        "formats": "Format",
         "totalAudioDuration": "",
         "owned": ""
       }
@@ -3426,7 +3426,7 @@
       "title": "",
       "description": "",
       "presetStrict": "",
-      "presetBalanced": "",
+      "presetBalanced": "Seimbang",
       "presetAggressive": "",
       "presetCustom": "",
       "advanced": "",
@@ -3441,9 +3441,9 @@
       "noDuplicates": "",
       "allMerged": "",
       "mergeAll": "",
-      "merge": "",
+      "merge": "Gabung",
       "deleteSelected": "",
-      "dismiss": "",
+      "dismiss": "Abaikan",
       "target": "",
       "sameFormatWarning": "",
       "helpText": "",
@@ -3458,7 +3458,7 @@
         "FILENAME": ""
       },
       "confirm": {
-        "deleteHeader": "",
+        "deleteHeader": "Konfirmasi Penghapusan",
         "deleteMessage": ""
       },
       "toast": {
@@ -3470,30 +3470,30 @@
       }
     },
     "fields": {
-      "random": "",
-      "title": "",
-      "subtitle": "",
-      "author": "",
+      "random": "Acak",
+      "title": "Judul",
+      "subtitle": "Subjudul",
+      "author": "Penulis",
       "authorSurname": "",
       "genre": "",
-      "series": "",
+      "series": "Seri",
       "seriesNumber": "Series number",
-      "publisher": "",
+      "publisher": "Penerbit",
       "tag": "",
       "mood": "",
-      "language": "",
-      "narrator": "",
+      "language": "Bahasa",
+      "narrator": "Narator",
       "fileType": "",
       "readStatus": "",
-      "personalRating": "",
+      "personalRating": "Peringkat Pribadi",
       "amazonRating": "",
       "amazonReviewCount": "Amazon reviews",
       "goodreadsRating": "",
       "goodreadsReviewCount": "Goodreads reviews",
       "hardcoverRating": "",
-      "hardcoverReviewCount": "Hardcover reviews",
+      "hardcoverReviewCount": "",
       "ranobedbRating": "",
-      "pageCount": "",
+      "pageCount": "Halaman",
       "publishedDate": "",
       "publishedYear": "",
       "addedOn": "",
@@ -3503,8 +3503,8 @@
       "fileName": "",
       "fileSize": "",
       "isbn": "",
-      "library": "",
-      "shelf": "",
+      "library": "Perpustakaan",
+      "shelf": "Rak",
       "ageRating": "",
       "contentRating": "",
       "matchScore": "",
@@ -3535,9 +3535,9 @@
       "seriesTotal": "",
       "isbn10": "",
       "isbn13": "",
-      "description": "",
-      "abridged": "",
-      "cover": "",
+      "description": "Deskripsi",
+      "abridged": "Ringkasan",
+      "cover": "Sampul",
       "audiobookCover": "",
       "reviews": "",
       "comicIssueNumber": "",
@@ -3547,7 +3547,7 @@
       "comicStoryArcNumber": "",
       "comicAlternateSeries": "",
       "comicAlternateIssue": "",
-      "comicImprint": "",
+      "comicImprint": "Terbitan",
       "comicFormat": "",
       "comicReadingDirection": "",
       "comicWebLink": "",
@@ -3559,11 +3559,11 @@
       "comicLetterer": "",
       "comicCoverArtist": "",
       "comicEditor": "",
-      "comicNotes": ""
+      "comicNotes": "Catatan"
     },
     "fieldGroups": {
       "core": "",
-      "series": "",
+      "series": "Seri",
       "publishing": "",
       "categorization": "",
       "audiobook": "",
@@ -3578,10 +3578,10 @@
     "loading": "Memuat audiobook...",
     "untitled": "Tanpa Judul",
     "unknownAuthor": "Penulis Tidak Dikenal",
-    "coverAlt": "",
+    "coverAlt": "Sampul",
     "header": {
-      "backTooltip": "",
-      "bookmarksTooltip": "",
+      "backTooltip": "Kembali",
+      "bookmarksTooltip": "Markah",
       "chaptersTracksTooltip": ""
     },
     "trackInfo": {
@@ -3608,13 +3608,13 @@
     },
     "sidebar": {
       "tracks": "",
-      "chapters": ""
+      "chapters": "Bab"
     },
     "bookmarks": {
-      "title": "",
+      "title": "Markah",
       "empty": "",
       "emptyHint": "",
-      "deleteTooltip": "",
+      "deleteTooltip": "Hapus",
       "bookmarkAt": ""
     },
     "sleepTimerMenu": {
@@ -3648,7 +3648,7 @@
     "noteDialog": {
       "editNote": "",
       "addNote": "",
-      "pageLabel": "",
+      "pageLabel": "Halaman",
       "pageInfo": "",
       "yourNote": "",
       "placeholder": "",
@@ -3662,7 +3662,7 @@
       "groupNavigation": "",
       "groupDisplay": "",
       "groupPlayback": "",
-      "groupOther": "",
+      "groupOther": "Lainnya",
       "previousNextPage": "",
       "swipeLeftRight": "",
       "nextPage": "",
@@ -3689,7 +3689,7 @@
       "lastPage": "",
       "of": "",
       "pageSlider": "",
-      "pagePlaceholder": "",
+      "pagePlaceholder": "Halaman",
       "go": "",
       "noPreviousBook": "",
       "noNextBook": "",
@@ -3715,7 +3715,7 @@
       "keyboardShortcutsLabel": "",
       "enableMagnifier": "",
       "disableMagnifier": "",
-      "settings": "",
+      "settings": "Pengaturan",
       "closeReader": ""
     },
     "quickSettings": {
@@ -3724,10 +3724,10 @@
       "fitWidth": "",
       "fitHeight": "",
       "actualSize": "",
-      "automatic": "",
+      "automatic": "Otomatis",
       "scrollMode": "",
-      "paginated": "",
-      "infinite": "",
+      "paginated": "Berhalaman",
+      "infinite": "Tak Terbatas",
       "longStrip": "",
       "pageView": "",
       "twoPage": "",
@@ -3740,9 +3740,9 @@
       "rightToLeft": "",
       "slideshowInterval": "",
       "background": "",
-      "black": "",
-      "gray": "",
-      "white": "",
+      "black": "Hitam",
+      "gray": "Abu-abu",
+      "white": "Putih",
       "magnifierLensSize": "",
       "magnifierZoom": "",
       "brightness": "",
@@ -3763,8 +3763,8 @@
     },
     "sidebar": {
       "contentTab": "",
-      "bookmarksTab": "",
-      "notesTab": "",
+      "bookmarksTab": "Markah",
+      "notesTab": "Catatan",
       "noPagesFound": "",
       "noBookmarksYet": "",
       "bookmarkHint": "",
@@ -3777,8 +3777,8 @@
       "editNote": "",
       "deleteNote": "",
       "clearSearch": "",
-      "page": "",
-      "untitled": ""
+      "page": "Halaman",
+      "untitled": "Tanpa Judul"
     }
   },
   "readerEbook": {
@@ -3788,27 +3788,27 @@
     "metadataDialog": {
       "title": "Informasi Buku",
       "basicInformation": "Informasi Dasar",
-      "titleLabel": "",
-      "subtitle": "",
+      "titleLabel": "Judul",
+      "subtitle": "Subjudul",
       "authors": "",
-      "publisher": "",
-      "published": "",
-      "language": "",
-      "pages": "",
-      "unknown": "",
+      "publisher": "Penerbit",
+      "published": "Diterbitkan",
+      "language": "Bahasa",
+      "pages": "Halaman",
+      "unknown": "Tidak Diketahui",
       "na": "",
-      "series": "",
+      "series": "Seri",
       "seriesName": "",
       "bookNumber": "",
       "identifiers": "",
-      "ratings": "",
-      "reviews": "",
-      "categories": "",
-      "tags": "",
+      "ratings": "Rating",
+      "reviews": "ulasan",
+      "categories": "Kategori",
+      "tags": "Tag",
       "fileInformation": "",
       "fileSize": "",
       "fileName": "",
-      "description": ""
+      "description": "Deskripsi"
     },
     "noteDialog": {
       "editNote": "",
@@ -3821,9 +3821,9 @@
       "saveNote": ""
     },
     "settingsDialog": {
-      "themeTab": "",
-      "typographyTab": "",
-      "layoutTab": "",
+      "themeTab": "Tema",
+      "typographyTab": "Tipografi",
+      "layoutTab": "Tata Letak",
       "darkMode": "",
       "themeColors": "",
       "annotationHighlighter": "",
@@ -3831,10 +3831,10 @@
       "fontSize": "",
       "lineHeight": "",
       "fontFamily": "",
-      "layout": "",
+      "layout": "Tata Letak",
       "readingFlow": "",
-      "paginated": "",
-      "scrolled": "",
+      "paginated": "Berhalaman",
+      "scrolled": "Digulirkan",
       "maxColumns": "",
       "columnGap": "",
       "maxWidth": "",
@@ -3846,13 +3846,13 @@
     "footer": {
       "previousSection": "",
       "nextSection": "",
-      "location": "",
-      "progress": "",
+      "location": "Lokasi",
+      "progress": "Progres",
       "timeLeftInSection": "",
       "timeLeftInBook": "",
-      "chapter": "",
+      "chapter": "Bab",
       "section": "",
-      "page": "",
+      "page": "Halaman",
       "goTo": "",
       "go": "",
       "goToPercentage": "",
@@ -3861,16 +3861,16 @@
       "jumpTo": ""
     },
     "header": {
-      "chapters": "",
+      "chapters": "Bab",
       "addBookmark": "",
       "removeBookmark": "",
-      "search": "",
-      "notes": "",
+      "search": "Cari",
+      "notes": "Catatan",
       "fullscreen": "",
       "exitFullscreen": "",
       "keyboardShortcuts": "",
       "more": "",
-      "settings": "",
+      "settings": "Pengaturan",
       "closeReader": ""
     },
     "quickSettings": {
@@ -3880,10 +3880,10 @@
       "moreSettings": ""
     },
     "panel": {
-      "searchTitle": "",
-      "notesTitle": "",
-      "searchTab": "",
-      "notesTab": "",
+      "searchTitle": "Cari",
+      "notesTitle": "Catatan",
+      "searchTab": "Cari",
+      "notesTab": "Catatan",
       "searchPlaceholder": "",
       "clearSearch": "",
       "searching": "",
@@ -3905,7 +3905,7 @@
     "sidebar": {
       "bookCoverAlt": "",
       "contentsTab": "",
-      "bookmarksTab": "",
+      "bookmarksTab": "Markah",
       "highlightsTab": "",
       "deleteBookmark": "",
       "noBookmarksYet": "",
@@ -3931,7 +3931,7 @@
     },
     "themes": {
       "default": "",
-      "gray": "",
+      "gray": "Abu-abu",
       "sepia": "",
       "crimson": "",
       "meadow": "",
@@ -3962,13 +3962,13 @@
       "lastSection": "",
       "panels": "",
       "tableOfContents": "",
-      "searchShortcut": "",
-      "notesShortcut": "",
+      "searchShortcut": "Cari",
+      "notesShortcut": "Catatan",
       "display": "",
       "toggleFullscreen": "",
       "toggleImmersive": "",
       "exitFullscreenCloseDialogs": "",
-      "other": "",
+      "other": "Lainnya",
       "showHelpDialog": "",
       "swipeRight": "",
       "swipeLeft": ""
@@ -4015,7 +4015,7 @@
       "fullscreen": "",
       "exitFullscreen": "",
       "sidebar": "",
-      "search": "",
+      "search": "Cari",
       "searchPlaceholder": "",
       "searchNext": "",
       "searchPrevious": "",
@@ -4051,7 +4051,7 @@
       "lastPage": "",
       "of": "",
       "pageSlider": "",
-      "pagePlaceholder": "",
+      "pagePlaceholder": "Halaman",
       "go": "",
       "bookViewer": "",
       "docViewer": ""
@@ -4060,7 +4060,7 @@
       "title": "",
       "close": "",
       "contentsTab": "",
-      "bookmarksTab": "",
+      "bookmarksTab": "Markah",
       "annotationsTab": "",
       "noContents": "",
       "noBookmarks": "",
@@ -4069,12 +4069,12 @@
       "annotationHint": "",
       "deleteBookmark": "",
       "deleteAnnotation": "",
-      "page": "",
+      "page": "Halaman",
       "annotationTypes": {
         "highlight": "",
         "ink": "",
         "text": "",
-        "annotation": ""
+        "annotation": "Anotasi"
       }
     },
     "toast": {
@@ -4087,7 +4087,7 @@
     },
     "docViewer": {
       "changesSavedInfo": "",
-      "dismiss": "",
+      "dismiss": "Abaikan",
       "saveDocument": "",
       "changesSaved": "",
       "saveFailed": "",
@@ -4109,7 +4109,7 @@
     "heatmapLess": "",
     "heatmapMore": "",
     "config": {
-      "title": "",
+      "title": "Konfigurasi Bagan",
       "resetOrder": "",
       "addChart": "",
       "moveChartEarlier": "",
@@ -4132,16 +4132,16 @@
       "measureSelectorLabel": "",
       "dataTypes": {
         "authors": "Penulis",
-        "genres": "",
+        "genres": "Genre",
         "series": "Seri",
         "publishers": "Penerbit",
         "tags": "Tag",
-        "moods": ""
+        "moods": "Suasana Hati"
       },
       "measures": {
         "books": "",
         "read": "",
-        "rating": ""
+        "rating": "Peringkat Pribadi"
       }
     }
   },
@@ -4161,12 +4161,12 @@
     },
     "bookFormats": {
       "title": "",
-      "unknown": ""
+      "unknown": "Tidak Diketahui"
     },
     "languages": {
       "title": "Bahasa",
-      "other": "",
-      "unknown": ""
+      "other": "Lainnya",
+      "unknown": "Tidak Diketahui"
     },
     "metadataScore": {
       "title": "",
@@ -4186,12 +4186,12 @@
     "publicationTimeline": {
       "title": "",
       "chartLabel": "",
-      "axisNumberOfBooks": "",
+      "axisNumberOfBooks": "Buku",
       "insightOldest": "Tertua",
       "insightNewest": "Terbaru",
       "insightMostBooks": "",
-      "booksCount": "",
-      "bookCount": "",
+      "booksCount": "{{ count }} buku",
+      "bookCount": "{{ count }} buku",
       "insightNoYear": "",
       "insightNoYearDetail": "",
       "decadeLabel": "",
@@ -4199,11 +4199,11 @@
       "axisDecade": ""
     },
     "topItems": {
-      "axisNumberOfBooks": "",
+      "axisNumberOfBooks": "Buku",
       "axisAverageRating": "",
       "averageRating": "",
       "readStatus": {
-        "other": ""
+        "other": "Lainnya"
       },
       "title": "",
       "chartLabels": {
@@ -4404,8 +4404,8 @@
       "thisYear": "",
       "thisYearDetail": "",
       "bestMonth": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} buku",
+      "booksCount": "{{ count }} buku"
     },
     "booksAddedVsFinished": {
       "title": "",
@@ -4426,8 +4426,8 @@
       "description": "",
       "chartLabel": "",
       "axisOtherReaders": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Peringkat Pribadi",
+      "books": "Buku",
       "rateHigher": "",
       "rateLower": "",
       "averageLabel": "",
@@ -4439,8 +4439,8 @@
       "same": "",
       "sameDetail": "",
       "lower": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} buku",
+      "booksCount": "{{ count }} buku"
     },
     "seriesProgress": {
       "title": "",
@@ -4459,7 +4459,7 @@
       "sortByName": "",
       "read": "Baca",
       "reading": "Membaca",
-      "partiallyRead": "",
+      "partiallyRead": "Dibaca Sebagian",
       "paused": "Jeda",
       "abandoned": "Ditinggalkan",
       "wontRead": "",
@@ -4470,25 +4470,25 @@
       "chartLabel": "",
       "averageProgress": "",
       "acrossSeries": "",
-      "axisNumberOfBooks": "",
-      "axisSeries": "",
+      "axisNumberOfBooks": "Buku",
+      "axisSeries": "Seri",
       "readOfBooks": "",
-      "personalRating": "",
+      "personalRating": "Peringkat Pribadi",
       "personalRatingValue": ""
     },
     "daysToFinish": {
       "title": "",
       "chartLabel": "",
       "axisTimeToFinish": "",
-      "axisNumberOfBooks": "",
+      "axisNumberOfBooks": "Buku",
       "underAWeek": "",
       "oneToTwoWeeks": "",
       "twoToFourWeeks": "",
       "oneToTwoMonths": "",
       "twoToThreeMonths": "",
       "threeMonthsOrMore": "",
-      "books": "",
-      "untitled": "",
+      "books": "Buku",
+      "untitled": "Tanpa Judul",
       "andMore": "",
       "booksFinished": "",
       "withSessions": "",
@@ -4504,7 +4504,7 @@
       "stoppedBooks": "",
       "stoppedBook": "",
       "booksRemaining": "",
-      "axisProgress": "",
+      "axisProgress": "Progres",
       "axisBooksRemaining": "",
       "tooltipProgress": ""
     },
@@ -4521,32 +4521,32 @@
       "chartLabel": "",
       "bestLength": "",
       "axisPageCount": "",
-      "axisPersonalRating": "",
+      "axisPersonalRating": "Peringkat Pribadi",
       "averageRating": "",
       "pageCount": "",
-      "books": "",
+      "books": "Buku",
       "averageHere": "",
       "highestAverage": "",
       "bestLengthDetail": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} buku",
+      "booksCount": "{{ count }} buku"
     },
     "bookFlow": {
       "title": "",
       "description": "",
       "chartLabel": "",
       "totalBooks": "",
-      "read": "",
+      "read": "Baca",
       "readOfLibrary": "",
       "readOfLibraryBook": "",
       "colAdded": "Ditambahkan",
       "colStatus": "",
       "colRating": "",
-      "statusRead": "",
-      "statusReading": "",
-      "statusUnread": "",
-      "statusPaused": "",
-      "statusAbandoned": "",
+      "statusRead": "Baca",
+      "statusReading": "Membaca",
+      "statusUnread": "Belum Dibaca",
+      "statusPaused": "Jeda",
+      "statusAbandoned": "Tinggalkan",
       "ratingHigh": "",
       "ratingMid": "",
       "ratingLow": "",
@@ -4555,22 +4555,22 @@
       "busiestYearBooks": "",
       "busiestYearBook": "",
       "earlierYears": "",
-      "unknownYear": ""
+      "unknownYear": "Tidak Diketahui"
     },
     "ratingsByDecade": {
       "title": "",
       "chartLabel": "",
       "bestDecade": "",
       "axisDecade": "",
-      "axisPersonalRating": "",
-      "books": "",
+      "axisPersonalRating": "Peringkat Pribadi",
+      "books": "Buku",
       "averageHere": "",
       "averageRating": "",
       "highestAverage": "",
       "bestDecadeDetail": "",
       "decadeLabel": "",
-      "bookCount": "",
-      "booksCount": ""
+      "bookCount": "{{ count }} buku",
+      "booksCount": "{{ count }} buku"
     }
   },
   "magicShelf": {
@@ -4647,7 +4647,7 @@
       "tags": "Tag",
       "publisher": "Penerbit",
       "publishedDate": "",
-      "personalRating": "",
+      "personalRating": "Peringkat Pribadi",
       "pageCount": "",
       "language": "Bahasa",
       "isbn13": "",
@@ -4672,7 +4672,7 @@
       "isPhysical": "",
       "seriesStatus": "",
       "seriesGaps": "",
-      "seriesPosition": "",
+      "seriesPosition": "Series number",
       "readingProgress": "",
       "metadataPresence": ""
     },
@@ -4717,8 +4717,8 @@
       "no": "Tidak"
     },
     "seriesStatuses": {
-      "reading": "",
-      "completed": "",
+      "reading": "Sedang Dibaca",
+      "completed": "Selesai",
       "ongoing": "Sedang Berjalan",
       "notStarted": "",
       "fullyRead": ""
@@ -4768,7 +4768,7 @@
       "pageCount": "",
       "authors": "Penulis",
       "categories": "",
-      "moods": "",
+      "moods": "Suasana Hati",
       "tags": "Tag",
       "seriesName": "",
       "seriesNumber": "",
@@ -4777,7 +4777,7 @@
       "isbn10": "",
       "ageRating": "",
       "contentRating": "",
-      "personalRating": "",
+      "personalRating": "Peringkat Pribadi",
       "narrator": "Narator",
       "abridged": "Ringkasan",
       "audiobookDuration": "Durasi",
@@ -4820,27 +4820,27 @@
     "noSeriesFound": "",
     "noSeriesInCategory": "",
     "filters": {
-      "all": "",
+      "all": "Semua",
       "notStarted": "",
       "inProgress": "",
-      "completed": "",
-      "abandoned": ""
+      "completed": "Selesai",
+      "abandoned": "Ditinggalkan"
     },
     "sort": {
       "nameAsc": "",
       "nameDesc": "",
       "bookCount": "",
-      "progress": "",
+      "progress": "Progres",
       "recentlyRead": "",
       "recentlyAdded": ""
     }
   },
   "authorBrowser": {
     "editor": {
-      "nameLabel": "",
+      "nameLabel": "Nama",
       "asinLabel": "",
-      "descriptionLabel": "",
-      "saveBtn": "",
+      "descriptionLabel": "Deskripsi",
+      "saveBtn": "Simpan",
       "saving": "",
       "uploadPhotoTooltip": "",
       "lockField": "",
@@ -4868,7 +4868,7 @@
     "photoSearch": {
       "queryLabel": "",
       "queryPlaceholder": "",
-      "searchBtn": "",
+      "searchBtn": "Cari",
       "resetTooltip": "",
       "readyTitle": "",
       "readyHint": "",
@@ -4876,7 +4876,7 @@
       "noResults": "",
       "noResultsHint": "",
       "resultsFound": "",
-      "selectBtn": "",
+      "selectBtn": "Pilih",
       "photoAlt": ""
     },
     "match": {
@@ -4885,7 +4885,7 @@
       "asinLabel": "",
       "asinPlaceholder": "",
       "regionLabel": "",
-      "searchBtn": "",
+      "searchBtn": "Cari",
       "searching": "",
       "noResults": "",
       "noResultsHint": "",
@@ -4944,7 +4944,7 @@
       "matchOptions": "",
       "matchAny": "",
       "matchAll": "",
-      "all": ""
+      "all": "Semua"
     },
     "book": {
       "empty": "",
@@ -4957,7 +4957,7 @@
     },
     "toolbar": {
       "columnGroups": {
-        "reading": "",
+        "reading": "Membaca",
         "publishing": "",
         "file": "Berkas",
         "categorization": "",
@@ -5007,7 +5007,7 @@
     "bulk": {
       "autoMatch": "",
       "autoMatchResult": "",
-      "deleteHeader": "",
+      "deleteHeader": "Konfirmasi Penghapusan",
       "deleteMessage": ""
     },
     "menu": {
@@ -5016,13 +5016,13 @@
       "deleteMessage": ""
     },
     "fields": {
-      "name": "",
+      "name": "Nama",
       "surname": "",
       "bookCount": "",
       "seriesCount": "",
       "hasPhoto": "",
       "hasAsin": "",
-      "hasDescription": ""
+      "hasDescription": "Deskripsi"
     },
     "quickMatch": {
       "successSummary": "",

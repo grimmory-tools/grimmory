@@ -3491,7 +3491,7 @@
       "goodreadsRating": "",
       "goodreadsReviewCount": "Goodreads reviews",
       "hardcoverRating": "",
-      "hardcoverReviewCount": "Hardcover reviews",
+      "hardcoverReviewCount": "",
       "ranobedbRating": "",
       "pageCount": "",
       "publishedDate": "",
@@ -4672,7 +4672,7 @@
       "isPhysical": "",
       "seriesStatus": "",
       "seriesGaps": "",
-      "seriesPosition": "",
+      "seriesPosition": "Series number",
       "readingProgress": "",
       "metadataPresence": ""
     },
