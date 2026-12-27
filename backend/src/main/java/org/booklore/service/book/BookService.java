@@ -13,6 +13,7 @@ import org.booklore.model.dto.response.BookStatusUpdateResponse;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.*;
 import org.booklore.service.FileStreamingService;
 import org.booklore.service.audit.AuditService;
@@ -43,6 +44,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.io.InputStream;
 
@@ -51,6 +53,19 @@ import java.io.InputStream;
 @Service
 @Transactional(readOnly = true)
 public class BookService {
+    private static final Map<MetadataProvider, BiConsumer<BookMetadata, String>> PROVIDER_SETTERS = Map.ofEntries(
+            Map.entry(MetadataProvider.Amazon, BookMetadata::setAmazonUrl),
+            Map.entry(MetadataProvider.AppleBooks, BookMetadata::setApplebooksUrl),
+            Map.entry(MetadataProvider.Audible, BookMetadata::setAudibleUrl),
+            Map.entry(MetadataProvider.Comicvine, BookMetadata::setComicvineUrl),
+            Map.entry(MetadataProvider.Douban, BookMetadata::setDoubanUrl),
+            Map.entry(MetadataProvider.GoodReads, BookMetadata::setGoodreadsUrl),
+            Map.entry(MetadataProvider.Google, BookMetadata::setGoogleUrl),
+            Map.entry(MetadataProvider.Hardcover, BookMetadata::setHardcoverUrl),
+            Map.entry(MetadataProvider.Lubimyczytac, BookMetadata::setLubimyczytacUrl),
+            Map.entry(MetadataProvider.OpenLibrary, BookMetadata::setOpenlibraryUrl),
+            Map.entry(MetadataProvider.Ranobedb, BookMetadata::setRanobedbUrl)
+    );
 
     private final BookRepository bookRepository;
     private final BookFileRepository bookFileRepository;
@@ -142,6 +157,7 @@ public class BookService {
                 .map(Library::getId)
                 .collect(Collectors.toSet());
     }
+
     public Book getBook(long bookId, boolean withDescription) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookEntity bookEntity = bookRepository.findByIdWithBookFiles(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
@@ -163,7 +179,17 @@ public class BookService {
         }
 
         if (book.getMetadata() != null) {
-            book.getMetadata().setProviderLinks(metadataProviderService.getProviderLinks(book.getMetadata()));
+            var links = metadataProviderService.getProviderLinks(book.getMetadata());
+            BookMetadata bookMetadata = book.getMetadata();
+
+            for (var entry : links.entrySet()) {
+                var setter = PROVIDER_SETTERS.get(entry.getKey());
+                if (setter != null) {
+                    setter.accept(bookMetadata, entry.getValue());
+                }
+            }
+
+            book.getMetadata().setProviderLinks(links);
         }
 
         return book;
