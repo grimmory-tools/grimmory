@@ -1,34 +1,15 @@
 import {inject, Service} from '@angular/core';
-import {HttpClient, HttpParams} from '@angular/common/http';
+import {HttpClient} from '@angular/common/http';
 import {Observable, Subject} from 'rxjs';
 import {distinctUntilChanged, exhaustMap, share, tap} from 'rxjs/operators';
-import {Book, BookFileProgress, ReadStatus} from '../model/book.model';
+import {Book, BookFileProgress} from '../model/book.model';
 import {API_CONFIG} from '../../../core/config/api-config';
-import {ResetProgressType, ResetProgressTypes} from '../../../shared/constants/reset-progress-type';
-import {BookStatusUpdateResponse, PersonalRatingUpdateResponse} from '../model/book.model';
 import {QueryClient} from '@tanstack/angular-query';
 import {
   patchBooksInCache,
   patchBookFieldsInCache,
 } from './legacy-book-cache';
 import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
-
-function getResetProgressFields(type: ResetProgressType): Partial<Book> {
-  if (type === ResetProgressTypes.KOREADER) {
-    return {koreaderProgress: undefined};
-  }
-
-  if (type === ResetProgressTypes.KOBO) {
-    return {koboProgress: undefined};
-  }
-
-  return {
-    epubProgress: undefined,
-    pdfProgress: undefined,
-    cbxProgress: undefined,
-    audiobookProgress: undefined,
-  };
-}
 
 @Service()
 export class BookPatchService {
@@ -187,82 +168,5 @@ export class BookPatchService {
       bookId,
       fileProgress
     });
-  }
-
-  updateDateFinished(bookId: number, dateFinished: string | null): Observable<void> {
-    return this.http.post<void>(`${this.url}/progress`, {
-      bookId,
-      dateFinished
-    }).pipe(
-      tap(() => {
-        patchBookFieldsInCache(this.queryClient, [{bookId, fields: {dateFinished: dateFinished || undefined}}]);
-      })
-    );
-  }
-
-  resetProgress(bookIds: number | number[], type: ResetProgressType): Observable<BookStatusUpdateResponse[]> {
-    const ids = Array.isArray(bookIds) ? bookIds : [bookIds];
-    const params = new HttpParams().set('type', type);
-
-    return this.http.post<BookStatusUpdateResponse[]>(`${this.url}/reset-progress`, ids, {params}).pipe(
-      tap(responses => {
-        patchBookFieldsInCache(this.queryClient, responses.map(r => ({
-          bookId: r.bookId,
-          fields: {
-            ...getResetProgressFields(type),
-            ...(type === ResetProgressTypes.GRIMMORY
-              ? {
-                  readStatus: r.readStatus,
-                  readStatusModifiedTime: r.readStatusModifiedTime,
-                  dateFinished: r.dateFinished,
-                  lastReadTime: undefined,
-                }
-              : {}),
-          }
-        })));
-      })
-    );
-  }
-
-  updateBookReadStatus(bookIds: number | number[], status: ReadStatus): Observable<BookStatusUpdateResponse[]> {
-    const ids = Array.isArray(bookIds) ? bookIds : [bookIds];
-
-    return this.http.post<BookStatusUpdateResponse[]>(`${this.url}/status`, {
-      bookIds: ids,
-      status
-    }).pipe(
-      tap(responses => {
-        patchBookFieldsInCache(this.queryClient, responses.map(r => ({
-          bookId: r.bookId,
-          fields: {readStatus: r.readStatus, readStatusModifiedTime: r.readStatusModifiedTime, dateFinished: r.dateFinished}
-        })));
-      })
-    );
-  }
-
-  resetPersonalRating(bookIds: number | number[]): Observable<PersonalRatingUpdateResponse[]> {
-    const ids = Array.isArray(bookIds) ? bookIds : [bookIds];
-
-    return this.http.post<PersonalRatingUpdateResponse[]>(`${this.url}/reset-personal-rating`, ids).pipe(
-      tap(responses => {
-        patchBookFieldsInCache(this.queryClient, responses.map(r => ({
-          bookId: r.bookId,
-          fields: {personalRating: r.personalRating}
-        })));
-      })
-    );
-  }
-
-  updatePersonalRating(bookIds: number | number[], rating: number): Observable<PersonalRatingUpdateResponse[]> {
-    const ids = Array.isArray(bookIds) ? bookIds : [bookIds];
-
-    return this.http.put<PersonalRatingUpdateResponse[]>(`${this.url}/personal-rating`, {ids, rating}).pipe(
-      tap(responses => {
-        patchBookFieldsInCache(this.queryClient, responses.map(r => ({
-          bookId: r.bookId,
-          fields: {personalRating: r.personalRating}
-        })));
-      })
-    );
   }
 }

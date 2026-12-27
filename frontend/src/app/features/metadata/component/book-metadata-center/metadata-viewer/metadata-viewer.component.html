@@ -338,7 +338,7 @@
                     severity="danger"
                     text
                     class="inline-action-button"
-                    (onClick)="resetProgress(book, ResetProgressTypes.GRIMMORY)" />
+                    (onClick)="resetProgress(book, 'GRIMMORY')" />
                 }
               </span>
             </div>
@@ -399,7 +399,7 @@
                     severity="danger"
                     text
                     class="inline-action-button"
-                    (onClick)="resetProgress(book, ResetProgressTypes.KOREADER)" />
+                    (onClick)="resetProgress(book, 'KOREADER')" />
                 </span>
               </div>
             }
@@ -419,7 +419,7 @@
                     severity="danger"
                     text
                     class="inline-action-button"
-                    (onClick)="resetProgress(book, ResetProgressTypes.KOBO)" />
+                    (onClick)="resetProgress(book, 'KOBO')" />
                 </span>
               </div>
             }
@@ -428,7 +428,7 @@
               <div class="metadata-item">
                 @if (book?.dateFinished) {
                   <span class="metadata-key">{{ t('finishedOnLabel') }}</span>
-                  @if (!isEditingDateFinished) {
+                  @if (!isEditingDateFinished()) {
                     <span class="metadata-value-group">
                       <span class="metadata-value">{{ formatDate(book.dateFinished) }}</span>
                       <i class="pi pi-pencil edit-icon" role="button" tabindex="0" (click)="toggleDateFinishedEdit(book)" (keydown.enter)="toggleDateFinishedEdit(book)"></i>

@@ -87,11 +87,6 @@ describe('BookService', () => {
           useValue: {
             savePdfProgress: vi.fn(),
             saveCbxProgress: vi.fn(),
-            updateDateFinished: vi.fn(),
-            resetProgress: vi.fn(),
-            updateBookReadStatus: vi.fn(),
-            resetPersonalRating: vi.fn(),
-            updatePersonalRating: vi.fn(),
             updateBookShelves: vi.fn(),
           },
         },

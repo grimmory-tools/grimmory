@@ -164,14 +164,6 @@ export function invalidateBooksById(queryClient: QueryClient, bookIds: Iterable<
   );
 }
 
-export function invalidateDeletedBookQueries(queryClient: QueryClient, bookIds: Iterable<number>): void {
-  void reconcileBookCacheChangeSet(
-    queryClient,
-    {deletedBookIds: bookIds},
-    {legacyList: 'needs-refetch'},
-  );
-}
-
 export function patchBooksInCache(queryClient: QueryClient, updatedBooks: readonly Book[]): void {
   patchBooksInCacheWith(queryClient, updatedBooks.map(book => ({
     bookId: book.id,
@@ -191,15 +183,6 @@ export function upsertListOnlyBooks(queryClient: QueryClient, updatedBooks: read
       ...updatedBooks.filter(book => !currentBookIds.has(book.id)),
     ];
   });
-}
-
-export function upsertBooksInCache(queryClient: QueryClient, updatedBooks: readonly Book[]): void {
-  upsertListOnlyBooks(queryClient, updatedBooks);
-  void reconcileBookCacheChangeSet(
-    queryClient,
-    {changedBookIds: updatedBooks.map(book => book.id)},
-    {legacyList: 'already-updated'},
-  );
 }
 
 export function patchBookMetadataInCache(queryClient: QueryClient, bookId: number, metadata: BookMetadata): void {

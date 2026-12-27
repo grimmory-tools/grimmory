@@ -1,11 +1,10 @@
 import {effect, inject, Service} from '@angular/core';
 import {lastValueFrom, Observable, throwError} from 'rxjs';
-import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {catchError, tap} from 'rxjs/operators';
-import {Book, BookDeletionResponse, BookSetting, BookStatusUpdateResponse, CreatePhysicalBookRequest, PersonalRatingUpdateResponse, ReadStatus} from '../model/book.model';
+import {Book, BookSetting, CreatePhysicalBookRequest} from '../model/book.model';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
-import {ResetProgressType} from '../../../shared/constants/reset-progress-type';
 import {AuthService} from '../../../shared/service/auth.service';
 import {TaskProgressPayload} from '../../settings/task-management/task.service';
 import {BookSocketService} from './book-socket.service';
@@ -20,8 +19,6 @@ import {
 import {invalidateAllBookQueries} from '../data/book-query-cache';
 import {
   invalidateAllBookCaches,
-  invalidateDeletedBookQueries,
-  patchBooksInCache,
 } from './legacy-book-cache';
 
 @Service()
@@ -94,40 +91,6 @@ export class BookService {
 
   /*------------------ Book Operations ------------------*/
 
-  deleteBooks(ids: Set<number>): Observable<BookDeletionResponse> {
-    const idList = Array.from(ids);
-    const params = new HttpParams().set('ids', idList.join(','));
-
-    return this.http.delete<BookDeletionResponse>(this.url, {params}).pipe(
-      tap(response => {
-        const deletedIds = response.deleted.length > 0 ? response.deleted : idList;
-        invalidateDeletedBookQueries(this.queryClient, deletedIds);
-
-        if (response.failedFileDeletions?.length > 0) {
-          this.messageService.add({
-            severity: 'warn',
-            summary: this.t.translate('book.bookService.toast.someFilesNotDeletedSummary'),
-            detail: this.t.translate('book.bookService.toast.someFilesNotDeletedDetail', {fileNames: response.failedFileDeletions.join(', ')}),
-          });
-        } else {
-          this.messageService.add({
-            severity: 'success',
-            summary: this.t.translate('book.bookService.toast.booksDeletedSummary'),
-            detail: this.t.translate('book.bookService.toast.booksDeletedDetail', {count: idList.length}),
-          });
-        }
-      }),
-      catchError(error => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('book.bookService.toast.deleteFailedSummary'),
-          detail: error?.error?.message || error?.message || this.t.translate('book.bookService.toast.deleteFailedDetail'),
-        });
-        return throwError(() => error);
-      })
-    );
-  }
-
   updateBookShelves(bookIds: Set<number | undefined>, shelvesToAssign: Set<number | null | undefined>, shelvesToUnassign: Set<number | null | undefined>): Observable<Book[]> {
     return this.bookPatchService.updateBookShelves(bookIds, shelvesToAssign, shelvesToUnassign);
   }
@@ -155,14 +118,6 @@ export class BookService {
     );
   }
 
-  togglePhysicalFlag(bookId: number, physical: boolean): Observable<Book> {
-    return this.http.patch<Book>(`${this.url}/${bookId}/physical`, null, {params: {physical}}).pipe(
-      tap(updatedBook => {
-        patchBooksInCache(this.queryClient, [updatedBook]);
-      })
-    );
-  }
-
   /*------------------ Reading & Viewer Settings ------------------*/
 
   getBookSetting(bookId: number, bookFileId: number): Observable<BookSetting> {
@@ -173,7 +128,7 @@ export class BookService {
     return this.http.put<void>(`${this.url}/${bookId}/viewer-setting`, bookSetting);
   }
 
-  /*------------------ Progress & Status Tracking ------------------*/
+  /*------------------ Progress Tracking ------------------*/
 
   savePdfProgress(bookId: number, page: number, percentage: number, bookFileId?: number): Observable<void> {
     return this.bookPatchService.savePdfProgress(bookId, page, percentage, bookFileId);
@@ -181,28 +136,6 @@ export class BookService {
 
   saveCbxProgress(bookId: number, page: number, percentage: number, bookFileId?: number): Observable<void> {
     return this.bookPatchService.saveCbxProgress(bookId, page, percentage, bookFileId);
-  }
-
-  updateDateFinished(bookId: number, dateFinished: string | null): Observable<void> {
-    return this.bookPatchService.updateDateFinished(bookId, dateFinished);
-  }
-
-  resetProgress(bookIds: number | number[], type: ResetProgressType): Observable<BookStatusUpdateResponse[]> {
-    return this.bookPatchService.resetProgress(bookIds, type);
-  }
-
-  updateBookReadStatus(bookIds: number | number[], status: ReadStatus): Observable<BookStatusUpdateResponse[]> {
-    return this.bookPatchService.updateBookReadStatus(bookIds, status);
-  }
-
-  /*------------------ Personal Rating ------------------*/
-
-  resetPersonalRating(bookIds: number | number[]): Observable<PersonalRatingUpdateResponse[]> {
-    return this.bookPatchService.resetPersonalRating(bookIds);
-  }
-
-  updatePersonalRating(bookIds: number | number[], rating: number): Observable<PersonalRatingUpdateResponse[]> {
-    return this.bookPatchService.updatePersonalRating(bookIds, rating);
   }
 
   /*------------------ Websocket Handlers ------------------*/

@@ -2,7 +2,7 @@ import {inject, Service} from '@angular/core';
 import {Observable, throwError, from} from 'rxjs';
 import {HttpClient, HttpEventType, HttpRequest} from '@angular/common/http';
 import {catchError, filter, map, tap} from 'rxjs/operators';
-import {AdditionalFile, AdditionalFileType, DetachBookFileResponse} from '../model/book.model';
+import {AdditionalFile, AdditionalFileType} from '../model/book.model';
 import type {BookDetail} from '../data/book-response.models';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
@@ -11,7 +11,7 @@ import {CacheStorageService} from '../../../shared/service/cache-storage.service
 import {LocalSettingsService} from '../../../shared/service/local-settings.service';
 import {TranslocoService} from '@jsverse/transloco';
 import {QueryClient} from '@tanstack/angular-query';
-import {patchBookInCacheWith, upsertBooksInCache} from './legacy-book-cache';
+import {patchBookInCacheWith} from './legacy-book-cache';
 import {mitigateWebkitUploadBug} from '../../../shared/util/mitigate-webkit-upload-bug';
 
 @Service()
@@ -47,62 +47,6 @@ export class BookFileService {
       ? `${book.metadata.title.replace(/[^a-zA-Z0-9\-_]/g, '_')}.zip`
       : `book-${book.id}.zip`;
     this.fileDownloadService.downloadFile(downloadUrl, filename);
-  }
-
-  deleteAdditionalFile(bookId: number, fileId: number): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${bookId}/files/${fileId}`).pipe(
-      tap(() => {
-        patchBookInCacheWith(this.queryClient, bookId, book => ({
-          ...book,
-          alternativeFormats: book.alternativeFormats?.filter(f => f.id !== fileId),
-          supplementaryFiles: book.supplementaryFiles?.filter(f => f.id !== fileId),
-        }));
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('book.bookService.toast.fileDeletedSummary'),
-          detail: this.t.translate('book.bookService.toast.additionalFileDeletedDetail')
-        });
-      }),
-      catchError(error => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('book.bookService.toast.fileDeleteFailedSummary'),
-          detail: error?.error?.message || error?.message || this.t.translate('book.bookService.toast.fileDeleteFailedDetail')
-        });
-        return throwError(() => error);
-      })
-    );
-  }
-
-  deleteBookFile(bookId: number, fileId: number, isPrimary: boolean): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${bookId}/files/${fileId}`).pipe(
-      tap(() => {
-        patchBookInCacheWith(this.queryClient, bookId, book => {
-          if (isPrimary) {
-            const remaining = book.alternativeFormats?.filter(f => f.id !== fileId) ?? [];
-            const [newPrimary, ...rest] = remaining;
-            return {...book, primaryFile: newPrimary, alternativeFormats: rest};
-          }
-          return {
-            ...book,
-            alternativeFormats: book.alternativeFormats?.filter(f => f.id !== fileId),
-          };
-        });
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('book.bookService.toast.fileDeletedSummary'),
-          detail: this.t.translate('book.bookService.toast.bookFileDeletedDetail')
-        });
-      }),
-      catchError(error => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('book.bookService.toast.fileDeleteFailedSummary'),
-          detail: error?.error?.message || error?.message || this.t.translate('book.bookService.toast.fileDeleteFailedDetail')
-        });
-        return throwError(() => error);
-      })
-    );
   }
 
   uploadAdditionalFile(bookId: number, file: File, fileType: AdditionalFileType): Observable<AdditionalFile> {
@@ -170,26 +114,4 @@ export class BookFileService {
     const downloadUrl = `${this.url}/${book.id}/files/${fileId}/download`;
     this.fileDownloadService.downloadFile(downloadUrl, additionalFile?.fileName ?? 'file');
   }
-
-  detachBookFile(bookId: number, fileId: number, copyMetadata: boolean): Observable<DetachBookFileResponse> {
-    return this.http.post<DetachBookFileResponse>(`${this.url}/${bookId}/files/${fileId}/detach`, {copyMetadata}).pipe(
-      tap(response => {
-        upsertBooksInCache(this.queryClient, [response.sourceBook, response.newBook]);
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.viewer.toast.detachFileSuccessSummary'),
-          detail: this.t.translate('metadata.viewer.toast.detachFileSuccessDetail')
-        });
-      }),
-      catchError(error => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.viewer.toast.detachFileErrorSummary'),
-          detail: error?.error?.message || error?.message || this.t.translate('metadata.viewer.toast.detachFileErrorDetail')
-        });
-        return throwError(() => error);
-      })
-    );
-  }
-
 }

@@ -411,11 +411,6 @@ export interface BulkMetadataUpdateRequest {
   clearContentRating?: boolean;
 }
 
-export interface BookDeletionResponse {
-  deleted: number[];
-  failedFileDeletions: number[];
-}
-
 export enum ReadStatus {
   UNREAD = 'UNREAD',
   READING = 'READING',
@@ -459,21 +454,4 @@ export interface CreatePhysicalBookRequest {
   pageCount?: number;
   categories?: string[];
   thumbnailUrl?: string;
-}
-
-export interface BookStatusUpdateResponse {
-  bookId: number;
-  readStatus: ReadStatus;
-  readStatusModifiedTime: string;
-  dateFinished?: string;
-}
-
-export interface PersonalRatingUpdateResponse {
-  bookId: number;
-  personalRating?: number;
-}
-
-export interface DetachBookFileResponse {
-  sourceBook: Book;
-  newBook: Book;
 }
