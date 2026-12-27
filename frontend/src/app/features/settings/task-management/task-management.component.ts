@@ -150,8 +150,8 @@ export class TaskManagementComponent implements OnInit {
 
   private sortTasksByDisplayOrder(tasks: TaskInfo[]): TaskInfo[] {
     return tasks.sort((a, b) => {
-      const orderA = TASK_TYPE_CONFIG[a.taskType as TaskType]?.displayOrder ?? 999;
-      const orderB = TASK_TYPE_CONFIG[b.taskType as TaskType]?.displayOrder ?? 999;
+      const orderA = TASK_TYPE_CONFIG[a.taskType]?.displayOrder ?? 999;
+      const orderB = TASK_TYPE_CONFIG[b.taskType]?.displayOrder ?? 999;
       return orderA - orderB;
     });
   }
@@ -194,7 +194,7 @@ export class TaskManagementComponent implements OnInit {
       options: options
     };
 
-    const isAsync = TASK_TYPE_CONFIG[type as TaskType]?.async || false;
+    const isAsync = TASK_TYPE_CONFIG[type]?.async || false;
 
     this.addExecutingTask(type);
     this.taskService.startTask(request)
@@ -454,7 +454,7 @@ export class TaskManagementComponent implements OnInit {
   }
 
   getTaskDisplayOrder(type: string): number {
-    return TASK_TYPE_CONFIG[type as TaskType]?.displayOrder ?? 999;
+    return TASK_TYPE_CONFIG[type]?.displayOrder ?? 999;
   }
 
   getTaskLabel(taskType: string): string {

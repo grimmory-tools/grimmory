@@ -602,13 +602,13 @@
   },
   "src/app/features/metadata/component/metadata-options-dialog/metadata-advanced-fetch-options/metadata-advanced-fetch-options.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 7
+      "count": 6
     },
     "typescript/consistent-type-assertions": {
       "count": 3
     },
     "typescript/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
       "count": 4
@@ -900,7 +900,7 @@
       "count": 13
     },
     "typescript/no-misused-promises": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unnecessary-condition": {
       "count": 14
@@ -954,10 +954,7 @@
       "count": 8
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 23
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 3
+      "count": 20
     },
     "typescript/no-unnecessary-condition": {
       "count": 8
@@ -1156,10 +1153,7 @@
   },
   "src/app/features/settings/task-management/task-management.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 5
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-enum-comparison": {
       "count": 1
@@ -1216,7 +1210,7 @@
       "count": 2
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unnecessary-condition": {
       "count": 3

@@ -261,7 +261,7 @@ export class EpubReaderPreferencesComponent {
   }
 
   getCustomFontName(fontKey: string): string | null {
-    if (!fontKey || !fontKey.startsWith('custom:')) {
+    if (!fontKey.startsWith('custom:')) {
       return null;
     }
     const fontId = parseInt(fontKey.split(':')[1]);
