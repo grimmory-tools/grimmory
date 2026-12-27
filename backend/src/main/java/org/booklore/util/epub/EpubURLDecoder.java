@@ -17,7 +17,7 @@ public class EpubURLDecoder {
         // Unfortunately, the Java URLDecoder.decode method will also do `+` -> space decoding.
         // To work around this, we can replace `+` with the percent-encoded version of a plus.
         return URLDecoder.decode(
-                value.replaceAll("\\+", "%2b"),
+                value.replace("+", "%2b"),
                 charset
         );
     }
