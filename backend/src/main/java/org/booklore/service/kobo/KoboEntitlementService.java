@@ -376,13 +376,15 @@ public class KoboEntitlementService {
 
         KoboBookMetadata.Series series = null;
         if (metadata.getSeriesName() != null && !metadata.getSeriesName().isBlank()) {
+            BigDecimal seriesNumber = metadata.getSeriesNumber() != null && !metadata.getSeriesNumber().isInfinite()
+                    ? new BigDecimal(metadata.getSeriesNumber().toString())
+                    : BigDecimal.ONE;
+
             series = KoboBookMetadata.Series.builder()
                     .id("series_" + metadata.getSeriesName().hashCode())
                     .name(metadata.getSeriesName())
-                    .number(metadata.getSeriesNumber() != null 
-                        ? BigDecimal.valueOf(metadata.getSeriesNumber()).stripTrailingZeros().toPlainString() 
-                        : "1")
-                    .numberFloat(metadata.getSeriesNumber() != null ? metadata.getSeriesNumber().doubleValue() : 1.0)
+                    .number(seriesNumber.stripTrailingZeros().toPlainString())
+                    .numberFloat(seriesNumber.doubleValue())
                     .build();
         } else {
             series = KoboBookMetadata.Series.builder()
