@@ -233,6 +233,13 @@ public class ReadingProgressService {
 
                 bookFile = bookFileRepository.findById(fileProgress.bookFileId())
                         .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book file not found"));
+
+                if (bookFile.getBook() == null || !book.equals(bookFile.getBook())) {
+                    // If the book file doesn't have a parent or the parent isn't the same then
+                    // we technically didn't find what the user was looking for.
+                    throw ApiError.GENERIC_NOT_FOUND.createException("Book file not found");
+                }
+
                 updateProgressFromFileProgress(progress, bookFile.getBookType(), fileProgress);
             } else {
                 if (bookFile == null) {
@@ -247,18 +254,15 @@ public class ReadingProgressService {
 
             if (percentage != null) {
                 progress.setReadStatus(calculateReadStatus(percentage, progress.getReadStatus()));
-                if (bookFile != null) {
-                    setProgressPercent(progress, bookFile.getBookType(), percentage);
-                }
+                setProgressPercent(progress, bookFile.getBookType(), percentage);
             }
         }
 
         if (percentage != null) {
             ReadStatus newStatus = calculateReadStatus(percentage, progress.getReadStatus());
             progress.setReadStatus(newStatus);
-            if (bookFile != null) {
-                setProgressPercent(progress, bookFile.getBookType(), percentage);
-            }
+            setProgressPercent(progress, bookFile.getBookType(), percentage);
+
             // Auto-set dateFinished when the book transitions to READ and no date is set yet
             if (newStatus == ReadStatus.READ && progress.getDateFinished() == null) {
                 progress.setDateFinished(now);
