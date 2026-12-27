@@ -98,6 +98,7 @@ class KoboReadingStateServiceTest {
 
         testBook = new BookEntity();
         testBook.setId(100L);
+        testBook.setBookFiles(Set.of(BookFileEntity.builder().book(testBook).build()));
 
         testSettings = new KoboSyncSettings();
         testSettings.setProgressMarkAsReadingThreshold(1f);
@@ -1138,7 +1139,7 @@ class KoboReadingStateServiceTest {
 
         service.saveReadingState(List.of(readingState));
 
-        verify(koreaderService).syncProgressToKoreader(eq(100L), eq(50f), eq(1L));
+        verify(koreaderService).syncProgressToKoreader(eq(testBook.getPrimaryBookFile()), eq(50f), eq(1L));
         verify(hardcoverSyncService).syncProgressToHardcover(eq(100L), eq(50f), eq(1L));
     }
 
