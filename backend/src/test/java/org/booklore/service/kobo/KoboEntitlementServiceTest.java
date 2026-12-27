@@ -1,34 +1,38 @@
 package org.booklore.service.kobo;
 
 import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.mapper.KoboReadingStateMapper;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.dto.KoboSyncSettings;
 import org.booklore.model.dto.MagicShelf;
 import org.booklore.model.dto.Shelf;
-import org.booklore.model.dto.settings.AppSettings;
+import org.booklore.model.dto.kobo.ChangedEntitlement;
+import org.booklore.model.dto.kobo.ChangedProductMetadata;
+import org.booklore.model.dto.kobo.ChangedReadingState;
 import org.booklore.model.dto.kobo.KoboBookMetadata;
+import org.booklore.model.dto.kobo.KoboReadingState;
 import org.booklore.model.dto.kobo.KoboTag;
 import org.booklore.model.dto.kobo.KoboTagWrapper;
+import org.booklore.model.dto.kobo.NewEntitlement;
+import org.booklore.model.dto.settings.AppSettings;
 import org.booklore.model.dto.settings.KoboSettings;
-import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookMetadataEntity;
-import org.booklore.model.entity.ShelfEntity;
-import org.booklore.model.enums.BookFileType;
-import org.booklore.model.enums.KoboBookFormat;
-import org.booklore.service.MagicShelfService;
-import org.booklore.service.ShelfService;
-import org.booklore.service.appsettings.AppSettingService;
-import org.booklore.mapper.KoboReadingStateMapper;
-import org.booklore.model.dto.KoboSyncSettings;
-import org.booklore.model.dto.kobo.*;
 import org.booklore.model.entity.KoboReadingStateEntity;
+import org.booklore.model.entity.ShelfEntity;
 import org.booklore.model.entity.UserBookFileProgressEntity;
 import org.booklore.model.entity.UserBookProgressEntity;
+import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.KoboBookFormat;
 import org.booklore.model.enums.KoboReadStatus;
 import org.booklore.model.enums.ReadStatus;
 import org.booklore.repository.KoboReadingStateRepository;
 import org.booklore.repository.UserBookFileProgressRepository;
 import org.booklore.repository.UserBookProgressRepository;
+import org.booklore.service.MagicShelfService;
+import org.booklore.service.ShelfService;
+import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.opds.MagicShelfBookService;
 import org.booklore.util.kobo.KoboUrlBuilder;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +40,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,10 +57,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -134,6 +154,48 @@ class KoboEntitlementServiceTest {
         KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
 
         assertNull(result);
+    }
+
+    static Stream<Arguments> seriesNumberSource() {
+        return Stream.of(
+                arguments(0.0f, "0", 0.0d),
+                arguments(0.1f, "0.1", 0.1d),
+                arguments(0.2f, "0.2", 0.2d),
+                arguments(0.3f, "0.3", 0.3d),
+                arguments(4f, "4", 4.0d),
+                arguments(10.00f, "10", 10.0d),
+                arguments(10.01f, "10.01", 10.01d),
+                arguments(12.34f, "12.34", 12.34d)
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("seriesNumberSource")
+    void mapToKoboMetadata_seriesNumbers(float input, String expected, double expectedFloat) {
+        BookLoreUser user = BookLoreUser.builder().build();
+        long bookId = 1L;
+        BookEntity book = createEpubBookEntity(bookId);
+
+        book.getMetadata().setSeriesName("Example");
+        book.getMetadata().setSeriesNumber(input);
+
+        String token = "test-token";
+
+        when(koboBookService.getBook(user, bookId)).thenReturn(Optional.of(book));
+        when(koboUrlBuilder.downloadUrl(token, book.getId()))
+                .thenReturn("http://test.com/download/" + book.getId());
+        when(appSettingService.getAppSettings())
+                .thenReturn(createAppSettingsWithKoboSettings());
+
+        KoboBookMetadata result = koboEntitlementService.getMetadataForBook(user, bookId, token);
+
+        var series = result.getSeries();
+
+        String actual = series.getNumber();
+        double actualFloat = series.getNumberFloat();
+
+        assertEquals(expected, actual);
+        assertEquals(expectedFloat, actualFloat);
     }
 
     @Test
