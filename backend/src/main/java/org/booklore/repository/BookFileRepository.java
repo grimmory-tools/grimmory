@@ -50,6 +50,8 @@ public interface BookFileRepository extends JpaRepository<BookFileEntity, Long> 
             WHERE
                 bf.currentHash = :currentHash
                 AND
+                bf.isBookFormat = true
+                AND
                 (b.deleted IS NULL OR b.deleted = false)
             ORDER BY bf.id DESC LIMIT 1
             """)
