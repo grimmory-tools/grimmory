@@ -66,34 +66,4 @@ describe('MetadataTaskService', () => {
 
     expect(result).toEqual(task);
   });
-
-  it('deletes tasks by id', () => {
-    let completed = false;
-    service.deleteTask('task-2').subscribe(() => {
-      completed = true;
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/metadata/tasks/task-2'));
-    expect(request.request.method).toBe('DELETE');
-    request.flush(null);
-
-    expect(completed).toBe(true);
-  });
-
-  it('posts status updates with the requested query param', () => {
-    let completed = false;
-    service.updateProposalStatus('task-3', 17, 'ACCEPTED').subscribe(() => {
-      completed = true;
-    });
-
-    const request = httpTestingController.expectOne(req =>
-      req.url.endsWith('/api/metadata/tasks/task-3/proposals/17/status')
-      && req.params.get('status') === 'ACCEPTED'
-    );
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toBeNull();
-    request.flush(null);
-
-    expect(completed).toBe(true);
-  });
 });

@@ -269,62 +269,6 @@ export interface BookMetadata {
   [key: string]: unknown;
 }
 
-export interface MetadataClearFlags {
-  title?: boolean;
-  subtitle?: boolean;
-  publisher?: boolean;
-  publishedDate?: boolean;
-  description?: boolean;
-  seriesName?: boolean;
-  seriesNumber?: boolean;
-  seriesTotal?: boolean;
-  isbn13?: boolean;
-  isbn10?: boolean;
-  openlibraryId?: boolean;
-  asin?: boolean;
-  goodreadsId?: boolean;
-  comicvineId?: boolean;
-  hardcoverId?: boolean;
-  hardcoverBookId?: boolean;
-  googleId?: boolean;
-  pageCount?: boolean;
-  language?: boolean;
-  amazonRating?: boolean;
-  amazonReviewCount?: boolean;
-  goodreadsRating?: boolean;
-  goodreadsReviewCount?: boolean;
-  hardcoverRating?: boolean;
-  hardcoverReviewCount?: boolean;
-  lubimyczytacId?: boolean;
-  lubimyczytacRating?: boolean;
-  ranobedbId?: boolean;
-  ranobedbRating?: boolean;
-  audibleId?: boolean;
-  audibleRating?: boolean;
-  audibleReviewCount?: boolean;
-  applebooksId?: boolean;
-  applebooksRating?: boolean;
-  applebooksReviewCount?: boolean;
-  doubanId?: boolean;
-  doubanRating?: boolean;
-  doubanReviewCount?: boolean;
-  narrator?: boolean;
-  abridged?: boolean;
-  authors?: boolean;
-  categories?: boolean;
-  moods?: boolean;
-  tags?: boolean;
-  cover?: boolean;
-  audiobookCover?: boolean;
-  ageRating?: boolean;
-  contentRating?: boolean;
-}
-
-export interface MetadataUpdateWrapper {
-  metadata: BookMetadata;
-  clearFlags: MetadataClearFlags;
-}
-
 export interface PdfViewerSetting {
   zoom: string;
   spread: 'none' | 'even' | 'odd';

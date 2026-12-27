@@ -4,7 +4,7 @@ import {
   invalidateAllBookQueries,
   applyBookQueryChangeSet,
 } from '../data/book-query-cache';
-import {Book, BookMetadata} from '../model/book.model';
+import {Book} from '../model/book.model';
 import {
   BOOK_DETAIL_QUERY_PREFIX,
   BOOKS_QUERY_KEY,
@@ -183,13 +183,6 @@ export function upsertListOnlyBooks(queryClient: QueryClient, updatedBooks: read
       ...updatedBooks.filter(book => !currentBookIds.has(book.id)),
     ];
   });
-}
-
-export function patchBookMetadataInCache(queryClient: QueryClient, bookId: number, metadata: BookMetadata): void {
-  patchBooksInCacheWith(queryClient, [{
-    bookId,
-    updater: book => ({...book, metadata}),
-  }]);
 }
 
 export function patchBookInCacheWith(queryClient: QueryClient, bookId: number, updater: (book: Book) => Book): void {

@@ -305,9 +305,9 @@
           <div class="footer-divider"></div>
           <p-button
             [label]="t('saveChangesBtn')"
-            [icon]="isSaving ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
-            [loading]="isSaving"
-            [disabled]="isSaving"
+            [icon]="isSaving() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+            [loading]="isSaving()"
+            [disabled]="isSaving()"
             severity="primary"
             type="submit"
           />

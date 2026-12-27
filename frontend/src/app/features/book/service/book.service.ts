@@ -152,10 +152,6 @@ export class BookService {
     this.bookSocketService.handleBookUpdate(payload);
   }
 
-  handleBookMetadataUpdate(bookId: number): void {
-    this.bookSocketService.handleBookMetadataUpdate(bookId);
-  }
-
   handleMultipleBookCoverPatches(patches: readonly BookCoverPatch[]): void {
     this.bookSocketService.handleMultipleBookCoverPatches(patches);
   }

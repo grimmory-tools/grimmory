@@ -1,25 +1,25 @@
 import {HttpErrorResponse} from '@angular/common/http';
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
-import {Component, computed, DestroyRef, inject, Input, input, OnInit, output, type OutputEmitterRef} from "@angular/core";
+import {Component, computed, DestroyRef, inject, Input, input, OnInit, output, signal, type OutputEmitterRef} from "@angular/core";
 import {Button} from "@openng/optimus-ui/button";
 import {Divider} from "@openng/optimus-ui/divider";
 import {FormControl, FormRecord, ReactiveFormsModule} from "@angular/forms";
-import {Observable, sample} from "rxjs";
+import {sample} from "rxjs";
 import {MessageService} from "@openng/optimus-ui/api";
-import {BookMetadata, MetadataClearFlags, MetadataUpdateWrapper} from "../../../../book/model/book.model";
+import type {BookMetadata} from '../../../../book/model/book.model';
+import type {BookCoverTarget, BookMetadataClearField, UpdateBookMetadataVariables} from '../../../../book/data/book-command.models';
+import {BookCommandService} from '../../../../book/data/book-command.service';
+import {withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
 import {UrlHelperService} from "../../../../../shared/service/url-helper.service";
 import {CoverComponent} from "../../../../../shared/components/cover/cover.component";
 import {hasMetadataWriter, METADATA_FIELD_GROUPS, METADATA_FIELDS, METADATA_PROVIDER_FIELDS, type MetadataField} from '../../../../../shared/metadata';
-import {FileUpload, FileUploadEvent,} from "@openng/optimus-ui/fileupload";
-import {HttpResponse} from "@angular/common/http";
-import {BookService} from "../../../../book/service/book.service";
+import {FileUpload, FileUploadHandlerEvent} from "@openng/optimus-ui/fileupload";
 import {BookMetadataManageService} from "../../../../book/service/book-metadata-manage.service";
 import {ProgressSpinner} from "@openng/optimus-ui/progressspinner";
 import {Tooltip} from "@openng/optimus-ui/tooltip";
-import {filter, finalize, take, tap} from "rxjs/operators";
+import {filter, take} from "rxjs/operators";
 import {takeUntilDestroyed} from "@angular/core/rxjs-interop";
-import {MetadataRefreshType} from "../../../model/request/metadata-refresh-type.enum";
-import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
 import {BookDialogHelperService} from "../../../../book/service/book-dialog-helper.service";
 import {UserService} from '../../../../settings/user-management/user.service';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
@@ -27,7 +27,8 @@ import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/tran
 
 import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
 import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../../../../book/data/book-response.models';
-import {QueryClient} from '@tanstack/angular-query';
+import {injectMutation, QueryClient} from '@tanstack/angular-query';
+import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
@@ -69,9 +70,9 @@ function isEmpty(value: MetadataFormValue | undefined): boolean {
 })
 export class MetadataEditorComponent implements OnInit {
   private readonly messageService = inject(MessageService);
-  private readonly bookService = inject(BookService);
+  private readonly bookCommands = inject(BookCommandService);
   private readonly bookMetadataManageService = inject(BookMetadataManageService);
-  private readonly taskHelperService = inject(TaskHelperService);
+  private readonly metadataSourceCommands = inject(MetadataSourceCommandService);
   protected urlHelper = inject(UrlHelperService);
   private readonly bookDialogHelperService = inject(BookDialogHelperService);
   private readonly userService = inject(UserService);
@@ -80,6 +81,17 @@ export class MetadataEditorComponent implements OnInit {
   private readonly t = inject(TranslocoService);
   private readonly queryClient = inject(QueryClient);
   private readonly sources = inject(MetadataSourceQueryService);
+
+  private readonly updateMetadataMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.updateMetadata(), invalidateAllLegacyBooks));
+  protected readonly uploadCoverMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.uploadCover(), invalidateAllLegacyBooks));
+  private readonly regenerateCoverMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.regenerateCover(), invalidateAllLegacyBooks));
+  private readonly generateCoverMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.generateCover(), invalidateAllLegacyBooks));
+  private readonly refreshMetadataMutation = injectMutation(() => this.metadataSourceCommands.refreshMetadata());
+
   protected readonly fields = FIELDS_BY_NAME;
   protected readonly mainRows = [
     ['title', 'subtitle', 'language'],
@@ -107,11 +119,6 @@ export class MetadataEditorComponent implements OnInit {
     if (!metadata) return;
 
     this.currentBookId = metadata.bookId;
-    if (this.refreshingBookIds.has(value.id)) {
-      this.refreshingBookIds.delete(value.id);
-      this.isAutoFetching = false;
-    }
-
     this.populateFormFromMetadata(metadata);
   }
 
@@ -125,14 +132,14 @@ export class MetadataEditorComponent implements OnInit {
 
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
-  isUploading = false;
   isLoading = false;
-  isSaving = false;
-  isGeneratingCover = false;
-  isGeneratingAudiobookCover = false;
+  readonly isSaving = signal(false);
+  readonly isGeneratingCover = computed(() =>
+    this.generateCoverMutation.isPending() && this.generateCoverMutation.variables().target === 'ebook');
+  readonly isGeneratingAudiobookCover = computed(() =>
+    this.generateCoverMutation.isPending() && this.generateCoverMutation.variables().target === 'audiobook');
 
-  refreshingBookIds = new Set<number>();
-  isAutoFetching = false;
+  readonly isAutoFetching = computed(() => this.refreshMetadataMutation.isPending());
   isFetchingFromFile = false;
   autoSaveEnabled = false;
   private stepSavePending = false;
@@ -172,63 +179,39 @@ export class MetadataEditorComponent implements OnInit {
     return field.kind === 'set' ? values.sort() : values;
   }
 
-  onSave(): void {
-    this.saveMetadata().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-  }
-
-  saveMetadata(): Observable<unknown> {
-    this.isSaving = true;
-    return this.bookMetadataManageService
-      .updateBookMetadata(
-        this.currentBookId,
-        this.buildMetadataWrapper(),
-        false
-      )
-      .pipe(
-        tap({
-          next: () => {
-            this.isSaving = false;
-            this.messageService.add({
-              severity: "info",
-              summary: this.t.translate('metadata.editor.toast.successSummary'),
-              detail: this.t.translate('metadata.editor.toast.metadataUpdated'),
-            });
-            this.metadataForm.markAsPristine();
-          },
-          error: (err: unknown) => {
-            this.isSaving = false;
-            const errorMessage =
-              err && typeof err === 'object' && 'error' in err && err.error &&
-              typeof err.error === 'object' && 'message' in err.error &&
-              typeof err.error.message === 'string'
-                ? err.error.message
-                : this.t.translate('metadata.editor.toast.metadataUpdateFailed');
-            this.messageService.add({
-              severity: "error",
-              summary: this.t.translate('metadata.editor.toast.errorSummary'),
-              detail: errorMessage,
-            });
-          },
-        })
-      );
+  async onSave(): Promise<boolean> {
+    const bookId = this.currentBookId;
+    this.isSaving.set(true);
+    try {
+      await this.updateMetadataMutation.mutateAsync(this.buildMetadataVariables());
+      if (this.currentBookId === bookId) {
+        this.metadataForm.markAsPristine();
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
   toggleLock(lockName: MetadataField['lockName']): void {
     const lock = this.metadataForm.controls[lockName];
     lock.setValue(!lock.value);
-    this.updateMetadata(undefined);
+    this.updateMetadata();
   }
 
   setAllLocks(locked: boolean): void {
     this.metadataForm.patchValue(Object.fromEntries(METADATA_FIELDS.map(field => [field.lockName, locked])));
-    this.updateMetadata(locked);
+    this.updateMetadata();
   }
 
-  private buildMetadataWrapper(): MetadataUpdateWrapper {
-    const metadata: BookMetadata = {bookId: this.currentBookId};
+  private buildMetadataVariables(): UpdateBookMetadataVariables {
+    const bookId = this.currentBookId;
+    const metadata: Record<string, MetadataFormValue | undefined> = {};
     const savedMetadata = this.currentBook?.metadata;
-    const comicMetadata: Record<string, MetadataFormValue> = {};
-    const clearFlags: MetadataClearFlags = {};
+    const comicMetadata: Record<string, MetadataFormValue | undefined> = {};
+    const clearFlags: Partial<Record<BookMetadataClearField, boolean>> = {};
 
     for (const field of METADATA_FIELDS) {
       const target = field.model === 'comic' ? comicMetadata : metadata;
@@ -240,199 +223,40 @@ export class MetadataEditorComponent implements OnInit {
         clearFlags[field.name] = isEmpty(value) && !isEmpty(savedMetadata?.[field.name]);
       }
     }
-    metadata.comicMetadata = comicMetadata;
 
-    return {metadata, clearFlags};
+    return {
+      bookId,
+      metadata: {bookId, ...metadata, comicMetadata},
+      clearFlags,
+      mergeCategories: false,
+      replaceMode: 'REPLACE_ALL',
+    };
   }
 
-  private toSavedValue(field: MetadataValueField): MetadataFormValue {
+  private toSavedValue(field: MetadataValueField): MetadataFormValue | undefined {
     const value = this.metadataForm.controls[field.name].value;
     if (field.kind === 'list' || field.kind === 'set') return value ?? [];
-    return isEmpty(value) ? null : value;
+    return isEmpty(value) ? undefined : value;
   }
 
-  private updateMetadata(shouldLockAllFields: boolean | undefined): void {
-    const metadataUpdateWrapper = this.buildMetadataWrapper();
-    this.bookMetadataManageService
-      .updateBookMetadata(this.currentBookId, metadataUpdateWrapper, false)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          if (shouldLockAllFields !== undefined) {
-            this.messageService.add({
-              severity: "success",
-              summary: shouldLockAllFields
-                ? this.t.translate('metadata.editor.toast.metadataLocked')
-                : this.t.translate('metadata.editor.toast.metadataUnlocked'),
-              detail: shouldLockAllFields
-                ? this.t.translate('metadata.editor.toast.allFieldsLocked')
-                : this.t.translate('metadata.editor.toast.allFieldsUnlocked'),
-            });
-          }
-        },
-        error: () => {
-          this.messageService.add({
-            severity: "error",
-            summary: this.t.translate('metadata.editor.toast.errorSummary'),
-            detail: this.t.translate('metadata.editor.toast.lockStateFailed'),
-          });
-        },
-      });
+  private updateMetadata(): void {
+    this.updateMetadataMutation.mutate(this.buildMetadataVariables());
   }
 
-  getUploadCoverUrl(): string {
-    return this.bookMetadataManageService.getUploadCoverUrl(this.currentBookId);
+  onUpload({files}: FileUploadHandlerEvent, target: BookCoverTarget): void {
+    this.uploadCoverMutation.mutate({bookId: this.currentBookId, target, file: files[0]});
   }
 
-  onBeforeSend(): void {
-    this.isUploading = true;
+  regenerateCover(bookId: number, target: BookCoverTarget): void {
+    this.regenerateCoverMutation.mutate({bookId, target});
   }
 
-  onUpload(event: FileUploadEvent): void {
-    const response: HttpResponse<unknown> =
-      event.originalEvent as HttpResponse<unknown>;
-    if (response?.status === 200) {
-      this.isUploading = false;
-      this.bookService.handleBookMetadataUpdate(this.currentBookId);
-    } else {
-      this.isUploading = false;
-      this.messageService.add({
-        severity: "error",
-        summary: this.t.translate('metadata.editor.toast.uploadFailedSummary'),
-        detail: this.t.translate('metadata.editor.toast.uploadFailedDetail'),
-        life: 3000,
-      });
-    }
+  generateCustomCover(bookId: number, target: BookCoverTarget): void {
+    this.generateCoverMutation.mutate({bookId, target});
   }
 
-  onUploadError() {
-    this.isUploading = false;
-    this.messageService.add({
-      severity: "error",
-      summary: this.t.translate('metadata.editor.toast.uploadErrorSummary'),
-      detail: this.t.translate('metadata.editor.toast.uploadErrorDetail'),
-      life: 3000,
-    });
-  }
-
-  regenerateCover(bookId: number) {
-    this.bookMetadataManageService.regenerateCover(bookId).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: "success",
-          summary: this.t.translate('metadata.editor.toast.successSummary'),
-          detail: this.t.translate('metadata.editor.toast.coverRegenerated'),
-        });
-      },
-      error: (err: unknown) => {
-        const errorMessage =
-          err && typeof err === 'object' && 'error' in err && err.error &&
-          typeof err.error === 'object' && 'message' in err.error &&
-          typeof err.error.message === 'string'
-            ? err.error.message
-            : this.t.translate('metadata.editor.toast.coverRegenFailed');
-        this.messageService.add({
-          severity: "error",
-          summary: this.t.translate('metadata.editor.toast.errorSummary'),
-          detail: errorMessage,
-        });
-      }
-    });
-  }
-
-  generateCustomCover(bookId: number) {
-    this.isGeneratingCover = true;
-    this.bookMetadataManageService.generateCustomCover(bookId).pipe(
-      finalize(() => this.isGeneratingCover = false),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: "success",
-          summary: this.t.translate('metadata.editor.toast.successSummary'),
-          detail: this.t.translate('metadata.editor.toast.customCoverGenerated'),
-        });
-      },
-      error: () => {
-        this.messageService.add({
-          severity: "error",
-          summary: this.t.translate('metadata.editor.toast.errorSummary'),
-          detail: this.t.translate('metadata.editor.toast.customCoverFailed'),
-        });
-      }
-    });
-  }
-
-  regenerateAudiobookCover(bookId: number) {
-    this.bookMetadataManageService.regenerateAudiobookCover(bookId).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: "success",
-          summary: this.t.translate('metadata.editor.toast.successSummary'),
-          detail: this.t.translate('metadata.editor.toast.audiobookCoverRegenerated'),
-        });
-      },
-      error: (err) => {
-        this.messageService.add({
-          severity: "error",
-          summary: this.t.translate('metadata.editor.toast.errorSummary'),
-          detail: err?.error?.message || this.t.translate('metadata.editor.toast.audiobookCoverRegenFailed'),
-        });
-      }
-    });
-  }
-
-  generateCustomAudiobookCover(bookId: number) {
-    this.isGeneratingAudiobookCover = true;
-    this.bookMetadataManageService.generateCustomAudiobookCover(bookId).pipe(
-      finalize(() => this.isGeneratingAudiobookCover = false),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: "success",
-          summary: this.t.translate('metadata.editor.toast.successSummary'),
-          detail: this.t.translate('metadata.editor.toast.customAudiobookCoverGenerated'),
-        });
-      },
-      error: () => {
-        this.messageService.add({
-          severity: "error",
-          summary: this.t.translate('metadata.editor.toast.errorSummary'),
-          detail: this.t.translate('metadata.editor.toast.customAudiobookCoverFailed'),
-        });
-      }
-    });
-  }
-
-  autoFetch(bookId: number) {
-    this.refreshingBookIds.add(bookId);
-    this.isAutoFetching = true;
-
-    this.taskHelperService.refreshMetadataTask({
-      refreshType: MetadataRefreshType.BOOKS,
-      bookIds: [bookId],
-    }).subscribe({
-      next: () => {
-        this.isAutoFetching = false;
-      },
-      error: () => {
-        this.isAutoFetching = false;
-      },
-      complete: () => {
-        this.isAutoFetching = false;
-        this.refreshingBookIds.delete(bookId);
-      }
-    });
-
-    setTimeout(() => {
-      this.isAutoFetching = false;
-      this.refreshingBookIds.delete(bookId);
-    }, 15000);
+  autoFetch(bookId: number): void {
+    this.refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [bookId]});
   }
 
   private applyFileMetadata(metadata: BookMetadata): void {
@@ -471,23 +295,25 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   onNext() {
-    this.stepAfterSave(this.nextBookClicked);
+    void this.stepAfterSave(this.nextBookClicked);
   }
 
   onPrevious() {
-    this.stepAfterSave(this.previousBookClicked);
+    void this.stepAfterSave(this.previousBookClicked);
   }
 
-  private stepAfterSave(clicked: OutputEmitterRef<void>) {
+  private async stepAfterSave(clicked: OutputEmitterRef<void>): Promise<void> {
     if (this.stepSavePending) return;
     if (this.autoSaveEnabled && this.metadataForm.dirty) {
       this.stepSavePending = true;
-      this.saveMetadata()
-        .pipe(finalize(() => this.stepSavePending = false), takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => clicked.emit());
-    } else {
-      clicked.emit();
+      try {
+        const saved = await this.onSave();
+        if (!saved || this.destroyRef.destroyed) return;
+      } finally {
+        this.stepSavePending = false;
+      }
     }
+    clicked.emit();
   }
 
   async openCoverSearch() {
@@ -535,10 +361,6 @@ export class MetadataEditorComponent implements OnInit {
     return hasMetadataWriter(book.primaryFile?.bookType);
   }
 
-  getUploadAudiobookCoverUrl(): string {
-    return this.bookMetadataManageService.getUploadAudiobookCoverUrl(this.currentBookId);
-  }
-
   async openAudiobookCoverSearch() {
     const ref = await this.bookDialogHelperService.openCoverSearchDialog(this.currentBookId, 'audiobook');
     ref?.onClose.pipe(
@@ -546,22 +368,5 @@ export class MetadataEditorComponent implements OnInit {
       filter(result => !!result),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe();
-  }
-
-  onAudiobookCoverUpload(event: FileUploadEvent): void {
-    const response: HttpResponse<unknown> =
-      event.originalEvent as HttpResponse<unknown>;
-    if (response?.status === 200) {
-      this.isUploading = false;
-      this.bookService.handleBookMetadataUpdate(this.currentBookId);
-    } else {
-      this.isUploading = false;
-      this.messageService.add({
-        severity: 'error',
-        summary: this.t.translate('metadata.editor.toast.uploadFailedSummary'),
-        detail: this.t.translate('metadata.editor.toast.audiobookUploadFailed'),
-        life: 3000,
-      });
-    }
   }
 }

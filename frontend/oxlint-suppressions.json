@@ -509,16 +509,13 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unnecessary-condition": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
       "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.ts": {
@@ -574,10 +571,10 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/features/metadata/component/metadata-manager/metadata-manager.component.spec.ts": {

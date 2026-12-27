@@ -7,11 +7,11 @@ import {Button} from '@openng/optimus-ui/button';
 import {Divider} from '@openng/optimus-ui/divider';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {metadataSourceQueryKeys} from '../../sources/metadata-source-query-keys';
+import {MetadataSourceCommandService} from '../../sources/metadata-source-command.service';
 import {MetadataPickerComponent} from '../book-metadata-center/metadata-picker/metadata-picker.component';
 import {DecimalPipe} from '@angular/common';
 import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
-import {injectQuery, QueryClient} from '@tanstack/angular-query';
+import {injectMutation, injectQuery} from '@tanstack/angular-query';
 
 @Component({
   selector: 'app-metadata-review-dialog-component',
@@ -26,7 +26,10 @@ export class MetadataReviewDialogComponent implements OnInit {
   private readonly dialogRef = inject(DynamicDialogRef);
   private readonly metadataTaskService = inject(MetadataTaskService);
   private readonly bookQueryService = inject(BookQueryService);
-  private readonly queryClient = inject(QueryClient);
+  private readonly metadataSourceCommands = inject(MetadataSourceCommandService);
+
+  private readonly setProposalStatus = injectMutation(() => this.metadataSourceCommands.setProposalStatus());
+  private readonly deleteReviewTask = injectMutation(() => this.metadataSourceCommands.deleteReviewTask());
 
   @ViewChild(MetadataPickerComponent)
   pickerComponent!: MetadataPickerComponent;
@@ -73,23 +76,19 @@ export class MetadataReviewDialogComponent implements OnInit {
     return this.proposals()[this.currentIndex()] ?? null;
   }
 
-  onSave(): void {
+  async onSave(): Promise<void> {
     const currentProposal = this.currentProposal;
     if (!currentProposal) return;
-    this.pickerComponent.onSave();
-    this.metadataTaskService.updateProposalStatus(currentProposal.taskId, currentProposal.proposalId, 'ACCEPTED').subscribe({
-      next: () => {
-        if (this.isLast) {
-          this.metadataTaskService.deleteTask(currentProposal.taskId).subscribe(() => this.refreshActiveReviews());
-        } else {
-          this.refreshActiveReviews();
-        }
-      }
-    });
-  }
 
-  private refreshActiveReviews(): void {
-    void this.queryClient.invalidateQueries({queryKey: metadataSourceQueryKeys.activeReviewTasks()});
+    const {taskId, proposalId} = currentProposal;
+    const isLast = this.isLast;
+    void this.pickerComponent.onSave();
+    try {
+      await this.setProposalStatus.mutateAsync({taskId, proposalId, status: 'ACCEPTED'});
+      if (isLast) await this.deleteReviewTask.mutateAsync({taskId});
+    } catch {
+      return;
+    }
   }
 
   onNext(): void {

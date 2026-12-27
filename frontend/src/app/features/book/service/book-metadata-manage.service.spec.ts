@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {MessageService} from '@openng/optimus-ui/api';
 
 import type {BookDetail} from '../data/book-response.models';
-import {Book, BookMetadata, MetadataUpdateWrapper} from '../model/book.model';
+import {Book, BookMetadata} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookMetadataManageService} from './book-metadata-manage.service';
 import {TranslocoService} from '@jsverse/transloco';
@@ -60,28 +60,6 @@ describe('BookMetadataManageService', () => {
     queryClient.clear();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
-  });
-
-  it('updates metadata with merge params and patches the cached metadata', () => {
-    const original = makeBook(7, {title: 'Old Title'});
-    const wrapper: MetadataUpdateWrapper = {
-      metadata: {bookId: 7, title: 'Updated Title'},
-      clearFlags: {},
-    };
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [original]);
-
-    service.updateBookMetadata(7, wrapper, true, 'REPLACE_WHEN_PROVIDED').subscribe(metadata => {
-      expect(metadata.title).toBe('Updated Title');
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/7/metadata'));
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.params.get('mergeCategories')).toBe('true');
-    expect(request.request.params.get('replaceMode')).toBe('REPLACE_WHEN_PROVIDED');
-    expect(request.request.body).toEqual(wrapper);
-    request.flush({bookId: 7, title: 'Updated Title'});
-
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)?.[0].metadata?.title).toBe('Updated Title');
   });
 
   it('toggles cached metadata lock fields for successful bulk lock updates', () => {
@@ -162,10 +140,5 @@ describe('BookMetadataManageService', () => {
 
     expect(service.supportsDualCovers(dualFormatBook)).toBe(true);
     expect(service.supportsDualCovers(audiobookOnlyBook)).toBe(false);
-  });
-
-  it('returns stable upload URLs for ebook and audiobook cover endpoints', () => {
-    expect(service.getUploadCoverUrl(9)).toBe(`${window.location.origin}/api/v1/books/9/metadata/cover/upload`);
-    expect(service.getUploadAudiobookCoverUrl(9)).toBe(`${window.location.origin}/api/v1/books/9/metadata/audiobook-cover/upload`);
   });
 });

@@ -1,13 +1,15 @@
 import {Component, computed, inject, Input, output, signal} from '@angular/core';
-import {BookMetadata, MetadataClearFlags, MetadataUpdateWrapper} from '../../../../book/model/book.model';
-import {MessageService} from '@openng/optimus-ui/api';
+import type {BookMetadata} from '../../../../book/model/book.model';
+import type {BookMetadataClearField, UpdateBookMetadataVariables} from '../../../../book/data/book-command.models';
+import {BookCommandService} from '../../../../book/data/book-command.service';
+import {withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
 import {Button} from '@openng/optimus-ui/button';
 import {FormControl, FormRecord, FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {InputText} from '@openng/optimus-ui/inputtext';
-import {forkJoin, Observable} from 'rxjs';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
-import {BookMetadataManageService} from '../../../../book/service/book-metadata-manage.service';
+import {injectMutation} from '@tanstack/angular-query';
 import {Textarea} from '@openng/optimus-ui/textarea';
 
 import {AutoComplete} from '@openng/optimus-ui/autocomplete';
@@ -74,11 +76,15 @@ function fieldValue(metadata: BookDetailMetadata | BookMetadata, field: Metadata
   ]
 })
 export class MetadataPickerComponent {
-  private readonly messageService = inject(MessageService);
-  private readonly bookMetadataManageService = inject(BookMetadataManageService);
+  private readonly bookCommands = inject(BookCommandService);
   protected urlHelper = inject(UrlHelperService);
   private readonly appSettingsService = inject(AppSettingsService);
   private readonly t = inject(TranslocoService);
+
+  private readonly updateMetadataMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.updateMetadata(), invalidateAllLegacyBooks));
+  private readonly setCoverFromUrlMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setCoverFromUrl(), invalidateAllLegacyBooks));
 
   private readonly currentBookSignal = signal<BookDetail | null>(null);
   private readonly fetchedMetadataSignal = signal<BookMetadata>({bookId: 0});
@@ -103,6 +109,7 @@ export class MetadataPickerComponent {
     const metadata = value?.metadata;
     if (!metadata) return;
 
+    const previousBookId = this.currentBookId;
     this.currentBookId = metadata.bookId;
     const comic: BookDetailComicMetadata | undefined = metadata.comicMetadata;
     const values: Record<string, MetadataFormValue> = {
@@ -115,9 +122,9 @@ export class MetadataPickerComponent {
     }
     this.originalValues = values;
     this.metadataForm.setValue(values);
-    if (this.reviewMode) {
+    if (this.reviewMode && previousBookId !== metadata.bookId) {
       this.copiedFields = {};
-      this.savedFields = {};
+      this.savedFields.set({});
       this.hoveredFields = {};
     }
   }
@@ -133,10 +140,10 @@ export class MetadataPickerComponent {
   currentBookId!: number;
   private originalValues: Record<string, MetadataFormValue> = {};
   copiedFields: Record<string, boolean> = {};
-  savedFields: Record<string, boolean> = {};
+  readonly savedFields = signal<Record<string, boolean>>({});
   hoveredFields: Record<string, boolean> = {};
   expanded: Partial<Record<string, boolean>> = {};
-  isSaving = false;
+  readonly isSaving = signal(false);
 
   protected readonly fetchedValues = computed(() => {
     const metadata = this.fetchedMetadataSignal();
@@ -194,39 +201,38 @@ export class MetadataPickerComponent {
     return typeof value === 'string' ? value : undefined;
   }
 
-  onSave(): void {
-    this.isSaving = true;
-    const requests: Observable<unknown>[] = [
-      this.bookMetadataManageService.updateBookMetadata(this.currentBookId, this.buildMetadataWrapper(), false, 'REPLACE_WHEN_PROVIDED')
-    ];
+  async onSave(): Promise<void> {
+    const bookId = this.currentBookId;
+    const copiedFields = Object.keys(this.copiedFields).filter(field => this.copiedFields[field]);
+    const audiobookCoverUrl = this.isAudibleProvider() && this.copiedFields['audiobookThumbnailUrl']
+      ? this.fetchedMetadata.thumbnailUrl : undefined;
 
-    const audiobookCoverUrl = this.fetchedMetadata.thumbnailUrl;
-    if (this.isAudibleProvider() && this.copiedFields['audiobookThumbnailUrl'] && audiobookCoverUrl) {
-      requests.push(this.bookMetadataManageService.uploadAudiobookCoverFromUrl(this.currentBookId, audiobookCoverUrl));
-    }
-
-    forkJoin(requests).subscribe({
-      next: () => {
-        this.isSaving = false;
-        for (const field of Object.keys(this.copiedFields)) {
-          if (this.copiedFields[field]) {
-            this.savedFields[field] = true;
-          }
-        }
-        this.messageService.add({severity: 'info', summary: this.t.translate('metadata.picker.toast.successSummary'), detail: this.t.translate('metadata.picker.toast.metadataUpdated')});
-      },
-      error: () => {
-        this.isSaving = false;
-        this.messageService.add({severity: 'error', summary: this.t.translate('metadata.picker.toast.errorSummary'), detail: this.t.translate('metadata.picker.toast.metadataUpdateFailed')});
+    this.isSaving.set(true);
+    try {
+      await this.updateMetadataMutation.mutateAsync(this.buildMetadataVariables());
+      if (audiobookCoverUrl) {
+        await this.setCoverFromUrlMutation.mutateAsync({bookId, target: 'audiobook', url: audiobookCoverUrl});
       }
-    });
+      if (this.currentBookId === bookId) {
+        this.savedFields.update(saved => ({
+          ...saved,
+          ...Object.fromEntries(copiedFields.map(field => [field, true])),
+        }));
+      }
+    } catch {
+      return;
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
-  private buildMetadataWrapper(): MetadataUpdateWrapper {
-    const metadata: BookMetadata = {bookId: this.currentBookId, thumbnailUrl: this.getThumbnail()};
-    const comicMetadata: Record<string, MetadataFormValue> = {};
-    const clearFlags: MetadataClearFlags = {
-      cover: this.copiedFields['thumbnailUrl'] === false && !metadata.thumbnailUrl && !!this.originalValues['thumbnailUrl'],
+  private buildMetadataVariables(): UpdateBookMetadataVariables {
+    const bookId = this.currentBookId;
+    const thumbnailUrl = this.getThumbnail();
+    const metadata: Record<string, MetadataFormValue | undefined> = {};
+    const comicMetadata: Record<string, MetadataFormValue | undefined> = {};
+    const clearFlags: Partial<Record<BookMetadataClearField, boolean>> = {
+      cover: this.copiedFields['thumbnailUrl'] === false && !thumbnailUrl && !!this.originalValues['thumbnailUrl'],
     };
 
     for (const field of PICKER_FIELDS) {
@@ -239,41 +245,28 @@ export class MetadataPickerComponent {
         clearFlags[field.name] = isEmpty(value) && !isEmpty(this.originalValues[field.name]);
       }
     }
-    metadata.comicMetadata = comicMetadata;
-    return {metadata, clearFlags};
+
+    return {
+      bookId,
+      metadata: {bookId, thumbnailUrl, ...metadata, comicMetadata},
+      clearFlags,
+      mergeCategories: false,
+      replaceMode: 'REPLACE_WHEN_PROVIDED',
+    };
   }
 
-  private toSavedValue(field: MetadataValueField): MetadataFormValue {
+  private toSavedValue(field: MetadataValueField): MetadataFormValue | undefined {
     const value = this.metadataForm.controls[field.name].value;
     if (field.kind === 'list' || field.kind === 'set') return value ?? [];
-    return isEmpty(value) ? null : value;
+    return isEmpty(value) ? undefined : value;
   }
 
-  getThumbnail(): string | null {
-    return this.copiedFields['thumbnailUrl'] ? this.fetchedMetadata.thumbnailUrl ?? null : null;
+  getThumbnail(): string | undefined {
+    return this.copiedFields['thumbnailUrl'] ? this.fetchedMetadata.thumbnailUrl || undefined : undefined;
   }
 
-  private updateMetadata(shouldLockAllFields?: boolean): void {
-    this.bookMetadataManageService.updateBookMetadata(this.currentBookId, this.buildMetadataWrapper(), false, 'REPLACE_WHEN_PROVIDED').subscribe({
-      next: () => {
-        if (shouldLockAllFields !== undefined) {
-          this.messageService.add({
-            severity: 'success',
-            summary: shouldLockAllFields ? this.t.translate('metadata.picker.toast.metadataLocked') : this.t.translate('metadata.picker.toast.metadataUnlocked'),
-            detail: shouldLockAllFields
-              ? this.t.translate('metadata.picker.toast.allFieldsLocked')
-              : this.t.translate('metadata.picker.toast.allFieldsUnlocked'),
-          });
-        }
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.picker.toast.errorSummary'),
-          detail: this.t.translate('metadata.picker.toast.lockStateFailed'),
-        });
-      }
-    });
+  private updateMetadata(): void {
+    this.updateMetadataMutation.mutate(this.buildMetadataVariables());
   }
 
   toggleLock(lockName: MetadataField['lockName']): void {
@@ -320,7 +313,7 @@ export class MetadataPickerComponent {
 
   private setAllLocks(locked: boolean): void {
     this.metadataForm.patchValue(Object.fromEntries(PICKER_FIELDS.map(field => [field.lockName, locked])));
-    this.updateMetadata(locked);
+    this.updateMetadata();
   }
 
   isValueCopied(field: string): boolean {
@@ -328,7 +321,7 @@ export class MetadataPickerComponent {
   }
 
   isValueSaved(field: string): boolean {
-    return this.savedFields[field];
+    return this.savedFields()[field];
   }
 
   goBackClick(): void {

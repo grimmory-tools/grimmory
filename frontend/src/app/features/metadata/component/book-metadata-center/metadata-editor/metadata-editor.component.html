@@ -25,14 +25,14 @@
                 size="lg"
                 [preview]="true"
                 [alt]="t('ebookCover')" />
-              @if (isUploading) {
+              @if (uploadCoverMutation.isPending()) {
                 <p-progressSpinner class="upload-spinner" />
               }
               <div class="cover-actions">
                 @if (!book.isPhysical) {
                   <p-button
                     icon="pi pi-refresh"
-                    (onClick)="regenerateCover(book.id)"
+                    (onClick)="regenerateCover(book.id, 'ebook')"
                     [pTooltip]="t('regenerateCoverTooltip')"
                     tooltipPosition="top"
                     [outlined]="true"
@@ -42,14 +42,14 @@
                 }
                 <p-button
                   icon="pi pi-palette"
-                  (onClick)="generateCustomCover(book.id)"
+                  (onClick)="generateCustomCover(book.id, 'ebook')"
                   [pTooltip]="t('generateCustomCoverTooltip')"
                   tooltipPosition="top"
                   [outlined]="true"
                   severity="help"
                   size="small"
-                  [loading]="isGeneratingCover"
-                  [disabled]="book.metadata!['coverLocked'] || isGeneratingCover" />
+                  [loading]="isGeneratingCover()"
+                  [disabled]="book.metadata!['coverLocked'] || isGeneratingCover()" />
                 <p-button
                   outlined
                   size="small"
@@ -63,14 +63,12 @@
                   [pTooltip]="t('uploadCoverTooltip')"
                   tooltipPosition="top"
                   name="file"
-                  [url]="getUploadCoverUrl()"
                   mode="basic"
                   chooseIcon="pi pi-upload"
                   accept="image/jpeg,image/png"
-                  (onUpload)="onUpload($event)"
-                  (onError)="onUploadError()"
+                  [customUpload]="true"
                   [auto]="true"
-                  (onBeforeUpload)="onBeforeSend()" />
+                  (uploadHandler)="onUpload($event, 'ebook')" />
                 @if (!book.metadata!['coverLocked']) {
                   <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('coverLocked')" severity="success" />
                 }
@@ -96,13 +94,13 @@
                 size="lg"
                 [preview]="true"
                 [alt]="t('audiobookCover')" />
-              @if (isUploading) {
+              @if (uploadCoverMutation.isPending()) {
                 <p-progressSpinner class="upload-spinner" />
               }
               <div class="cover-actions">
                 <p-button
                   icon="pi pi-refresh"
-                  (onClick)="regenerateAudiobookCover(book.id)"
+                  (onClick)="regenerateCover(book.id, 'audiobook')"
                   [pTooltip]="t('regenerateAudiobookCoverTooltip')"
                   tooltipPosition="top"
                   [outlined]="true"
@@ -111,14 +109,14 @@
                   [disabled]="book.metadata!['audiobookCoverLocked']" />
                 <p-button
                   icon="pi pi-palette"
-                  (onClick)="generateCustomAudiobookCover(book.id)"
+                  (onClick)="generateCustomCover(book.id, 'audiobook')"
                   [pTooltip]="t('generateCustomAudiobookCoverTooltip')"
                   tooltipPosition="top"
                   [outlined]="true"
                   severity="help"
                   size="small"
-                  [loading]="isGeneratingAudiobookCover"
-                  [disabled]="book.metadata!['audiobookCoverLocked'] || isGeneratingAudiobookCover" />
+                  [loading]="isGeneratingAudiobookCover()"
+                  [disabled]="book.metadata!['audiobookCoverLocked'] || isGeneratingAudiobookCover()" />
                 <p-button
                   outlined
                   size="small"
@@ -132,14 +130,12 @@
                   [pTooltip]="t('uploadAudiobookCoverTooltip')"
                   tooltipPosition="top"
                   name="file"
-                  [url]="getUploadAudiobookCoverUrl()"
                   mode="basic"
                   chooseIcon="pi pi-upload"
                   accept="image/jpeg,image/png"
-                  (onUpload)="onAudiobookCoverUpload($event)"
-                  (onError)="onUploadError()"
+                  [customUpload]="true"
                   [auto]="true"
-                  (onBeforeUpload)="onBeforeSend()" />
+                  (uploadHandler)="onUpload($event, 'audiobook')" />
                 @if (!book.metadata!['audiobookCoverLocked']) {
                   <p-button [pTooltip]="t('lockCoverTooltip')" tooltipPosition="top" size="small" icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('audiobookCoverLocked')" severity="success" />
                 }
@@ -277,19 +273,19 @@
                 tooltipPosition="top" />
             }
             <p-button
-              [label]="isAutoFetching ? t('fetchingBtn') : t('autoFetchBtn')"
-              [icon]="isAutoFetching ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
+              [label]="isAutoFetching() ? t('fetchingBtn') : t('autoFetchBtn')"
+              [icon]="isAutoFetching() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
               [outlined]="true"
               severity="info"
               (onClick)="autoFetch(book.id)"
-              [disabled]="isAutoFetching"
+              [disabled]="isAutoFetching()"
               [pTooltip]="t('autoFetchTooltip')"
               tooltipPosition="top" />
             <p-divider layout="vertical"/>
             <p-button [label]="'common.unlockAll' | transloco" icon="pi pi-lock-open" [outlined]="true" severity="success" (onClick)="setAllLocks(false)" [pTooltip]="t('unlockAllTooltip')" tooltipPosition="top" />
             <p-button [label]="'common.lockAll' | transloco" icon="pi pi-lock" [outlined]="true" severity="warn" (onClick)="setAllLocks(true)" [pTooltip]="t('lockAllTooltip')" tooltipPosition="top" />
             <p-divider layout="vertical"/>
-            <p-button [label]="t('saveBtn')" icon="pi pi-check" [loading]="isSaving" [disabled]="isSaving" (onClick)="onSave()" />
+            <p-button [label]="t('saveBtn')" icon="pi pi-check" [loading]="isSaving()" [disabled]="isSaving()" (onClick)="onSave()" />
           </div>
         </div>
 
@@ -315,7 +311,7 @@
                 [outlined]="true"
                 severity="info"
                 (onClick)="autoFetch(book.id)"
-                [disabled]="isAutoFetching"
+                [disabled]="isAutoFetching()"
                 [pTooltip]="t('autoFetchBtn')"
                 tooltipPosition="top" />
 
@@ -340,8 +336,8 @@
               <p-button
                 [label]="t('saveBtn')"
                 icon="pi pi-check"
-                [loading]="isSaving"
-                [disabled]="isSaving"
+                [loading]="isSaving()"
+                [disabled]="isSaving()"
                 (onClick)="onSave()" />
             </div>
           </div>

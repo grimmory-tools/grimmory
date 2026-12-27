@@ -2301,32 +2301,12 @@
       "selectPlaceholder": "Select",
       "toast": {
         "successSummary": "Success",
-        "metadataUpdated": "Book metadata updated",
         "errorSummary": "Error",
-        "metadataUpdateFailed": "Failed to update book metadata",
-        "metadataLocked": "Metadata Locked",
-        "allFieldsLocked": "All fields have been successfully locked.",
-        "metadataUnlocked": "Metadata Unlocked",
-        "allFieldsUnlocked": "All fields have been successfully unlocked.",
-        "lockStateFailed": "Failed to update lock state",
-        "uploadFailedSummary": "Upload Failed",
-        "uploadFailedDetail": "An error occurred while uploading the cover",
-        "uploadErrorSummary": "Upload Error",
-        "uploadErrorDetail": "An error occurred while uploading the cover",
-        "coverRegenerated": "Book cover regenerated successfully.",
         "partialSuccessSummary": "Partial Success",
         "coverRegenPartialDetail": "Cover regenerated but failed to refresh display. Please refresh the page.",
-        "coverRegenFailed": "Failed to regenerate cover",
-        "customCoverGenerated": "Custom cover generated successfully.",
         "customCoverPartialDetail": "Cover generated but failed to refresh display. Please refresh the page.",
-        "customCoverFailed": "Failed to generate custom cover",
-        "audiobookCoverRegenerated": "Audiobook cover regenerated successfully.",
         "audiobookCoverRegenPartialDetail": "Cover regenerated but failed to refresh display. Please refresh the page.",
-        "audiobookCoverRegenFailed": "Failed to regenerate audiobook cover",
-        "customAudiobookCoverGenerated": "Custom audiobook cover generated successfully.",
         "customAudiobookCoverPartialDetail": "Cover generated but failed to refresh display. Please refresh the page.",
-        "customAudiobookCoverFailed": "Failed to generate custom audiobook cover",
-        "audiobookUploadFailed": "An error occurred while uploading the audiobook cover",
         "fileMetadataLoaded": "Metadata loaded from book file. Review and save.",
         "fileMetadataFailed": "Failed to extract metadata from book file"
       }
@@ -2353,18 +2333,7 @@
       "lockAllTooltip": "Lock all fields",
       "backToListBtn": "Back to List",
       "saveChangesBtn": "Save Changes",
-      "na": "N/A",
-      "toast": {
-        "successSummary": "Success",
-        "metadataUpdated": "Book metadata updated",
-        "errorSummary": "Error",
-        "metadataUpdateFailed": "Failed to update book metadata",
-        "metadataLocked": "Metadata Locked",
-        "allFieldsLocked": "All fields have been successfully locked.",
-        "metadataUnlocked": "Metadata Unlocked",
-        "allFieldsUnlocked": "All fields have been successfully unlocked.",
-        "lockStateFailed": "Failed to update lock state"
-      }
+      "na": "N/A"
     },
     "searcher": {
       "providersLabel": "Providers",
@@ -2584,14 +2553,7 @@
       "coversFoundPlural": "{{ count }} covers found",
       "resultsHint": "Click on an image to preview, or select to apply",
       "selectCover": "Select Cover",
-      "bookCoverAlt": "Book cover {{ index }}",
-      "toast": {
-        "coverUpdatedSummary": "Cover Updated",
-        "ebookCoverUpdatedDetail": "Ebook cover image updated successfully.",
-        "audiobookCoverUpdatedDetail": "Audiobook cover image updated successfully.",
-        "coverUpdateFailedSummary": "Cover Update Failed",
-        "coverUpdateFailedDetail": "Failed to update cover image."
-      }
+      "bookCoverAlt": "Book cover {{ index }}"
     },
     "manager": {
       "title": "Metadata Manager",
