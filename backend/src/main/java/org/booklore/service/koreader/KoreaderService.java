@@ -252,18 +252,25 @@ public class KoreaderService {
                 .setScale(1, RoundingMode.HALF_UP)
                 .floatValue();;
 
-        BookFileType bookType = bookFile != null ? bookFile.getBookType() : null;
-
-        if (bookType == BookFileType.EPUB) {
-            userProgress.setEpubProgress(parseXpointer(progress, bookFile.getFullFilePath()));
-            userProgress.setEpubProgressHref(null);
-            userProgress.setEpubProgressPercent(percent);
-        } else if (bookType == BookFileType.PDF) {
-            userProgress.setPdfProgress(parsePage(progress));
-            userProgress.setPdfProgressPercent(percent);
-        } else if (bookType == BookFileType.CBX) {
-            userProgress.setCbxProgress(parsePage(progress));
-            userProgress.setCbxProgressPercent(percent);
+        switch (bookFile.getBookType()) {
+            case EPUB -> {
+                userProgress.setEpubProgress(parseXpointer(progress, bookFile.getFullFilePath()));
+                userProgress.setEpubProgressHref(null);
+                userProgress.setEpubProgressPercent(percent);
+            }
+            case FB2, MOBI, AZW3 -> {
+                userProgress.setEpubProgress(null);
+                userProgress.setEpubProgressHref(null);
+                userProgress.setEpubProgressPercent(percent);
+            }
+            case PDF -> {
+                userProgress.setPdfProgress(parsePage(progress));
+                userProgress.setPdfProgressPercent(percent);
+            }
+            case CBX -> {
+                userProgress.setCbxProgress(parsePage(progress));
+                userProgress.setCbxProgressPercent(percent);
+            }
         }
 
         updateReadStatus(userProgress, koProgress.getPercentage());
