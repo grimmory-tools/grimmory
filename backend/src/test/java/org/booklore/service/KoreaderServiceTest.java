@@ -303,9 +303,10 @@ class KoreaderServiceTest {
 
     @Test
     void getProgress_syncDisabled() {
-        mockAuth(true);
+        mockAuth(false);
 
         assertThrows(APIException.class, () -> service.getProgress("h"));
+        verifyNoInteractions(progressRepo, fileProgressRepo);
     }
 
     @Test
