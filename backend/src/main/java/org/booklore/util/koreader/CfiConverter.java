@@ -230,7 +230,18 @@ public class CfiConverter {
     Object node = nav.getBody();
     if (node == null) return null;
 
-    for (var step : steps) {
+    if (steps.isEmpty()) {
+      return null;
+    }
+
+    CfiExpression.PathStep firstStep = steps.getFirst();
+
+    if (firstStep.childElementIndex() != 1) {
+      // The first step should always be `/4` - the `body` element.
+      return null;
+    }
+
+    for (var step : steps.subList(1, steps.size())) {
       int idx = step.childElementIndex();
       List<Object> children = nav.getChildElements(node);
       if (idx < 0 || idx >= children.size()) {

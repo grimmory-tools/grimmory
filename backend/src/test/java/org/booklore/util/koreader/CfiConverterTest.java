@@ -157,15 +157,27 @@ class CfiConverterTest {
 
     @Nested
     class CfiToXPointerTests {
-        @Test
-        void cfiToXPointer_withTextOffset() {
-            CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
-            String cfi = "epubcfi(/6/2!/4/2/2:5)";
+        static Stream<Arguments> conversions() {
+            return Stream.of(
+                    Arguments.argumentSet("Body", 0, "epubcfi(/6/2!/4)", "/body/DocFragment[1]/body"),
+                    Arguments.argumentSet("Element", 0, "epubcfi(/6/2!/4/2/2)", "/body/DocFragment[1]/body/div[1]/p[1]"),
+                    Arguments.argumentSet("Text Offset", 0, "epubcfi(/6/2!/4/2/2/1:5)", "/body/DocFragment[1]/body/div[1]/p[1]/text().5")
+            );
+        }
 
-            XPointerResult result = converter.cfiToXPointer(cfi);
+        @ParameterizedTest
+        @MethodSource("conversions")
+        void cfiToXPointer_success(int spineIndex, String input, String expected) {
+            CfiConverter converter = new CfiConverter(
+                    new JsoupDocumentNavigator(simpleDocument),
+                    spineIndex
+            );
 
-            assertNotNull(result);
-            assertTrue(result.getXpointer().contains("/text()."));
+            XPointerResult actual = converter.cfiToXPointer(input);
+
+            assertEquals(expected, actual.getXpointer());
+            assertEquals(expected, actual.getPos0());
+            assertEquals(expected, actual.getPos1());
         }
 
         @Test
@@ -177,20 +189,17 @@ class CfiConverterTest {
                     () -> converter.cfiToXPointer(cfi));
         }
 
-        @Test
-        void cfiToXPointer_invalidCfiFormat_throwsException() {
+
+        @ParameterizedTest
+        @ValueSource(strings={
+                "invalid",
+                "epubcfi(malformed)",
+        })
+        void cfiToXPointer_invalidCfiFormat_throwsException(String input) {
             CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
 
             assertThrows(IllegalArgumentException.class,
-                    () -> converter.cfiToXPointer("not-a-valid-cfi"));
-        }
-
-        @Test
-        void cfiToXPointer_malformedCfi_throwsException() {
-            CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
-
-            assertThrows(IllegalArgumentException.class,
-                    () -> converter.cfiToXPointer("epubcfi(invalid)"));
+                    () -> converter.cfiToXPointer(input));
         }
     }
 
