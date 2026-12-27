@@ -354,6 +354,11 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
                 .build();
     }
 
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return Optional.ofNullable(stored.getAsin()).map(this::buildExternalUrl);
+    }
+
     private String buildExternalUrl(String asin) {
         String baseUri = getBaseURI();
 

@@ -12,8 +12,10 @@ import org.booklore.model.dto.response.BookDeletionResponse;
 import org.booklore.model.dto.response.BookStatusUpdateResponse;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.*;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.metadata.MetadataProviderService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
@@ -84,6 +86,8 @@ class BookServiceTest {
     private SidecarMetadataWriter sidecarMetadataWriter;
     @Mock
     private EntityManager entityManager;
+    @Mock
+    private MetadataProviderService metadataProviderService;
 
     @InjectMocks
     private BookService bookService;
@@ -140,11 +144,14 @@ class BookServiceTest {
         Book mappedBook = Book.builder().id(3L).primaryFile(BookFile.builder().bookType(BookFileType.PDF).build()).metadata(BookMetadata.builder().build()).shelves(Set.of()).build();
         when(bookMapper.toBook(entity)).thenReturn(mappedBook);
         when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+        Map<MetadataProvider, String> providerLinks = Map.of(MetadataProvider.GoodReads, "https://www.goodreads.com/book/show/123");
+        when(metadataProviderService.getProviderLinks(mappedBook.getMetadata())).thenReturn(providerLinks);
 
         try (MockedStatic<FileUtils> fileUtilsMock = mockStatic(FileUtils.class)) {
             fileUtilsMock.when(() -> FileUtils.getBookFullPath(entity)).thenReturn(pdfPath);
             Book result = bookService.getBook(3L, true);
             assertEquals(3L, result.getId());
+            assertEquals(providerLinks, result.getMetadata().getProviderLinks());
             verify(bookRepository).findByIdWithBookFiles(3L);
         }
     }

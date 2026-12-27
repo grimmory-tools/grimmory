@@ -9,6 +9,7 @@ import org.booklore.service.metadata.parser.BookParser;
 import org.booklore.service.metadata.parser.DetailedMetadataProvider;
 import org.springframework.stereotype.Service;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +24,13 @@ public class MetadataProviderService {
                 .stream()
                 .map(e -> new MetadataProviderDto(e.getKey(), e.getValue().isEnabled()))
                 .toList();
+    }
+
+    public Map<MetadataProvider, String> getProviderLinks(BookMetadata metadata) {
+        Map<MetadataProvider, String> links = new EnumMap<>(MetadataProvider.class);
+        parserMap.forEach((provider, parser) ->
+                parser.externalUrl(metadata).ifPresent(url -> links.put(provider, url)));
+        return links;
     }
 
     public BookMetadata getDetailedMetadata(MetadataProvider provider, String providerItemId) {

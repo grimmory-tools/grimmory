@@ -16,6 +16,7 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.repository.*;
 import org.booklore.service.FileStreamingService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.metadata.MetadataProviderService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
@@ -70,6 +71,7 @@ public class BookService {
     private final SidecarMetadataWriter sidecarMetadataWriter;
     private final FileStreamingService fileStreamingService;
     private final AuditService auditService;
+    private final MetadataProviderService metadataProviderService;
 
 
     public List<Book> getBookDTOs(boolean includeDescription, boolean stripForListView) {
@@ -158,6 +160,10 @@ public class BookService {
 
         if (!withDescription) {
             book.getMetadata().setDescription(null);
+        }
+
+        if (book.getMetadata() != null) {
+            book.getMetadata().setProviderLinks(metadataProviderService.getProviderLinks(book.getMetadata()));
         }
 
         return book;

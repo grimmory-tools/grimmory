@@ -312,4 +312,13 @@ public class AudibleParserTest {
         assertThat(actual).hasSize(13);
         assertThat(actual.stream().map(BookMetadata::getAsin).anyMatch("B08JJSB33N"::equalsIgnoreCase)).isFalse();
     }
+
+    @Test
+    public void externalUrl_followsConfiguredDomain() {
+        when(mockAppSettingService.getAppSettings()).thenReturn(getAppSettings("de"));
+
+        assertThat(audibleParser.externalUrl(BookMetadata.builder().audibleId("B001").build()))
+                .contains("https://www.audible.de/pd/B001");
+        assertThat(audibleParser.externalUrl(BookMetadata.builder().build())).isEmpty();
+    }
 }

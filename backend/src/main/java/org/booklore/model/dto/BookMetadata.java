@@ -7,6 +7,7 @@ import lombok.*;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Getter
@@ -34,6 +35,9 @@ public class BookMetadata {
 
     private AudiobookMetadata audiobookMetadata;
     private ComicMetadata comicMetadata;
+
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
+    private Map<MetadataProvider, String> providerLinks;
 
     private String openlibraryId;
     private String asin;
