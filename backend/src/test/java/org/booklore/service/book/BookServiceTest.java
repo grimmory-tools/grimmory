@@ -151,7 +151,7 @@ class BookServiceTest {
             fileUtilsMock.when(() -> FileUtils.getBookFullPath(entity)).thenReturn(pdfPath);
             Book result = bookService.getBook(3L, true);
             assertEquals(3L, result.getId());
-            assertEquals(providerLinks, result.getMetadata().getProviderLinks());
+            assertEquals("https://www.goodreads.com/book/show/123", result.getMetadata().getGoodreadsUrl());
             verify(bookRepository).findByIdWithBookFiles(3L);
         }
     }

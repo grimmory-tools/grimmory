@@ -36,9 +36,6 @@ public class BookMetadata {
     private AudiobookMetadata audiobookMetadata;
     private ComicMetadata comicMetadata;
 
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    private Map<MetadataProvider, String> providerLinks;
-
     private String openlibraryId;
     private String openlibraryUrl;
     private String asin;

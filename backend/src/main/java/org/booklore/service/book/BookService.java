@@ -188,8 +188,6 @@ public class BookService {
                     setter.accept(bookMetadata, entry.getValue());
                 }
             }
-
-            book.getMetadata().setProviderLinks(links);
         }
 
         return book;
