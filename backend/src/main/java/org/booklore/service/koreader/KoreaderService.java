@@ -129,6 +129,11 @@ public class KoreaderService {
 
     @Transactional
     public void syncProgressToKoreader(BookFileEntity bookFile, float percentage, long userId) {
+        if (bookFile == null) {
+            log.warn("KOReader sync skipped: book file was not passed");
+            return;
+        }
+
         BookEntity book = bookFile.getBook();
 
         try {
@@ -137,7 +142,7 @@ public class KoreaderService {
                     .ifPresent(koreaderUser -> {
                         BookLoreUserEntity user = userRepository.findById(userId).orElse(null);
                         if (user == null) {
-                            log.warn("KOReader sync skipped: bookId={} or userId={} was not found", book.getId(), userId);
+                            log.warn("KOReader sync skipped: userId={} was not found", userId);
                             return;
                         }
 
