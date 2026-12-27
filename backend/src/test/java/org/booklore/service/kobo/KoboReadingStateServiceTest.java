@@ -98,6 +98,7 @@ class KoboReadingStateServiceTest {
 
         testBook = new BookEntity();
         testBook.setId(100L);
+        testBook.setBookFiles(Set.of(BookFileEntity.builder().book(testBook).build()));
 
         testSettings = new KoboSyncSettings();
         testSettings.setProgressMarkAsReadingThreshold(1f);
