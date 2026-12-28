@@ -193,7 +193,7 @@ export const METADATA_PROVIDER_FIELDS: readonly MetadataProviderField[] = METADA
 );
 
 export const METADATA_PROVIDER_SCORE_FIELDS: readonly MetadataProviderScoreField[] = METADATA_PROVIDER_FIELDS.filter(
-  (field): field is MetadataProviderScoreField => field.providerRole === 'rating' || field.providerRole === 'reviewCount',
+  (field): field is MetadataProviderScoreField => field.providerRole !== 'id',
 );
 
 export const METADATA_PROVIDER_URL_FIELDS = [
