@@ -12,9 +12,6 @@ import java.util.List;
 
 public interface BookMetadataRepository extends JpaRepository<BookMetadataEntity, Long> {
 
-    @Query("SELECT m FROM BookMetadataEntity m WHERE m.bookId IN :bookIds")
-    List<BookMetadataEntity> getMetadataForBookIds(@Param("bookIds") List<Long> bookIds);
-
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query("UPDATE BookMetadataEntity m SET m.coverUpdatedOn = :timestamp WHERE m.bookId = :bookId")

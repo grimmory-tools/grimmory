@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.booklore.config.security.annotation.CheckBookAccess;
 import org.booklore.model.MetadataUpdateWrapper;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.request.*;
 import org.booklore.model.enums.MetadataProvider;
@@ -18,6 +19,7 @@ import org.booklore.service.metadata.MetadataProviderService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
@@ -64,11 +66,14 @@ public class MetadataController {
     @ApiResponse(responseCode = "204", description = "Bulk metadata updated successfully")
     @PutMapping("/bulk-edit-metadata")
     @PreAuthorize("@securityUtil.canBulkEditMetadata() or @securityUtil.isAdmin()")
-    public ResponseEntity<Void> bulkEditMetadata(@Parameter(description = "Bulk metadata update request") @Validated @RequestBody BulkMetadataUpdateRequest bulkMetadataUpdateRequest) {
+    public ResponseEntity<Void> bulkEditMetadata(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Bulk metadata update request") @Validated @RequestBody BulkMetadataUpdateRequest bulkMetadataUpdateRequest
+    ) {
         boolean mergeCategories = bulkMetadataUpdateRequest.isMergeCategories();
         boolean mergeMoods = bulkMetadataUpdateRequest.isMergeMoods();
         boolean mergeTags = bulkMetadataUpdateRequest.isMergeTags();
-        bookMetadataService.bulkUpdateMetadata(bulkMetadataUpdateRequest, mergeCategories, mergeMoods, mergeTags);
+        bookMetadataService.bulkUpdateMetadata(user, bulkMetadataUpdateRequest, mergeCategories, mergeMoods, mergeTags);
         return ResponseEntity.noContent().build();
     }
 
@@ -76,16 +81,22 @@ public class MetadataController {
     @ApiResponse(responseCode = "200", description = "Metadata locks toggled successfully")
     @PutMapping("/metadata/toggle-all-lock")
     @PreAuthorize("@securityUtil.canBulkLockUnlockMetadata() or @securityUtil.isAdmin()")
-    public ResponseEntity<List<BookMetadata>> toggleAllMetadata(@Parameter(description = "Toggle all lock request") @Validated @RequestBody ToggleAllLockRequest request) {
-        return ResponseEntity.ok(bookMetadataService.toggleAllLock(request));
+    public ResponseEntity<List<BookMetadata>> toggleAllMetadata(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Toggle all lock request") @Validated @RequestBody ToggleAllLockRequest request
+    ) {
+        return ResponseEntity.ok(bookMetadataService.toggleAllLock(user, request));
     }
 
     @Operation(summary = "Toggle field locks for metadata", description = "Toggle field locks for book metadata. Requires metadata edit permission or admin.")
     @ApiResponse(responseCode = "200", description = "Field locks toggled successfully")
     @PutMapping("/metadata/toggle-field-locks")
     @PreAuthorize("@securityUtil.canEditMetadata() or @securityUtil.isAdmin()")
-    public ResponseEntity<List<BookMetadata>> toggleFieldLocks(@Parameter(description = "Toggle field locks request") @Validated @RequestBody ToggleFieldLocksRequest request) {
-        bookMetadataService.toggleFieldLocks(request.getBookIds(), request.getFieldActions());
+    public ResponseEntity<List<BookMetadata>> toggleFieldLocks(
+            @AuthenticationPrincipal BookLoreUser user,
+            @Parameter(description = "Toggle field locks request") @Validated @RequestBody ToggleFieldLocksRequest request
+    ) {
+        bookMetadataService.toggleFieldLocks(user, request.getBookIds(), request.getFieldActions());
         return ResponseEntity.ok().build();
     }
 

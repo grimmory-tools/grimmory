@@ -1,12 +1,13 @@
 package org.booklore.service.metadata;
 
 import org.booklore.exception.APIException;
-import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookMetadataMapper;
 import org.booklore.mapper.MetadataClearFlagsMapper;
 import org.booklore.model.MetadataClearFlags;
+import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.dto.Book;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.request.BulkMetadataUpdateRequest;
 import org.booklore.model.dto.request.FetchMetadataRequest;
@@ -25,6 +26,7 @@ import org.booklore.repository.BookRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
 import org.booklore.service.metadata.extractor.CbxMetadataExtractor;
 import org.booklore.service.metadata.extractor.MetadataExtractorFactory;
@@ -34,20 +36,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionCallback;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import org.springframework.transaction.TransactionStatus;
 
@@ -67,6 +65,7 @@ class BookMetadataServiceTest {
     @Mock private MetadataClearFlagsMapper metadataClearFlagsMapper;
     @Mock private PlatformTransactionManager transactionManager;
     @Mock private AppSettingService appSettingService;
+    @Mock private BookAccessService bookAccessService;
 
     private Map<MetadataProvider, BookParser> parserMap;
     private BookMetadataService service;
@@ -75,7 +74,7 @@ class BookMetadataServiceTest {
     void setUp() {
         parserMap = new HashMap<>();
         service = new BookMetadataService(
-                bookRepository, bookMapper, bookMetadataMapper, bookMetadataUpdater,
+                bookAccessService, bookRepository, bookMapper, bookMetadataMapper, bookMetadataUpdater,
                 notificationService, bookMetadataRepository, bookQueryService,
                 auditService, parserMap, cbxMetadataExtractor, metadataExtractorFactory,
                 metadataClearFlagsMapper, transactionManager, appSettingService
@@ -395,10 +394,15 @@ class BookMetadataServiceTest {
 
         @Test
         void locksSingleField() {
-            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).titleLocked(false).build();
-            when(bookMetadataRepository.getMetadataForBookIds(List.of(1L))).thenReturn(List.of(entity));
+            BookLoreUser user = BookLoreUser.builder().build();
 
-            service.toggleFieldLocks(List.of(1L), Map.of("titleLocked", "LOCK"));
+            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).titleLocked(false).build();
+            BookEntity bookEntity = BookEntity.builder().metadata(entity).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(bookEntity));
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
+            service.toggleFieldLocks(user, Set.of(1L), Map.of("titleLocked", "LOCK"));
 
             assertThat(entity.getTitleLocked()).isTrue();
             verify(bookMetadataRepository).saveAll(List.of(entity));
@@ -406,10 +410,15 @@ class BookMetadataServiceTest {
 
         @Test
         void unlocksSingleField() {
-            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).titleLocked(true).build();
-            when(bookMetadataRepository.getMetadataForBookIds(List.of(1L))).thenReturn(List.of(entity));
+            BookLoreUser user = BookLoreUser.builder().build();
 
-            service.toggleFieldLocks(List.of(1L), Map.of("titleLocked", "UNLOCK"));
+            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).titleLocked(true).build();
+            BookEntity bookEntity = BookEntity.builder().metadata(entity).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(bookEntity));
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
+            service.toggleFieldLocks(user, Set.of(1L), Map.of("titleLocked", "UNLOCK"));
 
             assertThat(entity.getTitleLocked()).isFalse();
             verify(bookMetadataRepository).saveAll(List.of(entity));
@@ -417,32 +426,73 @@ class BookMetadataServiceTest {
 
         @Test
         void mapsThumbnailLockedToCoverLocked() {
-            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).coverLocked(false).build();
-            when(bookMetadataRepository.getMetadataForBookIds(List.of(1L))).thenReturn(List.of(entity));
+            BookLoreUser user = BookLoreUser.builder().build();
 
-            service.toggleFieldLocks(List.of(1L), Map.of("thumbnailLocked", "LOCK"));
+            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).coverLocked(false).build();
+            BookEntity bookEntity = BookEntity.builder().metadata(entity).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(bookEntity));
+
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
+            service.toggleFieldLocks(user, Set.of(1L), Map.of("thumbnailLocked", "LOCK"));
 
             assertThat(entity.getCoverLocked()).isTrue();
         }
 
         @Test
         void handlesMultipleBooks() {
-            BookMetadataEntity entity1 = BookMetadataEntity.builder().bookId(1L).titleLocked(false).build();
-            BookMetadataEntity entity2 = BookMetadataEntity.builder().bookId(2L).titleLocked(false).build();
-            when(bookMetadataRepository.getMetadataForBookIds(List.of(1L, 2L))).thenReturn(List.of(entity1, entity2));
+            BookLoreUser user = BookLoreUser.builder().build();
 
-            service.toggleFieldLocks(List.of(1L, 2L), Map.of("titleLocked", "LOCK"));
+            BookMetadataEntity entity1 = BookMetadataEntity.builder().bookId(1L).titleLocked(false).build();
+            BookEntity bookEntity1 = BookEntity.builder().metadata(entity1).build();
+
+            BookMetadataEntity entity2 = BookMetadataEntity.builder().bookId(2L).titleLocked(false).build();
+            BookEntity bookEntity2 = BookEntity.builder().metadata(entity2).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L, 2L))).thenReturn(List.of(bookEntity1, bookEntity2));
+            when(bookAccessService.isAccessible(user, bookEntity1)).thenReturn(true);
+            when(bookAccessService.isAccessible(user, bookEntity2)).thenReturn(true);
+
+            service.toggleFieldLocks(user, Set.of(1L, 2L), Map.of("titleLocked", "LOCK"));
 
             assertThat(entity1.getTitleLocked()).isTrue();
             assertThat(entity2.getTitleLocked()).isTrue();
         }
 
         @Test
-        void throwsForInvalidField() {
-            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).build();
-            when(bookMetadataRepository.getMetadataForBookIds(List.of(1L))).thenReturn(List.of(entity));
+        void ignoresInaccessibleBooks() {
+            BookLoreUser user = BookLoreUser.builder().build();
 
-            assertThatThrownBy(() -> service.toggleFieldLocks(List.of(1L), Map.of("nonExistentField", "LOCK")))
+            BookMetadataEntity entity1 = BookMetadataEntity.builder().bookId(1L).titleLocked(false).build();
+            BookEntity bookEntity1 = BookEntity.builder().metadata(entity1).build();
+
+            BookMetadataEntity entity2 = BookMetadataEntity.builder().bookId(2L).titleLocked(false).build();
+            BookEntity bookEntity2 = BookEntity.builder().metadata(entity2).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L, 2L))).thenReturn(List.of(bookEntity1, bookEntity2));
+            when(bookAccessService.isAccessible(user, bookEntity1)).thenReturn(true);
+            when(bookAccessService.isAccessible(user, bookEntity2)).thenReturn(false);
+
+            service.toggleFieldLocks(user, Set.of(1L, 2L), Map.of("titleLocked", "LOCK"));
+
+            assertThat(entity1.getTitleLocked()).isTrue();
+            assertThat(entity2.getTitleLocked()).isFalse();
+
+            verify(bookMetadataRepository).saveAll(List.of(entity1));
+        }
+
+        @Test
+        void throwsForInvalidField() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
+            BookMetadataEntity entity = BookMetadataEntity.builder().bookId(1L).titleLocked(true).build();
+            BookEntity bookEntity = BookEntity.builder().metadata(entity).build();
+
+            when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(bookEntity));
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
+            assertThatThrownBy(() -> service.toggleFieldLocks(user, Set.of(1L), Map.of("nonExistentField", "LOCK")))
                     .isInstanceOf(RuntimeException.class)
                     .hasMessageContaining("Failed to invoke setter for field: nonExistentField");
         }
@@ -453,17 +503,21 @@ class BookMetadataServiceTest {
 
         @Test
         void locksAllFieldsForBooks() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
             BookMetadataEntity metadata = BookMetadataEntity.builder().bookId(1L).build();
             BookEntity bookEntity = BookEntity.builder().id(1L).metadata(metadata).build();
             when(bookQueryService.findAllWithMetadataByIds(Set.of(1L))).thenReturn(List.of(bookEntity));
             BookMetadata dto = BookMetadata.builder().build();
             when(bookMetadataMapper.toBookMetadata(metadata, false)).thenReturn(dto);
 
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
             ToggleAllLockRequest request = new ToggleAllLockRequest();
             request.setBookIds(Set.of(1L));
             request.setLock(Lock.LOCK);
 
-            List<BookMetadata> result = service.toggleAllLock(request);
+            List<BookMetadata> result = service.toggleAllLock(user, request);
 
             assertThat(result).hasSize(1);
             verify(bookRepository).saveAll(anyList());
@@ -471,6 +525,8 @@ class BookMetadataServiceTest {
 
         @Test
         void unlocksAllFieldsForBooks() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
             BookMetadataEntity metadata = BookMetadataEntity.builder().bookId(1L).build();
             metadata.applyLockToAllFields(true);
             BookEntity bookEntity = BookEntity.builder().id(1L).metadata(metadata).build();
@@ -478,11 +534,13 @@ class BookMetadataServiceTest {
             BookMetadata dto = BookMetadata.builder().build();
             when(bookMetadataMapper.toBookMetadata(metadata, false)).thenReturn(dto);
 
+            when(bookAccessService.isAccessible(user, bookEntity)).thenReturn(true);
+
             ToggleAllLockRequest request = new ToggleAllLockRequest();
             request.setBookIds(Set.of(1L));
             request.setLock(Lock.UNLOCK);
 
-            List<BookMetadata> result = service.toggleAllLock(request);
+            List<BookMetadata> result = service.toggleAllLock(user, request);
 
             assertThat(result).hasSize(1);
             assertThat(metadata.getTitleLocked()).isFalse();
@@ -549,6 +607,8 @@ class BookMetadataServiceTest {
 
         @Test
         void processesEachBookId() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
             BulkMetadataUpdateRequest request = new BulkMetadataUpdateRequest();
             request.setBookIds(Set.of(1L, 2L));
             request.setGenres(Set.of("Fiction"));
@@ -563,17 +623,55 @@ class BookMetadataServiceTest {
             when(bookRepository.findByIdFull(1L)).thenReturn(Optional.of(book1));
             when(bookRepository.findByIdFull(2L)).thenReturn(Optional.of(book2));
 
+            when(bookAccessService.isAccessible(user, book1)).thenReturn(true);
+            when(bookAccessService.isAccessible(user, book2)).thenReturn(true);
+
             var txStatus = mock(TransactionStatus.class);
             when(transactionManager.getTransaction(any())).thenReturn(txStatus);
 
-            service.bulkUpdateMetadata(request, true, false, true);
+            service.bulkUpdateMetadata(user, request, true, false, true);
 
             verify(bookMetadataUpdater, times(2)).setBookMetadata(any());
             verify(notificationService, times(2)).sendMessage(any(), any());
         }
 
         @Test
+        void ignoresInaccessibleBooks() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
+            BulkMetadataUpdateRequest request = new BulkMetadataUpdateRequest();
+            request.setBookIds(Set.of(1L, 2L));
+            request.setGenres(Set.of("Fiction"));
+            request.setMoods(Set.of("Dark"));
+            request.setTags(Set.of("Favorite"));
+
+            MetadataClearFlags clearFlags = new MetadataClearFlags();
+            when(metadataClearFlagsMapper.toClearFlags(request)).thenReturn(clearFlags);
+
+            BookEntity book1 = BookEntity.builder().id(1L).build();
+            BookEntity book2 = BookEntity.builder().id(2L).build();
+            when(bookRepository.findByIdFull(1L)).thenReturn(Optional.of(book1));
+            when(bookRepository.findByIdFull(2L)).thenReturn(Optional.of(book2));
+
+            when(bookAccessService.isAccessible(user, book1)).thenReturn(true);
+            when(bookAccessService.isAccessible(user, book2)).thenReturn(false);
+
+            var txStatus = mock(TransactionStatus.class);
+            when(transactionManager.getTransaction(any())).thenReturn(txStatus);
+
+            service.bulkUpdateMetadata(user, request, true, false, true);
+
+            ArgumentCaptor<MetadataUpdateContext> captor = ArgumentCaptor.forClass(MetadataUpdateContext.class);
+            verify(bookMetadataUpdater, times(1)).setBookMetadata(captor.capture());
+
+            var actual = captor.getValue();
+            assertThat(actual.getBookEntity()).isEqualTo(book1);
+        }
+
+        @Test
         void continuesProcessingWhenOneBookFails() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
             BulkMetadataUpdateRequest request = new BulkMetadataUpdateRequest();
             // Use a LinkedHashSet to maintain order
             Set<Long> bookIds = new LinkedHashSet<>();
@@ -591,13 +689,17 @@ class BookMetadataServiceTest {
             when(bookRepository.findByIdFull(1L)).thenReturn(Optional.empty());
             when(bookRepository.findByIdFull(2L)).thenReturn(Optional.of(book2));
 
-            service.bulkUpdateMetadata(request, false, false, false);
+            when(bookAccessService.isAccessible(user, book2)).thenReturn(true);
+
+            service.bulkUpdateMetadata(user, request, false, false, false);
 
             verify(bookMetadataUpdater, times(1)).setBookMetadata(any());
         }
 
         @Test
         void usesEmptySetWhenGenresMoodsTagsAreNull() {
+            BookLoreUser user = BookLoreUser.builder().build();
+
             BulkMetadataUpdateRequest request = new BulkMetadataUpdateRequest();
             request.setBookIds(Set.of(1L));
             request.setGenres(null);
@@ -613,7 +715,9 @@ class BookMetadataServiceTest {
             BookEntity book = BookEntity.builder().id(1L).build();
             when(bookRepository.findByIdFull(1L)).thenReturn(Optional.of(book));
 
-            service.bulkUpdateMetadata(request, false, false, false);
+            when(bookAccessService.isAccessible(user, book)).thenReturn(true);
+
+            service.bulkUpdateMetadata(user, request, false, false, false);
 
             verify(bookMetadataUpdater).setBookMetadata(argThat(ctx -> {
                 BookMetadata md = ctx.getMetadataUpdateWrapper().getMetadata();
