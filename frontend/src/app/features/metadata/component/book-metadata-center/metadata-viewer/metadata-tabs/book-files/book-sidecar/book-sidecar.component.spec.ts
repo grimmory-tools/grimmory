@@ -3,27 +3,26 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslocoService} from '@jsverse/transloco';
 import {provideTanStackQuery, queryOptions, QueryClient} from '@tanstack/angular-query';
-import {BehaviorSubject, of} from 'rxjs';
+import {of} from 'rxjs';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {API_CONFIG} from '../../../../../core/config/api-config';
-import {flushQueryAsync} from '../../../../../core/testing/query-testing';
-import type {BookDetail} from '../../../../book/data/book-response.models';
-import {bookQueryKeys} from '../../../../book/data/book-query-keys';
-import {bookDetailQueryKey} from '../../../../book/service/book-query-keys';
-import {SidecarMetadata, SidecarSyncStatus} from '../../../sources/sidecar.models';
-import {metadataSourceQueryKeys} from '../../../sources/metadata-source-query-keys';
-import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
-import {SidecarViewerComponent} from './sidecar-viewer.component';
+import {API_CONFIG} from '../../../../../../../../core/config/api-config';
+import {flushQueryAsync} from '../../../../../../../../core/testing/query-testing';
+import type {BookDetail} from '../../../../../../../book/data/book-response.models';
+import {bookQueryKeys} from '../../../../../../../book/data/book-query-keys';
+import {bookDetailQueryKey} from '../../../../../../../book/service/book-query-keys';
+import {SidecarMetadata, SidecarSyncStatus} from '../../../../../../sources/sidecar.models';
+import {metadataSourceQueryKeys} from '../../../../../../sources/metadata-source-query-keys';
+import {MetadataSourceQueryService} from '../../../../../../sources/metadata-source-query.service';
+import {BookSidecarComponent} from './book-sidecar.component';
 
-describe('SidecarViewerComponent', () => {
+describe('BookSidecarComponent', () => {
   let status: SidecarSyncStatus;
   let statusError: Error | null;
   let contentError: Error | null;
   let content: SidecarMetadata;
   let queryClient: QueryClient;
-  let fixture: ComponentFixture<SidecarViewerComponent>;
-  let langChanges: BehaviorSubject<string>;
+  let fixture: ComponentFixture<BookSidecarComponent>;
   const contentQuery = vi.fn(async () => {
     if (contentError) throw contentError;
     return content;
@@ -41,12 +40,11 @@ describe('SidecarViewerComponent', () => {
     queryFn: contentQuery,
     retry: false,
   }));
-  const translate = vi.fn((key: string) => `${langChanges.value === 'en' ? 'translated' : langChanges.value}:${key}`);
+  const translate = vi.fn((key: string) => `translated:${key}`);
 
   const book = (id: number): BookDetail => ({id, libraryId: 1, libraryName: 'Library'});
 
   beforeEach(() => {
-    langChanges = new BehaviorSubject('en');
     status = 'IN_SYNC';
     statusError = null;
     contentError = null;
@@ -72,8 +70,8 @@ describe('SidecarViewerComponent', () => {
           provide: TranslocoService,
           useValue: {
             config: {reRenderOnLangChange: false},
-            langChanges$: langChanges,
-            getActiveLang: () => langChanges.value,
+            langChanges$: of('en'),
+            getActiveLang: () => 'en',
             selectTranslate: (key: string) => of(translate(key)),
             _loadDependencies: () => of(undefined),
             translate,
@@ -87,9 +85,16 @@ describe('SidecarViewerComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  async function createComponent(bookId = 7): Promise<SidecarViewerComponent> {
-    fixture = TestBed.createComponent(SidecarViewerComponent);
-    fixture.componentRef.setInput('book', book(bookId));
+  const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const tagText = () => host().querySelector('p-tag')?.textContent.trim();
+  const alertText = () => host().querySelector('[role="alert"]')?.textContent;
+  const contents = () => host().querySelector('details pre')?.textContent;
+  const button = (label: string) => Array.from(host().querySelectorAll('button'))
+    .find(element => element.textContent.includes(label));
+
+  async function createComponent(bookId = 7): Promise<void> {
+    fixture = TestBed.createComponent(BookSidecarComponent);
+    fixture.componentRef.setInput('bookId', bookId);
     await fixture.whenStable();
     await queryClient.fetchQuery(sidecarStatus(bookId)).catch(() => undefined);
     await fixture.whenStable();
@@ -101,37 +106,31 @@ describe('SidecarViewerComponent', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
       await fixture.whenStable();
     }
-    return fixture.componentInstance;
   }
 
-  it('shows sidecar status and content and updates the label when the language changes', async () => {
-    const component = await createComponent();
+  it('shows the sidecar status and contents', async () => {
+    await createComponent();
 
-    expect(component.syncStatus()).toBe('IN_SYNC');
-    expect(component.sidecarContent()).toEqual(content);
-    expect(component.syncStatusLabel()).toBe('translated:metadata.sidecar.syncStatusInSync');
-
-    langChanges.next('de');
-    await fixture.whenStable();
-
-    expect(component.syncStatusLabel()).toBe('de:metadata.sidecar.syncStatusInSync');
-    expect(component.syncStatus()).toBe('IN_SYNC');
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusInSync');
+    expect(contents()).toContain('"title": "Example"');
   });
 
   it('skips sidecar content for missing and not-applicable statuses', async () => {
     status = 'MISSING';
-    const missing = await createComponent(3);
-    expect(missing.sidecarContent()).toBeNull();
+    await createComponent(3);
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusMissing');
+    expect(contents()).toBeUndefined();
     expect(contentQuery).not.toHaveBeenCalled();
 
     status = 'NOT_APPLICABLE';
-    const notApplicable = await createComponent(4);
-    expect(notApplicable.sidecarContent()).toBeNull();
+    await createComponent(4);
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusNA');
+    expect(contents()).toBeUndefined();
     expect(contentQuery).not.toHaveBeenCalled();
   });
 
   it('maps every status to its severity and label', async () => {
-    const cases: [SidecarSyncStatus, ReturnType<SidecarViewerComponent['syncStatusSeverity']>, string][] = [
+    const cases: [SidecarSyncStatus, string, string][] = [
       ['IN_SYNC', 'success', 'translated:metadata.sidecar.syncStatusInSync'],
       ['OUTDATED', 'warn', 'translated:metadata.sidecar.syncStatusOutdated'],
       ['CONFLICT', 'danger', 'translated:metadata.sidecar.syncStatusConflict'],
@@ -141,68 +140,68 @@ describe('SidecarViewerComponent', () => {
 
     for (const [index, [nextStatus, severity, label]] of cases.entries()) {
       status = nextStatus;
-      const component = await createComponent(index + 20);
-      expect(component.syncStatusSeverity()).toBe(severity);
-      expect(component.syncStatusLabel()).toBe(label);
+      await createComponent(index + 20);
+      expect(host().querySelector(`.p-tag-${severity}`)).not.toBeNull();
+      expect(tagText()).toBe(label);
     }
   });
 
   it('shows a status read failure and retries it without claiming the sidecar is inapplicable', async () => {
     statusError = new Error('Status unavailable');
-    const component = await createComponent();
+    await createComponent();
 
-    expect(component.syncStatus()).toBeNull();
-    expect(component.failed()).toBe(true);
+    expect(tagText()).toBeUndefined();
     expect(contentQuery).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('metadata.sidecar.readFailed');
+    expect(alertText()).toContain('metadata.sidecar.readFailed');
 
     statusError = null;
-    component.retryRead();
-    await vi.waitFor(() => expect(component.sidecarContent()).toEqual(content));
-    await fixture.whenStable();
-    expect(component.failed()).toBe(false);
-    expect(component.syncStatus()).toBe('IN_SYNC');
-    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    button('common.retry')?.click();
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(contents()).toContain('"title": "Example"');
+    });
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusInSync');
+    expect(alertText()).toBeUndefined();
   });
 
   it('shows a content read failure separately from missing sidecar data', async () => {
     contentError = new Error('Content unavailable');
-    const component = await createComponent();
+    await createComponent();
 
-    expect(component.syncStatus()).toBe('IN_SYNC');
-    expect(component.failed()).toBe(true);
-    expect(component.sidecarContent()).toBeNull();
-    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('metadata.sidecar.readFailed');
+    expect(alertText()).toContain('metadata.sidecar.readFailed');
+    expect(contents()).toBeUndefined();
   });
 
   it('exports the book sidecar and refreshes its status', async () => {
     status = 'OUTDATED';
-    const component = await createComponent(12);
+    await createComponent(12);
 
-    component.exportToSidecar();
+    button('metadata.sidecar.exportBtn')?.click();
     await flushQueryAsync();
     status = 'IN_SYNC';
     TestBed.inject(HttpTestingController)
       .expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/books/12/sidecar/export`}).flush(null);
     await flushQueryAsync();
+    await fixture.whenStable();
 
-    expect(component.syncStatus()).toBe('IN_SYNC');
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusInSync');
   });
 
   it('imports the book sidecar and refreshes its status and the book', async () => {
     status = 'CONFLICT';
-    const component = await createComponent(12);
+    await createComponent(12);
     queryClient.setQueryData(bookDetailQueryKey(12, true), book(12));
     queryClient.setQueryData(bookQueryKeys.detail(12, true), book(12));
 
-    component.importFromSidecar();
+    button('metadata.sidecar.importBtn')?.click();
     await flushQueryAsync();
     status = 'IN_SYNC';
     TestBed.inject(HttpTestingController)
       .expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/books/12/sidecar/import`}).flush(null);
     await flushQueryAsync();
+    await fixture.whenStable();
 
-    expect(component.syncStatus()).toBe('IN_SYNC');
+    expect(tagText()).toBe('translated:metadata.sidecar.syncStatusInSync');
     expect(queryClient.getQueryState(bookDetailQueryKey(12, true))?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(bookQueryKeys.detail(12, true))?.isInvalidated).toBe(true);
   });

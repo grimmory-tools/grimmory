@@ -1,7 +1,7 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
   @let currentBook = book();
   @let permissions = actionPermissions();
-  @let currentFileCount = counts().total;
+  @let currentFileCount = fileCount();
   <div class="files-tab-content">
     @if (permissions.canDownload && currentFileCount > 1) {
       <div class="files-section download-all-section">
@@ -97,14 +97,20 @@
         <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
       </div>
     }
+    @if (showSidecar()) {
+      <div class="files-section">
+        <h4 class="files-section-title">{{ 'metadata.sidecar.title' | transloco }}</h4>
+        <p class="files-section-description">{{ 'metadata.sidecar.description' | transloco }}</p>
+        <app-book-sidecar [bookId]="currentBook.id" />
+      </div>
+    }
   </div>
 </ng-container>
 
 <ng-container *transloco="let t; prefix: 'metadata.viewer'">
   <p-dialog
     [header]="t('confirm.detachFileHeader')"
-    [visible]="detachTarget() !== null"
-    (visibleChange)="detachTarget.set(null)"
+    [(visible)]="detachOpen"
     modal
     [style]="{ width: '450px' }"
     [breakpoints]="{ '575px': '95vw' }">
@@ -122,7 +128,7 @@
       <p-button
         [label]="'common.cancel' | transloco"
         severity="secondary"
-        (onClick)="detachTarget.set(null)" />
+        (onClick)="detachOpen.set(false)" />
       <p-button
         [label]="t('confirm.detachFileBtn')"
         severity="warn"

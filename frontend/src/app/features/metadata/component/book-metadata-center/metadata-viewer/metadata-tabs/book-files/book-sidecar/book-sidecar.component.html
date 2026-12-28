@@ -1,0 +1,69 @@
+<ng-container *transloco="let t; prefix: 'metadata.sidecar'">
+  <div class="sidecar-row">
+    <div class="sidecar-info">
+      @if (loading()) {
+        <i class="pi pi-spin pi-spinner sidecar-icon"></i>
+        <span class="sidecar-text">{{ t('loading') }}</span>
+      } @else if (failed()) {
+        <i class="pi pi-exclamation-circle sidecar-icon"></i>
+        <span class="sidecar-text" role="alert">{{ t('readFailed') }}</span>
+      } @else {
+        <i class="pi pi-file sidecar-icon"></i>
+        @if (status() === 'MISSING') {
+          <span class="sidecar-text">{{ t('noSidecarDescription') }}</span>
+        } @else if (content(); as sidecar) {
+          <span class="sidecar-text">
+            {{ t('generatedLabel') }} {{ sidecar.generatedAt | date:'medium' }} · {{ t('versionLabel') }} {{ sidecar.version }}
+          </span>
+        }
+      }
+    </div>
+    @if (!loading()) {
+      <div class="sidecar-actions">
+        @if (statusTag(); as tag) {
+          <p-tag [value]="t(tag.label)" [severity]="tag.severity" class="sync-status-tag" />
+        }
+        @if (failed()) {
+          <p-button [label]="'common.retry' | transloco" (onClick)="retry()" size="small" outlined />
+        } @else {
+          <p-button
+            [label]="t('exportBtn')"
+            icon="pi pi-upload"
+            [loading]="exportMutation.isPending()"
+            (onClick)="exportMutation.mutate({bookId: bookId()})"
+            severity="primary"
+            size="small"
+            outlined
+            [pTooltip]="t('exportTooltip')"
+            tooltipPosition="top"
+          />
+          <p-button
+            [label]="t('importBtn')"
+            icon="pi pi-download"
+            [loading]="importMutation.isPending()"
+            [disabled]="status() === 'MISSING'"
+            (onClick)="importMutation.mutate({bookId: bookId()})"
+            severity="secondary"
+            size="small"
+            outlined
+            [pTooltip]="t('importTooltip')"
+            tooltipPosition="top"
+          />
+        }
+      </div>
+    }
+  </div>
+
+  @if (content(); as sidecar) {
+    <details class="sidecar-details">
+      <summary>{{ t('showContents') }}</summary>
+      <div class="sidecar-meta">
+        <span>{{ t('byLabel') }} {{ sidecar.generatedBy }}</span>
+        @if (sidecar.cover; as cover) {
+          <span>{{ t('coverFileLabel') }} {{ cover.path }}</span>
+        }
+      </div>
+      <pre class="json-content">{{ sidecar | json }}</pre>
+    </details>
+  }
+</ng-container>

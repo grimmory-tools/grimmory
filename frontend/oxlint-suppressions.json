@@ -494,9 +494,6 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/book-metadata-center.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
     "typescript/no-unsafe-argument": {
       "count": 1
     },
@@ -536,11 +533,6 @@
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 5
-    }
-  },
-  "src/app/features/metadata/component/book-metadata-center/sidecar-viewer/sidecar-viewer.component.spec.ts": {
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "src/app/features/metadata/component/bulk-metadata-update/bulk-metadata-update-component.ts": {

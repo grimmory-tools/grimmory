@@ -120,11 +120,6 @@ export function bookAllFiles(book: FilesBook): readonly BookFileEntry[] {
   return [...bookContentFiles(book), ...(book.supplementaryFiles ?? [])];
 }
 
-export function bookFileCounts(book: FilesBook) {
-  const formats = (book.primaryFile ? 1 : 0) + (book.alternativeFormats?.length ?? 0);
-  return {formats, total: formats + (book.supplementaryFiles?.length ?? 0)};
-}
-
 export function canAttachToAnotherBook(
   book: FilesBook,
   library: {readonly allowedFormats?: readonly BookFileType[]} | undefined,

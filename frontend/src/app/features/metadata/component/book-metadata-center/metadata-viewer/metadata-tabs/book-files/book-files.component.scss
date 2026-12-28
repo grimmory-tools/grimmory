@@ -26,6 +26,12 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+.files-section-description {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-color-secondary);
+}
+
 .files-list {
   display: flex;
   flex-direction: column;

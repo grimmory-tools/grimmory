@@ -6,9 +6,7 @@ import {BehaviorSubject, of, Subject} from 'rxjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {createAuthServiceStub, createQueryClientHarness} from '../../../../core/testing/query-testing';
-import {AppSettings, type MetadataPersistenceSettings} from '../../../../shared/model/app-settings.model';
 import {LayoutService} from '../../../../shared/layout/layout.service';
-import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {AuthService} from '../../../../shared/service/auth.service';
 import {BookDialogHelperService} from '../../../book/service/book-dialog-helper.service';
 import {UserService} from '../../../settings/user-management/user.service';
@@ -16,7 +14,6 @@ import {BookMetadataCenterComponent} from './book-metadata-center.component';
 import {TranslocoService} from '@jsverse/transloco';
 
 describe('BookMetadataCenterComponent', () => {
-  let appSettingsSignal: WritableSignal<AppSettings | null>;
   let currentUserSignal: WritableSignal<{permissions?: {admin?: boolean; canEditMetadata?: boolean}} | null>;
   let queryParamMapSubject: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let routerNavigate: ReturnType<typeof vi.fn>;
@@ -24,7 +21,6 @@ describe('BookMetadataCenterComponent', () => {
   beforeEach(() => {
     const queryClientHarness = createQueryClientHarness();
 
-    appSettingsSignal = signal<AppSettings | null>(null);
     currentUserSignal = signal({permissions: {admin: true, canEditMetadata: true}});
     queryParamMapSubject = new BehaviorSubject(convertToParamMap({}));
     routerNavigate = vi.fn();
@@ -43,27 +39,11 @@ describe('BookMetadataCenterComponent', () => {
         {provide: Router, useValue: {navigate: routerNavigate}},
         {provide: AuthService, useValue: createAuthServiceStub()},
         {provide: UserService, useValue: {currentUser: currentUserSignal}},
-        {provide: AppSettingsService, useValue: {appSettings: appSettingsSignal}},
         {provide: TranslocoService, useValue: {translate: (key: string) => key, selectTranslate: (key: string) => of(key)}},
         {provide: BookDialogHelperService, useValue: {}},
         {provide: LayoutService, useValue: {isDesktop: signal(true)}},
       ],
     });
-  });
-
-  it('shows the sidecar tab only when sidecar JSON is enabled', () => {
-    const component = TestBed.runInInjectionContext(() => new BookMetadataCenterComponent());
-    TestBed.flushEffects();
-
-    expect(component.canShowSidecarTab).toBe(false);
-
-    appSettingsSignal.set(buildSettings({sidecarEnabled: true}));
-
-    expect(component.canShowSidecarTab).toBe(true);
-
-    appSettingsSignal.set(buildSettings({sidecarEnabled: false}));
-
-    expect(component.canShowSidecarTab).toBe(false);
   });
 
   it('falls back to the view tab when the query param is invalid', () => {
@@ -81,17 +61,6 @@ describe('BookMetadataCenterComponent', () => {
     expect(component.activeTab()).toBe('view');
   });
 
-  it('opens a sidecar link once the app settings allow the tab', () => {
-    queryParamMapSubject.next(convertToParamMap({tab: 'sidecar'}));
-    const component = TestBed.runInInjectionContext(() => new BookMetadataCenterComponent());
-
-    expect(component.activeTab()).toBe('view');
-
-    appSettingsSignal.set(buildSettings({sidecarEnabled: true}));
-
-    expect(component.activeTab()).toBe('sidecar');
-  });
-
   it('closes the dialog when a link inside it points at the page already open', () => {
     const events = new Subject<RouterEvent>();
     const close = vi.fn();
@@ -106,33 +75,3 @@ describe('BookMetadataCenterComponent', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 });
-
-function buildSettings({
-  diskType = 'LOCAL',
-  sidecarEnabled,
-}: {
-  diskType?: AppSettings['diskType'];
-  sidecarEnabled: boolean;
-}): AppSettings {
-  const metadataPersistenceSettings: MetadataPersistenceSettings = {
-    moveFilesToLibraryPattern: false,
-    convertCbrCb7ToCbz: false,
-    saveToOriginalFile: {
-      epub: {enabled: false, maxFileSizeInMb: 250},
-      pdf: {enabled: false, maxFileSizeInMb: 250},
-      cbx: {enabled: false, maxFileSizeInMb: 250},
-      audiobook: {enabled: false, maxFileSizeInMb: 1000},
-    },
-    sidecarSettings: {
-      enabled: sidecarEnabled,
-      writeOnUpdate: false,
-      writeOnScan: false,
-      includeCoverFile: false,
-    },
-  };
-
-  return {
-    diskType,
-    metadataPersistenceSettings,
-  } as AppSettings;
-}
