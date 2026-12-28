@@ -41,7 +41,6 @@ import org.springframework.http.ResponseEntity;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -482,7 +481,9 @@ class BookServiceTest {
         Path folder = Files.createDirectory(tempDir.resolve("Author"));
         Path track = Files.createFile(folder.resolve("01.mp3"));
         Path otherBook = Files.createFile(Files.createDirectory(folder.resolve("Other")).resolve("Other.epub"));
-        mockBookWithFolderAudiobook("Author");
+        BookEntity audiobook = createBook(11L, "", "Author", true);
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L))).thenReturn(List.of(audiobook));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
 
         bookService.deleteBooks(Set.of(11L));
 
@@ -491,26 +492,26 @@ class BookServiceTest {
     }
 
     @Test
-    void deleteBooks_folderAudiobookWithoutOtherBooks_deletesFolder() throws Exception {
+    void deleteBooks_folderAudiobookAndEpubInSameFolder_deletesFolder() throws Exception {
         Path folder = Files.createDirectory(tempDir.resolve("Book"));
         for (String name : List.of("01.mp3", "Book.epub", "._Book.epub", "cover.jpg", "book.nfo")) {
             Files.createFile(folder.resolve(name));
         }
-        BookEntity entity = mockBookWithFolderAudiobook("Book");
-        entity.getBookFiles().add(BookFileEntity.builder().book(entity).fileSubPath("Book").fileName("Book.epub").build());
+        BookEntity audiobook = createBook(11L, "", "Book", true);
+        BookEntity ebook = createBook(12L, "Book", "Book.epub", false);
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L, 12L))).thenReturn(List.of(audiobook, ebook));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
 
-        bookService.deleteBooks(Set.of(11L));
+        bookService.deleteBooks(Set.of(11L, 12L));
 
         assertFalse(Files.exists(folder));
     }
 
-    private BookEntity mockBookWithFolderAudiobook(String folderName) {
+    private BookEntity createBook(Long id, String fileSubPath, String fileName, boolean folderBased) {
         LibraryPathEntity libPath = LibraryPathEntity.builder().path(tempDir.toString()).build();
         LibraryEntity library = LibraryEntity.builder().id(42L).libraryPaths(List.of(libPath)).build();
-        BookEntity entity = BookEntity.builder().id(11L).library(library).libraryPath(libPath).bookFiles(new LinkedHashSet<>()).build();
-        entity.getBookFiles().add(BookFileEntity.builder().book(entity).fileSubPath("").fileName(folderName).folderBased(true).build());
-        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L))).thenReturn(List.of(entity));
-        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+        BookEntity entity = BookEntity.builder().id(id).library(library).libraryPath(libPath).build();
+        entity.setBookFiles(Set.of(BookFileEntity.builder().book(entity).fileSubPath(fileSubPath).fileName(fileName).folderBased(folderBased).build()));
         return entity;
     }
 
