@@ -10,6 +10,7 @@ import org.booklore.model.MetadataClearFlags;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
 import org.booklore.model.dto.Book;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.request.BulkMetadataUpdateRequest;
 import org.booklore.model.dto.request.FetchMetadataRequest;
@@ -22,6 +23,7 @@ import org.booklore.repository.BookMetadataRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.book.BookAccessService;
 import org.booklore.service.book.BookQueryService;
 import org.booklore.service.metadata.extractor.CbxMetadataExtractor;
 import org.booklore.service.metadata.extractor.MetadataExtractorFactory;
@@ -49,6 +51,7 @@ import java.util.stream.Stream;
 @AllArgsConstructor
 public class BookMetadataService {
 
+    private final BookAccessService bookAccessService;
     private final BookRepository bookRepository;
     private final BookMapper bookMapper;
     private final BookMetadataMapper bookMetadataMapper;
@@ -188,13 +191,16 @@ public class BookMetadataService {
         return parser;
     }
 
-    public void toggleFieldLocks(List<Long> bookIds, Map<String, String> fieldActions) {
+    @Transactional
+    public void toggleFieldLocks(BookLoreUser user, Set<Long> bookIds, Map<String, String> fieldActions) {
         Map<String, String> fieldMapping = Map.of(
                 "thumbnailLocked", "coverLocked"
         );
-        List<BookMetadataEntity> metadataEntities = bookMetadataRepository
-                .getMetadataForBookIds(bookIds)
+        List<BookMetadataEntity> metadataEntities = bookQueryService
+                .findAllWithMetadataByIds(bookIds)
                 .stream()
+                .filter(book -> bookAccessService.isAccessible(user, book))
+                .map(BookEntity::getMetadata)
                 .distinct()
                 .toList();
 
@@ -215,10 +221,11 @@ public class BookMetadataService {
     }
 
     @Transactional
-    public List<BookMetadata> toggleAllLock(ToggleAllLockRequest request) {
+    public List<BookMetadata> toggleAllLock(BookLoreUser user, ToggleAllLockRequest request) {
         boolean lock = request.getLock() == Lock.LOCK;
         List<BookEntity> books = bookQueryService.findAllWithMetadataByIds(request.getBookIds())
                 .stream()
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .peek(book -> book.getMetadata().applyLockToAllFields(lock))
                 .toList();
         bookRepository.saveAll(books);
@@ -247,7 +254,7 @@ public class BookMetadataService {
     }
 
     @Transactional
-    public void bulkUpdateMetadata(BulkMetadataUpdateRequest request, boolean mergeCategories, boolean mergeMoods, boolean mergeTags) {
+    public void bulkUpdateMetadata(BookLoreUser user, BulkMetadataUpdateRequest request, boolean mergeCategories, boolean mergeMoods, boolean mergeTags) {
         MetadataClearFlags clearFlags = metadataClearFlagsMapper.toClearFlags(request);
 
         BookMetadata bookMetadata = BookMetadata.builder()
@@ -266,20 +273,25 @@ public class BookMetadataService {
 
         for (Long bookId : request.getBookIds()) {
             try {
-                processSingleBookUpdate(bookId, bookMetadata, clearFlags, mergeCategories, mergeMoods, mergeTags);
+                processSingleBookUpdate(user, bookId, bookMetadata, clearFlags, mergeCategories, mergeMoods, mergeTags);
             } catch (Exception e) {
                 log.error("Failed to update metadata for book ID {}", bookId, e);
             }
         }
     }
 
-    private void processSingleBookUpdate(Long bookId, BookMetadata bookMetadata, MetadataClearFlags clearFlags, boolean mergeCategories, boolean mergeMoods, boolean mergeTags) {
+    private void processSingleBookUpdate(BookLoreUser user, Long bookId, BookMetadata bookMetadata, MetadataClearFlags clearFlags, boolean mergeCategories, boolean mergeMoods, boolean mergeTags) {
         TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
         transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         transactionTemplate.execute(status -> {
             BookEntity book = bookRepository.findByIdFull(bookId).orElse(null);
             if (book == null) {
                 log.warn("Book not found for metadata update: {}", bookId);
+                return null;
+            }
+
+            if (!bookAccessService.isAccessible(user, book)) {
+                log.warn("Book not accessible for metadata update: {}", bookId);
                 return null;
             }
 
