@@ -84,7 +84,7 @@
       </div>
       <div class="field">
         <span>Invalid</span>
-        <app-input invalid value="Needs attention" />
+        <app-input invalid touched value="Needs attention" />
       </div>
       <div class="field">
         <span>Disabled</span>
@@ -424,7 +424,7 @@
       </div>
       <div class="field">
         <span>Invalid</span>
-        <app-textarea invalid rows="1" value="Needs attention" />
+        <app-textarea invalid touched rows="1" value="Needs attention" />
       </div>
     </div>
   </section>
@@ -452,7 +452,7 @@
       </app-field>
 
       <app-field label="Static error" hint="Hint stays visible with errors." [errors]="['Required field.']">
-        <app-input value="Example value" invalid />
+        <app-input value="Example value" invalid touched />
       </app-field>
     </div>
   </section>
