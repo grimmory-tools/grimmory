@@ -1,4 +1,3 @@
-import type {MetadataProviderId} from '../../../shared/metadata/metadata-providers';
 import {Shelf} from './shelf.model';
 import {CbxBackgroundColor, CbxFitMode, CbxPageSpread, CbxPageSplitOption, CbxPageViewMode, CbxScrollMode, NewPdfReaderSetting} from '../../settings/user-management/user.service';
 
