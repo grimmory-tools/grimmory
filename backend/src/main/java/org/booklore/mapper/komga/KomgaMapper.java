@@ -41,6 +41,7 @@ public class KomgaMapper {
     public KomgaBookDto toKomgaBookDto(BookEntity book) {
         BookMetadataEntity metadata = book.getMetadata();
         BookFileEntity bookFile = book.getPrimaryBookFile();
+        Long fileSizeKb = bookFile != null ? bookFile.getFileSizeKb() : null;
         String seriesId = generateSeriesId(book);
         
         return KomgaBookDto.builder()
@@ -56,12 +57,12 @@ public class KomgaMapper {
                 .created(book.getAddedOn())
                 .lastModified(book.getAddedOn())
                 .fileLastModified(book.getAddedOn())
-                .sizeBytes(bookFile.getFileSizeKb() != null ? bookFile.getFileSizeKb() * 1024 : 0L)
-                .size(formatFileSize(bookFile.getFileSizeKb()))
+                .sizeBytes(fileSizeKb != null ? fileSizeKb * 1024 : 0L)
+                .size(formatFileSize(fileSizeKb))
                 .media(toKomgaMediaDto(book, metadata))
                 .metadata(toKomgaBookMetadataDto(metadata))
                 .deleted(book.getDeleted())
-                .fileHash(bookFile.getCurrentHash())
+                .fileHash(bookFile != null ? bookFile.getCurrentHash() : null)
                 .oneshot(false)
                 .build();
     }
@@ -99,12 +100,13 @@ public class KomgaMapper {
 
     private KomgaMediaDto toKomgaMediaDto(BookEntity book, BookMetadataEntity metadata) {
         BookFileEntity bookFile = book.getPrimaryBookFile();
-        String mediaType = getMediaType(bookFile.getBookType());
+        BookFileType bookType = bookFile != null ? bookFile.getBookType() : null;
+        String mediaType = getMediaType(bookType);
         Integer pageCount = metadata != null && metadata.getPageCount() != null ? metadata.getPageCount() : 0;
         return KomgaMediaDto.builder()
                 .status("READY")
                 .mediaType(mediaType)
-                .mediaProfile(getMediaProfile(bookFile.getBookType()))
+                .mediaProfile(getMediaProfile(bookType))
                 .pagesCount(pageCount)
                 .build();
     }
@@ -253,7 +255,7 @@ public class KomgaMapper {
         BookFileEntity bookFile = book.getPrimaryBookFile();
         String bookSeriesName = metadata != null && metadata.getSeriesName() != null 
             ? metadata.getSeriesName() 
-                : (groupUnknown ? UNKNOWN_SERIES : (metadata.getTitle() != null ? metadata.getTitle() : bookFile.getFileName() ));
+                : (groupUnknown ? UNKNOWN_SERIES : (metadata.getTitle() != null ? metadata.getTitle() : (bookFile != null ? bookFile.getFileName() : UNKNOWN_SERIES)));
         return bookSeriesName;
     }
 

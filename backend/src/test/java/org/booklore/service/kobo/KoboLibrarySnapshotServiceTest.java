@@ -76,6 +76,7 @@ class KoboLibrarySnapshotServiceTest {
                 .build();
 
         BookFileEntity ownersPrimaryFile = new BookFileEntity();
+        ownersPrimaryFile.setBookFormat(true);
         ownersPrimaryFile.setBook(ownersBook);
         ownersBook.setBookFiles(Set.of(ownersPrimaryFile));
     }

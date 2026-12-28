@@ -98,7 +98,7 @@ class KoboReadingStateServiceTest {
 
         testBook = new BookEntity();
         testBook.setId(100L);
-        testBook.setBookFiles(Set.of(BookFileEntity.builder().book(testBook).build()));
+        testBook.setBookFiles(Set.of(BookFileEntity.builder().book(testBook).isBookFormat(true).build()));
 
         testSettings = new KoboSyncSettings();
         testSettings.setProgressMarkAsReadingThreshold(1f);
@@ -118,6 +118,7 @@ class KoboReadingStateServiceTest {
 
     private BookFileEntity setPrimaryEpub(Long bookFileId) {
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setId(bookFileId);
         primaryFile.setBook(testBook);
         primaryFile.setBookType(BookFileType.EPUB);
