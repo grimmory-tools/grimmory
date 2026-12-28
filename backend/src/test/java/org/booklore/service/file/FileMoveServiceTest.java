@@ -831,7 +831,7 @@ class FileMoveServiceTest {
         }
 
         @Test
-        @DisplayName("names the folder after the supplement when a book has no formats")
+        @DisplayName("moves book with only a supplement into the book folder")
         void movesBookWithOnlySupplement() throws IOException {
             BookEntity book = createBook(List.of(createBookFile(1L, "map.zip", "Dune", false, false)));
             book.setMetadata(BookMetadataEntity.builder().title("Dune").build());

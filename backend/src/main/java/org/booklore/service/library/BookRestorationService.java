@@ -40,8 +40,7 @@ public class BookRestorationService {
 
         List<BookEntity> deletedBooks = bookRepository.findDeletedByLibraryIdWithFiles(libraryId);
         List<BookEntity> toRestore = deletedBooks.stream()
-                .filter(book -> book.getBookFiles() != null && !book.getBookFiles().isEmpty())
-                .filter(book -> currentPaths.contains(book.getFullFilePath()))
+                .filter(book -> book.getBookFiles().stream().anyMatch(file -> currentPaths.contains(file.getFullFilePath())))
                 .toList();
 
         if (toRestore.isEmpty()) return;

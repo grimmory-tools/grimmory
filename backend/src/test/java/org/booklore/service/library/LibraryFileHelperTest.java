@@ -443,7 +443,7 @@ class LibraryFileHelperTest {
     void detectDeletedBookIds_shouldIgnoreDeletedBooks() {
         BookEntity book = BookEntity.builder()
                 .id(1L)
-                .bookFiles(Set.of(BookFileEntity.builder().build()))
+                .bookFiles(Set.of(BookFileEntity.builder().isBookFormat(true).build()))
                 .deleted(true)
                 .build();
 
