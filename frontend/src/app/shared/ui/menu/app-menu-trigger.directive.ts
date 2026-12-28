@@ -24,13 +24,16 @@ export class AppMenuTriggerDirective {
     this.expanded() === 'true' ? this.menu().menu.id() : null,
   );
   protected readonly ariaOnHost = signal(true);
+  private innerButtonDisabled = (): boolean => false;
 
-  moveAriaToInnerButton(): void {
+  delegateToInnerButton(disabled: () => boolean): void {
     this.ariaOnHost.set(false);
+    this.innerButtonDisabled = disabled;
   }
 
   protected toggle(event: Event): void {
     event.stopPropagation();
+    if (this.innerButtonDisabled()) return;
     const menu = this.menu();
     if (menu.openerElement() === this.host.nativeElement) {
       menu.close();

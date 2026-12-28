@@ -175,12 +175,15 @@ export class DesignSystemComponent {
     { tone: 'neutral', variant: 'soft' },
     { tone: 'neutral', variant: 'solid' },
     { tone: 'neutral', variant: 'ghost' },
+    { tone: 'neutral', variant: 'bare' },
     { tone: 'primary', variant: 'soft' },
     { tone: 'primary', variant: 'solid' },
     { tone: 'primary', variant: 'ghost' },
+    { tone: 'primary', variant: 'bare' },
     { tone: 'danger', variant: 'soft' },
     { tone: 'danger', variant: 'solid' },
     { tone: 'danger', variant: 'ghost' },
+    { tone: 'danger', variant: 'bare' },
   ];
   readonly buttonSizes: ButtonSize[] = ['sm', 'md', 'lg'];
 
