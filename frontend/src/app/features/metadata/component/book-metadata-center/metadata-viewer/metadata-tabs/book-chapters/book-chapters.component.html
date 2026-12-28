@@ -1,0 +1,88 @@
+<ng-container *transloco="let t; prefix: 'metadata.tabs'">
+  @let currentAudiobookInfo = audiobookInfoQuery.data();
+  <div class="chapters-tab-content">
+    @if (audiobookInfoQuery.isLoading()) {
+      <div class="chapters-loading">
+        <i class="pi pi-spin pi-spinner"></i>
+      </div>
+    } @else if (audiobookInfoQuery.isLoadingError()) {
+      <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
+        <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
+        <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="audiobookInfoQuery.refetch()" />
+      </div>
+    } @else if (currentAudiobookInfo) {
+      <div class="chapters-tech-info">
+        <span class="tech-info-item">
+          <i class="pi pi-clock"></i> {{ formatDuration(currentAudiobookInfo.durationMs ?? 0) }}
+        </span>
+        @if (currentAudiobookInfo.codec) {
+          <span class="tech-info-item">{{ currentAudiobookInfo.codec.toUpperCase() }}</span>
+        }
+        @if (currentAudiobookInfo.bitrate) {
+          <span class="tech-info-item">{{ currentAudiobookInfo.bitrate }} kbps</span>
+        }
+        @if (currentAudiobookInfo.sampleRate) {
+          <span class="tech-info-item">{{ formatSampleRate(currentAudiobookInfo.sampleRate) }}</span>
+        }
+        @if (currentAudiobookInfo.channels) {
+          <span class="tech-info-item">{{ getChannelLabel(currentAudiobookInfo.channels) }}</span>
+        }
+      </div>
+      @if (currentAudiobookInfo.folderBased && currentAudiobookInfo.tracks?.length) {
+        <div class="chapters-table-wrapper">
+          <table class="chapters-table">
+            <thead>
+              <tr>
+                <th class="chapter-num">#</th>
+                <th class="chapter-title">{{ t('chapterTitle') }}</th>
+                <th class="chapter-file">{{ t('fileName') }}</th>
+                <th class="chapter-time">{{ t('startTime') }}</th>
+                <th class="chapter-time">{{ t('duration') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (track of currentAudiobookInfo.tracks; track track.index) {
+                <tr>
+                  <td class="chapter-num">{{ track.index + 1 }}</td>
+                  <td class="chapter-title">{{ track.title }}</td>
+                  <td class="chapter-file">{{ track.fileName }}</td>
+                  <td class="chapter-time">{{ formatDuration(track.cumulativeStartMs) }}</td>
+                  <td class="chapter-time">{{ formatDuration(track.durationMs ?? 0) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (currentAudiobookInfo.chapters?.length) {
+        <div class="chapters-table-wrapper">
+          <table class="chapters-table">
+            <thead>
+              <tr>
+                <th class="chapter-num">#</th>
+                <th class="chapter-title">{{ t('chapterTitle') }}</th>
+                <th class="chapter-time">{{ t('startTime') }}</th>
+                <th class="chapter-time">{{ t('endTime') }}</th>
+                <th class="chapter-time">{{ t('duration') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (chapter of currentAudiobookInfo.chapters; track chapter.index) {
+                <tr>
+                  <td class="chapter-num">{{ chapter.index + 1 }}</td>
+                  <td class="chapter-title">{{ chapter.title }}</td>
+                  <td class="chapter-time">{{ formatDuration(chapter.startTimeMs) }}</td>
+                  <td class="chapter-time">{{ formatDuration(chapter.endTimeMs) }}</td>
+                  <td class="chapter-time">{{ formatDuration(chapter.durationMs) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="chapters-empty">
+          <i class="pi pi-info-circle"></i> {{ t('noChapters') }}
+        </div>
+      }
+    }
+  </div>
+</ng-container>

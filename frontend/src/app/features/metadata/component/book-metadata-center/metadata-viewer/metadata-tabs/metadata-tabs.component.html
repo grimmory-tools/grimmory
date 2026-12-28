@@ -1,412 +1,57 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
-@let currentBook = book();
-@let currentAudiobookInfo = audiobookInfoQuery.data();
-@let permissions = actionPermissions();
-@let currentFileCount = fileCount();
-<p-tabs lazy class="custom-p-tabs" [value]="activeTab()" scrollable (valueChange)="onTabChange($event)">
-  <p-tablist>
-    @for (tab of availableTabs(); track tab.value) {
-      <p-tab [value]="tab.value">
-        <i [class]="tab.icon"></i> {{ t(tab.labelKey) }}
-      </p-tab>
-    }
-  </p-tablist>
-  <p-tabpanels>
-    <p-tabpanel value="series">
-      <ng-template #content>
-        <app-book-row [cards]="seriesCards()" [status]="seriesResults.status()" [bookMenu]="bookMenu" (retry)="seriesResults.retryInitial()" (opened)="openBook.emit($event.id)" (renderedRange)="seriesResults.onRenderedRange($event)" />
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="similar">
-      <ng-template #content>
-        <app-book-row [cards]="similarCards()" [status]="similarQuery.status()" [bookMenu]="bookMenu" (retry)="similarQuery.refetch()" (opened)="openBook.emit($event.id)" />
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="covers">
-      <ng-template #content>
-        <div class="covers-tab-content">
-          <div class="covers-grid">
-            <div class="cover-item">
-              <div class="cover-label">
-                <i class="pi pi-book"></i> {{ t('ebookCover') }}
-              </div>
-              <app-cover
-                style="width: 200px; height: 280px;"
-                [src]="urlHelper.getCoverUrl(currentBook.id, currentBook.metadata?.coverUpdatedOn)"
-                [title]="currentBook.metadata?.title"
-                [authors]="currentBook.metadata?.authors ?? []"
-                size="lg"
-                [preview]="true"
-                [alt]="t('ebookCover')" />
-            </div>
-            <div class="cover-item">
-              <div class="cover-label audiobook">
-                <i class="pi pi-headphones"></i> {{ t('audiobookCover') }}
-              </div>
-              <app-cover
-                class="square-cover"
-                style="width: 200px; height: 200px;"
-                [src]="urlHelper.getAudiobookCoverUrl(currentBook.id, currentBook.metadata?.audiobookCoverUpdatedOn)"
-                [title]="currentBook.metadata?.title"
-                [authors]="currentBook.metadata?.authors ?? []"
-                size="lg"
-                [preview]="true"
-                [alt]="t('audiobookCover')" />
-            </div>
-          </div>
-        </div>
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="notes">
-      <ng-template #content>
-        <app-book-notes-component [bookId]="currentBook.id" />
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="sessions">
-      <ng-template #content>
-        <app-book-reading-sessions [bookId]="currentBook.id" />
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="reviews">
-      <ng-template #content>
-        <app-book-reviews [bookId]="currentBook.id" [reviewsLocked]="currentBook.metadata?.reviewsLocked ?? false" />
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="chapters">
-      <ng-template #content>
-        <div class="chapters-tab-content">
-          @if (audiobookInfoQuery.isLoading()) {
-            <div class="chapters-loading">
-              <i class="pi pi-spin pi-spinner"></i>
-            </div>
-          } @else if (audiobookInfoQuery.isLoadingError()) {
-            <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
-              <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
-              <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="audiobookInfoQuery.refetch()" />
-            </div>
-          } @else if (currentAudiobookInfo) {
-            <div class="chapters-tech-info">
-              <span class="tech-info-item">
-                <i class="pi pi-clock"></i> {{ formatDuration(currentAudiobookInfo.durationMs ?? 0) }}
-              </span>
-              @if (currentAudiobookInfo.codec) {
-                <span class="tech-info-item">{{ currentAudiobookInfo.codec.toUpperCase() }}</span>
-              }
-              @if (currentAudiobookInfo.bitrate) {
-                <span class="tech-info-item">{{ currentAudiobookInfo.bitrate }} kbps</span>
-              }
-              @if (currentAudiobookInfo.sampleRate) {
-                <span class="tech-info-item">{{ formatSampleRate(currentAudiobookInfo.sampleRate) }}</span>
-              }
-              @if (currentAudiobookInfo.channels) {
-                <span class="tech-info-item">{{ getChannelLabel(currentAudiobookInfo.channels) }}</span>
-              }
-            </div>
-            @if (currentAudiobookInfo.folderBased && currentAudiobookInfo.tracks?.length) {
-              <div class="chapters-table-wrapper">
-                <table class="chapters-table">
-                  <thead>
-                    <tr>
-                      <th class="chapter-num">#</th>
-                      <th class="chapter-title">{{ t('chapterTitle') }}</th>
-                      <th class="chapter-file">{{ t('fileName') }}</th>
-                      <th class="chapter-time">{{ t('startTime') }}</th>
-                      <th class="chapter-time">{{ t('duration') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (track of currentAudiobookInfo.tracks; track track.index) {
-                      <tr>
-                        <td class="chapter-num">{{ track.index + 1 }}</td>
-                        <td class="chapter-title">{{ track.title }}</td>
-                        <td class="chapter-file">{{ track.fileName }}</td>
-                        <td class="chapter-time">{{ formatDuration(track.cumulativeStartMs) }}</td>
-                        <td class="chapter-time">{{ formatDuration(track.durationMs ?? 0) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else if (currentAudiobookInfo.chapters?.length) {
-              <div class="chapters-table-wrapper">
-                <table class="chapters-table">
-                  <thead>
-                    <tr>
-                      <th class="chapter-num">#</th>
-                      <th class="chapter-title">{{ t('chapterTitle') }}</th>
-                      <th class="chapter-time">{{ t('startTime') }}</th>
-                      <th class="chapter-time">{{ t('endTime') }}</th>
-                      <th class="chapter-time">{{ t('duration') }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (chapter of currentAudiobookInfo.chapters; track chapter.index) {
-                      <tr>
-                        <td class="chapter-num">{{ chapter.index + 1 }}</td>
-                        <td class="chapter-title">{{ chapter.title }}</td>
-                        <td class="chapter-time">{{ formatDuration(chapter.startTimeMs) }}</td>
-                        <td class="chapter-time">{{ formatDuration(chapter.endTimeMs) }}</td>
-                        <td class="chapter-time">{{ formatDuration(chapter.durationMs) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <div class="chapters-empty">
-                <i class="pi pi-info-circle"></i> {{ t('noChapters') }}
-              </div>
-            }
-          }
-        </div>
-      </ng-template>
-    </p-tabpanel>
-    <p-tabpanel value="files">
-      <ng-template #content>
-        <div class="files-tab-content">
-          @if (currentFileCount === 0) {
-            <div class="empty-state">
-              <i class="pi pi-book empty-state-icon"></i>
-              <h4 class="empty-state-title">{{ t('physicalBookTitle') }}</h4>
-              <p class="empty-state-message">{{ t('physicalBookMessage') }}</p>
-              <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
-            </div>
-          } @else {
-            @if (permissions.canDownload && currentFileCount > 1) {
-              <div class="files-section download-all-section">
-                <p-button
-                  [label]="t('downloadAll', { count: currentFileCount })"
-                  icon="pi pi-download"
-                  severity="info"
-                  outlined
-                  (onClick)="downloadAll(currentBook)"
-                  [pTooltip]="t('downloadAllTooltip')"
-                  tooltipPosition="top" />
-              </div>
-            }
-            @if (currentBook.primaryFile) {
-              <div class="files-section">
-                <h4 class="files-section-title">{{ t('primaryFile') }}</h4>
-                <div class="files-list">
-                  <div class="file-item primary-file">
-                    <div class="file-info">
-                      <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(currentBook.primaryFile.extension)">
-                        {{ currentBook.primaryFile.extension | uppercase }}
-                      </span>
-                      <span class="file-name" [pTooltip]="currentBook.primaryFile.filePath" tooltipPosition="top">{{ currentBook.primaryFile.fileName }}</span>
-                      <span class="file-size">{{ getFileSizeInMB(currentBook.primaryFile) }}</span>
-                    </div>
-                    <div class="file-actions">
-                      @if (currentBook.primaryFile.bookType === 'EPUB') {
-                        <p-button
-                          icon="pi pi-book"
-                          size="small"
-                          text
-                          severity="primary"
-                          [pTooltip]="t('readTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="readBook(currentBook)" />
-                        <p-button
-                          icon="pi pi-play"
-                          size="small"
-                          text
-                          severity="info"
-                          [pTooltip]="t('streamingReaderTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="readBook(currentBook, {streaming: true})" />
-                      } @else if (currentBook.primaryFile.bookType && ['PDF', 'FB2', 'MOBI', 'AZW3', 'CBX'].includes(currentBook.primaryFile.bookType)) {
-                        <p-button
-                          icon="pi pi-book"
-                          size="small"
-                          text
-                          severity="primary"
-                          [pTooltip]="t('readTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="readBook(currentBook)" />
-                      } @else if (currentBook.primaryFile.bookType === 'AUDIOBOOK') {
-                        <p-button
-                          icon="pi pi-play"
-                          size="small"
-                          text
-                          severity="primary"
-                          [pTooltip]="t('playTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="readBook(currentBook)" />
-                      }
-                      @if (permissions.canDownload) {
-                        <p-button
-                          icon="pi pi-download"
-                          size="small"
-                          text
-                          severity="success"
-                          [pTooltip]="t('downloadTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="download(currentBook)" />
-                      }
-                      @if (detachableFileIds().has(currentBook.primaryFile.id)) {
-                        <p-button
-                          icon="pi pi-external-link"
-                          size="small"
-                          text
-                          severity="warn"
-                          [pTooltip]="t('detachTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="detachFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file')" />
-                      }
-                      @if (permissions.canDeleteBook) {
-                        <p-button
-                          icon="pi pi-trash"
-                          size="small"
-                          text
-                          severity="danger"
-                          [pTooltip]="t('deleteTooltip')"
-                          tooltipPosition="top"
-                          (onClick)="deleteFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file', true)" />
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
-            @if (currentBook.alternativeFormats && currentBook.alternativeFormats.length > 0) {
-              <div class="files-section">
-                <h4 class="files-section-title">{{ t('alternativeFormats') }}</h4>
-                <div class="files-list">
-                  @for (format of currentBook.alternativeFormats; track format.id) {
-                    <div class="file-item">
-                      <div class="file-info">
-                        <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(format.extension)">
-                          {{ format.extension | uppercase }}
-                        </span>
-                        <span class="file-name" [pTooltip]="format.filePath" tooltipPosition="top">{{ format.fileName }}</span>
-                        <span class="file-size">{{ getFileSizeInMB(format) }}</span>
-                      </div>
-                      <div class="file-actions">
-                        @if (format.bookType === 'EPUB') {
-                          <p-button
-                            icon="pi pi-book"
-                            size="small"
-                            text
-                            severity="primary"
-                            [pTooltip]="t('readTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                          <p-button
-                            icon="pi pi-play"
-                            size="small"
-                            text
-                            severity="info"
-                            [pTooltip]="t('streamingReaderTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="readBook(currentBook, {bookType: format.bookType, streaming: true})" />
-                        } @else if (format.bookType && ['PDF', 'FB2', 'MOBI', 'AZW3', 'CBX'].includes(format.bookType)) {
-                          <p-button
-                            icon="pi pi-book"
-                            size="small"
-                            text
-                            severity="primary"
-                            [pTooltip]="t('readTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                        } @else if (format.bookType === 'AUDIOBOOK') {
-                          <p-button
-                            icon="pi pi-play"
-                            size="small"
-                            text
-                            severity="primary"
-                            [pTooltip]="t('playTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                        }
-                        @if (permissions.canDownload) {
-                          <p-button
-                            icon="pi pi-download"
-                            size="small"
-                            text
-                            severity="success"
-                            [pTooltip]="t('downloadTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="downloadAdditionalFile(currentBook, format.id)" />
-                        }
-                        @if (detachableFileIds().has(format.id)) {
-                          <p-button
-                            icon="pi pi-external-link"
-                            size="small"
-                            text
-                            severity="warn"
-                            [pTooltip]="t('detachTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="detachFile(currentBook, format.id, format.fileName || 'file')" />
-                        }
-                        @if (permissions.canDeleteBook) {
-                          <p-button
-                            icon="pi pi-trash"
-                            size="small"
-                            text
-                            severity="danger"
-                            [pTooltip]="t('deleteTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="deleteFile(currentBook, format.id, format.fileName || 'file', false)" />
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-            @if (currentBook.supplementaryFiles && currentBook.supplementaryFiles.length > 0) {
-              <div class="files-section">
-                <h4 class="files-section-title">{{ t('supplementaryFiles') }}</h4>
-                <div class="files-list">
-                  @for (file of currentBook.supplementaryFiles; track file.id) {
-                    <div class="file-item">
-                      <div class="file-info">
-                        <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
-                        <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
-                        <span class="file-size">{{ getFileSizeInMB(file) }}</span>
-                      </div>
-                      <div class="file-actions">
-                        @if (permissions.canDownload) {
-                          <p-button
-                            icon="pi pi-download"
-                            size="small"
-                            text
-                            severity="success"
-                            [pTooltip]="t('downloadTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="downloadAdditionalFile(currentBook, file.id)" />
-                        }
-                        @if (detachableFileIds().has(file.id)) {
-                          <p-button
-                            icon="pi pi-external-link"
-                            size="small"
-                            text
-                            severity="warn"
-                            [pTooltip]="t('detachTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="detachFile(currentBook, file.id, file.fileName || 'file')" />
-                        }
-                        @if (permissions.canDeleteBook) {
-                          <p-button
-                            icon="pi pi-trash"
-                            size="small"
-                            text
-                            severity="danger"
-                            [pTooltip]="t('deleteTooltip')"
-                            tooltipPosition="top"
-                            (onClick)="deleteSupplementary(currentBook.id, file.id, file.fileName || 'file')" />
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          }
-        </div>
-      </ng-template>
-    </p-tabpanel>
-  </p-tabpanels>
-</p-tabs>
-<app-book-menu #bookMenu openInNewTab />
+  @let currentBook = book();
+  <p-tabs lazy class="custom-p-tabs" [value]="activeTab()" scrollable (valueChange)="onTabChange($event)">
+    <p-tablist>
+      @for (tab of availableTabs(); track tab.value) {
+        <p-tab [value]="tab.value">
+          <i [class]="tab.icon"></i> {{ t(tab.labelKey) }}
+        </p-tab>
+      }
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="series">
+        <ng-template #content>
+          <app-book-series [seriesName]="seriesName() ?? ''" [bookId]="currentBook.id"
+            [active]="activeTab() === 'series'" [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="similar">
+        <ng-template #content>
+          <app-similar-books [bookId]="currentBook.id" [active]="activeTab() === 'similar'"
+            [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="covers">
+        <ng-template #content>
+          <app-book-covers [book]="currentBook" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="notes">
+        <ng-template #content>
+          <app-book-notes-component [bookId]="currentBook.id" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="sessions">
+        <ng-template #content>
+          <app-book-reading-sessions [bookId]="currentBook.id" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="reviews">
+        <ng-template #content>
+          <app-book-reviews [bookId]="currentBook.id" [reviewsLocked]="currentBook.metadata?.reviewsLocked ?? false" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="chapters">
+        <ng-template #content>
+          <app-book-chapters [bookId]="currentBook.id" [active]="activeTab() === 'chapters'" />
+        </ng-template>
+      </p-tabpanel>
+      <p-tabpanel value="files">
+        <ng-template #content>
+          <app-book-files [book]="currentBook" />
+        </ng-template>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+  <app-book-menu #bookMenu openInNewTab />
 </ng-container>
