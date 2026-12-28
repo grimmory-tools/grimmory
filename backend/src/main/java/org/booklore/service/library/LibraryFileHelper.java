@@ -45,7 +45,7 @@ public class LibraryFileHelper {
                 .filter(book -> (book.getDeleted() == null || !book.getDeleted()))
                 .filter(book -> {
                     // Don't mark fileless books as deleted - they're intentionally without files
-                    if (!book.hasFiles()) {
+                    if (book.getPrimaryBookFile() == null) {
                         return false;
                     }
                     return !currentFullPaths.contains(book.getFullFilePath());

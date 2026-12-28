@@ -60,6 +60,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.PDF);
         book.setBookFiles(Set.of(primaryFile));
@@ -90,6 +91,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.EPUB);
         book.setBookFiles(Set.of(primaryFile));
@@ -140,6 +142,7 @@ class BookUpdateServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setBookType(null);
         book.setBookFiles(Set.of(primaryFile));

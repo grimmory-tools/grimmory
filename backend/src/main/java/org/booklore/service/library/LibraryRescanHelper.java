@@ -68,7 +68,7 @@ public class LibraryRescanHelper {
             }
 
             // Skip fileless books (e.g., physical books) - they have no file to extract metadata from
-            if (!bookEntity.hasFiles()) {
+            if (bookEntity.getPrimaryBookFile() == null) {
                 processedBooks++;
                 continue;
             }

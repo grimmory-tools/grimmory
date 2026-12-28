@@ -278,6 +278,7 @@ public class KoboBookDownloadServiceTest {
                 .build();
 
         BookFileEntity bookFileEntity = BookFileEntity.builder()
+                .isBookFormat(true)
                 .bookType(filename.endsWith("cbx") ? BookFileType.CBX : BookFileType.EPUB)
                 .fileSizeKb(1025L)
                 .fileName(filename)

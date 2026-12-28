@@ -156,11 +156,15 @@ public class FileMoveService {
                     .collect(Collectors.toMap(BookFileEntity::getId, f -> f, (a, b) -> a, LinkedHashMap::new))
                     .values().stream().toList();
 
-            Path currentPrimaryFilePath = bookEntity.getFullFilePath().toAbsolutePath().normalize();
+            BookFileEntity primaryFile = bookEntity.getPrimaryBookFile();
+            BookFileEntity namingFile = primaryFile != null
+                    ? primaryFile
+                    : Collections.min(bookFiles, Comparator.comparingLong(BookFileEntity::getId));
+            Path currentFilePath = namingFile.getFullFilePath().toAbsolutePath().normalize();
             String pattern = fileMoveHelper.getFileNamingPattern(targetLibrary);
-            Path newFilePath = fileMoveHelper.generateNewFilePath(bookEntity, libraryPathEntity, pattern);
+            Path newFilePath = fileMoveHelper.generateNewFilePath(bookEntity, namingFile, libraryPathEntity, pattern);
 
-            if (currentPrimaryFilePath.equals(newFilePath)) {
+            if (currentFilePath.equals(newFilePath)) {
                 return;
             }
 
@@ -256,7 +260,7 @@ public class FileMoveService {
             libraryRoots.add(Paths.get(bookEntity.getLibraryPath().getPath()).toAbsolutePath().normalize());
 
             try {
-                sidecarMetadataWriter.moveSidecarFiles(currentPrimaryFilePath, newFilePath);
+                sidecarMetadataWriter.moveSidecarFiles(currentFilePath, newFilePath);
             } catch (Exception e) {
                 log.warn("Failed to move sidecar files for book ID {}: {}", bookId, e.getMessage());
             }

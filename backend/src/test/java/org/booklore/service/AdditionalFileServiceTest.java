@@ -164,11 +164,12 @@ class AdditionalFileServiceTest {
     }
 
     @Test
-    void deleteAdditionalFile_WhenFileExists_ShouldDeleteSuccessfully() {
+    void deleteAdditionalFile_WhenFileIsSupplement_ShouldDeleteSuccessfully() {
         Long bookId = 100L;
         Long fileId = 1L;
         Path parentPath = fileEntity.getFullFilePath().getParent();
-        BookFileEntity primaryFile = createBookFile(0L, "primary.epub");
+        BookFileEntity primaryFile = createBookFile(2L, "primary.epub");
+        fileEntity.setBookFormat(false);
         bookEntity.setBookFiles(new HashSet<>(Set.of(primaryFile, fileEntity)));
 
         when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(fileId, bookId)).thenReturn(Optional.of(fileEntity));
@@ -182,6 +183,7 @@ class AdditionalFileServiceTest {
             verify(monitoringRegistrationService).unregisterSpecificPath(parentPath);
             filesMock.verify(() -> Files.deleteIfExists(fileEntity.getFullFilePath()));
             verify(additionalFileRepository).delete(fileEntity);
+            assertEquals(Set.of(primaryFile), bookEntity.getBookFiles());
         }
     }
 
