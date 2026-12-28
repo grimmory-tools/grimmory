@@ -686,9 +686,12 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
                 comic.getTeamCredits(), comic.getStoryArcCredits(),
                 comic.getLocationCredits(), comic.getSiteDetailUrl());
 
+        String comicvineUrl = comic.getSiteDetailUrl();
+
         BookMetadata metadata = BookMetadata.builder()
                 .provider(MetadataProvider.Comicvine)
                 .comicvineId(PREFIX_ISSUE + comic.getId())
+                .comicvineUrl(comicvineUrl)
                 .title(formattedTitle)
                 .authors(authors)
                 .thumbnailUrl(comic.getImage() != null ? comic.getImage().getMediumUrl() : null)
@@ -698,7 +701,7 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
                 .seriesTotal(seriesTotal)
                 .publisher(publisher)
                 .publishedDate(safeParseDate(dateToUse))
-                .externalUrl(comic.getSiteDetailUrl())
+                .externalUrl(comicvineUrl)
                 .comicMetadata(comicMetadata)
                 .build();
 
@@ -714,10 +717,13 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
 
     private BookMetadata buildVolumeMetadata(Comic volume) {
         List<String> authors = extractAuthors(volume.getPersonCredits());
-        
+
+        String comicvineUrl = volume.getSiteDetailUrl();
+
         return BookMetadata.builder()
                 .provider(MetadataProvider.Comicvine)
                 .comicvineId(PREFIX_VOLUME + volume.getId())
+                .comicvineUrl(comicvineUrl)
                 .title(volume.getName())
                 .seriesName(volume.getName())
                 .seriesTotal(volume.getCountOfIssues())
@@ -725,7 +731,7 @@ public class ComicvineBookParser implements BookParser, DetailedMetadataProvider
                 .description(volume.getDescription() != null ? volume.getDescription() : volume.getDeck())
                 .publisher(volume.getPublisher() != null ? volume.getPublisher().getName() : null)
                 .thumbnailUrl(volume.getImage() != null ? volume.getImage().getMediumUrl() : null)
-                .externalUrl(volume.getSiteDetailUrl())
+                .externalUrl(comicvineUrl)
                 .authors(authors.isEmpty() ? null : authors)
                 .build();
     }

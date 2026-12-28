@@ -136,6 +136,8 @@ public class AppleBooksParser implements BookParser {
             categories.add(result.primaryGenreName());
         }
 
+        String applebooksUrl = result.trackViewUrl.orElse(result.collectionViewUrl.orElse(null));
+
         return BookMetadata.builder()
                 .provider(MetadataProvider.AppleBooks)
                 .applebooksId(trackId)
@@ -147,7 +149,8 @@ public class AppleBooksParser implements BookParser {
                 .thumbnailUrl(result.artworkUrl100.map(u -> resizeArtworkUrl(u, THUMBNAIL_SIZE, THUMBNAIL_SIZE)).orElse(null))
                 .applebooksRating(result.averageUserRating())
                 .applebooksReviewCount(result.userRatingCount())
-                .externalUrl(result.trackViewUrl.orElse(result.collectionViewUrl.orElse(null)))
+                .applebooksUrl(applebooksUrl)
+                .externalUrl(applebooksUrl)
                 .language(result.language() != null ? result.language().toLowerCase(Locale.ROOT) : null)
                 .build();
     }

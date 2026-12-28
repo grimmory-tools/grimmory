@@ -240,6 +240,7 @@ public class LubimyCzytacParser implements BookParser {
         // Extract LubimyCzytac ID from URL (e.g., /ksiazka/123456/title -> 123456)
         String id = extractIdFromUrl(url);
         metadata.setLubimyczytacId(id);
+        metadata.setLubimyczytacUrl(url);
 
         Element titleElement = doc.selectFirst("h1.book__title");
         if (titleElement != null) {

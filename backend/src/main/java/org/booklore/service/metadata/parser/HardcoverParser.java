@@ -363,6 +363,7 @@ public class HardcoverParser implements BookParser {
         String externalUrl = buildExternalUrl(book.getSlug());
 
         builder.hardcoverId(book.getSlug())
+                .hardcoverUrl(externalUrl)
                 .title(book.getTitle())
                 .subtitle(edition.getSubtitle())
                 .pageCount(book.getPages())

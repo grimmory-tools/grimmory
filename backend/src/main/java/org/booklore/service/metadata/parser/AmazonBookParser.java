@@ -329,9 +329,11 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
         TitleInfo titleInfo = parseTitleInfo(doc);
         SeriesInfo seriesInfo = parseSeriesInfo(doc);
 
+        String amazonUrl = buildExternalUrl(amazonBookId);
+
         return BookMetadata.builder()
                 .provider(MetadataProvider.Amazon)
-                .externalUrl(buildExternalUrl(amazonBookId))
+                .externalUrl(amazonUrl)
                 .title(titleInfo.title())
                 .subtitle(titleInfo.subtitle())
                 .authors(new ArrayList<>(getAuthors(doc)))
@@ -350,6 +352,7 @@ public class AmazonBookParser implements BookParser, DetailedMetadataProvider {
                 .thumbnailUrl(getThumbnail(doc))
                 .amazonRating(getRating(doc))
                 .amazonReviewCount(getReviewCount(doc))
+                .amazonUrl(amazonUrl)
                 .bookReviews(reviews)
                 .build();
     }

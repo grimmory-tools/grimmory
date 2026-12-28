@@ -298,9 +298,12 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
             return null;
         }
 
+        String goodreadsUrl = buildExternalUrl(goodreadsId);
+
         BookMetadata.BookMetadataBuilder builder = BookMetadata.builder()
                 .goodreadsId(goodreadsId)
-                .externalUrl(buildExternalUrl(goodreadsId))
+                .goodreadsUrl(goodreadsUrl)
+                .externalUrl(goodreadsUrl)
                 .provider(MetadataProvider.GoodReads);
 
         try {

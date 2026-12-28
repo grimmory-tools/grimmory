@@ -1,4 +1,3 @@
-import type {MetadataProviderId} from '../../../shared/metadata/metadata-providers';
 import type {Shelf} from '../../shelf/data/shelf-query.models';
 
 export const BOOK_FILE_TYPES = ['PDF', 'EPUB', 'CBX', 'FB2', 'MOBI', 'AZW3', 'AUDIOBOOK'] as const;
@@ -224,30 +223,40 @@ export interface BookDetailMetadata extends BookMetadataFields {
   description?: string;
   seriesTotal?: number;
   asin?: string;
+  amazonUrl?: string;
   goodreadsId?: string;
+  goodreadsUrl?: string;
   comicvineId?: string;
+  comicvineUrl?: string;
   hardcoverId?: string;
   hardcoverBookId?: string;
+  hardcoverUrl?: string;
   doubanId?: string;
   googleId?: string;
+  googleUrl?: string;
   lubimyczytacId?: string;
+  lubimyczytacUrl?: string
   ranobedbId?: string;
+  ranobedbUrl?: string;
   audibleId?: string;
   openlibraryId?: string;
+  openlibraryUrl?: string;
   doubanRating?: number;
   doubanReviewCount?: number;
+  doubanUrl?: string;
   lubimyczytacRating?: number;
   audibleRating?: number;
   audibleReviewCount?: number;
+  audibleUrl?: string;
   applebooksId?: string;
   applebooksRating?: number;
   applebooksReviewCount?: number;
+  applebooksUrl?: string;
   abridged?: boolean;
   audiobookMetadata?: BookDetailAudiobookMetadata;
   comicMetadata?: BookDetailComicMetadata;
   provider?: string;
   externalUrl?: string;
-  providerLinks?: Partial<Record<MetadataProviderId, string>>;
   thumbnailUrl?: string;
   titleLocked?: boolean;
   subtitleLocked?: boolean;
