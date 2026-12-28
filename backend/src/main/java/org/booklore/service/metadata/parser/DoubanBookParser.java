@@ -318,9 +318,11 @@ public class DoubanBookParser implements BookParser {
     }
 
     private BookMetadata buildBookMetadata(Document doc, String doubanBookId, List<BookReview> reviews) {
+        String externalUrl = getBookUri(doubanBookId);
+
         return BookMetadata.builder()
                 .provider(MetadataProvider.Douban)
-                .externalUrl(getBookUri(doubanBookId))
+                .externalUrl(externalUrl)
                 .title(getTitle(doc))
                 .subtitle(getSubtitle(doc))
                 .authors(new ArrayList<>(getAuthors(doc)))
@@ -332,6 +334,7 @@ public class DoubanBookParser implements BookParser {
                 .isbn13(getIsbn13(doc))
                 .isbn10(getIsbn10(doc))
                 .doubanId(doubanBookId)
+                .doubanUrl(externalUrl)
                 .publisher(getPublisher(doc))
                 .publishedDate(getPublicationDate(doc))
                 .language(LanguageNormalizer.normalize(getLanguage(doc)))
