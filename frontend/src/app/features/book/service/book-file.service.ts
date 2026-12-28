@@ -36,9 +36,13 @@ export class BookFileService {
     return this.http.get<Blob>(url, {responseType: 'blob' as 'json'});
   }
 
-  downloadFile(book: BookDetail): void {
-    const downloadUrl = `${this.url}/${book.id}/download`;
-    this.fileDownloadService.downloadFile(downloadUrl, book.primaryFile?.fileName ?? 'book');
+  downloadFile(book: BookDetail, file = book.primaryFile): void {
+    const url = `${this.url}/${book.id}`;
+    if (file && file.id !== book.primaryFile?.id) {
+      this.fileDownloadService.downloadFile(`${url}/files/${file.id}/download`, file.fileName ?? 'file');
+    } else {
+      this.fileDownloadService.downloadFile(`${url}/download`, file?.fileName ?? 'book');
+    }
   }
 
   downloadAllFiles(book: BookDetail): void {
@@ -104,14 +108,5 @@ export class BookFileService {
         return throwError(() => error);
       })
     );
-  }
-
-  downloadAdditionalFile(book: BookDetail, fileId: number): void {
-    const additionalFile = [
-      ...(book.alternativeFormats ?? []),
-      ...(book.supplementaryFiles ?? [])
-    ].find((f: AdditionalFile) => f.id === fileId);
-    const downloadUrl = `${this.url}/${book.id}/files/${fileId}/download`;
-    this.fileDownloadService.downloadFile(downloadUrl, additionalFile?.fileName ?? 'file');
   }
 }

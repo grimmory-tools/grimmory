@@ -133,11 +133,6 @@
       "count": 2
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/book-files/book-files.component.html": {
-    "@angular-eslint/template/no-non-null-assertion": {
-      "count": 4
-    }
-  },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
       "count": 51

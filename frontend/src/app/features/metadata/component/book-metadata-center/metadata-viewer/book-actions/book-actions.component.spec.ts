@@ -53,8 +53,6 @@ describe('BookActionsComponent', () => {
   const readBook = vi.fn();
 
   const downloadFile = vi.fn();
-  const downloadAdditionalFile = vi.fn();
-  const downloadAllFiles = vi.fn();
 
   const openAdditionalFileUploaderDialog = vi.fn(() => Promise.resolve(null));
   const openCustomSendDialog = vi.fn(() => Promise.resolve(null));
@@ -93,8 +91,6 @@ describe('BookActionsComponent', () => {
     readBook.mockClear();
 
     downloadFile.mockClear();
-    downloadAdditionalFile.mockClear();
-    downloadAllFiles.mockClear();
 
     openAdditionalFileUploaderDialog.mockClear();
     openCustomSendDialog.mockClear();
@@ -123,7 +119,7 @@ describe('BookActionsComponent', () => {
             openShelfAssignerDialog,
           },
         },
-        {provide: BookFileService, useValue: {downloadFile, downloadAdditionalFile, downloadAllFiles}},
+        {provide: BookFileService, useValue: {downloadFile}},
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTanStackQuery(() => new QueryClient()),
@@ -208,9 +204,9 @@ describe('BookActionsComponent', () => {
     expect(downloadItems[0].label).toContain('EPUB ·');
     expect(downloadItems[3].label).toContain('appendix.txt');
     runMenuCommand(downloadItems[0].command);
-    expect(downloadAdditionalFile).toHaveBeenCalledWith(richBook, 2);
+    expect(downloadFile).toHaveBeenCalledWith(richBook, expect.objectContaining({id: 2}));
     runMenuCommand(downloadItems[3].command);
-    expect(downloadAdditionalFile).toHaveBeenCalledWith(richBook, 4);
+    expect(downloadFile).toHaveBeenCalledWith(richBook, expect.objectContaining({id: 4}));
 
     const otherItems = component.otherItems();
     expect(otherItems.map(item => item.separator ? 'separator' : item.label)).toEqual([
@@ -257,26 +253,30 @@ describe('BookActionsComponent', () => {
   });
 
   it('chooses confirmation copy for file deletion branches and runs the accept callbacks', async () => {
-    const deletion = TestBed.runInInjectionContext(injectBookFileDeletion);
+    const deleteFile = TestBed.runInInjectionContext(injectBookFileDeletion);
+    const primary = createFile(1, {fileName: 'primary.epub'});
+    const alternative = createFile(3, {fileName: 'alt.pdf'});
+    const supplementary = createFile(9, {book: false, fileName: 'appendix.txt'});
     const book = createBook({
-      alternativeFormats: [createFile(3)],
-      supplementaryFiles: [createFile(9, {book: false})],
+      primaryFile: primary,
+      alternativeFormats: [alternative],
+      supplementaryFiles: [supplementary],
     });
     queryClient.setQueryData(BOOKS_QUERY_KEY, [book]);
 
-    deletion.deleteBookFile(book, 1, 'primary.epub', true, true);
+    deleteFile({...book, alternativeFormats: []}, primary);
     expect(lastConfirmation).toMatchObject({
       message: 'metadata.viewer.confirm.deleteOnlyFormatMessage:fileName=primary.epub',
       header: 'metadata.viewer.confirm.deleteOnlyFormatHeader',
     });
 
-    deletion.deleteBookFile(book, 2, 'primary.epub', true, false);
+    deleteFile(book, primary);
     expect(lastConfirmation).toMatchObject({
       message: 'metadata.viewer.confirm.deletePrimaryFormatMessage:fileName=primary.epub',
       header: 'metadata.viewer.confirm.deletePrimaryFormatHeader',
     });
 
-    deletion.deleteBookFile(book, 3, 'alt.pdf', false, false);
+    deleteFile(book, alternative);
     expect(lastConfirmation).toMatchObject({
       message: 'metadata.viewer.confirm.deleteAltFormatMessage:fileName=alt.pdf',
       header: 'metadata.viewer.confirm.deleteAltFormatHeader',
@@ -286,7 +286,7 @@ describe('BookActionsComponent', () => {
     http.expectOne({method: 'DELETE', url: `${api}/books/21/files/3`}).flush(null);
     await flushQueryAsync(1);
 
-    deletion.deleteAdditionalFile(21, 9, 'appendix.txt');
+    deleteFile(book, supplementary);
     expect(lastConfirmation).toMatchObject({
       message: 'metadata.viewer.confirm.deleteSupplementaryMessage:fileName=appendix.txt',
       header: 'metadata.viewer.confirm.deleteSupplementaryHeader',

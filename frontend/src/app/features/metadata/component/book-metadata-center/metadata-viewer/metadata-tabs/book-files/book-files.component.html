@@ -1,76 +1,58 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
   @let currentBook = book();
   @let permissions = actionPermissions();
-  @let currentFileCount = fileCount();
+  @let currentFileCount = counts().total;
   <div class="files-tab-content">
-    @if (currentFileCount === 0) {
-      <div class="empty-state">
-        <i class="pi pi-book empty-state-icon"></i>
-        <h4 class="empty-state-title">{{ t('physicalBookTitle') }}</h4>
-        <p class="empty-state-message">{{ t('physicalBookMessage') }}</p>
-        <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
+    @if (permissions.canDownload && currentFileCount > 1) {
+      <div class="files-section download-all-section">
+        <p-button
+          [label]="t('downloadAll', { count: currentFileCount })"
+          icon="pi pi-download"
+          severity="info"
+          outlined
+          (onClick)="bookFileService.downloadAllFiles(currentBook)"
+          [pTooltip]="t('downloadAllTooltip')"
+          tooltipPosition="top" />
       </div>
-    } @else {
-      @if (permissions.canDownload && currentFileCount > 1) {
-        <div class="files-section download-all-section">
-          <p-button
-            [label]="t('downloadAll', { count: currentFileCount })"
-            icon="pi pi-download"
-            severity="info"
-            outlined
-            (onClick)="downloadAll(currentBook)"
-            [pTooltip]="t('downloadAllTooltip')"
-            tooltipPosition="top" />
-        </div>
-      }
-      @if (currentBook.primaryFile) {
-        <div class="files-section">
-          <h4 class="files-section-title">{{ t('primaryFile') }}</h4>
-          <div class="files-list">
-            <div class="file-item primary-file">
+    }
+    @for (section of sections(); track section.key) {
+      <div class="files-section">
+        <h4 class="files-section-title">{{ t(section.key) }}</h4>
+        <div class="files-list">
+          @for (file of section.files; track file.id) {
+            <div class="file-item" [class.primary-file]="section.key === 'primaryFile'">
               <div class="file-info">
-                <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(currentBook.primaryFile.extension)">
-                  {{ currentBook.primaryFile.extension | uppercase }}
-                </span>
-                <span class="file-name" [pTooltip]="currentBook.primaryFile.filePath" tooltipPosition="top">{{ currentBook.primaryFile.fileName }}</span>
-                <span class="file-size">{{ getFileSizeInMB(currentBook.primaryFile) }}</span>
+                @if (file.book) {
+                  <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(file.extension)">
+                    {{ file.extension | uppercase }}
+                  </span>
+                } @else {
+                  <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
+                }
+                <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
+                <span class="file-size">{{ formatFileSize(file) }}</span>
               </div>
               <div class="file-actions">
-                @if (currentBook.primaryFile.bookType === 'EPUB') {
+                @if (file.book && file.bookType) {
+                  @let audio = file.bookType === 'AUDIOBOOK';
                   <p-button
-                    icon="pi pi-book"
+                    [icon]="audio ? 'pi pi-play' : 'pi pi-book'"
                     size="small"
                     text
                     severity="primary"
-                    [pTooltip]="t('readTooltip')"
+                    [pTooltip]="t(audio ? 'playTooltip' : 'readTooltip')"
                     tooltipPosition="top"
-                    (onClick)="readBook(currentBook)" />
-                  <p-button
-                    icon="pi pi-play"
-                    size="small"
-                    text
-                    severity="info"
-                    [pTooltip]="t('streamingReaderTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="readBook(currentBook, {streaming: true})" />
-                } @else if (currentBook.primaryFile.bookType && ['PDF', 'FB2', 'MOBI', 'AZW3', 'CBX'].includes(currentBook.primaryFile.bookType)) {
-                  <p-button
-                    icon="pi pi-book"
-                    size="small"
-                    text
-                    severity="primary"
-                    [pTooltip]="t('readTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="readBook(currentBook)" />
-                } @else if (currentBook.primaryFile.bookType === 'AUDIOBOOK') {
-                  <p-button
-                    icon="pi pi-play"
-                    size="small"
-                    text
-                    severity="primary"
-                    [pTooltip]="t('playTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="readBook(currentBook)" />
+                    (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType})" />
+                  @if (file.bookType === 'EPUB') {
+                    <p-button
+                      icon="pi pi-play"
+                      size="small"
+                      text
+                      severity="info"
+                      [pTooltip]="t('streamingReaderTooltip')"
+                      tooltipPosition="top"
+                      (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType, streaming: true})" />
+                  }
                 }
                 @if (permissions.canDownload) {
                   <p-button
@@ -80,9 +62,9 @@
                     severity="success"
                     [pTooltip]="t('downloadTooltip')"
                     tooltipPosition="top"
-                    (onClick)="download(currentBook)" />
+                    (onClick)="bookFileService.downloadFile(currentBook, file)" />
                 }
-                @if (detachableFileIds().has(currentBook.primaryFile.id)) {
+                @if (section.canDetach) {
                   <p-button
                     icon="pi pi-external-link"
                     size="small"
@@ -90,7 +72,7 @@
                     severity="warn"
                     [pTooltip]="t('detachTooltip')"
                     tooltipPosition="top"
-                    (onClick)="detachFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file')" />
+                    (onClick)="requestDetach(file)" />
                 }
                 @if (permissions.canDeleteBook) {
                   <p-button
@@ -100,147 +82,20 @@
                     severity="danger"
                     [pTooltip]="t('deleteTooltip')"
                     tooltipPosition="top"
-                    (onClick)="deleteFile(currentBook, currentBook.primaryFile!.id, currentBook.primaryFile!.fileName || 'file', true)" />
+                    (onClick)="deleteFile(currentBook, file)" />
                 }
               </div>
             </div>
-          </div>
+          }
         </div>
-      }
-      @if (currentBook.alternativeFormats && currentBook.alternativeFormats.length > 0) {
-        <div class="files-section">
-          <h4 class="files-section-title">{{ t('alternativeFormats') }}</h4>
-          <div class="files-list">
-            @for (format of currentBook.alternativeFormats; track format.id) {
-              <div class="file-item">
-                <div class="file-info">
-                  <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(format.extension)">
-                    {{ format.extension | uppercase }}
-                  </span>
-                  <span class="file-name" [pTooltip]="format.filePath" tooltipPosition="top">{{ format.fileName }}</span>
-                  <span class="file-size">{{ getFileSizeInMB(format) }}</span>
-                </div>
-                <div class="file-actions">
-                  @if (format.bookType === 'EPUB') {
-                    <p-button
-                      icon="pi pi-book"
-                      size="small"
-                      text
-                      severity="primary"
-                      [pTooltip]="t('readTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                    <p-button
-                      icon="pi pi-play"
-                      size="small"
-                      text
-                      severity="info"
-                      [pTooltip]="t('streamingReaderTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="readBook(currentBook, {bookType: format.bookType, streaming: true})" />
-                  } @else if (format.bookType && ['PDF', 'FB2', 'MOBI', 'AZW3', 'CBX'].includes(format.bookType)) {
-                    <p-button
-                      icon="pi pi-book"
-                      size="small"
-                      text
-                      severity="primary"
-                      [pTooltip]="t('readTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                  } @else if (format.bookType === 'AUDIOBOOK') {
-                    <p-button
-                      icon="pi pi-play"
-                      size="small"
-                      text
-                      severity="primary"
-                      [pTooltip]="t('playTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="readBook(currentBook, {bookType: format.bookType})" />
-                  }
-                  @if (permissions.canDownload) {
-                    <p-button
-                      icon="pi pi-download"
-                      size="small"
-                      text
-                      severity="success"
-                      [pTooltip]="t('downloadTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="downloadAdditionalFile(currentBook, format.id)" />
-                  }
-                  @if (detachableFileIds().has(format.id)) {
-                    <p-button
-                      icon="pi pi-external-link"
-                      size="small"
-                      text
-                      severity="warn"
-                      [pTooltip]="t('detachTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="detachFile(currentBook, format.id, format.fileName || 'file')" />
-                  }
-                  @if (permissions.canDeleteBook) {
-                    <p-button
-                      icon="pi pi-trash"
-                      size="small"
-                      text
-                      severity="danger"
-                      [pTooltip]="t('deleteTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="deleteFile(currentBook, format.id, format.fileName || 'file', false)" />
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      }
-      @if (currentBook.supplementaryFiles && currentBook.supplementaryFiles.length > 0) {
-        <div class="files-section">
-          <h4 class="files-section-title">{{ t('supplementaryFiles') }}</h4>
-          <div class="files-list">
-            @for (file of currentBook.supplementaryFiles; track file.id) {
-              <div class="file-item">
-                <div class="file-info">
-                  <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
-                  <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
-                  <span class="file-size">{{ getFileSizeInMB(file) }}</span>
-                </div>
-                <div class="file-actions">
-                  @if (permissions.canDownload) {
-                    <p-button
-                      icon="pi pi-download"
-                      size="small"
-                      text
-                      severity="success"
-                      [pTooltip]="t('downloadTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="downloadAdditionalFile(currentBook, file.id)" />
-                  }
-                  @if (detachableFileIds().has(file.id)) {
-                    <p-button
-                      icon="pi pi-external-link"
-                      size="small"
-                      text
-                      severity="warn"
-                      [pTooltip]="t('detachTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="detachFile(currentBook, file.id, file.fileName || 'file')" />
-                  }
-                  @if (permissions.canDeleteBook) {
-                    <p-button
-                      icon="pi pi-trash"
-                      size="small"
-                      text
-                      severity="danger"
-                      [pTooltip]="t('deleteTooltip')"
-                      tooltipPosition="top"
-                      (onClick)="deleteSupplementary(currentBook.id, file.id, file.fileName || 'file')" />
-                  }
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      }
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <i class="pi pi-book empty-state-icon"></i>
+        <h4 class="empty-state-title">{{ t('physicalBookTitle') }}</h4>
+        <p class="empty-state-message">{{ t('physicalBookMessage') }}</p>
+        <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
+      </div>
     }
   </div>
 </ng-container>
@@ -248,17 +103,17 @@
 <ng-container *transloco="let t; prefix: 'metadata.viewer'">
   <p-dialog
     [header]="t('confirm.detachFileHeader')"
-    [(visible)]="showDetachDialog"
-    [modal]="true"
-    [closable]="true"
+    [visible]="detachTarget() !== null"
+    (visibleChange)="detachTarget.set(null)"
+    modal
     [style]="{ width: '450px' }"
     [breakpoints]="{ '575px': '95vw' }">
     <div class="detach-dialog-content">
-      <p>{{ t('confirm.detachFileMessage', { fileName: detachFileName }) }}</p>
+      <p>{{ t('confirm.detachFileMessage', { fileName: detachTarget()?.fileName || 'file' }) }}</p>
       <div class="detach-dialog-option">
         <p-checkbox
-          [(ngModel)]="detachCopyMetadata"
-          [binary]="true"
+          [(ngModel)]="copyMetadata"
+          binary
           inputId="copyMetadata" />
         <label for="copyMetadata">{{ t('confirm.detachFileCopyMetadata') }}</label>
       </div>
@@ -267,7 +122,7 @@
       <p-button
         [label]="'common.cancel' | transloco"
         severity="secondary"
-        (onClick)="showDetachDialog = false" />
+        (onClick)="detachTarget.set(null)" />
       <p-button
         [label]="t('confirm.detachFileBtn')"
         severity="warn"
