@@ -362,7 +362,7 @@
     <div class="input-grid">
       <div class="field">
         <span>Default</span>
-        <app-date-picker [(value)]="dateValue" placeholder="Select a date" ariaLabel="Example date" />
+        <app-date-picker clearable [(value)]="dateValue" placeholder="Select a date" ariaLabel="Example date" />
       </div>
       <div class="field">
         <span>Small</span>
@@ -379,7 +379,7 @@
       </div>
       <div class="field">
         <span>Range</span>
-        <app-date-range-picker [(value)]="dateRangeValue" placeholder="Select a range" ariaLabel="Date range" />
+        <app-date-range-picker clearable [(value)]="dateRangeValue" placeholder="Select a range" ariaLabel="Date range" />
       </div>
       <div class="field">
         <app-field [field]="profileForm.birthday" label="Birthday">
