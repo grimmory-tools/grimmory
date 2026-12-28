@@ -107,7 +107,7 @@ const PAGE_SIZE = 10;
               [value]="searchTerm()"
               [placeholder]="text.t('searchSeries')"
               [ariaLabel]="text.t('searchSeries')"
-              (valueChange)="searchTerm.set($event)" />
+              (valueChange)="searchTerm.set($event ?? '')" />
           </div>
           <div class="w-44 @max-md:w-full">
             <app-select

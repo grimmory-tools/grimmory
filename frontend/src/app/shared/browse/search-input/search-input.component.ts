@@ -18,7 +18,7 @@ const CLEAR_BUTTON_CLASS =
       [placeholder]="placeholder()"
       [ariaLabel]="ariaLabel() || placeholder()"
       [value]="value()"
-      (valueChange)="valueChange.emit($event)"
+      (valueChange)="valueChange.emit($event ?? '')"
       (enterPressed)="entered.emit()">
       <svg lucideSearch appInputLeading class="size-4" aria-hidden="true"></svg>
       @if (value()) {

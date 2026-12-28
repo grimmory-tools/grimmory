@@ -17,7 +17,8 @@ import { LucideEye, LucideEyeOff, LucideLoaderCircle } from '@lucide/angular';
 import { cn } from '../cn';
 import { AppControlTransitionDirective } from '../control.styles';
 import { APP_FIELD } from '../field/app-field.context';
-import { appInputVariants, type AppInputSize, type AppInputVariant } from './app-input.variants';
+import { focusInputFromBox } from './focus-input-from-box';
+import { appInputInnerVariants, appInputVariants, type AppInputSize, type AppInputVariant } from './app-input.variants';
 
 type AppInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url';
 
@@ -35,11 +36,15 @@ const REVEAL_TOGGLE_CLASS =
   host: { class: 'block w-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div appControlTransition [class]="boxClass()" [attr.aria-invalid]="showInvalid() ? 'true' : null">
+    <div
+      appControlTransition
+      [class]="boxClass()"
+      [attr.aria-invalid]="showInvalid() ? 'true' : null"
+      (mousedown)="focusInputFromBox($event, input)">
       <span [class]="adornmentClass"><ng-content select="[appInputLeading]" /></span>
       <input
         #input
-        [class]="inputClass"
+        [class]="inputClass()"
         [type]="resolvedType()"
         [attr.id]="resolvedInputId()"
         [attr.name]="name() || null"
@@ -51,8 +56,7 @@ const REVEAL_TOGGLE_CLASS =
         [attr.aria-busy]="pending() ? 'true' : null"
         [attr.maxlength]="maxLength()"
         [attr.minlength]="minLength()"
-        [attr.pattern]="patternAttr()"
-        [value]="value()"
+        [value]="value() ?? ''"
         [disabled]="disabled()"
         [readonly]="readonly()"
         [required]="required()"
@@ -82,9 +86,9 @@ const REVEAL_TOGGLE_CLASS =
     </div>
   `,
 })
-export class AppInputComponent implements FormValueControl<string> {
+export class AppInputComponent implements FormValueControl<string | null> {
   private readonly fieldContext = inject(APP_FIELD, { optional: true });
-  readonly value = model('');
+  readonly value = model<string | null>('');
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
@@ -105,7 +109,6 @@ export class AppInputComponent implements FormValueControl<string> {
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly maxLength = input<number | undefined>(undefined);
   readonly minLength = input<number | undefined>(undefined);
-  readonly pattern = input<readonly RegExp[]>([]);
   readonly revealToggle = input(false, { transform: booleanAttribute });
 
   readonly keyedDown = output<KeyboardEvent>();
@@ -116,8 +119,7 @@ export class AppInputComponent implements FormValueControl<string> {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
-  protected readonly patternAttr = computed(() => this.pattern()[0]?.source ?? null);
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
 
   protected readonly passwordVisible = signal(false);
   protected readonly showRevealToggle = computed(() => this.type() === 'password' && this.revealToggle());
@@ -129,13 +131,15 @@ export class AppInputComponent implements FormValueControl<string> {
   protected readonly revealAriaLabel = computed(() =>
     this.passwordVisible() ? this.hidePasswordLabel() : this.showPasswordLabel(),
   );
-  protected readonly inputClass =
-    'min-w-0 flex-1 border-0 bg-transparent p-0 text-text-strong outline-hidden placeholder:text-text-muted ' +
-    '[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden disabled:cursor-default';
+  protected readonly inputClass = computed(
+    () =>
+      `${appInputInnerVariants({ size: this.size() })} [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden`,
+  );
+  protected readonly focusInputFromBox = focusInputFromBox;
   protected readonly boxClass = computed(() =>
     cn(
       appInputVariants({ size: this.size(), variant: this.variant() }),
-      'flex items-center gap-2',
+      'flex cursor-text items-center gap-2',
       this.disabled() && 'pointer-events-none opacity-50',
       this.styleClass(),
     ),
@@ -144,10 +148,6 @@ export class AppInputComponent implements FormValueControl<string> {
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
 
   protected onInput(input: HTMLInputElement): void {
-    if (this.disabled() || this.readonly()) {
-      input.value = this.value();
-      return;
-    }
     this.value.set(input.value);
   }
 

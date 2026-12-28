@@ -69,7 +69,7 @@
             [placeholder]="'browse.rail.searchValues' | transloco"
             [ariaLabel]="'browse.rail.searchValues' | transloco"
             [value]="search()"
-            (valueChange)="search.set($event)">
+            (valueChange)="search.set($event ?? '')">
             <svg lucideSearch appInputLeading class="size-3.5" aria-hidden="true"></svg>
           </app-input>
         </div>
