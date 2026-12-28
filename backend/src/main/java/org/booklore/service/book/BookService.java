@@ -389,7 +389,10 @@ public class BookService {
         }
         List<Long> failedFileDeletions = new ArrayList<>();
         for (BookEntity book : books) {
-            for (BookFileEntity bookFile : book.getBookFiles()) {
+            List<BookFileEntity> deepestFirst = book.getBookFiles().stream()
+                    .sorted(Comparator.comparing(BookFileEntity::getFullFilePath).reversed())
+                    .toList();
+            for (BookFileEntity bookFile : deepestFirst) {
                 Path fullFilePath = bookFile.getFullFilePath();
                 try {
                     if (Files.exists(fullFilePath)) {
@@ -399,9 +402,9 @@ public class BookService {
                             log.warn("Failed to unregister monitoring for path: {}", fullFilePath.getParent(), ex);
                         }
 
-                        // Handle folder-based audiobooks (delete directory recursively)
+                        // Handle folder-based audiobooks
                         if (bookFile.isFolderBased() && Files.isDirectory(fullFilePath)) {
-                            deleteDirectoryRecursively(fullFilePath);
+                            FileUtils.deleteFolderAudiobook(fullFilePath);
                             log.info("Deleted folder-based audiobook: {}", fullFilePath);
                         } else {
                             Files.delete(fullFilePath);
@@ -443,16 +446,6 @@ public class BookService {
         return failedFileDeletions.isEmpty()
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.MULTI_STATUS).body(response);
-    }
-
-    private void deleteDirectoryRecursively(Path path) throws IOException {
-        if (!Files.exists(path)) return;
-
-        try (var walk = Files.walk(path)) {
-            walk.sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
-        }
     }
 
     public void deleteEmptyParentDirsUpToLibraryFolders(Path currentDir, Set<Path> libraryRoots) {

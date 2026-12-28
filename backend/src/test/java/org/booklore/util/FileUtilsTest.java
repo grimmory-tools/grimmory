@@ -133,6 +133,17 @@ class FileUtilsTest {
     }
 
     @Test
+    void deleteFolderAudiobook_symbolicLink_keepsLinkedFiles() throws IOException {
+        Path track = Files.createFile(Files.createDirectory(tempDir.resolve("original")).resolve("01.mp3"));
+        Path link = Files.createSymbolicLink(tempDir.resolve("link"), track.getParent());
+
+        FileUtils.deleteFolderAudiobook(link);
+
+        assertFalse(Files.isSymbolicLink(link));
+        assertTrue(Files.exists(track));
+    }
+
+    @Test
     void testShouldIgnore_hiddenFile_returnsTrue() {
         Path hiddenFile = tempDir.resolve(".hidden");
         assertTrue(FileUtils.shouldIgnore(hiddenFile));

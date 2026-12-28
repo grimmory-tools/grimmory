@@ -210,6 +210,27 @@ class AdditionalFileServiceTest {
     }
 
     @Test
+    void deleteAdditionalFile_WhenAudiobookSharesFolderWithEpub_ShouldKeepEpub() throws IOException {
+        Path folder = Files.createDirectory(tempDir.resolve("Book"));
+        Path track = Files.createFile(folder.resolve("01.mp3"));
+        Path epub = Files.createFile(folder.resolve("Book.epub"));
+        Path cover = Files.createFile(folder.resolve("cover.jpg"));
+        BookFileEntity primaryFile = createBookFile(0L, "Book.epub");
+        primaryFile.setFileSubPath("Book");
+        fileEntity.setFileName("Book");
+        fileEntity.setFolderBased(true);
+        bookEntity.setBookFiles(new HashSet<>(Set.of(primaryFile, fileEntity)));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(1L, 100L)).thenReturn(Optional.of(fileEntity));
+
+        additionalFileService.deleteAdditionalFile(100L, 1L);
+
+        assertFalse(Files.exists(track));
+        assertTrue(Files.exists(epub));
+        assertTrue(Files.exists(cover));
+        verify(additionalFileRepository).delete(fileEntity);
+    }
+
+    @Test
     void deleteAdditionalFile_WhenEntityRelationshipsMissing_ShouldThrowIllegalStateException() {
         Long bookId = 100L;
         Long fileId = 1L;
