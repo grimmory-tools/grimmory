@@ -118,8 +118,13 @@ export class MetadataEditorComponent implements OnInit {
     const metadata = value?.metadata;
     if (!metadata) return;
 
+    if (metadata.bookId !== this.currentBookId) this.metadataForm.markAsPristine();
     this.currentBookId = metadata.bookId;
+    const unsavedEdits = Object.fromEntries(Object.entries(this.metadataForm.controls)
+      .filter(([, control]) => control.dirty)
+      .map(([name, control]) => [name, control.value]));
     this.populateFormFromMetadata(metadata);
+    this.metadataForm.patchValue(unsavedEdits);
   }
 
   get book(): BookDetail | null {
