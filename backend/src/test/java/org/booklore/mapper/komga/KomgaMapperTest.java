@@ -50,8 +50,8 @@ class KomgaMapperTest {
     }
 
     @Test
-    void shouldHandleNullPageCountInMetadata() {
-        // Given: A book with metadata that has null pageCount
+    void shouldHandleNullPageCountAndNoPrimaryFile() {
+        // Given: A book with null pageCount and only a supplementary file
         LibraryEntity library = new LibraryEntity();
         library.setId(1L);
 
@@ -73,7 +73,7 @@ class KomgaMapperTest {
         pdf.setFileSubPath("author/title");
         pdf.setFileName("test-book.pdf");
         pdf.setBookType(BookFileType.PDF);
-        pdf.setBookFormat(true);
+        pdf.setBookFormat(false);
 
         book.setBookFiles(Set.of(pdf));
 
@@ -82,6 +82,7 @@ class KomgaMapperTest {
 
         // Then: Should not throw NPE and pageCount should default to 0
         assertThat(dto).isNotNull();
+        assertThat(dto.getSizeBytes()).isZero();
         assertThat(dto.getMedia()).isNotNull();
         assertThat(dto.getMedia().getPagesCount()).isEqualTo(0);
     }
