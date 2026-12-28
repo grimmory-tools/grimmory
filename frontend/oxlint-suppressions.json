@@ -1568,11 +1568,6 @@
       "count": 1
     }
   },
-  "src/app/shared/ui/select/app-select-base.directive.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/tooltip/app-tooltip.directive.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1
