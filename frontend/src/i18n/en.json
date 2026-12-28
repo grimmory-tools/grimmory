@@ -4824,6 +4824,7 @@
     "sort": {
       "multiSort": "Multi-Sort",
       "addField": "Add Field",
+      "allFieldsAdded": "All fields added",
       "apply": "Apply",
       "moveUp": "Move Up",
       "moveDown": "Move Down",

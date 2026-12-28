@@ -1,12 +1,14 @@
 import {
+  afterNextRender,
   booleanAttribute,
   computed,
   contentChild,
   Directive,
   inject,
+  Injector,
   input,
-  linkedSignal,
   output,
+  signal,
   type ElementRef,
   type Signal,
   viewChild,
@@ -16,20 +18,17 @@ import { CdkConnectedOverlay, Overlay } from '@angular/cdk/overlay';
 
 import { cn } from '../cn';
 import {
+  connectedOverlayContentWidthClass,
+  connectedOverlayElement,
+  connectedOverlayFixedWidthClass,
   connectedOverlayPanelClass,
   connectedOverlayPositions,
   connectedOverlayScrollStrategy,
   refreshConnectedOverlayPosition,
 } from '../connected-overlay';
+import { controlInlineClearButtonClass, controlStretchedTriggerClass } from '../control.styles';
 import { APP_FIELD } from '../field/app-field.context';
-import {
-  overlayListEmptyItemClass,
-  overlayListOptionClass,
-  overlayListRootClass,
-  overlayListSectionLabelClass,
-  overlayListSeparatorClass,
-  overlayListSurfaceClass,
-} from '../overlay-list.styles';
+import { overlayListSurfaceClass } from '../overlay-list.styles';
 import {
   appSelectLabelVariants,
   appSelectTriggerVariants,
@@ -40,16 +39,12 @@ import { AppSelectOptionTemplateDirective } from './app-select.templates';
 import { type SelectCompareWith, type SelectOption, type SelectOptionGroup } from './app-select.options';
 
 const defaultCompareWith = <T>(optionValue: T, selectedValue: T): boolean => Object.is(optionValue, selectedValue);
-const UNGROUPED_GROUP_TRACK_KEY = Symbol('app-select-ungrouped');
-
-interface RenderedSelectOptionGroup<T> extends SelectOptionGroup<T> {
-  readonly trackKey: unknown;
-}
 
 @Directive()
 export abstract class AppSelectBaseDirective<T> {
   private readonly fieldContext = inject(APP_FIELD, { optional: true });
   private readonly overlayService = inject(Overlay);
+  private readonly injector = inject(Injector);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
@@ -77,62 +72,51 @@ export abstract class AppSelectBaseDirective<T> {
 
   readonly cleared = output<void>();
 
-  protected abstract readonly hasSelection: Signal<boolean>;
+  protected abstract readonly hasValue: Signal<boolean>;
+  protected abstract readonly showsPlaceholder: Signal<boolean>;
   protected abstract readonly triggerLabel: Signal<string>;
   protected abstract readonly listboxValues: Signal<T[]>;
   protected abstract onValuesChange(values: readonly T[]): void;
   protected abstract clearValue(): void;
-  protected abstract isSelected(option: SelectOption<T>): boolean;
   private readonly combobox = viewChild(Combobox);
   private readonly overlay = viewChild(CdkConnectedOverlay);
   private readonly controlRoot = viewChild<ElementRef<HTMLElement>>('controlRoot');
   protected readonly optionTemplate = contentChild(AppSelectOptionTemplateDirective);
 
   protected readonly resolvedInputId = computed(() => this.inputId() || this.fieldContext?.controlId() || null);
+  protected readonly resolvedLabelledBy = computed(
+    () => this.ariaLabelledBy() || this.fieldContext?.labelId() || null,
+  );
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
 
-  protected readonly surfaceClass = cn(
-    overlayListSurfaceClass,
-    connectedOverlayPanelClass,
-    'box-border flex w-full flex-col overflow-hidden p-0',
+  protected readonly surfaceClass = computed(() =>
+    cn(
+      overlayListSurfaceClass,
+      connectedOverlayPanelClass,
+      this.filter() ? connectedOverlayFixedWidthClass : connectedOverlayContentWidthClass,
+      'box-border flex max-h-60 flex-col overflow-hidden p-0',
+    ),
   );
-  private readonly triggerZoneWidthClass = computed(() =>
-    this.variant() !== 'bare' ? 'w-9 pointer-coarse:w-11' : 'w-7 pointer-coarse:w-10',
-  );
+  private readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filterInput');
   protected readonly filterRowClass =
-    'flex h-9 items-center border-b border-border pl-3 pr-2 text-text-muted pointer-coarse:h-11';
+    'flex h-9 shrink-0 items-center border-b border-border pl-3 pr-2 text-text-muted pointer-coarse:h-11';
   protected readonly filterInputClass =
     'h-full min-w-0 flex-1 border-0 bg-transparent px-0 pr-2 text-sm text-text-strong outline-hidden ' +
     'placeholder:text-text-muted focus:outline-hidden pointer-coarse:text-base';
-  protected readonly clearButtonClass = computed(() =>
-    cn(
-      'relative z-20 flex h-full shrink-0 items-center justify-center border-0 bg-transparent p-0 text-text-muted',
-      'touch-manipulation transition-colors hover:text-text-strong',
-      this.triggerZoneWidthClass(),
-    ),
-  );
+  protected readonly canClear = computed(() => this.showClear() && this.hasValue() && !this.isUnavailable());
+  protected readonly clearButtonClass = controlInlineClearButtonClass;
   protected readonly indicatorClass = computed(() =>
-    cn('flex h-full shrink-0 items-center justify-center text-text-muted', this.triggerZoneWidthClass()),
+    cn('flex shrink-0 items-center text-text-muted', this.variant() === 'outlined' && this.size() === 'lg' ? 'pr-4' : 'pr-3'),
   );
   protected readonly overlayPositions = connectedOverlayPositions;
   protected readonly overlayScrollStrategy = connectedOverlayScrollStrategy(this.overlayService);
-  protected readonly listClass = computed(() =>
-    cn(
-      overlayListRootClass,
-      'overflow-y-auto overscroll-contain p-1',
-      this.filter() ? 'max-h-[12.75rem]' : 'max-h-60',
-    ),
-  );
-  protected readonly sectionClass = cn(overlayListSectionLabelClass, 'text-text-muted');
-  protected readonly separatorClass = overlayListSeparatorClass;
-  protected readonly optionClass = overlayListOptionClass;
-  protected readonly emptyClass = overlayListEmptyItemClass;
 
-  protected readonly triggerClass = computed(() =>
+  protected readonly triggerClass = controlStretchedTriggerClass;
+  protected readonly controlClass = computed(() =>
     cn(
       appSelectTriggerVariants({
         size: this.size(),
@@ -143,20 +127,22 @@ export abstract class AppSelectBaseDirective<T> {
       this.styleClass(),
     ),
   );
-  protected readonly labelClass = computed(() => appSelectLabelVariants({ size: this.size(), variant: this.variant() }));
+  protected readonly labelClass = computed(() =>
+    cn(appSelectLabelVariants({ size: this.size(), variant: this.variant() }), this.showsPlaceholder() && 'text-text-muted'),
+  );
 
   protected readonly grouped = computed(() => this.groups().length > 0);
 
-  protected readonly renderedGroups = computed<readonly RenderedSelectOptionGroup<T>[]>(() => {
+  protected readonly renderedGroups = computed<readonly SelectOptionGroup<T>[]>(() => {
     if (!this.grouped()) {
       const options = this.options().filter((option) => this.matchesFilter(option));
-      return options.length ? [{ label: '', options, trackKey: UNGROUPED_GROUP_TRACK_KEY }] : [];
+      return options.length ? [{ label: '', options }] : [];
     }
 
-    const out: RenderedSelectOptionGroup<T>[] = [];
+    const out: SelectOptionGroup<T>[] = [];
     for (const group of this.groups()) {
       const options = group.options.filter((option) => this.matchesFilter(option));
-      if (options.length) out.push({ label: group.label, options, trackKey: group });
+      if (options.length) out.push({ label: group.label, options });
     }
     return out;
   });
@@ -165,12 +151,10 @@ export abstract class AppSelectBaseDirective<T> {
     this.grouped() ? this.groups().flatMap((group) => group.options) : this.options(),
   );
 
-  protected readonly filterText = linkedSignal<boolean, string>({
-    source: () => this.combobox()?.expanded() ?? false,
-    computation: (expanded, previous) => (expanded ? (previous?.value ?? '') : ''),
-  });
+  protected readonly filterText = signal('');
 
   protected closePopup(): void {
+    if (connectedOverlayElement(this.overlay())?.contains(document.activeElement)) this.focus();
     this.combobox()?.expanded.set(false);
   }
 
@@ -183,9 +167,8 @@ export abstract class AppSelectBaseDirective<T> {
     this.touch.emit();
   }
 
-  protected clear(event: MouseEvent): void {
-    event.stopPropagation();
-    if (this.isUnavailable()) return;
+  protected clear(): void {
+    this.focus();
     this.clearValue();
     this.cleared.emit();
   }
@@ -200,7 +183,7 @@ export abstract class AppSelectBaseDirective<T> {
   private focusRemainsInControl(target: EventTarget | null): boolean {
     if (!(target instanceof Node)) return false;
     const controlRoot = this.controlRoot()?.nativeElement;
-    const overlayElement = this.overlay()?.overlayRef?.overlayElement;
+    const overlayElement = connectedOverlayElement(this.overlay());
     return controlRoot?.contains(target) === true || overlayElement?.contains(target) === true;
   }
 
@@ -232,6 +215,9 @@ export abstract class AppSelectBaseDirective<T> {
   }
 
   protected onOverlayAttach(): void {
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      afterNextRender(() => this.filterInput()?.nativeElement.focus(), { injector: this.injector });
+    }
     refreshConnectedOverlayPosition(this.overlay());
   }
 

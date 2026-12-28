@@ -1,9 +1,10 @@
 import {
-  afterRenderEffect,
+  afterNextRender,
   booleanAttribute,
   computed,
   Directive,
   inject,
+  Injector,
   input,
   LOCALE_ID,
   output,
@@ -12,18 +13,22 @@ import {
   type Signal,
   viewChild,
 } from '@angular/core';
+import { Combobox } from '@angular/aria/combobox';
+import { type GridCell } from '@angular/aria/grid';
 import { CdkConnectedOverlay, Overlay } from '@angular/cdk/overlay';
 
 import { cn } from '../cn';
 import {
+  connectedOverlayElement,
   connectedOverlayPanelClass,
   connectedOverlayPositions,
   connectedOverlayScrollStrategy,
   refreshConnectedOverlayPosition,
 } from '../connected-overlay';
+import { controlInlineClearButtonClass, controlStretchedTriggerClass } from '../control.styles';
 import { APP_FIELD } from '../field/app-field.context';
 import { overlayListSurfaceClass } from '../overlay-list.styles';
-import { appInputVariants } from '../input/app-input.variants';
+import { appSelectLabelVariants, appSelectTriggerVariants } from '../select/app-select.variants';
 import {
   appDatePickerDayBase,
   appDatePickerDaySelected,
@@ -94,33 +99,38 @@ function currentYearMonth(): YearMonth {
 }
 
 export const DATE_PICKER_TEMPLATE = `
-    <div #origin class="relative block w-full" (focusout)="markTouchedWhenFocusLeavesControl($event)">
-      <input
-        appControlTransition
-        #trigger
-        readonly
-        type="text"
-        autocomplete="off"
-        spellcheck="false"
-        [class]="triggerClass()"
-        [value]="displayValue()"
+    <div
+      #controlRoot
+      appControlTransition
+      [class]="controlClass()"
+      (focusout)="markTouchedWhenFocusLeavesControl($event)">
+      <div
+        ngCombobox
+        #cb="ngCombobox"
+        [class]="triggerClass"
         [attr.id]="resolvedInputId()"
-        [attr.name]="name() || null"
-        [attr.placeholder]="placeholder() || null"
         [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-labelledby]="resolvedLabelledBy()"
         [attr.aria-describedby]="resolvedDescribedBy()"
         [attr.aria-invalid]="showInvalid() ? 'true' : null"
-        [attr.aria-readonly]="readonly() ? 'true' : null"
         [attr.aria-busy]="pending() ? 'true' : null"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="open()"
+        [attr.aria-required]="required() ? 'true' : null"
+        [readonly]="readonly()"
         [disabled]="disabled()"
-        [required]="required()"
-        (click)="toggle()"
-        (keydown)="onTriggerKeydown($event)" />
+        (expandedChange)="onExpandedChange($event)">
+        <span [class]="labelClass()">{{ displayValue() || placeholder() }}</span>
+      </div>
 
-      <span
-        class="pointer-events-none absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-text-muted">
+      @if (showClear()) {
+        <button
+          type="button"
+          [class]="clearButtonClass"
+          [attr.aria-label]="'common.clear' | transloco"
+          (click)="clear()">
+          <svg lucideX class="size-4" aria-hidden="true"></svg>
+        </button>
+      }
+      <span [class]="indicatorClass()">
         @if (pending()) {
           <svg lucideLoaderCircle class="size-4 animate-spin" aria-hidden="true"></svg>
         } @else {
@@ -129,87 +139,89 @@ export const DATE_PICKER_TEMPLATE = `
       </span>
     </div>
 
-    <ng-template
-      [cdkConnectedOverlay]="{
-        origin,
-        usePopover: 'inline',
-        positions: overlayPositions,
-        viewportMargin: 8,
-        push: true
-      }"
-      [cdkConnectedOverlayOpen]="open()"
-      [cdkConnectedOverlayScrollStrategy]="overlayScrollStrategy"
-      (attach)="onOverlayAttach()"
-      (overlayKeydown)="onOverlayKeydown($event)"
-      (overlayOutsideClick)="onOutsideClick($event)"
-      (detach)="close()">
-      <div
-        role="dialog"
-        [attr.aria-label]="monthYearLabel()"
-        [class]="popupClass"
-        (focusout)="closeAndMarkTouchedWhenFocusLeavesPopup($event)">
-        <div class="mb-2 flex items-center justify-between gap-1">
-          <button type="button" [class]="navButtonClass" [attr.aria-label]="'shared.ui.datePicker.previousMonth' | transloco" (click)="shiftMonth(-1)">
-            <svg lucideChevronLeft class="size-4" aria-hidden="true"></svg>
-          </button>
-          <span aria-live="polite" class="text-sm font-semibold text-text-strong">{{ monthYearLabel() }}</span>
-          <button type="button" [class]="navButtonClass" [attr.aria-label]="'shared.ui.datePicker.nextMonth' | transloco" (click)="shiftMonth(1)">
-            <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
-          </button>
-        </div>
+    <ng-template ngComboboxPopup [combobox]="cb" popupType="dialog">
+      <ng-template
+        [cdkConnectedOverlay]="{
+          origin: controlRoot,
+          usePopover: 'inline',
+          positions: overlayPositions,
+          viewportMargin: 8,
+          push: true
+        }"
+        [cdkConnectedOverlayOpen]="cb.expanded()"
+        [cdkConnectedOverlayScrollStrategy]="overlayScrollStrategy"
+        (attach)="onOverlayAttach()"
+        (overlayOutsideClick)="close()">
+        <div
+          ngComboboxWidget
+          role="dialog"
+          tabindex="-1"
+          [attr.aria-label]="monthYearLabel()"
+          [class]="popupClass"
+          (keydown.escape)="close(true)">
+          <div class="mb-2 flex items-center justify-between gap-1">
+            <button type="button" [class]="navButtonClass" [attr.aria-label]="'shared.ui.datePicker.previousMonth' | transloco" (click)="shiftMonth(-1)">
+              <svg lucideChevronLeft class="size-4" aria-hidden="true"></svg>
+            </button>
+            <span aria-live="polite" class="text-sm font-semibold text-text-strong">{{ monthYearLabel() }}</span>
+            <button type="button" [class]="navButtonClass" [attr.aria-label]="'shared.ui.datePicker.nextMonth' | transloco" (click)="shiftMonth(1)">
+              <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
+            </button>
+          </div>
 
-        <table
-          ngGrid
-          colWrap="continuous"
-          rowWrap="nowrap"
-          [enableSelection]="true"
-          [softDisabled]="false"
-          [multi]="isRange"
-          selectionMode="explicit"
-          class="border-collapse"
-          [attr.aria-label]="monthYearLabel()">
-          <thead>
-            <tr>
-              @for (weekday of weekdays(); track weekday.key) {
-                <th scope="col" class="p-0">
-                  <span
-                    class="flex size-9 items-center justify-center text-xs font-medium text-text-muted pointer-coarse:size-11">
-                    <span class="sr-only">{{ weekday.long }}</span>
-                    <span aria-hidden="true">{{ weekday.narrow }}</span>
-                  </span>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody (mouseleave)="clearPreview()">
-            @for (week of weeks(); track week.key) {
-              <tr ngGridRow>
-                @for (day of week.days; track day.iso) {
-                  <td
-                    ngGridCell
-                    class="p-0"
-                    [disabled]="day.disabled"
-                    [selected]="day.gridSelected"
-                    (selectedChange)="onCellSelected(day, $event)">
-                    <button
-                      ngGridCellWidget
-                      type="button"
-                      [disabled]="day.disabled"
-                      [class]="dayClass(day)"
-                      [attr.aria-label]="day.ariaLabel"
-                      [attr.data-day]="day.day"
-                      [attr.data-selected]="day.gridSelected ? '' : null"
-                      [attr.data-today]="day.today ? '' : null"
-                      (mouseenter)="onDayHover(day)">
-                      {{ day.day }}
-                    </button>
-                  </td>
+          <table
+            ngGrid
+            colWrap="continuous"
+            rowWrap="nowrap"
+            [enableSelection]="true"
+            [softDisabled]="false"
+            [multi]="isRange"
+            selectionMode="explicit"
+            class="border-collapse select-none"
+            [attr.aria-label]="monthYearLabel()">
+            <thead>
+              <tr>
+                @for (weekday of weekdays(); track weekday.key) {
+                  <th scope="col" class="w-9 p-0 pointer-coarse:w-11">
+                    <span class="flex aspect-square w-full items-center justify-center text-xs font-medium text-text-muted">
+                      <span class="sr-only">{{ weekday.long }}</span>
+                      <span aria-hidden="true">{{ weekday.narrow }}</span>
+                    </span>
+                  </th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody (mouseleave)="clearPreview()">
+              @for (week of weeks(); track week.key) {
+                <tr ngGridRow>
+                  @for (day of week.days; track day.iso) {
+                    <td
+                      ngGridCell
+                      #cell="ngGridCell"
+                      class="p-0"
+                      [disabled]="day.disabled"
+                      [selected]="day.gridSelected"
+                      (selectedChange)="onCellSelected(day, cell, $event)">
+                      <button
+                        ngGridCellWidget
+                        type="button"
+                        [attr.disabled]="day.disabled ? '' : null"
+                        [class]="dayClass(day)"
+                        [attr.aria-label]="day.ariaLabel"
+                        [attr.data-iso]="day.iso"
+                        (mouseenter)="onDayHover(day)"
+                        (keydown.pageup)="pageMonth($event, day, -1)"
+                        (keydown.pagedown)="pageMonth($event, day, 1)">
+                        {{ day.day }}
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </ng-template>
     </ng-template>
   `;
 
@@ -218,14 +230,15 @@ export abstract class AppDatePickerBaseDirective {
   private readonly fieldContext = inject(APP_FIELD, { optional: true });
   private readonly localeId = inject(LOCALE_ID);
   private readonly overlayService = inject(Overlay);
+  private readonly injector = inject(Injector);
   readonly disabled = input(false, { transform: booleanAttribute });
+  readonly clearable = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
   readonly pending = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly touched = input(false, { transform: booleanAttribute });
   readonly touch = output<void>();
-  readonly name = input('');
 
   readonly size = input<AppDatePickerSize>('md');
   readonly placeholder = input('');
@@ -242,14 +255,14 @@ export abstract class AppDatePickerBaseDirective {
   protected abstract readonly displayValue: Signal<string>;
   protected abstract dayFlags(iso: string, outside: boolean): DaySelectionFlags;
   protected abstract pickDay(day: DayCell): void;
+  protected abstract clearValue(): void;
   protected abstract anchorIso(): string;
   protected abstract pickingEnd(): boolean;
-  private readonly originRef = viewChild<ElementRef<HTMLElement>>('origin');
-  private readonly triggerRef = viewChild<ElementRef<HTMLInputElement>>('trigger');
+  private readonly controlRoot = viewChild<ElementRef<HTMLElement>>('controlRoot');
+  private readonly combobox = viewChild(Combobox);
   private readonly overlay = viewChild(CdkConnectedOverlay);
 
   private readonly initialView = currentYearMonth();
-  protected readonly open = signal(false);
   protected readonly viewYear = signal(this.initialView.y);
   protected readonly viewMonth = signal(this.initialView.m);
   protected readonly previewEnd = signal('');
@@ -261,26 +274,34 @@ export abstract class AppDatePickerBaseDirective {
 
   protected readonly overlayPositions = connectedOverlayPositions;
   protected readonly overlayScrollStrategy = connectedOverlayScrollStrategy(this.overlayService);
-  protected readonly popupClass = cn(overlayListSurfaceClass, connectedOverlayPanelClass, 'w-auto p-3');
+  protected readonly popupClass = cn(overlayListSurfaceClass, connectedOverlayPanelClass, 'w-auto max-w-[calc(100vw-1rem)] p-3 outline-hidden');
+  protected readonly triggerClass = controlStretchedTriggerClass;
+  protected readonly clearButtonClass = controlInlineClearButtonClass;
+  protected readonly indicatorClass = computed(() =>
+    cn('flex shrink-0 items-center text-text-muted', this.size() === 'lg' ? 'pr-4' : 'pr-3'),
+  );
   protected readonly navButtonClass =
-    'flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-text-muted outline-hidden ' +
+    'flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-text-muted ' +
     'pointer-coarse:size-11 touch-manipulation transition-colors hover:bg-surface-hover hover:text-text-strong ' +
     'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary';
 
   protected readonly resolvedInputId = computed(() => this.inputId() || this.fieldContext?.controlId() || null);
+  protected readonly resolvedLabelledBy = computed(() => this.fieldContext?.labelId() ?? null);
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
+  protected readonly showClear = computed(() => this.clearable() && !this.isUnavailable() && !!this.displayValue());
 
-  protected readonly triggerClass = computed(() =>
+  protected readonly controlClass = computed(() =>
     cn(
-      appInputVariants({ size: this.size() }),
-      this.readonly() ? 'cursor-default select-text' : 'cursor-pointer select-none',
-      'pr-10',
+      appSelectTriggerVariants({ size: this.size(), invalid: this.showInvalid(), disabled: this.disabled() }),
       this.styleClass(),
     ),
+  );
+  protected readonly labelClass = computed(() =>
+    cn(appSelectLabelVariants({ size: this.size() }), !this.displayValue() && 'text-text-muted'),
   );
 
   protected readonly resolvedLocale = computed(() => this.locale() || this.localeId || 'en');
@@ -344,38 +365,31 @@ export abstract class AppDatePickerBaseDirective {
     return rows;
   });
 
-  constructor() {
-    afterRenderEffect({
-      mixedReadWrite: () => {
-        if (this.open()) this.focusInitialDay();
-      },
-    });
-  }
-
   protected dayClass(day: DayCell): string {
     const inSelection = day.point || day.spanStart || day.spanEnd || day.spanMiddle;
     return cn(
       appDatePickerDayBase,
-      day.disabled && 'text-text-muted opacity-40',
       inSelection && appDatePickerDaySelected,
       (day.spanStart || day.spanEnd || day.spanMiddle) && 'rounded-none',
       !inSelection && day.today && appDatePickerDayToday,
     );
   }
 
-  protected toggle(): void {
-    if (this.isUnavailable()) return;
-    if (this.open()) {
-      this.close();
-      return;
-    }
-    this.openPopup();
+  protected clear(): void {
+    this.clearValue();
+    this.close(true);
   }
 
-  protected onCellSelected(day: DayCell, selected: boolean): void {
-    if (this.isUnavailable() || day.disabled) return;
-    if (!this.isRange && !selected) return;
-    this.pickDay(day);
+  protected onExpandedChange(expanded: boolean): void {
+    if (expanded) return;
+    this.clearPreview();
+    if (!this.controlRoot()?.nativeElement.contains(document.activeElement)) this.touch.emit();
+  }
+
+  protected onCellSelected(day: DayCell, cell: GridCell, selected: boolean): void {
+    if (this.isUnavailable() || day.disabled || !cell.active()) return;
+    if (selected) this.pickDay(day);
+    else cell.selected.set(true);
   }
 
   protected onDayHover(day: DayCell): void {
@@ -387,61 +401,46 @@ export abstract class AppDatePickerBaseDirective {
     this.previewEnd.set('');
   }
 
-  protected onTriggerKeydown(event: KeyboardEvent): void {
-    if (this.isUnavailable()) return;
-    if (this.open()) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.close(true);
-      }
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.openPopup();
-    }
-  }
-
   protected markTouchedWhenFocusLeavesControl(event: FocusEvent): void {
     if (this.isUnavailable() || this.focusRemainsInControl(event.relatedTarget)) return;
     this.touch.emit();
   }
 
-  protected onOverlayKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close(true);
-    }
-  }
-
-  protected onOutsideClick(event: MouseEvent): void {
-    const target = event.target;
-    if (target instanceof Node && this.originRef()?.nativeElement.contains(target)) return;
-    this.close();
-  }
-
-  protected closeAndMarkTouchedWhenFocusLeavesPopup(event: FocusEvent): void {
-    const next = event.relatedTarget;
-    if (this.focusRemainsInControl(next)) return;
-    this.close();
-    if (!this.isUnavailable()) this.touch.emit();
-  }
-
   protected onOverlayAttach(): void {
+    const anchor = this.anchorIso();
+    this.showDay(this.clampToBounds(parseIso(anchor) ? anchor : this.todayIso));
     refreshConnectedOverlayPosition(this.overlay());
   }
 
   protected close(refocusTrigger = false): void {
-    this.clearPreview();
-    this.open.set(false);
-    if (refocusTrigger) queueMicrotask(() => this.focus());
+    if (refocusTrigger) this.focus();
+    this.combobox()?.expanded.set(false);
   }
 
-  private openPopup(): void {
-    const base = parseIso(this.anchorIso()) ?? currentYearMonth();
-    this.viewYear.set(base.y);
-    this.viewMonth.set(base.m);
-    this.open.set(true);
+  protected pageMonth(event: Event, day: DayCell, delta: number): void {
+    event.preventDefault();
+    const month = new Date(this.viewYear(), this.viewMonth() - 1 + delta, 1);
+    const lastDay = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    this.showDay(this.clampToBounds(toIso(month.getFullYear(), month.getMonth() + 1, Math.min(day.day, lastDay))));
+  }
+
+  private showDay(iso: string): void {
+    const day = parseIso(iso);
+    if (!day) return;
+    this.viewYear.set(day.y);
+    this.viewMonth.set(day.m);
+    afterNextRender(
+      () => connectedOverlayElement(this.overlay())?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private clampToBounds(iso: string): string {
+    const min = this.minDate();
+    const max = this.maxDate();
+    if (min !== '' && iso < min) return min;
+    if (max !== '' && iso > max) return max;
+    return iso;
   }
 
   protected shiftMonth(delta: number): void {
@@ -458,24 +457,24 @@ export abstract class AppDatePickerBaseDirective {
     );
   }
 
+  protected formatDateRange(startIso: string, endIso: string): string | null {
+    const start = parseIso(startIso);
+    const end = parseIso(endIso);
+    if (!start || !end) return null;
+    return new Intl.DateTimeFormat(this.resolvedLocale(), { dateStyle: 'medium' }).formatRange(
+      new Date(start.y, start.m - 1, start.d),
+      new Date(end.y, end.m - 1, end.d),
+    );
+  }
+
   private focusRemainsInControl(target: EventTarget | null): boolean {
     if (!(target instanceof Node)) return false;
-    if (this.originRef()?.nativeElement.contains(target)) return true;
-    const overlayElement = this.overlay()?.overlayRef?.overlayElement;
+    if (this.controlRoot()?.nativeElement.contains(target)) return true;
+    const overlayElement = connectedOverlayElement(this.overlay());
     return overlayElement?.contains(target) === true;
   }
 
-  private focusInitialDay(): void {
-    const overlayElement = this.overlay()?.overlayRef?.overlayElement;
-    if (!overlayElement) return;
-    const target =
-      overlayElement.querySelector<HTMLElement>('button[data-selected]') ??
-      overlayElement.querySelector<HTMLElement>('button[data-today]:not([disabled])') ??
-      overlayElement.querySelector<HTMLElement>('button[data-day]:not([disabled])');
-    target?.focus();
-  }
-
   focus(options?: FocusOptions): void {
-    this.triggerRef()?.nativeElement.focus(options);
+    this.combobox()?.element.focus(options);
   }
 }
