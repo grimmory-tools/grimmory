@@ -137,7 +137,6 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "runnerConfig": "vitest-base.config.ts",
-            "setupFiles": ["src/test-setup.ts"],
             "reporters": [
               ["default", {"summary": false}],
               ["junit", {"outputFile": "test-results/vitest-results.xml"}]
