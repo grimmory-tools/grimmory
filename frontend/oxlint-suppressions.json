@@ -1493,11 +1493,6 @@
       "count": 1
     }
   },
-  "src/app/shared/ui/autocomplete/app-autocomplete-popup.component.ts": {
-    "typescript/no-unsafe-return": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/checkbox/app-checkbox.component.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1

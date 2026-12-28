@@ -1,4 +1,4 @@
-@layer theme, base, optimus, components, utilities;
+@layer cdk-resets, theme, base, optimus, components, utilities;
 
 @import "tailwindcss";
 @import "@openng/optimus-ui-tailwindcss";

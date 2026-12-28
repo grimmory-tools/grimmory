@@ -274,7 +274,7 @@ export class DesignSystemComponent {
     'Zeta',
   ];
   readonly filteredAutocompleteOptions = signal<string[]>([]);
-  tags: string[] = ['Tag one'];
+  tags: string[] = ['Tag one', 'Tag two'];
   readonly allTags = ['Tag one', 'Tag two', 'Tag three', 'Tag four', 'Tag five'];
   readonly filteredTags = signal<string[]>([]);
   readonly accordionItems = [

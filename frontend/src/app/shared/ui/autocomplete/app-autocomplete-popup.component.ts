@@ -28,6 +28,7 @@ import { LucideLoaderCircle } from '@lucide/angular';
 
 import { cn } from '../cn';
 import {
+  connectedOverlayFixedWidthClass,
   connectedOverlayPanelClass,
   connectedOverlayPositions,
   connectedOverlayScrollStrategy,
@@ -55,15 +56,15 @@ const LOAD_MORE_PREFETCH_PX = 240;
         [cdkConnectedOverlay]="{
           origin: origin(),
           usePopover: 'inline',
-          matchWidth: true,
+          minWidth: origin().offsetWidth,
           positions: overlayPositions,
           viewportMargin: 8,
           push: true
         }"
-        [cdkConnectedOverlayOpen]="open()"
+        [cdkConnectedOverlayOpen]="combobox().expanded()"
         [cdkConnectedOverlayScrollStrategy]="overlayScrollStrategy"
         (attach)="onOverlayAttach()">
-        <div [class]="surfaceClass">
+        <div [class]="surfaceClass" (mousedown)="$event.preventDefault()">
           <ul
             ngComboboxWidget
             ngListbox
@@ -83,25 +84,13 @@ const LOAD_MORE_PREFETCH_PX = 240;
                 tabindex="-1"
                 [value]="option.value"
                 [label]="option.label"
-                [class]="optionClass"
-                (pointerdown)="onOptionPointerdown($event, option)">
+                [class]="optionClass">
                 @if (optionTemplate(); as template) {
                   <ng-container *ngTemplateOutlet="template; context: { $implicit: option }" />
                 } @else {
                   <span class="truncate leading-5">{{ option.label }}</span>
                 }
               </li>
-            } @empty {
-              @if (pending()) {
-                <li [class]="loadingRowClass" role="presentation">
-                  <svg lucideLoaderCircle class="size-4 animate-spin text-text-muted motion-reduce:animate-none" aria-hidden="true"></svg>
-                  <span class="sr-only">{{ 'shared.ui.spinner.loading' | transloco }}</span>
-                </li>
-              } @else if (errored()) {
-                <li [class]="emptyClass" role="presentation">{{ 'shared.ui.autocomplete.loadFailed' | transloco }}</li>
-              } @else {
-                <li [class]="emptyClass" role="presentation">{{ emptyMessage() || ('shared.ui.autocomplete.noResults' | transloco) }}</li>
-              }
             }
             @if (showLoadError()) {
               <li [class]="emptyClass" role="presentation">{{ 'shared.ui.autocomplete.loadFailed' | transloco }}</li>
@@ -111,6 +100,20 @@ const LOAD_MORE_PREFETCH_PX = 240;
               </li>
             }
           </ul>
+          <div role="status">
+            @if (!options().length) {
+              <div [class]="statusClass" [class.justify-center]="pending()">
+                @if (pending()) {
+                  <svg lucideLoaderCircle class="size-4 animate-spin text-text-muted motion-reduce:animate-none" aria-hidden="true"></svg>
+                  <span class="sr-only">{{ 'shared.ui.spinner.loading' | transloco }}</span>
+                } @else if (errored()) {
+                  {{ 'shared.ui.autocomplete.loadFailed' | transloco }}
+                } @else {
+                  {{ emptyMessage() || ('shared.ui.autocomplete.noResults' | transloco) }}
+                }
+              </div>
+            }
+          </div>
         </div>
       </ng-template>
     </ng-template>
@@ -119,8 +122,7 @@ const LOAD_MORE_PREFETCH_PX = 240;
 export class AppAutocompletePopupComponent {
   private readonly overlayService = inject(Overlay);
   readonly combobox = input.required<Combobox>();
-  readonly origin = input.required<ElementRef<HTMLElement> | HTMLElement>();
-  readonly open = input(false);
+  readonly origin = input.required<HTMLElement>();
   readonly disabled = input(false);
   readonly readonly = input(false);
   readonly pending = input(false);
@@ -142,13 +144,14 @@ export class AppAutocompletePopupComponent {
 
   protected readonly overlayPositions: ConnectedPosition[] = connectedOverlayPositions;
   protected readonly overlayScrollStrategy: ScrollStrategy = connectedOverlayScrollStrategy(this.overlayService);
-  protected readonly surfaceClass = cn(overlayListSurfaceClass, connectedOverlayPanelClass, 'box-border w-full p-0');
+  protected readonly surfaceClass = cn(overlayListSurfaceClass, connectedOverlayPanelClass, connectedOverlayFixedWidthClass, 'box-border p-0');
   protected readonly optionClass = cn(overlayListOptionClass, 'shrink-0');
   protected readonly emptyClass = overlayListEmptyItemClass;
+  protected readonly statusClass = cn(overlayListEmptyItemClass, 'm-1');
   protected readonly loadingRowClass = cn(overlayListEmptyItemClass, 'justify-center');
   protected readonly listClass = cn(
     overlayListRootClass,
-    'max-h-60 overflow-y-auto overscroll-contain p-1 [scrollbar-gutter:stable]',
+    'max-h-60 overflow-y-auto overscroll-contain p-1 empty:hidden [scrollbar-gutter:stable]',
   );
 
   protected readonly options = computed(() => {
@@ -185,6 +188,8 @@ export class AppAutocompletePopupComponent {
       onCleanup(() => observer.disconnect());
     });
 
+    afterRenderEffect(() => this.listbox()?.scrollActiveItemIntoView());
+
     afterRenderEffect(() => {
       const leading = this.options()[0]?.value ?? null;
       this.pending();
@@ -198,35 +203,25 @@ export class AppAutocompletePopupComponent {
     });
   }
 
-  activeOption(): AppAutocompleteOption | null {
-    const active = this.optionRefs().find((option) => option.active());
-    if (!active) return null;
-    const value = active.value();
-    return this.options().find((option) => option.value === value) ?? null;
-  }
-
-  clearSelection(): void {
-    this.listbox()?.value.set([]);
+  hasActiveOption(): boolean {
+    return this.optionRefs().some((option) => option.active());
   }
 
   protected onOverlayAttach(): void {
     refreshConnectedOverlayPosition(this.overlay());
   }
 
-  protected onValuesChange(values: readonly string[] | Set<string>): void {
-    const picked = this.lastSelectedValue(values);
-    if (!picked) return;
+  protected onValuesChange(values: readonly string[]): void {
+    if (!values.length) return;
 
+    const [picked] = values;
     this.clearSelection();
     const option = this.options().find((candidate) => candidate.value === picked);
     if (option) this.optionSelected.emit(option);
   }
 
-  protected onOptionPointerdown(event: PointerEvent, option: AppAutocompleteOption): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.clearSelection();
-    this.optionSelected.emit(option);
+  private clearSelection(): void {
+    this.listbox()?.value.set([]);
   }
 
   private requestLoadMore(): void {
@@ -242,10 +237,5 @@ export class AppAutocompletePopupComponent {
 
     this.loadMoreRequested.set(true);
     this.loadMore.emit();
-  }
-
-  private lastSelectedValue(values: readonly string[] | Set<string>): string | null {
-    const selected = Array.isArray(values) ? values : [...values];
-    return selected[selected.length - 1] ?? null;
   }
 }
