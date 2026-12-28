@@ -30,6 +30,7 @@ import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../.
 import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
+import {mergeRefreshedValues} from '../merge-refreshed-values';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
 type MetadataValueField = Exclude<MetadataField, {readonly kind: 'image' | 'reviews'}>;
@@ -118,13 +119,13 @@ export class MetadataEditorComponent implements OnInit {
     const metadata = value?.metadata;
     if (!metadata) return;
 
-    if (metadata.bookId !== this.currentBookId) this.metadataForm.markAsPristine();
+    const values = this.toFormValues(metadata);
+    this.metadataForm.setValue(metadata.bookId === this.currentBookId
+      ? mergeRefreshedValues(values, this.metadataForm.getRawValue(), [this.serverValues, this.sentValues])
+      : values);
     this.currentBookId = metadata.bookId;
-    const unsavedEdits = Object.fromEntries(Object.entries(this.metadataForm.controls)
-      .filter(([, control]) => control.dirty)
-      .map(([name, control]) => [name, control.value]));
-    this.populateFormFromMetadata(metadata);
-    this.metadataForm.patchValue(unsavedEdits);
+    this.serverValues = values;
+    this.sentValues = values;
   }
 
   get book(): BookDetail | null {
@@ -137,6 +138,8 @@ export class MetadataEditorComponent implements OnInit {
 
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
+  private serverValues: Record<string, MetadataFormValue> = {};
+  private sentValues: Record<string, MetadataFormValue> = {};
   isLoading = false;
   readonly isSaving = signal(false);
   readonly isGeneratingCover = computed(() =>
@@ -167,7 +170,7 @@ export class MetadataEditorComponent implements OnInit {
     }
   }
 
-  private populateFormFromMetadata(metadata: BookDetailMetadata | BookMetadata): void {
+  private toFormValues(metadata: BookDetailMetadata | BookMetadata): Record<string, MetadataFormValue> {
     const comicMetadata: BookDetailComicMetadata | undefined = metadata.comicMetadata;
     const values: Record<string, MetadataFormValue> = {};
     for (const field of METADATA_FIELDS) {
@@ -175,7 +178,7 @@ export class MetadataEditorComponent implements OnInit {
       if (!hasValue(field)) continue;
       values[field.name] = this.toFormValue(field, field.model === 'comic' ? comicMetadata?.[field.name] : metadata[field.name]);
     }
-    this.metadataForm.setValue(values);
+    return values;
   }
 
   private toFormValue(field: MetadataValueField, value: MetadataFormValue | undefined): MetadataFormValue {
@@ -188,12 +191,14 @@ export class MetadataEditorComponent implements OnInit {
     const bookId = this.currentBookId;
     this.isSaving.set(true);
     try {
-      await this.updateMetadataMutation.mutateAsync(this.buildMetadataVariables());
-      if (this.currentBookId === bookId) {
-        this.metadataForm.markAsPristine();
-      }
+      const variables = this.buildMetadataVariables();
+      this.metadataForm.markAsPristine();
+      await this.updateMetadataMutation.mutateAsync(variables);
       return true;
     } catch {
+      if (this.currentBookId === bookId) {
+        this.metadataForm.markAsDirty();
+      }
       return false;
     } finally {
       this.isSaving.set(false);
@@ -212,6 +217,7 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   private buildMetadataVariables(): UpdateBookMetadataVariables {
+    this.sentValues = this.metadataForm.getRawValue();
     const bookId = this.currentBookId;
     const metadata: Record<string, MetadataFormValue | undefined> = {};
     const savedMetadata = this.currentBook?.metadata;
@@ -273,7 +279,7 @@ export class MetadataEditorComponent implements OnInit {
         kept.set(field, this.metadataForm.get(field)?.value);
       }
     }
-    this.populateFormFromMetadata(metadata);
+    this.metadataForm.setValue(this.toFormValues(metadata));
     kept.forEach((value, key) => this.metadataForm.get(key)?.setValue(value));
   }
 

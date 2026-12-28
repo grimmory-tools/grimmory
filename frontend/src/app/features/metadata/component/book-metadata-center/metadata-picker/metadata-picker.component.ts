@@ -19,6 +19,7 @@ import {AppSettingsService} from '../../../../../shared/service/app-settings.ser
 import {METADATA_FIELD_GROUPS, METADATA_FIELDS, type MetadataField} from '../../../../../shared/metadata';
 import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {mergeRefreshedValues} from '../merge-refreshed-values';
 import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../../../../book/data/book-response.models';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
@@ -110,7 +111,6 @@ export class MetadataPickerComponent {
     if (!metadata) return;
 
     const previousBookId = this.currentBookId;
-    if (metadata.bookId !== previousBookId) this.metadataForm.markAsPristine();
     this.currentBookId = metadata.bookId;
     const comic: BookDetailComicMetadata | undefined = metadata.comicMetadata;
     const values: Record<string, MetadataFormValue> = {
@@ -121,11 +121,18 @@ export class MetadataPickerComponent {
       values[field.lockName] = (field.model === 'comic' ? comic?.[field.lockName] : metadata[field.lockName]) ?? false;
       if (hasValue(field)) values[field.name] = fieldValue(metadata, field);
     }
+    if (previousBookId === metadata.bookId) {
+      const current = this.metadataForm.getRawValue();
+      const merged = mergeRefreshedValues(values, current, [this.originalValues, this.sentValues]);
+      for (const {name} of PICKER_FIELDS) {
+        if (merged[name] !== current[name]) this.copiedFields[name] = false;
+      }
+      this.metadataForm.setValue(merged);
+    } else {
+      this.metadataForm.setValue(values);
+    }
     this.originalValues = values;
-    const unsavedEdits = Object.fromEntries(Object.entries(this.metadataForm.controls)
-      .filter(([, control]) => control.dirty)
-      .map(([name, control]) => [name, control.value]));
-    this.metadataForm.setValue({...values, ...unsavedEdits});
+    this.sentValues = values;
     if (this.reviewMode && previousBookId !== metadata.bookId) {
       this.copiedFields = {};
       this.savedFields.set({});
@@ -143,6 +150,7 @@ export class MetadataPickerComponent {
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
   private originalValues: Record<string, MetadataFormValue> = {};
+  private sentValues: Record<string, MetadataFormValue> = {};
   copiedFields: Record<string, boolean> = {};
   readonly savedFields = signal<Record<string, boolean>>({});
   hoveredFields: Record<string, boolean> = {};
@@ -218,7 +226,6 @@ export class MetadataPickerComponent {
         await this.setCoverFromUrlMutation.mutateAsync({bookId, target: 'audiobook', url: audiobookCoverUrl});
       }
       if (this.currentBookId === bookId) {
-        this.metadataForm.markAsPristine();
         this.savedFields.update(saved => ({
           ...saved,
           ...Object.fromEntries(copiedFields.map(field => [field, true])),
@@ -232,6 +239,7 @@ export class MetadataPickerComponent {
   }
 
   private buildMetadataVariables(): UpdateBookMetadataVariables {
+    this.sentValues = this.metadataForm.getRawValue();
     const bookId = this.currentBookId;
     const thumbnailUrl = this.getThumbnail();
     const metadata: Record<string, MetadataFormValue | undefined> = {};
@@ -305,7 +313,6 @@ export class MetadataPickerComponent {
     const value = this.fetchedValues()[name];
     if (isEmpty(value)) return;
     this.metadataForm.controls[name].setValue(value);
-    this.metadataForm.controls[name].markAsDirty();
     this.copiedFields[name] = true;
   }
 
@@ -346,7 +353,6 @@ export class MetadataPickerComponent {
 
   resetField(name: string): void {
     this.metadataForm.controls[name].setValue(this.originalValues[name]);
-    this.metadataForm.controls[name].markAsPristine();
     this.copiedFields[name] = false;
     this.hoveredFields[name] = false;
   }
