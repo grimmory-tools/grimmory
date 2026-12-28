@@ -121,11 +121,10 @@ export class MetadataEditorComponent implements OnInit {
 
     const values = this.toFormValues(metadata);
     this.metadataForm.setValue(metadata.bookId === this.currentBookId
-      ? mergeRefreshedValues(values, this.metadataForm.getRawValue(), [this.serverValues, this.sentValues])
+      ? mergeRefreshedValues(values, this.serverValues, this.metadataForm.getRawValue())
       : values);
     this.currentBookId = metadata.bookId;
     this.serverValues = values;
-    this.sentValues = values;
   }
 
   get book(): BookDetail | null {
@@ -139,7 +138,6 @@ export class MetadataEditorComponent implements OnInit {
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
   private serverValues: Record<string, MetadataFormValue> = {};
-  private sentValues: Record<string, MetadataFormValue> = {};
   isLoading = false;
   readonly isSaving = signal(false);
   readonly isGeneratingCover = computed(() =>
@@ -188,17 +186,11 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   async onSave(): Promise<boolean> {
-    const bookId = this.currentBookId;
     this.isSaving.set(true);
     try {
-      const variables = this.buildMetadataVariables();
-      this.metadataForm.markAsPristine();
-      await this.updateMetadataMutation.mutateAsync(variables);
+      await this.updateMetadataMutation.mutateAsync(this.buildMetadataVariables());
       return true;
     } catch {
-      if (this.currentBookId === bookId) {
-        this.metadataForm.markAsDirty();
-      }
       return false;
     } finally {
       this.isSaving.set(false);
@@ -217,7 +209,6 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   private buildMetadataVariables(): UpdateBookMetadataVariables {
-    this.sentValues = this.metadataForm.getRawValue();
     const bookId = this.currentBookId;
     const metadata: Record<string, MetadataFormValue | undefined> = {};
     const savedMetadata = this.currentBook?.metadata;
@@ -286,8 +277,9 @@ export class MetadataEditorComponent implements OnInit {
   async fetchFromFile(bookId: number): Promise<void> {
     this.isFetchingFromFile = true;
     try {
-      this.applyFileMetadata(await this.queryClient.query(this.sources.fileMetadata(bookId)));
-      this.metadataForm.markAsDirty();
+      const metadata = await this.queryClient.query(this.sources.fileMetadata(bookId));
+      if (bookId !== this.currentBookId) return;
+      this.applyFileMetadata(metadata);
       this.messageService.add({
         severity: 'info',
         summary: this.t.translate('metadata.editor.toast.successSummary'),
@@ -315,7 +307,7 @@ export class MetadataEditorComponent implements OnInit {
 
   private async stepAfterSave(clicked: OutputEmitterRef<void>): Promise<void> {
     if (this.stepSavePending) return;
-    if (this.autoSaveEnabled && this.metadataForm.dirty) {
+    if (this.autoSaveEnabled && JSON.stringify(this.metadataForm.getRawValue()) !== JSON.stringify(this.serverValues)) {
       this.stepSavePending = true;
       try {
         const saved = await this.onSave();

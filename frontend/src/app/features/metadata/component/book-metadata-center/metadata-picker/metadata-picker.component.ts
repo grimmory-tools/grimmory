@@ -121,18 +121,10 @@ export class MetadataPickerComponent {
       values[field.lockName] = (field.model === 'comic' ? comic?.[field.lockName] : metadata[field.lockName]) ?? false;
       if (hasValue(field)) values[field.name] = fieldValue(metadata, field);
     }
-    if (previousBookId === metadata.bookId) {
-      const current = this.metadataForm.getRawValue();
-      const merged = mergeRefreshedValues(values, current, [this.originalValues, this.sentValues]);
-      for (const {name} of PICKER_FIELDS) {
-        if (merged[name] !== current[name]) this.copiedFields[name] = false;
-      }
-      this.metadataForm.setValue(merged);
-    } else {
-      this.metadataForm.setValue(values);
-    }
+    this.metadataForm.setValue(previousBookId === metadata.bookId
+      ? mergeRefreshedValues(values, this.originalValues, this.metadataForm.getRawValue())
+      : values);
     this.originalValues = values;
-    this.sentValues = values;
     if (this.reviewMode && previousBookId !== metadata.bookId) {
       this.copiedFields = {};
       this.savedFields.set({});
@@ -150,7 +142,6 @@ export class MetadataPickerComponent {
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
   private originalValues: Record<string, MetadataFormValue> = {};
-  private sentValues: Record<string, MetadataFormValue> = {};
   copiedFields: Record<string, boolean> = {};
   readonly savedFields = signal<Record<string, boolean>>({});
   hoveredFields: Record<string, boolean> = {};
@@ -239,7 +230,6 @@ export class MetadataPickerComponent {
   }
 
   private buildMetadataVariables(): UpdateBookMetadataVariables {
-    this.sentValues = this.metadataForm.getRawValue();
     const bookId = this.currentBookId;
     const thumbnailUrl = this.getThumbnail();
     const metadata: Record<string, MetadataFormValue | undefined> = {};

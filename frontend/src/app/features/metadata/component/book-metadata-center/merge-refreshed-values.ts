@@ -1,11 +1,8 @@
-type FormValue = string | number | boolean | string[] | null;
-type FormValues = Record<string, FormValue>;
+type FormValues = Record<string, string | number | boolean | string[] | null>;
 
-export function mergeRefreshedValues(refreshed: FormValues, current: FormValues, known: readonly FormValues[]): FormValues {
-  return Object.fromEntries(Object.entries(refreshed).map(([name, value]) =>
-    [name, known.some(values => isSameValue(values[name], value)) ? current[name] : value]));
-}
-
-function isSameValue(first: FormValue, second: FormValue): boolean {
-  return [first].flat().join('\n') === [second].flat().join('\n');
+export function mergeRefreshedValues(refreshed: FormValues, previous: FormValues, current: FormValues): FormValues {
+  return Object.fromEntries(Object.entries(refreshed).map(([name, value]) => {
+    const unchanged = JSON.stringify(value) === JSON.stringify(previous[name]);
+    return [name, unchanged && !name.endsWith('Locked') ? current[name] : value];
+  }));
 }
