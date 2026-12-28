@@ -94,6 +94,6 @@ export class AppButtonComponent {
   protected readonly loadingRingClass = cn(SPINNER_RING, 'size-[1em] border-2 shrink-0');
 
   constructor() {
-    this.menuTrigger?.moveAriaToInnerButton();
+    this.menuTrigger?.delegateToInnerButton(() => this.disabled() || this.loading());
   }
 }

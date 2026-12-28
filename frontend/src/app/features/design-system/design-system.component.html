@@ -142,12 +142,12 @@
 
     <div class="flex max-w-md flex-col gap-5">
       <div class="field">
-        <span>Range value ({{ aspectRatioValue.toFixed(1) }})</span>
+        <span>Range value</span>
         <app-slider [(value)]="aspectRatioValue" [min]="1.5" [max]="3" [step]="0.1" ariaLabel="Range value" />
       </div>
       <div class="field">
-        <span>Percentage ({{ compressionValue }}%)</span>
-        <app-slider [(value)]="compressionValue" [min]="1" [max]="100" ariaLabel="Percentage" />
+        <span>Percentage</span>
+        <app-slider [(value)]="compressionValue" [min]="1" [max]="100" [formatValue]="percent" ariaLabel="Percentage" />
       </div>
       <div class="field">
         <span>Disabled</span>
@@ -445,6 +445,12 @@
         <app-textarea [formField]="profileForm.bio" rows="2" placeholder="Notes" />
       </app-field>
 
+      <app-field label="Font size" hint="8-72.">
+        <span appFieldLabelSuffix class="text-xs text-text-muted">pt</span>
+        <app-number-input [formField]="fontSize" />
+        <app-button appFieldAction variant="bare" label="Reset" (clicked)="fontSize().reset(16)" />
+      </app-field>
+
       <app-field label="Static error" hint="Hint stays visible with errors." [errors]="['Required field.']">
         <app-input value="Example value" invalid />
       </app-field>
@@ -460,6 +466,14 @@
       <app-message color="green">Success message.</app-message>
       <app-message color="amber">Warning message.</app-message>
       <app-message color="red">Error message.</app-message>
+    </div>
+
+    <p class="text-sm text-text-muted dark:text-text-secondary">
+      Bare and small:
+    </p>
+    <div class="flex max-w-md flex-col gap-2">
+      <app-message color="red" appearance="bare">Bare error message.</app-message>
+      <app-message color="red" appearance="bare" size="sm">Small bare error message.</app-message>
     </div>
 
     <p class="text-sm text-text-muted dark:text-text-secondary">

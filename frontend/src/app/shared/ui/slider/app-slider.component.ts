@@ -20,11 +20,11 @@ import { AppControlTransitionDirective, invisibleControlInputClass, neutralContr
   selector: 'app-slider',
   standalone: true,
   imports: [AppControlTransitionDirective],
-  host: { class: 'block w-full' },
+  host: { class: 'flex w-full items-center gap-3' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="relative flex h-5 w-full touch-pan-y select-none items-center pointer-coarse:h-11"
+      class="relative flex h-5 min-w-0 flex-1 touch-pan-y select-none items-center pointer-coarse:h-11"
       [class.opacity-50]="isUnavailable()"
       [style.--pct]="fraction()">
       <input
@@ -35,6 +35,7 @@ import { AppControlTransitionDirective, invisibleControlInputClass, neutralContr
         [attr.name]="name() || null"
         [attr.aria-label]="ariaLabel() || null"
         [attr.aria-describedby]="resolvedDescribedBy()"
+        [attr.aria-valuetext]="formatValue() ? valueText() : null"
         [attr.aria-invalid]="showInvalid() ? 'true' : null"
         [attr.aria-busy]="pending() ? 'true' : null"
         [min]="min() ?? 0"
@@ -54,6 +55,12 @@ import { AppControlTransitionDirective, invisibleControlInputClass, neutralContr
         [class]="thumbClass"
         [style.left]="thumbPosition"></div>
     </div>
+    <span class="grid shrink-0 text-right text-sm tabular-nums text-text" [class.opacity-50]="isUnavailable()" aria-hidden="true">
+      @for (text of rangeEndTexts(); track $index) {
+        <span class="invisible col-start-1 row-start-1">{{ text }}</span>
+      }
+      <span class="col-start-1 row-start-1">{{ valueText() }}</span>
+    </span>
   `,
 })
 export class AppSliderComponent implements FormValueControl<number> {
@@ -74,6 +81,7 @@ export class AppSliderComponent implements FormValueControl<number> {
   readonly inputId = input('');
   readonly ariaLabel = input('');
   readonly ariaDescribedBy = input('');
+  readonly formatValue = input<((value: number) => string) | undefined>(undefined);
 
   protected readonly inputClass = invisibleControlInputClass;
   protected readonly thumbPosition = 'calc(0.5rem + var(--pct) * (100% - 1rem))';
@@ -84,7 +92,7 @@ export class AppSliderComponent implements FormValueControl<number> {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
 
   protected readonly fraction = computed(() => {
@@ -93,6 +101,13 @@ export class AppSliderComponent implements FormValueControl<number> {
     if (span <= 0) return 0;
     return Math.min(1, Math.max(0, (this.value() - min) / span));
   });
+
+  private readonly format = computed(() => {
+    const decimals = Math.max(fractionDigits(this.min() ?? 0), fractionDigits(this.step()));
+    return this.formatValue() ?? ((value: number) => value.toFixed(decimals));
+  });
+  protected readonly valueText = computed(() => this.format()(this.value()));
+  protected readonly rangeEndTexts = computed(() => [this.min() ?? 0, this.max() ?? 100].map(this.format()));
 
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
 
@@ -103,4 +118,8 @@ export class AppSliderComponent implements FormValueControl<number> {
   focus(options?: FocusOptions): void {
     this.input()?.nativeElement.focus(options);
   }
+}
+
+function fractionDigits(value: number): number {
+  return String(value).split('.')[1]?.length ?? 0;
 }

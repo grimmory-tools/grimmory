@@ -92,6 +92,8 @@ const submenuOverlayPositions: ConnectedPosition[] = [
     '[class.hidden]': 'concealed()',
     '[attr.aria-label]': 'ariaLabel()',
     '(keydown.escape)': 'onEscape($event)',
+    '(keydown.tab)': 'closeOnTab($event)',
+    '(keydown.shift.tab)': 'closeOnTab($event)',
     '(focusout)': 'onFocusOut($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -288,6 +290,11 @@ export class AppMenuComponent {
       event.stopPropagation();
       this.close();
     }
+  }
+
+  protected closeOnTab(event: Event): void {
+    event.preventDefault();
+    this.closeChain();
   }
 
   protected onFocusOut(event: FocusEvent): void {
