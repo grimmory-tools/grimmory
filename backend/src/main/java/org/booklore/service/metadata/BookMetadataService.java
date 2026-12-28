@@ -191,6 +191,7 @@ public class BookMetadataService {
         return parser;
     }
 
+    @Transactional
     public void toggleFieldLocks(BookLoreUser user, Set<Long> bookIds, Map<String, String> fieldActions) {
         Map<String, String> fieldMapping = Map.of(
                 "thumbnailLocked", "coverLocked"
