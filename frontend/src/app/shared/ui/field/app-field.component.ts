@@ -4,6 +4,8 @@ import {
   Component,
   computed,
   contentChild,
+  contentChildren,
+  ElementRef,
   forwardRef,
   inject,
   input,
@@ -13,6 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormField as SignalFormField, type FieldState } from '@angular/forms/signals';
 import { TranslocoService } from '@jsverse/transloco';
 import { cn } from '../cn';
+import { AppFieldActionDirective } from './app-field-action.directive';
 import {
   APP_FIELD,
   APP_FIELD_DEFAULT_ERROR_KEY,
@@ -29,34 +32,39 @@ let nextFieldId = 0;
   standalone: true,
   host: {
     '[class]': 'rootClass()',
-    '[class.hidden]': 'hidden()',
+    '(click)': 'focusControlFromLabel($event)',
     '(input)': 'editing.set(true)',
-    '(change)': 'editing.set(true)',
-    '(focusout)': 'editing.set(false)',
+    '(focusout)': 'stopEditingWhenFocusLeaves($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [{ provide: APP_FIELD, useExisting: forwardRef(() => AppFieldComponent) }],
   template: `
     @if (label()) {
-      <label
-        class="inline-flex items-center text-sm font-medium text-text-strong"
-        [attr.id]="labelId()"
-        [attr.for]="controlId()">
-        <span>{{ label() }}</span>
-        @if (showRequiredMark()) {
-          <span class="ml-0.5 text-danger" aria-hidden="true">*</span>
-        }
-      </label>
+      <div class="flex items-center gap-1">
+        <label
+          class="text-sm font-medium text-text-strong"
+          [attr.id]="labelId()"
+          [attr.for]="controlId()">
+          <span>{{ label() }}</span>
+          @if (showRequiredMark()) {
+            <span class="ml-0.5 text-danger" aria-hidden="true">*</span>
+          }
+        </label>
+        <ng-content select="[appFieldLabelSuffix]" />
+      </div>
     }
 
-    <ng-content />
+    <div [class]="actions().length ? 'flex items-center gap-2 *:min-w-0' : 'contents'">
+      <ng-content />
+      <ng-content select="[appFieldAction]" />
+    </div>
 
     @if (showHint()) {
       <p [id]="hintId()" class="m-0 text-xs text-text-muted dark:text-text-secondary">{{ hint() }}</p>
     }
     @if (displayErrors().length) {
       <div [id]="errorId()" aria-live="polite" class="flex flex-col gap-0.5">
-        @for (message of displayErrors(); track message) {
+        @for (message of displayErrors(); track $index) {
           <p class="m-0 text-xs text-danger">{{ message }}</p>
         }
       </div>
@@ -71,6 +79,7 @@ let nextFieldId = 0;
 })
 export class AppFieldComponent implements AppFieldContext {
   private readonly transloco = inject(TranslocoService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly field = input<AppFieldLike | undefined>(undefined);
   readonly label = input('');
   readonly hint = input('');
@@ -82,6 +91,7 @@ export class AppFieldComponent implements AppFieldContext {
   private readonly generatedId = `app-field-${++nextFieldId}`;
   protected readonly editing = signal(false);
   private readonly projectedFormField = contentChild(SignalFormField, { descendants: true });
+  protected readonly actions = contentChildren(AppFieldActionDirective);
   private readonly fieldState = computed<FieldState<unknown> | null>(
     () => this.field()?.() ?? this.projectedFormField()?.state() ?? null,
   );
@@ -94,7 +104,9 @@ export class AppFieldComponent implements AppFieldContext {
     const state = this.fieldState();
     if (state) {
       if (!state.touched() || this.editing()) return [];
-      return state.errors().map(error => appFieldErrorMessage(error, this.translateFallbackError));
+      const errors = state.errors();
+      const unparsed = errors.filter(error => error.kind === 'parse');
+      return (unparsed.length ? unparsed : errors).map(error => appFieldErrorMessage(error, this.translateFallbackError));
     }
 
     const errors = this.errors();
@@ -121,8 +133,17 @@ export class AppFieldComponent implements AppFieldContext {
   readonly validationVisible = computed(() => this.displayErrors().length > 0);
 
   protected readonly showRequiredMark = computed(() => this.fieldState()?.required() ?? this.required());
-  protected readonly hidden = computed(() => this.fieldState()?.hidden() ?? false);
   protected readonly rootClass = computed(() => cn('flex flex-col gap-1.5', this.styleClass()));
+
+  protected stopEditingWhenFocusLeaves(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && this.host.nativeElement.contains(event.relatedTarget)) return;
+    this.editing.set(false);
+  }
+
+  protected focusControlFromLabel(event: MouseEvent): void {
+    const label = event.target instanceof Element ? event.target.closest('label') : null;
+    if (label?.id === this.labelId()) this.fieldState()?.focusBoundControl();
+  }
 
   private readonly translateFallbackError = (kind: string): string => {
     const key = appFieldErrorKey(kind);

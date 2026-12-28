@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Router } from '@angular/router';
-import { email, form, FormField, minLength, required, validate } from '@angular/forms/signals';
+import { email, form, FormField, max, min, minLength, required, validate } from '@angular/forms/signals';
 import {
   LucideChevronLeft,
   LucideCopy,
@@ -39,6 +39,7 @@ import { AppCheckboxComponent } from '../../shared/ui/checkbox/app-checkbox.comp
 import { AppDatePickerComponent } from '../../shared/ui/date-picker/app-date-picker.component';
 import { AppDateRangePickerComponent, type DatePickerRange } from '../../shared/ui/date-picker/app-date-range-picker.component';
 import { AppFieldComponent } from '../../shared/ui/field/app-field.component';
+import { AppFieldActionDirective } from '../../shared/ui/field/app-field-action.directive';
 import { AppInputComponent } from '../../shared/ui/input/app-input.component';
 import { AppMenuComponent } from '../../shared/ui/menu/app-menu.component';
 import { AppMenuContentDirective } from '../../shared/ui/menu/app-menu-content.directive';
@@ -96,6 +97,7 @@ interface ButtonExample {
     AppDatePickerComponent,
     AppDateRangePickerComponent,
     AppFieldComponent,
+    AppFieldActionDirective,
     AppInputComponent,
     AppMenuComponent,
     AppMenuContentDirective,
@@ -282,7 +284,11 @@ export class DesignSystemComponent {
   ];
   accordionValue: number | null = 0;
   accordionMultiValue: number[] = [0];
-  fontSizeValue: number | null = 16;
+  readonly fontSizeValue = signal<number | null>(16);
+  readonly fontSize = form(this.fontSizeValue, path => {
+    min(path, 8);
+    max(path, 72);
+  });
   weightValue: number | null = 5;
   aspectRatioValue = 2.1;
   compressionValue = 70;
