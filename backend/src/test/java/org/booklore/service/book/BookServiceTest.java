@@ -477,6 +477,45 @@ class BookServiceTest {
     }
 
     @Test
+    void deleteBooks_folderAudiobook_preservesOtherBooksInFolder() throws Exception {
+        Path folder = Files.createDirectory(tempDir.resolve("Author"));
+        Path track = Files.createFile(folder.resolve("01.mp3"));
+        Path otherBook = Files.createFile(Files.createDirectory(folder.resolve("Other")).resolve("Other.epub"));
+        BookEntity audiobook = createBook(11L, "", "Author", true);
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L))).thenReturn(List.of(audiobook));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+
+        bookService.deleteBooks(Set.of(11L));
+
+        assertFalse(Files.exists(track));
+        assertTrue(Files.exists(otherBook));
+    }
+
+    @Test
+    void deleteBooks_folderAudiobookAndEpubInSameFolder_deletesFolder() throws Exception {
+        Path folder = Files.createDirectory(tempDir.resolve("Book"));
+        for (String name : List.of("01.mp3", "Book.epub", "._Book.epub", "cover.jpg", "book.nfo")) {
+            Files.createFile(folder.resolve(name));
+        }
+        BookEntity audiobook = createBook(11L, "", "Book", true);
+        BookEntity ebook = createBook(12L, "Book", "Book.epub", false);
+        when(bookQueryService.findAllWithMetadataByIds(Set.of(11L, 12L))).thenReturn(List.of(audiobook, ebook));
+        when(authenticationService.getAuthenticatedUser()).thenReturn(testUser);
+
+        bookService.deleteBooks(Set.of(11L, 12L));
+
+        assertFalse(Files.exists(folder));
+    }
+
+    private BookEntity createBook(Long id, String fileSubPath, String fileName, boolean folderBased) {
+        LibraryPathEntity libPath = LibraryPathEntity.builder().path(tempDir.toString()).build();
+        LibraryEntity library = LibraryEntity.builder().id(42L).libraryPaths(List.of(libPath)).build();
+        BookEntity entity = BookEntity.builder().id(id).library(library).libraryPath(libPath).build();
+        entity.setBookFiles(Set.of(BookFileEntity.builder().book(entity).fileSubPath(fileSubPath).fileName(fileName).folderBased(folderBased).build()));
+        return entity;
+    }
+
+    @Test
     void deleteBooks_fileDoesNotExist_deletesEntityOnly() {
         BookEntity entity = new BookEntity();
         entity.setId(13L);

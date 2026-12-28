@@ -3,6 +3,7 @@ package org.booklore.util;
 import org.booklore.model.dto.Book;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
+import org.booklore.model.enums.BookFileExtension;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 
@@ -367,6 +368,23 @@ public class FileUtils {
             walk.sorted(Comparator.reverseOrder())
                     .map(Path::toFile)
                     .forEach(File::delete);
+        }
+    }
+
+    public void deleteFolderAudiobook(Path folderPath) throws IOException {
+        List<Path> tracks = listAudioFilesInFolder(folderPath);
+        boolean hasOtherBooks;
+        try (var files = Files.walk(folderPath)) {
+            hasOtherBooks = files
+                    .filter(Files::isRegularFile)
+                    .filter(file -> !tracks.contains(file) && !shouldIgnore(file))
+                    .anyMatch(file -> BookFileExtension.fromFileName(file.getFileName().toString()).isPresent());
+        }
+
+        if (hasOtherBooks) {
+            tracks.stream().map(Path::toFile).forEach(File::delete);
+        } else {
+            deleteDirectoryRecursively(folderPath);
         }
     }
 
