@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -8,95 +9,75 @@ import {
   model,
   numberAttribute,
   output,
-  type ElementRef,
+  signal,
+  ElementRef,
   viewChild,
 } from '@angular/core';
-import { transformedValue, type FormValueControl, type ParseResult } from '@angular/forms/signals';
-import { LucideChevronDown, LucideChevronUp, LucideMinus, LucidePlus, LucideX } from '@lucide/angular';
+import { transformedValue, type FormValueControl } from '@angular/forms/signals';
+import { LucideLoaderCircle, LucideX } from '@lucide/angular';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { cn } from '../cn';
-import { AppControlTransitionDirective } from '../control.styles';
+import { AppControlTransitionDirective, controlClearButtonClass } from '../control.styles';
 import { APP_FIELD } from '../field/app-field.context';
-import { appInputVariants, type AppInputSize } from '../input/app-input.variants';
+import { focusInputFromBox } from '../input/focus-input-from-box';
+import { appInputInnerVariants, appInputVariants, type AppInputSize, type AppInputVariant } from '../input/app-input.variants';
 
 @Component({
   selector: 'app-number-input',
   standalone: true,
-  imports: [AppControlTransitionDirective, TranslocoPipe, LucideChevronDown, LucideChevronUp, LucideMinus, LucidePlus, LucideX],
-  host: { class: 'relative block w-full' },
+  imports: [AppControlTransitionDirective, TranslocoPipe, LucideLoaderCircle, LucideX],
+  host: { class: 'block w-full', '(focusout)': 'onFocusOut($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <input
+    <div
       appControlTransition
-      #input
-      [class]="inputClass()"
-      type="number"
-      inputmode="decimal"
-      [attr.id]="resolvedInputId()"
-      [attr.name]="name() || null"
-      [attr.placeholder]="placeholder() || null"
-      [attr.aria-label]="ariaLabel() || null"
-      [attr.aria-describedby]="resolvedDescribedBy()"
+      [class]="boxClass()"
       [attr.aria-invalid]="showInvalid() ? 'true' : null"
-      [attr.aria-busy]="pending() ? 'true' : null"
-      [attr.min]="min()"
-      [attr.max]="max()"
-      [attr.step]="normalizedStep()"
-      [value]="rawValue()"
-      [disabled]="disabled()"
-      [readonly]="readonly()"
-      [required]="required()"
-      (input)="onInput(input)"
-      (blur)="onBlur()" />
-
-    @if (unit() || showSteppers() || showClear()) {
-      <div class="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-stretch">
-        @if (showClear()) {
-          <button
-            type="button"
-            [attr.aria-label]="'common.clear' | transloco"
-            data-clear
-            [class]="clearButtonClass + (value() === null ? ' invisible' : '')"
-            [disabled]="disabled()"
-            (click)="clear()">
-            <svg lucideX class="size-3.5 pointer-coarse:size-4" aria-hidden="true"></svg>
-          </button>
-        }
-        @if (unit()) {
-          <span class="flex select-none items-center pr-3 text-xs text-text-muted">{{ unit() }}</span>
-        }
-        @if (showSteppers()) {
-          <span
-            class="pointer-events-auto my-px mr-px flex w-8 flex-col overflow-hidden rounded-r-[0.3rem] border-l border-border pointer-coarse:w-20 pointer-coarse:flex-row-reverse">
-            <button
-              type="button"
-              tabindex="-1"
-              aria-hidden="true"
-              [class]="stepButtonClass + ' pointer-coarse:border-l pointer-coarse:border-border'"
-              [disabled]="disabled() || atMax()"
-              (click)="nudge(1)">
-              <svg lucideChevronUp class="size-3 pointer-coarse:hidden" aria-hidden="true"></svg>
-              <svg lucidePlus class="hidden size-4 pointer-coarse:block" aria-hidden="true"></svg>
-            </button>
-            <button
-              type="button"
-              tabindex="-1"
-              aria-hidden="true"
-              [class]="stepButtonClass + ' border-t border-border pointer-coarse:border-t-0'"
-              [disabled]="disabled() || atMin()"
-              (click)="nudge(-1)">
-              <svg lucideChevronDown class="size-3 pointer-coarse:hidden" aria-hidden="true"></svg>
-              <svg lucideMinus class="hidden size-4 pointer-coarse:block" aria-hidden="true"></svg>
-            </button>
-          </span>
-        }
-      </div>
-    }
+      (mousedown)="focusInputFromBox($event, input)">
+      <input
+        #input
+        [class]="inputClass()"
+        type="number"
+        inputmode="decimal"
+        [attr.id]="resolvedInputId()"
+        [attr.name]="name() || null"
+        [attr.placeholder]="placeholder() || null"
+        [attr.aria-label]="ariaLabel() || null"
+        [attr.aria-describedby]="resolvedDescribedBy()"
+        [attr.aria-invalid]="showInvalid() ? 'true' : null"
+        [attr.aria-busy]="pending() ? 'true' : null"
+        [attr.min]="min()"
+        [attr.max]="max()"
+        [attr.step]="normalizedStep()"
+        [disabled]="disabled()"
+        [readonly]="readonly()"
+        [required]="required()"
+        (input)="onInput(input)" />
+      @if (pending()) {
+        <svg lucideLoaderCircle class="size-4 shrink-0 animate-spin text-text-muted motion-reduce:animate-none" aria-hidden="true"></svg>
+      }
+      @if (showClear()) {
+        <button
+          type="button"
+          [attr.aria-label]="'common.clear' | transloco"
+          data-clear
+          [class]="clearButtonClass + (rawValue() === '' ? ' invisible' : '')"
+          [disabled]="disabled()"
+          (click)="clear()">
+          <svg lucideX class="size-4" aria-hidden="true"></svg>
+        </button>
+      }
+      @if (unit()) {
+        <span class="select-none text-xs text-text-muted">{{ unit() }}</span>
+      }
+    </div>
   `,
 })
 export class AppNumberInputComponent implements FormValueControl<number | null> {
   private readonly fieldContext = inject(APP_FIELD, { optional: true });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly left = signal(false);
   readonly value = model<number | null>(null);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
@@ -107,12 +88,12 @@ export class AppNumberInputComponent implements FormValueControl<number | null> 
   readonly name = input('');
 
   readonly size = input<AppInputSize>('md');
+  readonly variant = input<AppInputVariant>('outlined');
   readonly min = input<number | undefined>(undefined);
   readonly max = input<number | undefined>(undefined);
   readonly step = input(1, { transform: numberAttribute });
   readonly unit = input('');
   readonly clearable = input(false, { transform: booleanAttribute });
-  readonly steppers = input(true, { transform: booleanAttribute });
   readonly inputId = input('');
   readonly placeholder = input('');
   readonly ariaLabel = input('');
@@ -120,117 +101,76 @@ export class AppNumberInputComponent implements FormValueControl<number | null> 
   readonly styleClass = input('');
   readonly readonly = input(false, { transform: booleanAttribute });
 
-  protected readonly rawValue = transformedValue(this.value, {
-    parse: parseNumberInput,
+  protected readonly rawValue = transformedValue<number | null, string | null>(this.value, {
+    parse: raw => {
+      if (raw === null) return { value: null, error: { kind: 'parse' } };
+      return { value: raw === '' ? null : Number(raw) };
+    },
     format: value => value?.toString() ?? '',
   });
   protected readonly resolvedInputId = computed(() => this.inputId() || this.fieldContext?.controlId() || null);
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(
+    () =>
+      (this.invalid() || this.rawValue.parseErrors().length > 0) &&
+      (this.fieldContext?.validationVisible() ?? (this.touched() || this.left())),
+  );
   protected readonly normalizedStep = computed(() => {
     const step = this.step();
     return Number.isFinite(step) && step > 0 ? step : 1;
   });
 
-  protected readonly atMax = computed(() => {
-    const max = this.max();
-    const value = this.value();
-    return max != null && value != null && value >= max;
-  });
-  protected readonly atMin = computed(() => {
-    const min = this.min();
-    const value = this.value();
-    return min != null && value != null && value <= min;
-  });
-
-  protected readonly stepButtonClass =
-    'flex flex-1 items-center justify-center text-text-muted touch-manipulation transition-colors ' +
-    'hover:bg-surface-hover hover:text-text-strong ' +
-    'active:bg-[color-mix(in_srgb,var(--color-text)_14%,transparent)] active:text-text-strong ' +
-    'disabled:pointer-events-none disabled:opacity-40';
-
-  protected readonly clearButtonClass =
-    'pointer-events-auto mr-1 flex w-6 cursor-pointer items-center justify-center text-text-muted ' +
-    'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary ' +
-    'touch-manipulation transition-colors hover:text-text-strong ' +
-    'disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-10';
+  protected readonly clearButtonClass = cn(
+    '-mx-1 flex w-6 items-center justify-center self-stretch disabled:pointer-events-none disabled:opacity-40 pointer-coarse:-mx-3 pointer-coarse:w-10',
+    controlClearButtonClass,
+  );
 
   protected readonly showClear = computed(() => this.clearable() && !this.readonly());
-  protected readonly showSteppers = computed(() => this.steppers() && !this.readonly());
 
-  protected readonly inputPaddingClass = computed(() => {
-    const clear = this.showClear();
-    if (this.unit()) {
-      return clear ? 'pr-23 pointer-coarse:pr-39' : 'pr-16 pointer-coarse:pr-28';
-    }
-    if (this.showSteppers()) {
-      return clear ? 'pr-16 pointer-coarse:pr-33' : 'pr-9 pointer-coarse:pr-22';
-    }
-    return clear ? 'pr-8 pointer-coarse:pr-11' : '';
-  });
-  protected readonly inputClass = computed(() =>
+  protected readonly inputClass = computed(
+    () =>
+      `${appInputInnerVariants({ size: this.size() })} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`,
+  );
+  protected readonly boxClass = computed(() =>
     cn(
-      appInputVariants({ size: this.size() }),
-      '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
-      this.inputPaddingClass(),
+      appInputVariants({ size: this.size(), variant: this.variant() }),
+      'flex cursor-text items-center gap-2',
+      this.disabled() && 'pointer-events-none opacity-50',
       this.styleClass(),
     ),
   );
+  protected readonly focusInputFromBox = focusInputFromBox;
 
-  private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
-  protected onInput(input: HTMLInputElement): void {
-    if (this.disabled() || this.readonly()) {
-      input.value = this.rawValue();
-      return;
-    }
-    this.rawValue.set(input.value);
+  constructor() {
+    afterRenderEffect(() => {
+      const raw = this.rawValue();
+      if (raw === null) return;
+      const input = this.input().nativeElement;
+      if (input.value !== raw || input.validity.badInput) input.value = raw;
+    });
   }
 
-  protected nudge(direction: 1 | -1): void {
-    const base = this.value() ?? this.min() ?? 0;
-    this.value.set(this.roundToStep(this.clamp(base + direction * this.normalizedStep())));
+  protected onInput(input: HTMLInputElement): void {
+    this.left.set(false);
+    this.rawValue.set(input.validity.badInput ? null : input.value);
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    if (event.relatedTarget instanceof Node && this.host.nativeElement.contains(event.relatedTarget)) return;
+    this.left.set(true);
+    this.touch.emit();
   }
 
   protected clear(): void {
-    if (this.disabled() || this.readonly()) return;
-    this.touch.emit();
-    this.value.set(null);
-  }
-
-  protected onBlur(): void {
-    this.touch.emit();
-    if (this.rawValue.parseErrors().length > 0) {
-      this.rawValue.set(this.value()?.toString() ?? '');
-    }
-  }
-
-  private clamp(n: number): number {
-    const min = this.min();
-    const max = this.max();
-    if (min != null && n < min) return min;
-    if (max != null && n > max) return max;
-    return n;
-  }
-
-  private roundToStep(n: number): number {
-    const decimals = (String(this.normalizedStep()).split('.')[1] ?? '').length;
-    return decimals ? Number(n.toFixed(decimals)) : n;
+    this.rawValue.set('');
+    this.focus();
   }
 
   focus(options?: FocusOptions): void {
-    this.input()?.nativeElement.focus(options);
+    this.input().nativeElement.focus(options);
   }
-}
-
-function parseNumberInput(raw: string): ParseResult<number | null> {
-  const trimmed = raw.trim();
-  if (trimmed === '') return { value: null };
-
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed)) return { error: { kind: 'parse' } };
-
-  return { value: parsed };
 }

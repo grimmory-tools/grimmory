@@ -34,7 +34,6 @@ const SIDES: readonly {side: RangeSide; labelKey: string; unitLabelKey: string}[
             class="min-w-0 flex-1"
             size="sm"
             clearable
-            [steppers]="false"
             [inputId]="inputId(box.side)"
             [styleClass]="fileSize() ? joinedInputClass : ''"
             [value]="boxValue(box.side)"
