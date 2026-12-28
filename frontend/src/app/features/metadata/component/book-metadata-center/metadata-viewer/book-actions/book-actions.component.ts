@@ -16,7 +16,6 @@ import {
   bookReadAction,
   canAttachToAnotherBook,
   exceedsEmailSizeLimit,
-  isOnlyContentFile,
 } from '../../../../../book/data/book-actions';
 import {BookCommandService} from '../../../../../book/data/book-command.service';
 import {type BookDetail} from '../../../../../book/data/book-response.models';
@@ -60,7 +59,7 @@ export class BookActionsComponent {
   private readonly bookNavigationService = inject(BookNavigationService);
 
   readonly book = input.required<BookDetail>();
-  private readonly deletion = injectBookFileDeletion();
+  private readonly deleteFile = injectBookFileDeletion();
   protected readonly getDisplayFormat = getDisplayFormat;
   protected readonly formatFileSize = formatFileSize;
   protected readonly isAutoFetching = linkedSignal({
@@ -157,7 +156,7 @@ export class BookActionsComponent {
         items.push({
           label: `${format.bookType ?? 'File'} · ${formatFileSize(format)}`,
           icon: getFileIcon(format.bookType ?? null),
-          command: () => this.downloadAdditionalFile(book, format.id)
+          command: () => this.bookFileService.downloadFile(book, format)
         });
       });
     }
@@ -173,7 +172,7 @@ export class BookActionsComponent {
           label: `${truncateFileName(file.fileName, 20)} · ${formatFileSize(file)}`,
           icon: getFileIcon(extension),
           tooltipOptions: {tooltipLabel: file.fileName, tooltipPosition: 'left'},
-          command: () => this.downloadAdditionalFile(book, file.id)
+          command: () => this.bookFileService.downloadFile(book, file)
         });
       });
     }
@@ -268,15 +267,15 @@ export class BookActionsComponent {
     if (permissions.canDeleteBook) {
       const deleteFormatItems: MenuItem[] = [];
 
-      if (book.primaryFile) {
-        const extension = getFileExtension(book.primaryFile.filePath);
-        const isPrimaryOnly = isOnlyContentFile(book, book.primaryFile.id);
-        const truncatedName = truncateFileName(book.primaryFile.fileName, 25);
+      const primaryFile = book.primaryFile;
+      if (primaryFile) {
+        const extension = getFileExtension(primaryFile.filePath);
+        const truncatedName = truncateFileName(primaryFile.fileName, 25);
         deleteFormatItems.push({
-          label: `${truncatedName} (${formatFileSize(book.primaryFile)}) [Primary]`,
+          label: `${truncatedName} (${formatFileSize(primaryFile)}) [Primary]`,
           icon: getFileIcon(extension),
-          tooltipOptions: {tooltipLabel: book.primaryFile.fileName, tooltipPosition: 'left'},
-          command: () => this.deletion.deleteBookFile(book, book.primaryFile!.id, book.primaryFile!.fileName || 'file', true, isPrimaryOnly)
+          tooltipOptions: {tooltipLabel: primaryFile.fileName, tooltipPosition: 'left'},
+          command: () => this.deleteFile(book, primaryFile)
         });
       }
 
@@ -288,7 +287,7 @@ export class BookActionsComponent {
             label: `${truncatedName} (${formatFileSize(format)})`,
             icon: getFileIcon(extension),
             tooltipOptions: {tooltipLabel: format.fileName, tooltipPosition: 'left'},
-            command: () => this.deletion.deleteBookFile(book, format.id, format.fileName || 'file', false, false)
+            command: () => this.deleteFile(book, format)
           });
         });
       }
@@ -310,7 +309,7 @@ export class BookActionsComponent {
             label: `${truncatedName} (${formatFileSize(file)})`,
             icon: getFileIcon(extension),
             tooltipOptions: {tooltipLabel: file.fileName, tooltipPosition: 'left'},
-            command: () => this.deletion.deleteAdditionalFile(book.id, file.id, file.fileName || 'file')
+            command: () => this.deleteFile(book, file)
           });
         });
 
@@ -372,10 +371,6 @@ export class BookActionsComponent {
 
   download(book: BookDetail) {
     this.bookFileService.downloadFile(book);
-  }
-
-  downloadAdditionalFile(book: BookDetail, fileId: number) {
-    this.bookFileService.downloadAdditionalFile(book, fileId);
   }
 
   quickRefresh(bookId: number) {

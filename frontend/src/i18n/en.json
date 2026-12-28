@@ -2253,8 +2253,7 @@
       "title": "Book Details",
       "tabView": "Book Details",
       "tabEdit": "Edit Metadata",
-      "tabSearch": "Search Metadata",
-      "tabSidecar": "Sidecar"
+      "tabSearch": "Search Metadata"
     },
     "readingSessions": {
       "loading": "Loading reading sessions...",
@@ -2517,20 +2516,19 @@
       "exportTooltip": "Export current book metadata to a sidecar (.metadata.json) file",
       "importBtn": "Import from Sidecar",
       "importTooltip": "Import metadata from the sidecar file into Grimmory",
-      "noSidecarTitle": "No Sidecar File Found",
       "noSidecarDescription": "No sidecar metadata file exists for this book. Use the Export button to create one.",
       "generatedLabel": "Generated:",
       "versionLabel": "Version:",
       "byLabel": "By:",
       "coverFileLabel": "Cover file:",
+      "showContents": "Show contents",
       "loading": "Loading sidecar data...",
       "readFailed": "Could not load sidecar metadata. Please try again.",
       "syncStatusInSync": "In Sync",
       "syncStatusOutdated": "Outdated",
       "syncStatusConflict": "Conflict",
       "syncStatusMissing": "Missing",
-      "syncStatusNA": "N/A",
-      "syncStatusUnknown": "Unknown"
+      "syncStatusNA": "N/A"
     },
     "coverSearch": {
       "searchAudiobookCover": "Search Audiobook Cover",

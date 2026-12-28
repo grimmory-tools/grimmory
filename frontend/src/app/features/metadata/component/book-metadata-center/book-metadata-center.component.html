@@ -61,12 +61,5 @@
         </ng-template>
       </div>
     }
-    @if (canOpenTab(BookMetadataTab.Sidecar)) {
-      <div [appTabPanel]="BookMetadataTab.Sidecar" [class]="layout.panel" [preserveContent]="true">
-        <ng-template appTabContent>
-          <app-sidecar-viewer [book]="book()" />
-        </ng-template>
-      </div>
-    }
   </ng-template>
 </div>

@@ -111,7 +111,7 @@ describe('BookFileService', () => {
   });
 
   it('delegates direct, aggregate, and additional file downloads with derived filenames', () => {
-    const book: BookDetail = {
+    const book = {
       id: 5,
       libraryId: 1,
       libraryName: 'Library',
@@ -119,11 +119,11 @@ describe('BookFileService', () => {
       primaryFile: {id: 51, bookId: 5, book: true, folderBased: false, fileName: 'main.epub'},
       alternativeFormats: [{id: 52, bookId: 5, book: true, folderBased: false, fileName: 'alt.epub'}],
       supplementaryFiles: [{id: 53, bookId: 5, book: false, folderBased: false, fileName: 'notes.pdf'}],
-    };
+    } satisfies BookDetail;
 
     service.downloadFile(book);
     service.downloadAllFiles(book);
-    service.downloadAdditionalFile(book, 53);
+    service.downloadFile(book, book.supplementaryFiles[0]);
 
     expect(fileDownloadService.downloadFile).toHaveBeenNthCalledWith(
       1,

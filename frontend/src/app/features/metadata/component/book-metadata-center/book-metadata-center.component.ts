@@ -6,14 +6,12 @@ import {UserService} from '../../../settings/user-management/user.service';
 import {bookActionPermissions} from '../../../book/data/book-actions';
 import {filter, map, take} from 'rxjs/operators';
 import {BookQueryService} from '../../../book/data/book-query.service';
-import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {translateSignal, TranslocoPipe} from '@jsverse/transloco';
-import {LucideBook, LucideFileText, LucidePencil, LucideSearch, LucideX, type LucideIconData} from '@lucide/angular';
+import {LucideBook, LucidePencil, LucideSearch, LucideX, type LucideIconData} from '@lucide/angular';
 import {MetadataViewerComponent} from './metadata-viewer/metadata-viewer.component';
 import {MetadataEditorComponent} from './metadata-editor/metadata-editor.component';
 import {MetadataSearcherComponent} from './metadata-searcher/metadata-searcher.component';
-import {SidecarViewerComponent} from './sidecar-viewer/sidecar-viewer.component';
 import {injectQuery} from '@tanstack/angular-query';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {BookNavigationService} from '../../../book/service/book-navigation.service';
@@ -30,7 +28,6 @@ enum BookMetadataTab {
   View = 'view',
   Edit = 'edit',
   Match = 'match',
-  Sidecar = 'sidecar',
 }
 
 @Component({
@@ -50,7 +47,6 @@ enum BookMetadataTab {
     MetadataViewerComponent,
     MetadataEditorComponent,
     MetadataSearcherComponent,
-    SidecarViewerComponent,
     TranslocoPipe,
   ],
   styleUrls: ['./book-metadata-center.component.scss'],
@@ -60,7 +56,6 @@ export class BookMetadataCenterComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly bookQueryService = inject(BookQueryService);
   private readonly userService = inject(UserService);
-  private readonly appSettingsService = inject(AppSettingsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitle = inject(PageTitleService);
   private readonly bookNavigation = inject(BookNavigationService);
@@ -87,19 +82,10 @@ export class BookMetadataCenterComponent implements OnInit {
   });
   readonly canEditMetadata = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions).canEditMetadata);
-  get isPhysical(): boolean { return this.book()?.isPhysical ?? false; }
-  readonly isLocalStorage = computed(() => this.appSettingsService.appSettings()?.diskType === 'LOCAL');
-  get canShowSidecarTab(): boolean {
-    const settings = this.appSettingsService.appSettings();
-    const sidecarEnabled = settings?.metadataPersistenceSettings?.sidecarSettings?.enabled ?? false;
-
-    return this.canEditMetadata() && !this.isPhysical && this.isLocalStorage() && sidecarEnabled;
-  }
   private readonly tabConfigs: readonly {id: BookMetadataTab; label: () => string; icon: LucideIconData}[] = [
     {id: BookMetadataTab.View, label: translateSignal('metadata.center.tabView'), icon: LucideBook.icon},
     {id: BookMetadataTab.Edit, label: translateSignal('metadata.center.tabEdit'), icon: LucidePencil.icon},
     {id: BookMetadataTab.Match, label: translateSignal('metadata.center.tabSearch'), icon: LucideSearch.icon},
-    {id: BookMetadataTab.Sidecar, label: translateSignal('metadata.center.tabSidecar'), icon: LucideFileText.icon},
   ];
   private readonly openTabIds = computed(() => this.tabConfigs.filter(tab => this.canOpenTab(tab.id)).map(tab => tab.id));
   private readonly queryTab = this.config ? null : injectQueryTab(this.openTabIds, BookMetadataTab.View);
@@ -199,8 +185,6 @@ export class BookMetadataCenterComponent implements OnInit {
       case BookMetadataTab.Edit:
       case BookMetadataTab.Match:
         return this.canEditMetadata();
-      case BookMetadataTab.Sidecar:
-        return this.canShowSidecarTab;
       default:
         return false;
     }

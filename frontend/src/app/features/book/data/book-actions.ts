@@ -120,15 +120,6 @@ export function bookAllFiles(book: FilesBook): readonly BookFileEntry[] {
   return [...bookContentFiles(book), ...(book.supplementaryFiles ?? [])];
 }
 
-export function isOnlyContentFile(book: FilesBook, fileId: number): boolean {
-  const contentFiles = bookContentFiles(book);
-  return contentFiles.length === 1 && contentFiles[0].id === fileId;
-}
-
-export function canDetachBookFile(book: FilesBook, fileId: number): boolean {
-  return bookAllFiles(book).length > 1 && !isOnlyContentFile(book, fileId);
-}
-
 export function canAttachToAnotherBook(
   book: FilesBook,
   library: {readonly allowedFormats?: readonly BookFileType[]} | undefined,

@@ -1,0 +1,86 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.sidecar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6563rem;
+  padding: 0.6563rem;
+  background: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: 0.4375rem;
+}
+
+.sidecar-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6563rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.sidecar-icon {
+  font-size: 1.0938rem;
+  color: var(--text-color-secondary);
+  flex-shrink: 0;
+}
+
+.sidecar-text {
+  font-size: 0.7875rem;
+  color: var(--text-color);
+  min-width: 0;
+}
+
+.sidecar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.sync-status-tag {
+  font-size: var(--app-text-xs);
+  font-weight: 600;
+}
+
+.sidecar-details {
+  summary {
+    cursor: pointer;
+    font-size: 0.7875rem;
+    color: var(--text-color-secondary);
+  }
+
+  &[open] summary {
+    margin-bottom: 0.4375rem;
+  }
+}
+
+.sidecar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  margin-bottom: 0.4375rem;
+  font-size: 0.7rem;
+  color: var(--text-color-secondary);
+}
+
+.json-content {
+  margin: 0;
+  padding: 0.875rem;
+  background: var(--ground-background);
+  border: 1px solid var(--border-color);
+  border-radius: 0.4375rem;
+  font-family: 'SF Mono', Consolas, Monaco, Menlo, monospace;
+  font-size: 0.7rem;
+  line-height: 1.6;
+  color: var(--text-color);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 50vh;
+}
