@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { translateSignal } from '@jsverse/transloco';
 import { LucideX } from '@lucide/angular';
@@ -7,10 +8,17 @@ import { tagRemoveVariants, tagVariants, type TagColor, type TagSize } from './a
 @Component({
   selector: 'app-tag',
   standalone: true,
-  imports: [LucideX],
-  host: { class: 'inline-flex align-middle' },
+  imports: [LucideX, NgTemplateOutlet],
+  host: { class: 'inline-flex max-w-full align-middle' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #content>
+      <span class="inline-flex empty:hidden [&>svg]:size-[1em] [&>svg]:shrink-0"><ng-content select="svg" /></span>
+      @if (label()) {
+        <span class="min-w-0 truncate">{{ label() }}</span>
+      }
+      <ng-content />
+    </ng-template>
     @if (clickable()) {
       <button
         type="button"
@@ -20,11 +28,7 @@ import { tagRemoveVariants, tagVariants, type TagColor, type TagSize } from './a
         [style.border-color]="customBorder()"
         [attr.aria-label]="ariaLabel() || null"
         (click)="clicked.emit($event)">
-        <span class="inline-flex empty:hidden [&>svg]:size-[1em] [&>svg]:shrink-0"><ng-content select="svg" /></span>
-        @if (label()) {
-          <span>{{ label() }}</span>
-        }
-        <ng-content />
+        <ng-container [ngTemplateOutlet]="content" />
       </button>
     } @else {
       <span
@@ -32,11 +36,7 @@ import { tagRemoveVariants, tagVariants, type TagColor, type TagSize } from './a
         [style.background-color]="customBg()"
         [style.color]="customTextColor()"
         [style.border-color]="customBorder()">
-        <span class="inline-flex empty:hidden [&>svg]:size-[1em] [&>svg]:shrink-0"><ng-content select="svg" /></span>
-        @if (label()) {
-          <span>{{ label() }}</span>
-        }
-        <ng-content />
+        <ng-container [ngTemplateOutlet]="content" />
         @if (removable()) {
           <button
             type="button"

@@ -24,57 +24,53 @@ type AppAutocompleteSelectedDisplay = 'text' | 'tag';
         #origin
         [class]="boxClass()"
         (focusout)="markTouchedWhenFocusLeavesControl($event)"
-        (pointerdown)="focusInputOnPointerdown($event, input)">
+        (mousedown)="focusInputFromBox($event, input)">
         @if (selectedTags().length) {
           <app-autocomplete-selected-tags
             [tags]="selectedTags()"
             [size]="selectedTagSize()"
             [removable]="!isUnavailable()"
             [removeTagLabel]="removeTagLabel()"
-            (remove)="clearSelectedTag(input)" />
+            (remove)="clearSelectedTag()" />
         }
-        <input
-          ngCombobox
-          #cb="ngCombobox"
-          #input
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          [(value)]="query"
-          [readonly]="inputReadonly()"
-          [disabled]="disabled()"
-          [attr.id]="resolvedInputId()"
-          [attr.name]="name() || null"
-          [placeholder]="placeholderText()"
-          [attr.aria-label]="ariaLabel() || null"
-          [attr.aria-invalid]="showInvalid() ? 'true' : null"
-          [attr.aria-readonly]="inputReadonly() ? 'true' : null"
-          [attr.aria-busy]="pending() ? 'true' : null"
-          [attr.aria-describedby]="resolvedDescribedBy()"
-          [required]="required()"
-          (input)="onType(input.value)"
-          (focus)="onInputFocus()"
-          (keydown.enter)="onEnter($event)"
-          (blur)="onInputBlur()"
-          [class]="innerInputClass" />
-        <svg
-          lucideLoaderCircle
-          class="size-4 shrink-0 text-text-muted motion-reduce:animate-none"
-          [class.animate-spin]="pending()"
-          [class.invisible]="!pending()"
-          aria-hidden="true"></svg>
+        <span [class]="inputGroupClass()">
+          <input
+            ngCombobox
+            #cb="ngCombobox"
+            #input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [(value)]="query"
+            [readonly]="inputReadonly()"
+            [disabled]="disabled()"
+            [attr.id]="resolvedInputId()"
+            [attr.name]="name() || null"
+            [placeholder]="placeholderText()"
+            [attr.aria-label]="ariaLabel() || null"
+            [attr.aria-invalid]="showInvalid() ? 'true' : null"
+            [attr.aria-readonly]="inputReadonly() ? 'true' : null"
+            [attr.aria-busy]="loading() ? 'true' : null"
+            [attr.aria-describedby]="resolvedDescribedBy()"
+            [required]="required()"
+            (input)="onType(input.value)"
+            (focus)="onInputFocus()"
+            (keydown.enter)="onEnter($event)"
+            (blur)="onInputBlur()"
+            [class]="innerInputClass" />
+          <svg lucideLoaderCircle [class]="loaderClass()" aria-hidden="true"></svg>
+        </span>
       </div>
 
       <app-autocomplete-popup
         [combobox]="cb"
         [origin]="origin"
-        [open]="cb.expanded()"
         [disabled]="disabled()"
         [readonly]="readonly()"
-        [pending]="pending()"
+        [pending]="loading()"
         [loadingMore]="loadingMore()"
         [hasMore]="hasMore()"
-        [errored]="errored()"
+        [errored]="suggestionsErrored()"
         [suggestions]="normalizedSuggestions()"
         [emptyMessage]="emptyMessage()"
         [optionTemplate]="optionTemplate()?.template ?? null"
@@ -102,6 +98,7 @@ export class AppAutocompleteComponent extends AppAutocompleteBaseDirective imple
     source: () => ({ display: this.selectedDisplay(), label: this.selectedLabel() }),
     computation: ({ display, label }) => (display === 'tag' && label.trim() ? '' : label),
   });
+  private readonly selectionText = computed(() => (this.selectedDisplay() === 'tag' ? '' : this.selectedLabel()));
   protected readonly showSelectedTag = computed(() => this.selectedDisplay() === 'tag' && !!this.value().trim());
   protected readonly selectedTags = computed<readonly AppAutocompleteOption[]>(() =>
     this.showSelectedTag() ? [{ value: this.value(), label: this.selectedLabel() }] : [],
@@ -112,20 +109,15 @@ export class AppAutocompleteComponent extends AppAutocompleteBaseDirective imple
   protected onType(text: string): void {
     if (this.isUnavailable() || this.showSelectedTag()) return;
     if (this.selectedDisplay() !== 'tag' && (this.allowCustom() || !text.trim())) this.value.set(text);
-    this.complete.emit(text);
+    this.search(text);
   }
 
   protected onEnter(event: Event): void {
     if (this.isUnavailable() || this.selectedDisplay() !== 'tag' || this.showSelectedTag()) return;
     event.preventDefault();
     event.stopPropagation();
-    const active = this.popup()?.activeOption();
-    if (active) {
-      this.selectOption(active);
-      return;
-    }
     const trimmed = this.query().trim();
-    if (!trimmed) return;
+    if (!trimmed || this.popup()?.hasActiveOption()) return;
     const match = this.normalizedSuggestions().find((option) => option.label === trimmed);
     if (match) {
       this.selectOption(match);
@@ -140,27 +132,33 @@ export class AppAutocompleteComponent extends AppAutocompleteBaseDirective imple
   }
 
   protected onInputBlur(): void {
-    if (this.allowCustom()) return;
-
-    queueMicrotask(() => {
-      if (!this.allowCustom()) this.query.set(this.selectedLabel());
-    });
+    if (!this.allowCustom() && this.query() !== this.selectionText()) this.showSelection();
   }
 
   protected selectOption(option: AppAutocompleteOption): void {
     if (this.isUnavailable()) return;
     this.committedOption.set(option);
     this.value.set(option.value);
-    this.query.set(this.selectedDisplay() === 'tag' ? '' : option.label);
+    this.showSelection();
     this.closePopup();
   }
 
-  protected clearSelectedTag(input: HTMLInputElement): void {
+  reset(): void {
+    this.showSelection();
+    this.closePopup();
+  }
+
+  private showSelection(): void {
+    this.query.set(this.selectionText());
+    this.search('');
+  }
+
+  protected clearSelectedTag(): void {
     if (this.isUnavailable()) return;
     this.committedOption.set(null);
     this.value.set('');
     this.query.set('');
-    this.complete.emit('');
-    queueMicrotask(() => input.focus());
+    this.search('');
+    this.focus();
   }
 }

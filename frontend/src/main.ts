@@ -74,7 +74,7 @@ bootstrapApplication(AppComponent, {
         preset: Aura,
         options: {
           darkModeSelector: '.dark',
-          cssLayer: { name: 'optimus', order: 'theme, base, optimus, components, utilities' }
+          cssLayer: { name: 'optimus', order: 'cdk-resets, theme, base, optimus, components, utilities' }
         }
       }
     }), provideServiceWorker('ngsw-worker.js', {

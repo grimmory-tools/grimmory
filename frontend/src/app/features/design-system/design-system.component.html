@@ -402,6 +402,7 @@
     </div>
     <div class="max-w-md">
       <app-multi-autocomplete
+        reorderable
         [(value)]="tags"
         [suggestions]="filteredTags()"
         (complete)="filterTags($event)"
