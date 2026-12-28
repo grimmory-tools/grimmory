@@ -520,11 +520,6 @@
       "count": 2
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    }
-  },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.spec.ts": {
     "no-restricted-imports": {
       "count": 1

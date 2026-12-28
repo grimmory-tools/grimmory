@@ -72,10 +72,9 @@ describe('MetadataTabsComponent default tab selection', () => {
   }
 
   it('selects the series tab from book metadata before series contents load', () => {
-    const fixture = createFixture('Dune');
-    const component = fixture.componentInstance;
+    createFixture('Dune');
 
-    expect(component.activeTab()).toBe('series');
+    expect(document.querySelector('[role="tabpanel"]:not([inert]) app-book-series')).not.toBeNull();
   });
 });
 

@@ -19,14 +19,11 @@ export class BookSeriesComponent {
 
   readonly bookId = input.required<number>();
   readonly seriesName = input.required<string>();
-  readonly active = input.required<boolean>();
   readonly bookMenu = input.required<BookMenuComponent>();
   readonly openBook = output<number>();
 
-  protected readonly seriesQuery = injectInfiniteQuery(() => ({
-    ...this.bookQuery.infinitePage({facets: {series: {include: [this.seriesName()], exclude: []}}, sort: SERIES_SORT, size: ROW_SIZE}),
-    enabled: this.active(),
-  }));
+  protected readonly seriesQuery = injectInfiniteQuery(() =>
+    this.bookQuery.infinitePage({facets: {series: {include: [this.seriesName()], exclude: []}}, sort: SERIES_SORT, size: ROW_SIZE}));
   protected readonly seriesResults = createBrowseResults({
     query: this.seriesQuery,
     listKey: this.seriesName,

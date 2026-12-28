@@ -15,12 +15,9 @@ export class BookChaptersComponent {
   private readonly t = inject(TranslocoService);
 
   readonly bookId = input.required<number>();
-  readonly active = input.required<boolean>();
 
-  protected readonly audiobookInfoQuery = injectQuery(() => ({
-    ...this.readingQueries.audiobookInfo(this.bookId(), null),
-    enabled: this.active(),
-  }));
+  protected readonly audiobookInfoQuery = injectQuery(() =>
+    this.readingQueries.audiobookInfo(this.bookId(), null));
 
   formatDuration(ms: number): string {
     const totalSeconds = Math.floor(ms / 1000);
