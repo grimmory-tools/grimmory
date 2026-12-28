@@ -53,12 +53,12 @@
           <app-switch [formField]="deviceForm.kobo.convertToKepub" />
         </app-field>
 
-        <app-field [field]="deviceForm.kobo.markAsReading" label="Mark as reading at {{ model().kobo.markAsReading }}%" hint="1-10%.">
-          <app-slider [formField]="deviceForm.kobo.markAsReading" ariaLabel="Mark as reading threshold" />
+        <app-field [field]="deviceForm.kobo.markAsReading" label="Mark as reading at" hint="1-10%.">
+          <app-slider [formField]="deviceForm.kobo.markAsReading" [formatValue]="percent" ariaLabel="Mark as reading threshold" />
         </app-field>
 
-        <app-field [field]="deviceForm.kobo.markAsFinished" label="Mark as finished at {{ model().kobo.markAsFinished }}%" hint="90-100%.">
-          <app-slider [formField]="deviceForm.kobo.markAsFinished" ariaLabel="Mark as finished threshold" />
+        <app-field [field]="deviceForm.kobo.markAsFinished" label="Mark as finished at" hint="90-100%.">
+          <app-slider [formField]="deviceForm.kobo.markAsFinished" [formatValue]="percent" ariaLabel="Mark as finished threshold" />
         </app-field>
 
         <app-field [field]="deviceForm.kobo.conversionLimitMb" label="Conversion size limit" hint="1-250 MB.">

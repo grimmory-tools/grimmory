@@ -21,6 +21,7 @@ export const appCheckboxBoxVariants = cva(
     'peer-checked:hover:bg-primary-hover peer-checked:active:bg-primary-active ' +
     'peer-indeterminate:border-transparent peer-indeterminate:bg-primary dark:peer-indeterminate:bg-primary ' +
     'peer-indeterminate:hover:bg-primary-hover peer-indeterminate:active:bg-primary-active ' +
+    'peer-aria-invalid:border-danger ' +
     'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary',
   {
     variants: {
@@ -28,12 +29,8 @@ export const appCheckboxBoxVariants = cva(
         true: 'opacity-50',
         false: '',
       },
-      invalid: {
-        true: 'border-danger',
-        false: '',
-      },
     },
-    defaultVariants: { disabled: false, invalid: false },
+    defaultVariants: { disabled: false },
   },
 );
 

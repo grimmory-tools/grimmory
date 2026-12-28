@@ -10,20 +10,18 @@ export type AppRadioGroupSize = 'sm' | 'md' | 'lg';
 export const appRadioGroupRootVariants = cva('', {
   variants: {
     variant: {
-      list: 'flex flex-col gap-2',
-      card: 'flex flex-col gap-2',
-      segmented: cn(connectedGroupClass, 'items-stretch'),
+      list: 'flex flex-col gap-2 pointer-coarse:gap-0',
+      card: `flex flex-col divide-y divide-border overflow-hidden rounded-md border ${neutralControlBorderClass} bg-card shadow-control`,
+      segmented: cn(connectedGroupClass, 'max-w-full items-stretch'),
     },
   },
   defaultVariants: { variant: 'list' },
 });
 
 const cardOption =
-  'flex-row-reverse items-center justify-between gap-3 rounded-lg border ' +
-  `${neutralControlBorderClass} ` +
-  'bg-card px-4 py-3 shadow-control outline-hidden transition-[background-color,border-color] duration-150 ' +
-  'has-[input:checked]:border-primary/15 has-[input:checked]:bg-primary/10 dark:has-[input:checked]:border-primary/30 ' +
-  'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-primary';
+  'flex-row-reverse items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 ' +
+  'has-[input:checked]:bg-primary/10 has-[input:disabled]:*:opacity-50 ' +
+  'has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-primary';
 
 interface AppRadioGroupSegmentState {
   size: AppRadioGroupSize;
@@ -36,8 +34,8 @@ export function appRadioGroupSegmentClass(state: AppRadioGroupSegmentState): str
   return cn(
     buttonVariants({ tone: state.selected ? 'primary' : 'neutral', variant: 'soft', size: state.size }),
     connectedItemClass({ first: state.first, last: state.last }),
+    'min-w-0 flex-auto shrink',
     state.selected && 'app-cg-active',
-    'outline-hidden',
     'has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50',
     'has-[input:focus-visible]:z-10 has-[input:focus-visible]:outline-2',
     'has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-primary',
@@ -45,11 +43,11 @@ export function appRadioGroupSegmentClass(state: AppRadioGroupSegmentState): str
 }
 
 export const appRadioGroupOptionVariants = cva(
-  'relative flex cursor-pointer has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50',
+  'relative flex cursor-pointer has-[input:disabled]:cursor-not-allowed',
   {
     variants: {
       variant: {
-        list: 'items-start gap-2.5',
+        list: 'items-start gap-2.5 has-[input:disabled]:opacity-50 pointer-coarse:py-3',
         card: cardOption,
         segmented: '',
       },

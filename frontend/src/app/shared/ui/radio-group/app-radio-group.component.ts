@@ -39,7 +39,7 @@ let nextGroupId = 0;
   selector: 'app-radio-group',
   standalone: true,
   imports: [AppControlTransitionDirective, LucideDynamicIcon],
-  host: { class: 'block' },
+  host: { class: 'block min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -68,7 +68,7 @@ let nextGroupId = 0;
             @if (option.icon; as optionIcon) {
               <svg [lucideIcon]="optionIcon" [class]="segmentIconClass" aria-hidden="true"></svg>
             }
-            <span class="truncate leading-none">{{ option.label }}</span>
+            <span class="truncate leading-5">{{ option.label }}</span>
           } @else {
             <span appControlTransition [class]="dotClass()" aria-hidden="true"></span>
             <span [class]="textBlockClass()">
@@ -115,7 +115,7 @@ export class AppRadioGroupComponent<T> implements FormValueControl<T | null> {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
 
   protected readonly rootClass = computed(() =>

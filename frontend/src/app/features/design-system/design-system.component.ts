@@ -286,6 +286,7 @@ export class DesignSystemComponent {
   weightValue: number | null = 5;
   aspectRatioValue = 2.1;
   compressionValue = 70;
+  readonly percent = (value: number): string => `${value}%`;
   personalRating = 3.5;
   ratingValue = 4;
   checkboxAccepted = true;

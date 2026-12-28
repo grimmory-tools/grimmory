@@ -68,6 +68,7 @@ function createInitialModel(): DeviceFormModel {
 })
 export class DeviceFormExampleComponent {
   private readonly router = inject(Router);
+  readonly percent = (value: number): string => `${value}%`;
 
   readonly model = signal<DeviceFormModel>(createInitialModel());
   readonly deviceForm = form(this.model, path => {
