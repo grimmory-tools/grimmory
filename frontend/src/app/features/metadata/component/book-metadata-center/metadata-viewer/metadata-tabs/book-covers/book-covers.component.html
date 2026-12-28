@@ -1,34 +1,35 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
-  @let currentBook = book();
-  <div class="covers-tab-content">
-    <div class="covers-grid">
-      <div class="cover-item">
-        <div class="cover-label">
-          <i class="pi pi-book"></i> {{ t('ebookCover') }}
+  @if (bookQuery.data(); as currentBook) {
+    <div class="covers-tab-content">
+      <div class="covers-grid">
+        <div class="cover-item">
+          <div class="cover-label">
+            <i class="pi pi-book"></i> {{ t('ebookCover') }}
+          </div>
+          <app-cover
+            style="width: 200px; height: 280px;"
+            [src]="urlHelper.getCoverUrl(currentBook.id, currentBook.metadata?.coverUpdatedOn)"
+            [title]="currentBook.metadata?.title"
+            [authors]="currentBook.metadata?.authors ?? []"
+            size="lg"
+            [preview]="true"
+            [alt]="t('ebookCover')" />
         </div>
-        <app-cover
-          style="width: 200px; height: 280px;"
-          [src]="urlHelper.getCoverUrl(currentBook.id, currentBook.metadata?.coverUpdatedOn)"
-          [title]="currentBook.metadata?.title"
-          [authors]="currentBook.metadata?.authors ?? []"
-          size="lg"
-          [preview]="true"
-          [alt]="t('ebookCover')" />
-      </div>
-      <div class="cover-item">
-        <div class="cover-label audiobook">
-          <i class="pi pi-headphones"></i> {{ t('audiobookCover') }}
+        <div class="cover-item">
+          <div class="cover-label audiobook">
+            <i class="pi pi-headphones"></i> {{ t('audiobookCover') }}
+          </div>
+          <app-cover
+            class="square-cover"
+            style="width: 200px; height: 200px;"
+            [src]="urlHelper.getAudiobookCoverUrl(currentBook.id, currentBook.metadata?.audiobookCoverUpdatedOn)"
+            [title]="currentBook.metadata?.title"
+            [authors]="currentBook.metadata?.authors ?? []"
+            size="lg"
+            [preview]="true"
+            [alt]="t('audiobookCover')" />
         </div>
-        <app-cover
-          class="square-cover"
-          style="width: 200px; height: 200px;"
-          [src]="urlHelper.getAudiobookCoverUrl(currentBook.id, currentBook.metadata?.audiobookCoverUpdatedOn)"
-          [title]="currentBook.metadata?.title"
-          [authors]="currentBook.metadata?.authors ?? []"
-          size="lg"
-          [preview]="true"
-          [alt]="t('audiobookCover')" />
       </div>
     </div>
-  </div>
+  }
 </ng-container>

@@ -42,7 +42,6 @@ export class MultiBookMetadataEditorComponent {
   private readonly bookDetailQuery = injectQuery(() => ({
     ...this.bookQueryService.detail(this.currentBookId() ?? -1, {withDescription: true}),
     enabled: this.currentBookId() != null,
-    refetchOnWindowFocus: false,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly position = computed(() => ({current: this.currentIndex() + 1, total: this.bookIds.length}));

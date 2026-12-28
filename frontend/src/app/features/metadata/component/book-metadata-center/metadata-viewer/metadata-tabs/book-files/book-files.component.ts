@@ -6,10 +6,11 @@ import {Button} from '@openng/optimus-ui/button';
 import {Checkbox} from '@openng/optimus-ui/checkbox';
 import {Dialog} from '@openng/optimus-ui/dialog';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {injectMutation} from '@tanstack/angular-query';
+import {injectMutation, injectQuery} from '@tanstack/angular-query';
 import {bookActionPermissions, bookAllFiles, bookContentFiles} from '../../../../../../book/data/book-actions';
 import {BookCommandService} from '../../../../../../book/data/book-command.service';
-import {type BookDetail, type BookFileResponse} from '../../../../../../book/data/book-response.models';
+import {BookQueryService} from '../../../../../../book/data/book-query.service';
+import {type BookFileResponse} from '../../../../../../book/data/book-response.models';
 import {withLegacyBookCache} from '../../../../../../book/service/book-command-legacy-adapter';
 import {BookFileService} from '../../../../../../book/service/book-file.service';
 import {BookNavigationService} from '../../../../../../book/service/book-navigation.service';
@@ -39,11 +40,14 @@ import {formatFileSize, getFileExtension, getFileIcon, getFileTypeBgColor} from 
 export class BookFilesComponent {
   private readonly userService = inject(UserService);
   private readonly appSettingsService = inject(AppSettingsService);
+  private readonly bookQueries = inject(BookQueryService);
   private readonly bookCommands = inject(BookCommandService);
   protected readonly bookNavigation = inject(BookNavigationService);
   protected readonly bookFileService = inject(BookFileService);
 
-  readonly book = input.required<BookDetail>();
+  readonly bookId = input.required<number>();
+  protected readonly bookQuery = injectQuery(() =>
+    this.bookQueries.detail(this.bookId(), {withDescription: true}));
   protected readonly deleteFile = injectBookFileDeletion();
   protected readonly formatFileSize = formatFileSize;
   protected readonly getFileExtension = getFileExtension;
@@ -54,17 +58,22 @@ export class BookFilesComponent {
 
   protected readonly actionPermissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
-  protected readonly fileCount = computed(() => bookAllFiles(this.book()).length);
+  protected readonly fileCount = computed(() => {
+    const book = this.bookQuery.data();
+    return book ? bookAllFiles(book).length : 0;
+  });
   protected readonly showSidecar = computed(() => {
+    const book = this.bookQuery.data();
     const settings = this.appSettingsService.appSettings();
     return this.actionPermissions().canEditMetadata
-      && !this.book().isPhysical
-      && !!this.book().primaryFile
+      && !!book?.primaryFile
+      && !book.isPhysical
       && settings?.diskType === 'LOCAL'
       && (settings.metadataPersistenceSettings.sidecarSettings?.enabled ?? false);
   });
   protected readonly sections = computed(() => {
-    const book = this.book();
+    const book = this.bookQuery.data();
+    if (!book) return [];
     const {primaryFile, alternativeFormats, supplementaryFiles} = book;
     const {canManageLibrary} = this.actionPermissions();
     const canDetach = canManageLibrary && bookContentFiles(book).length > 1;

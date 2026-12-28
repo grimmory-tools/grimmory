@@ -40,7 +40,6 @@ export class MetadataReviewDialogComponent implements OnInit {
   private readonly bookDetailQuery = injectQuery(() => ({
     ...this.bookQueryService.detail(this.currentBookId() ?? -1, {withDescription: true}),
     enabled: this.currentBookId() != null,
-    refetchOnWindowFocus: false,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly loading = computed(() => this.currentBook() === null);
