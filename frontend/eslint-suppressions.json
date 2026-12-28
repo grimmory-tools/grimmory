@@ -123,14 +123,24 @@
       "count": 3
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.html": {
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/book-actions/book-actions.component.html": {
+    "@angular-eslint/template/no-non-null-assertion": {
+      "count": 5
+    }
+  },
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/comic-metadata/comic-metadata.component.html": {
+    "@angular-eslint/template/no-non-null-assertion": {
+      "count": 2
+    }
+  },
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/book-files/book-files.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
       "count": 4
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 58
+      "count": 51
     },
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 3

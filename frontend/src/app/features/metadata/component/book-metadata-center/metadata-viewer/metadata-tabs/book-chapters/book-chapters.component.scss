@@ -1,0 +1,136 @@
+.chapters-tab-content {
+  padding: 0.4375rem 0;
+}
+
+.chapters-loading {
+  display: flex;
+  justify-content: center;
+  padding: 1.75rem;
+  font-size: 1.3125rem;
+  color: var(--text-color-secondary);
+}
+
+.chapters-tech-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4375rem;
+  margin-bottom: 0.875rem;
+  font-size: 0.7rem;
+  color: var(--text-color-secondary);
+
+  .tech-info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.2188rem;
+    padding: 0.2188rem 0.5469rem;
+    background: var(--highlight-background);
+    border: 1px solid var(--border-color);
+    border-radius: 9999px;
+    white-space: nowrap;
+
+    i {
+      font-size: var(--app-text-xs);
+      color: var(--primary-color);
+    }
+  }
+}
+
+.chapters-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 0.4375rem;
+}
+
+.chapters-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--app-text-sm);
+
+  th, td {
+    padding: 0.5469rem 0.6563rem;
+    text-align: left;
+  }
+
+  thead tr {
+    background: var(--highlight-background);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--text-color-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border-color);
+    transition: background 0.15s ease;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background: var(--highlight-background);
+    }
+  }
+
+  td {
+    color: var(--text-color);
+  }
+
+  .chapter-num {
+    width: 2.625rem;
+    text-align: center;
+    color: var(--text-color-secondary);
+  }
+
+  .chapter-title {
+    min-width: 8.75rem;
+  }
+
+  .chapter-file {
+    min-width: 7rem;
+    color: var(--text-color-secondary);
+    font-size: 0.7rem;
+  }
+
+  .chapter-time {
+    width: 5.25rem;
+    font-family: monospace;
+    font-size: 0.7rem;
+    color: var(--text-color-secondary);
+    white-space: nowrap;
+  }
+}
+
+.chapters-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 1.75rem;
+  justify-content: center;
+  color: var(--text-color-secondary);
+  font-size: 0.7875rem;
+}
+
+@media (width <= 576px) {
+  .chapters-table {
+    font-size: 0.7rem;
+
+    th, td {
+      padding: 0.4375rem;
+    }
+
+    .chapter-file {
+      display: none;
+    }
+
+    .chapter-time {
+      width: auto;
+    }
+  }
+}

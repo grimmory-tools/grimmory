@@ -523,6 +523,11 @@
       "count": 2
     }
   },
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/book-actions/book-actions.component.ts": {
+    "anti-slop/require-safety-comment-for-type-assertion": {
+      "count": 2
+    }
+  },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1
@@ -534,11 +539,8 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
-    },
     "typescript/no-unnecessary-condition": {
-      "count": 7
+      "count": 5
     }
   },
   "src/app/features/metadata/component/book-metadata-center/sidecar-viewer/sidecar-viewer.component.spec.ts": {

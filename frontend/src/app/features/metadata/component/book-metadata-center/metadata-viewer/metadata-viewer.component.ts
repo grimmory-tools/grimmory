@@ -5,45 +5,26 @@ import type {BookProgressSource} from '../../../../book/data/book-command.models
 import {BookCommandService} from '../../../../book/data/book-command.service';
 import {legacyBookCachePatches, withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
 import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
-import {BookFileService} from '../../../../book/service/book-file.service';
 import {FormsModule} from '@angular/forms';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
 import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
 import {UserService} from '../../../../settings/user-management/user.service';
-import {SplitButton} from '@openng/optimus-ui/splitbutton';
-import {ConfirmationService, MenuItem} from '@openng/optimus-ui/api';
-import {DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
+import {ConfirmationService} from '@openng/optimus-ui/api';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
-import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {Router} from '@angular/router';
 import {Menu} from '@openng/optimus-ui/menu';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
-import {TieredMenu} from '@openng/optimus-ui/tieredmenu';
-import {BookDialogHelperService} from '../../../../book/service/book-dialog-helper.service';
-import {LibraryService} from '../../../../book/service/library.service';
 import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
 import {formatRangeToken} from '../../../../../shared/browse/facet-ranges';
-import {
-  bookActionPermissions,
-  bookAllFiles,
-  bookContentFiles,
-  bookGrimmoryProgress,
-  bookHasGrimmoryProgress,
-  bookReadAction,
-  canAttachToAnotherBook,
-  exceedsEmailSizeLimit,
-  isOnlyContentFile,
-} from '../../../../book/data/book-actions';
+import {bookGrimmoryProgress, bookHasGrimmoryProgress} from '../../../../book/data/book-actions';
 import {
   BOOK_READ_STATUSES,
   type BookDetail,
-  type BookDetailComicMetadata,
   type BookDetailMetadata,
-  type BookFileResponse,
   type BookFileType,
   type BookReadStatus,
 } from '../../../../book/data/book-response.models';
@@ -55,16 +36,15 @@ import {
   CLEAR_BOOK_READ_STATUS,
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
-import {BookNavigationService, type ReadOptions} from '../../../../book/service/book-navigation.service';
-import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {LanguageResolverService} from '../../../../../shared/service/language-resolver.service';
 import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-stepper.component';
-import {DeleteBookFileEvent, DeleteSupplementaryFileEvent, DetachBookFileEvent, DownloadAdditionalFileEvent, DownloadAllFilesEvent, DownloadEvent, MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
+import {MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
+import {BookActionsComponent} from './book-actions/book-actions.component';
+import {ComicMetadataComponent} from './comic-metadata/comic-metadata.component';
+import {formatFileSize, getDisplayFormat, getFileExtension, getFileTypeBgColor} from './book-file-display';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {AuthorQueryService} from '../../../../author/data/author-query.service';
-import {Dialog} from '@openng/optimus-ui/dialog';
-import {Checkbox} from '@openng/optimus-ui/checkbox';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
@@ -94,38 +74,21 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, SplitButton, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TieredMenu, TagComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, Dialog, Checkbox, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
+  imports: [Button, AppRatingComponent, FormsModule, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TagComponent, BookActionsComponent, ComicMetadataComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent {
   private readonly bookCommands = inject(BookCommandService);
-  private readonly metadataSourceCommands = inject(MetadataSourceCommandService);
   private readonly t = inject(TranslocoService);
-  private readonly libraryService = inject(LibraryService);
-  private readonly bookDialogHelperService = inject(BookDialogHelperService)
-  private readonly bookFileService = inject(BookFileService);
   private readonly authorQueries = inject(AuthorQueryService);
   private readonly queryClient = inject(QueryClient);
   protected urlHelper = inject(UrlHelperService);
   protected userService = inject(UserService);
   protected languageResolver = inject(LanguageResolverService);
-  private readonly appSettingsService = inject(AppSettingsService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
-  private readonly dialogRef = inject(DynamicDialogRef, { optional: true });
   private readonly catalog = inject(MetadataCatalogService);
-  private readonly bookNavigationService = inject(BookNavigationService);
   private readonly currentBook = signal<BookDetail | null>(null);
 
-  private readonly setPhysicalMutation = injectMutation(() => withLegacyBookCache(
-    this.bookCommands.setPhysical(), invalidateAllLegacyBooks));
-  private readonly deleteBooksMutation = injectMutation(() => withLegacyBookCache(
-    this.bookCommands.deleteBooks(), legacyBookCachePatches.deleteBooks));
-  private readonly detachFileMutation = injectMutation(() => withLegacyBookCache(
-    this.bookCommands.detachFile(), invalidateAllLegacyBooks));
-  private readonly deleteAdditionalFileMutation = injectMutation(() => withLegacyBookCache(
-    this.bookCommands.deleteAdditionalFile(), invalidateAllLegacyBooks));
-  private readonly refreshMetadataMutation = injectMutation(() => this.metadataSourceCommands.refreshMetadata());
-  private readonly quickSendMutation = injectMutation(() => this.bookCommands.quickSend());
   private readonly readStatusMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setReadStatus(), legacyBookCachePatches.readStatus));
   private readonly resetProgressMutation = injectMutation(() => withLegacyBookCache(
@@ -145,7 +108,6 @@ export class MetadataViewerComponent {
       return;
     }
 
-    this.isAutoFetching = false;
     this.selectedReadStatus = value.readStatus ?? 'UNREAD';
   }
 
@@ -154,24 +116,6 @@ export class MetadataViewerComponent {
   }
 
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
-  private readonly userState = this.userService.currentUser;
-  private readonly appSettings = this.appSettingsService.appSettings;
-  protected readonly actionPermissions = computed(() => bookActionPermissions(this.userState()?.permissions));
-  protected readonly hasContentFiles = computed(() => {
-    const book = this.currentBook();
-    return book !== null && bookContentFiles(book).length > 0;
-  });
-  protected readonly readButton = computed(() => {
-    const book = this.currentBook();
-    if (!book?.primaryFile) {
-      return null;
-    }
-    const action = bookReadAction(book);
-    return {
-      labelKey: `book.readAction.${action}.short`,
-      icon: action === 'read' ? 'pi pi-book' : 'pi pi-play',
-    };
-  });
   protected readonly grimmoryProgress = computed(() => {
     const book = this.currentBook();
     return book ? bookGrimmoryProgress(book) : null;
@@ -223,299 +167,19 @@ export class MetadataViewerComponent {
       : this.t.translate('metadata.viewer.ratingTooltip', {rating, reviews: reviewCount.toLocaleString()}, this.activeLang());
   }
 
-  readonly readMenuItems = computed<MenuItem[]>(() => {
-    const book = this.currentBook();
-    if (!book) {
-      return [];
-    }
-
-    const items: MenuItem[] = [];
-    const primaryType = book.primaryFile?.bookType;
-    if (primaryType === 'EPUB') {
-      items.push({
-        label: this.t.translate('metadata.viewer.menuStreamingReader'),
-        icon: 'pi pi-play',
-        command: () => this.bookNavigationService.readBook(book, {streaming: true})
-      });
-    }
-
-    const readableAlternatives = book.alternativeFormats?.filter(f =>
-      f.bookType && ['PDF', 'EPUB', 'FB2', 'MOBI', 'AZW3', 'CBX', 'AUDIOBOOK'].includes(f.bookType)
-    ) ?? [];
-    const uniqueAltTypes = [...new Set(readableAlternatives.map(f => f.bookType))];
-
-    if (uniqueAltTypes.length > 0 && items.length > 0) {
-      items.push({separator: true});
-    }
-
-    uniqueAltTypes.forEach(formatType => {
-      if (formatType === 'EPUB') {
-        items.push({
-          label: formatType,
-          icon: this.getFileIcon(formatType),
-          items: [
-            {
-              label: this.t.translate('metadata.viewer.menuStandardReader'),
-              icon: 'pi pi-book',
-              command: () => this.bookNavigationService.readBook(book, {bookType: formatType})
-            },
-            {
-              label: this.t.translate('metadata.viewer.menuStreamingReader'),
-              icon: 'pi pi-play',
-              command: () => this.bookNavigationService.readBook(book, {bookType: formatType, streaming: true})
-            }
-          ]
-        });
-        return;
-      }
-
-      items.push({
-        label: formatType,
-        icon: this.getFileIcon(formatType ?? null),
-        command: () => this.bookNavigationService.readBook(book, {bookType: formatType})
-      });
-    });
-
-    return items;
-  });
-  readonly downloadMenuItems = computed<MenuItem[]>(() => {
-    const book = this.currentBook();
-    if (!book || (!book.alternativeFormats?.length && !book.supplementaryFiles?.length)) {
-      return [];
-    }
-
-    const items: MenuItem[] = [];
-
-    if (book.alternativeFormats?.length) {
-      book.alternativeFormats.forEach(format => {
-        items.push({
-          label: `${format.bookType ?? 'File'} · ${this.formatFileSize(format)}`,
-          icon: this.getFileIcon(format.bookType ?? null),
-          command: () => this.downloadAdditionalFile(book, format.id)
-        });
-      });
-    }
-
-    if (book.alternativeFormats?.length && book.supplementaryFiles?.length) {
-      items.push({separator: true});
-    }
-
-    if (book.supplementaryFiles?.length) {
-      book.supplementaryFiles.forEach(file => {
-        const extension = this.getFileExtension(file.filePath);
-        items.push({
-          label: `${this.truncateFileName(file.fileName, 20)} · ${this.formatFileSize(file)}`,
-          icon: this.getFileIcon(extension),
-          tooltipOptions: {tooltipLabel: file.fileName, tooltipPosition: 'left'},
-          command: () => this.downloadAdditionalFile(book, file.id)
-        });
-      });
-    }
-
-    return items;
-  });
-  readonly otherItems = computed<MenuItem[]>(() => {
-    const book = this.currentBook();
-    const appSettings = this.appSettings();
-    if (!book || !this.userState()) {
-      return [];
-    }
-
-    const permissions = this.actionPermissions();
-    const items: MenuItem[] = [];
-
-    items.push({
-      label: this.t.translate('metadata.viewer.menuShelf'),
-      icon: 'pi pi-folder',
-      command: () => {
-        void this.assignShelf(book).catch(() => undefined);
-      }
-    });
-
-    if (permissions.canManageLibrary) {
-      const isPhysical = book.isPhysical ?? false;
-      items.push({
-        label: isPhysical
-          ? this.t.translate('metadata.viewer.menuUnmarkPhysical')
-          : this.t.translate('metadata.viewer.menuMarkPhysical'),
-        icon: isPhysical ? 'pi pi-times-circle' : 'pi pi-book',
-        command: () => {
-          this.setPhysicalMutation.mutate({bookId: book.id, physical: !isPhysical});
-        }
-      });
-    }
-
-    if (permissions.canUpload) {
-      items.push({
-        label: this.t.translate('metadata.viewer.menuUploadFile'),
-        icon: 'pi pi-upload',
-        command: () => {
-          void this.bookDialogHelperService.openAdditionalFileUploaderDialog(book).catch(() => undefined);
-        },
-      });
-    }
-
-    if (permissions.canOrganizeFiles && appSettings?.diskType === 'LOCAL') {
-      items.push({
-        label: this.t.translate('metadata.viewer.menuOrganizeFiles'),
-        icon: 'pi pi-arrows-h',
-        command: () => {
-          void this.openFileMoverDialog(book.id).catch(() => undefined);
-        },
-      });
-    }
-
-    const hasFiles = this.hasContentFiles();
-
-    if (hasFiles && permissions.canEmailBook) {
-      items.push({
-        label: this.t.translate('metadata.viewer.menuSendBook'),
-        icon: 'pi pi-send',
-        items: [
-          {
-            label: this.t.translate('metadata.viewer.menuQuickSend'),
-            icon: 'pi pi-bolt',
-            command: () => this.quickSend(book)
-          },
-          {
-            label: this.t.translate('metadata.viewer.menuCustomSend'),
-            icon: 'pi pi-cog',
-            command: () => {
-              void this.bookDialogHelperService.openCustomSendDialog(book).catch(() => undefined);
-            }
-          }
-        ]
-      });
-    }
-
-    const library = this.libraryService.findLibraryById(book.libraryId);
-    if (permissions.canManageLibrary && canAttachToAnotherBook(book, library)) {
-      items.push({
-        label: this.t.translate('metadata.viewer.menuAttachToAnotherBook'),
-        icon: 'pi pi-link',
-        command: () => {
-          void this.bookDialogHelperService.openBookFileAttacherDialog(book).catch(() => undefined);
-        },
-      });
-    }
-
-    if (permissions.canDeleteBook) {
-      const deleteFormatItems: MenuItem[] = [];
-
-      if (book.primaryFile) {
-        const extension = this.getFileExtension(book.primaryFile.filePath);
-        const isPrimaryOnly = isOnlyContentFile(book, book.primaryFile.id);
-        const truncatedName = this.truncateFileName(book.primaryFile.fileName, 25);
-        deleteFormatItems.push({
-          label: `${truncatedName} (${this.formatFileSize(book.primaryFile)}) [Primary]`,
-          icon: this.getFileIcon(extension),
-          tooltipOptions: {tooltipLabel: book.primaryFile.fileName, tooltipPosition: 'left'},
-          command: () => this.deleteBookFile(book, book.primaryFile!.id, book.primaryFile!.fileName || 'file', true, isPrimaryOnly)
-        });
-      }
-
-      if (book.alternativeFormats?.length) {
-        book.alternativeFormats.forEach(format => {
-          const extension = this.getFileExtension(format.filePath);
-          const truncatedName = this.truncateFileName(format.fileName, 25);
-          deleteFormatItems.push({
-            label: `${truncatedName} (${this.formatFileSize(format)})`,
-            icon: this.getFileIcon(extension),
-            tooltipOptions: {tooltipLabel: format.fileName, tooltipPosition: 'left'},
-            command: () => this.deleteBookFile(book, format.id, format.fileName || 'file', false, false)
-          });
-        });
-      }
-
-      if (deleteFormatItems.length > 0) {
-        items.push({
-          label: this.t.translate('metadata.viewer.menuDeleteFileFormats'),
-          icon: 'pi pi-file',
-          items: deleteFormatItems
-        });
-      }
-
-      if (book.supplementaryFiles?.length) {
-        const deleteSupplementaryItems: MenuItem[] = [];
-        book.supplementaryFiles.forEach(file => {
-          const extension = this.getFileExtension(file.filePath);
-          const truncatedName = this.truncateFileName(file.fileName, 25);
-          deleteSupplementaryItems.push({
-            label: `${truncatedName} (${this.formatFileSize(file)})`,
-            icon: this.getFileIcon(extension),
-            tooltipOptions: {tooltipLabel: file.fileName, tooltipPosition: 'left'},
-            command: () => this.deleteAdditionalFile(book.id, file.id, file.fileName || 'file')
-          });
-        });
-
-        items.push({
-          label: this.t.translate('metadata.viewer.menuDeleteSupplementaryFiles'),
-          icon: 'pi pi-paperclip',
-          items: deleteSupplementaryItems
-        });
-      }
-
-      const allFileNames = bookAllFiles(book).flatMap(file => file.fileName ? [file.fileName] : []);
-
-      const isPhysical = !hasFiles;
-      const fileListMessage = allFileNames.length > 0
-        ? `\n\nThe following files will be permanently deleted:\n• ${allFileNames.join('\n• ')}`
-        : '';
-
-      const deleteLabel = isPhysical ? this.t.translate('metadata.viewer.menuDeleteBook') : this.t.translate('metadata.viewer.menuDeleteBookAllFiles');
-      const deleteMessage = isPhysical
-        ? this.t.translate('metadata.viewer.confirm.deleteBookMessage', { title: book.metadata?.title })
-        : this.t.translate('metadata.viewer.confirm.deleteBookAllFilesMessage', { title: book.metadata?.title, fileList: fileListMessage });
-      const deleteAcceptLabel = isPhysical ? this.t.translate('common.delete') : this.t.translate('metadata.viewer.confirm.deleteEverythingBtn');
-
-      items.push({
-        label: deleteLabel,
-        icon: 'pi pi-trash',
-        command: () => {
-          this.confirmationService.confirm({
-            message: deleteMessage,
-            header: deleteLabel,
-            icon: 'pi pi-exclamation-triangle',
-            acceptIcon: 'pi pi-trash',
-            rejectIcon: 'pi pi-times',
-            acceptLabel: deleteAcceptLabel,
-            rejectLabel: this.t.translate('common.cancel'),
-            acceptButtonStyleClass: 'p-button-danger',
-            rejectButtonStyleClass: 'p-button-outlined',
-            accept: () => {
-              this.deleteBooksMutation.mutate({bookIds: [book.id]}, {
-                onSuccess: () => {
-                  if (this.dialogRef) {
-                    this.dialogRef.close();
-                  } else {
-                    void this.router.navigate(['/dashboard']);
-                  }
-                },
-              });
-            }
-          });
-        },
-      });
-    }
-
-    return items;
-  });
   isExpanded = false;
   protected readonly tagLimit = 6;
+  readonly formatFileSize = formatFileSize;
+  readonly getDisplayFormat = getDisplayFormat;
+  readonly getFileTypeBgColor = getFileTypeBgColor;
   protected readonly genresExpanded = signal(false);
   protected readonly moodsExpanded = signal(false);
   protected readonly tagsExpanded = signal(false);
   isComicSectionExpanded = true;
   showFilePath = false;
-  isAutoFetching = false;
   selectedReadStatus: BookReadStatus = 'UNREAD';
   readonly isEditingDateFinished = signal(false);
   editDateFinished: Date | null = null;
-  showDetachDialog = false;
-  detachCopyMetadata = true;
-  private detachBookId = 0;
-  private detachFileId = 0;
-  detachFileName = '';
 
   readStatusOptions = BOOK_READ_STATUSES.map(status => ({
     value: status,
@@ -529,131 +193,6 @@ export class MetadataViewerComponent {
 
   sanitizeDescription(html: string | null | undefined): string {
     return html ? DOMPurify.sanitize(html) : '';
-  }
-
-  protected readBook(book: BookDetail, options?: ReadOptions): void {
-    this.bookNavigationService.readBook(book, options);
-  }
-
-  download(book: BookDetail) {
-    this.bookFileService.downloadFile(book);
-  }
-
-  downloadAdditionalFile(book: BookDetail, fileId: number) {
-    this.bookFileService.downloadAdditionalFile(book, fileId);
-  }
-
-  // Event handlers for MetadataTabsComponent
-  onDownloadBook(event: DownloadEvent): void {
-    this.download(event.book);
-  }
-
-  onDownloadFile(event: DownloadAdditionalFileEvent): void {
-    this.downloadAdditionalFile(event.book, event.fileId);
-  }
-
-  onDownloadAllFiles(event: DownloadAllFilesEvent): void {
-    this.bookFileService.downloadAllFiles(event.book);
-  }
-
-  onDeleteBookFile(event: DeleteBookFileEvent): void {
-    this.deleteBookFile(event.book, event.fileId, event.fileName, event.isPrimary, event.isOnlyFormat);
-  }
-
-  onDeleteSupplementaryFile(event: DeleteSupplementaryFileEvent): void {
-    this.deleteAdditionalFile(event.bookId, event.fileId, event.fileName);
-  }
-
-  onDetachBookFile(event: DetachBookFileEvent): void {
-    this.detachBookId = event.book.id;
-    this.detachFileId = event.fileId;
-    this.detachFileName = event.fileName;
-    this.detachCopyMetadata = true;
-    this.showDetachDialog = true;
-  }
-
-  confirmDetach(): void {
-    this.showDetachDialog = false;
-    this.detachFileMutation.mutate({
-      bookId: this.detachBookId,
-      fileId: this.detachFileId,
-      copyMetadata: this.detachCopyMetadata,
-    });
-  }
-
-  deleteAdditionalFile(bookId: number, fileId: number, fileName: string) {
-    this.confirmationService.confirm({
-      message: this.t.translate('metadata.viewer.confirm.deleteSupplementaryMessage', { fileName }),
-      header: this.t.translate('metadata.viewer.confirm.deleteSupplementaryHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptIcon: 'pi pi-trash',
-      rejectIcon: 'pi pi-times',
-      rejectButtonStyleClass: 'p-button-secondary',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.deleteAdditionalFileMutation.mutate({bookId, fileId}),
-    });
-  }
-
-  deleteBookFile(book: BookDetail, fileId: number, fileName: string, isPrimary: boolean, isOnlyFormat: boolean) {
-    let message: string;
-    let header: string;
-
-    if (isOnlyFormat) {
-      message = this.t.translate('metadata.viewer.confirm.deleteOnlyFormatMessage', { fileName });
-      header = this.t.translate('metadata.viewer.confirm.deleteOnlyFormatHeader');
-    } else if (isPrimary) {
-      message = this.t.translate('metadata.viewer.confirm.deletePrimaryFormatMessage', { fileName });
-      header = this.t.translate('metadata.viewer.confirm.deletePrimaryFormatHeader');
-    } else {
-      message = this.t.translate('metadata.viewer.confirm.deleteAltFormatMessage', { fileName });
-      header = this.t.translate('metadata.viewer.confirm.deleteAltFormatHeader');
-    }
-
-    this.confirmationService.confirm({
-      message,
-      header,
-      icon: 'pi pi-exclamation-triangle',
-      acceptIcon: 'pi pi-trash',
-      rejectIcon: 'pi pi-times',
-      acceptLabel: this.t.translate('metadata.viewer.confirm.deleteFileBtn'),
-      rejectLabel: this.t.translate('common.cancel'),
-      rejectButtonStyleClass: 'p-button-secondary',
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.deleteAdditionalFileMutation.mutate({bookId: book.id, fileId}),
-    });
-  }
-
-  quickRefresh(bookId: number) {
-    this.isAutoFetching = true;
-
-    this.refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [bookId]});
-
-    setTimeout(() => {
-      this.isAutoFetching = false;
-    }, 15000);
-  }
-
-  quickSend(book: BookDetail) {
-    const doSend = () => this.quickSendMutation.mutate({bookId: book.id});
-
-    if (exceedsEmailSizeLimit(book.primaryFile)) {
-      this.confirmationService.confirm({
-        message: this.t.translate('metadata.viewer.confirm.largeFileMessage'),
-        header: this.t.translate('metadata.viewer.confirm.largeFileHeader'),
-        icon: 'pi pi-exclamation-triangle',
-        acceptLabel: this.t.translate('metadata.viewer.confirm.sendAnyway'),
-        rejectLabel: this.t.translate('common.cancel'),
-        acceptButtonProps: { severity: 'warn' },
-        rejectButtonProps: { severity: 'secondary' },
-        accept: doSend,
-      });
-    } else {
-      doSend();
-    }
-  }
-
-  async assignShelf(book: BookDetail) {
-    await this.bookDialogHelperService.openShelfAssignerDialog(book, null);
   }
 
   updateReadStatus(status: BookReadStatus): void {
@@ -744,7 +283,7 @@ export class MetadataViewerComponent {
   }
 
   goToFileType(filePath: string | undefined): void {
-    const fileType = this.getFileExtension(filePath);
+    const fileType = getFileExtension(filePath);
     if (fileType) {
       let filterValue = fileType.toUpperCase();
       if (['CBR', 'CBZ', 'CB7', 'CBT'].includes(filterValue)) {
@@ -814,51 +353,6 @@ export class MetadataViewerComponent {
     return locks.length > 0 && locks.every(([, value]) => value === true);
   }
 
-  formatFileSize(fileInfo: Pick<BookFileResponse, 'fileSizeKb'> | null | undefined): string {
-    const sizeKb = fileInfo?.fileSizeKb;
-    if (sizeKb == null) return '-';
-
-    const units = ['KB', 'MB', 'GB', 'TB'];
-    let size = sizeKb;
-    let unitIndex = 0;
-
-    while (size >= 1024 && unitIndex < units.length - 1) {
-      size /= 1024;
-      unitIndex++;
-    }
-
-    const decimals = size >= 100 ? 0 : size >= 10 ? 1 : 2;
-    return `${size.toFixed(decimals)} ${units[unitIndex]}`;
-  }
-
-  truncateFileName(fileName: string | undefined, maxLength: number = 30): string {
-    if (!fileName) return '';
-    if (fileName.length <= maxLength) return fileName;
-
-    const lastDotIndex = fileName.lastIndexOf('.');
-    if (lastDotIndex === -1) {
-      // No extension - just truncate
-      return fileName.substring(0, maxLength - 3) + '...';
-    }
-
-    const extension = fileName.substring(lastDotIndex);
-    const nameWithoutExt = fileName.substring(0, lastDotIndex);
-    const availableLength = maxLength - extension.length - 3; // 3 for "..."
-
-    if (availableLength <= 0) {
-      return '...' + extension;
-    }
-
-    return nameWithoutExt.substring(0, availableLength) + '...' + extension;
-  }
-
-  getFileExtension(filePath?: string): string | null {
-    if (!filePath) return null;
-    const parts = filePath.split('.');
-    if (parts.length < 2) return null;
-    return parts.pop()?.toUpperCase() || null;
-  }
-
   getUniqueAlternativeFormatTypes(book: BookDetail): BookFileType[] {
     if (!book.alternativeFormats?.length) return [];
     const primaryType = book.primaryFile?.bookType;
@@ -871,54 +365,17 @@ export class MetadataViewerComponent {
     return [...uniqueTypes];
   }
 
-  getDisplayFormat(bookFile?: BookFileResponse | null): string | null {
-    if (bookFile?.extension) {
-      return bookFile.extension.toUpperCase();
-    }
-    return this.getFileExtension(bookFile?.filePath);
-  }
-
   getUniqueAlternativeFormats(book: BookDetail): string[] {
     if (!book.alternativeFormats?.length) return [];
-    const primaryFormat = this.getDisplayFormat(book.primaryFile);
+    const primaryFormat = getDisplayFormat(book.primaryFile);
     const uniqueFormats = new Set<string>();
     for (const format of book.alternativeFormats) {
-      const formatType = this.getDisplayFormat(format);
+      const formatType = getDisplayFormat(format);
       if (formatType && formatType !== primaryFormat) {
         uniqueFormats.add(formatType);
       }
     }
     return [...uniqueFormats];
-  }
-
-  getFileIcon(fileType: string | null): string {
-    if (!fileType) return 'pi pi-file';
-    switch (fileType.toLowerCase()) {
-      case 'pdf':
-        return 'pi pi-file-pdf';
-      case 'epub':
-      case 'mobi':
-      case 'azw3':
-        return 'pi pi-book';
-      case 'cbz':
-      case 'cbr':
-      case 'cbx':
-        return 'pi pi-image';
-      case 'audiobook':
-      case 'm4b':
-      case 'm4a':
-      case 'mp3':
-      case 'opus':
-        return 'pi pi-headphones';
-      default:
-        return 'pi pi-file';
-    }
-  }
-
-  getFileTypeBgColor(fileType: string | null | undefined): string {
-    if (!fileType) return 'var(--p-gray-500)';
-    const type = fileType.toLowerCase();
-    return `var(--book-type-${type}-color, var(--p-gray-500))`;
   }
 
   getStatusColor(status: string | null | undefined): TagColor {
@@ -1011,83 +468,11 @@ export class MetadataViewerComponent {
     this.editDateFinished = null;
   }
 
-  async openFileMoverDialog(bookId: number) {
-    await this.bookDialogHelperService.openFileMoverDialog(new Set([bookId]));
-  }
-
   getBookCoverUrl(book: BookDetail): string | null {
     const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
     return isAudiobook
       ? this.urlHelper.getAudiobookCoverUrl(book.id, book.metadata?.audiobookCoverUpdatedOn)
       : this.urlHelper.getCoverUrl(book.id, book.metadata?.coverUpdatedOn);
-  }
-
-  // Comic metadata helpers
-  isComicBook(book: BookDetail): boolean {
-    return book?.primaryFile?.bookType === 'CBX';
-  }
-
-  hasComicMetadata(book: BookDetail): boolean {
-    const comic = book?.metadata?.comicMetadata;
-    if (!comic) return false;
-    return !!(
-      comic.issueNumber ||
-      comic.volumeName ||
-      comic.storyArc ||
-      comic.characters?.length ||
-      comic.teams?.length ||
-      comic.locations?.length ||
-      comic.pencillers?.length ||
-      comic.inkers?.length ||
-      comic.colorists?.length ||
-      comic.letterers?.length ||
-      comic.coverArtists?.length ||
-      comic.editors?.length ||
-      comic.manga ||
-      comic.blackAndWhite ||
-      comic.webLink ||
-      comic.notes
-    );
-  }
-
-  hasAnyCreators(comic: BookDetailComicMetadata): boolean {
-    return !!(
-      comic.pencillers?.length ||
-      comic.inkers?.length ||
-      comic.colorists?.length ||
-      comic.letterers?.length ||
-      comic.coverArtists?.length ||
-      comic.editors?.length
-    );
-  }
-
-  formatWebLink(url: string): string {
-    if (!url) return '';
-    try {
-      const parsed = new URL(url);
-      const path = parsed.pathname.length > 30
-        ? parsed.pathname.substring(0, 30) + '...'
-        : parsed.pathname;
-      return parsed.hostname + path;
-    } catch {
-      return url.length > 50 ? url.substring(0, 50) + '...' : url;
-    }
-  }
-
-  goToCharacter(character: string): void {
-    this.navigateToFilteredBooks('comic_character', character);
-  }
-
-  goToTeam(team: string): void {
-    this.navigateToFilteredBooks('comic_team', team);
-  }
-
-  goToLocation(location: string): void {
-    this.navigateToFilteredBooks('comic_location', location);
-  }
-
-  goToCreator(name: string, role: string): void {
-    this.navigateToFilteredBooks('comic_creator', `${name}:${role}`);
   }
 
   // Audiobook metadata helpers

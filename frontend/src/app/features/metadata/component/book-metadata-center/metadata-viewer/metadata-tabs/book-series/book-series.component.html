@@ -1,0 +1,7 @@
+<app-book-row
+  [cards]="seriesCards()"
+  [status]="seriesResults.status()"
+  [bookMenu]="bookMenu()"
+  (retry)="seriesResults.retryInitial()"
+  (opened)="openBook.emit($event.id)"
+  (renderedRange)="seriesResults.onRenderedRange($event)" />

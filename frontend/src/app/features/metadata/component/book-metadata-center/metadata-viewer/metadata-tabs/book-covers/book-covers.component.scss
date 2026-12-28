@@ -1,0 +1,46 @@
+.covers-tab-content {
+  padding: 0.875rem 0;
+}
+
+.covers-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem;
+  justify-content: center;
+
+  @media (width >= 768px) {
+    justify-content: flex-start;
+  }
+}
+
+.cover-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6563rem;
+
+  .square-cover {
+    border-radius: 0.4375rem;
+  }
+}
+
+.cover-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: var(--app-text-sm);
+  font-weight: 600;
+  color: var(--primary-color);
+  padding: 0.2188rem 0.6563rem;
+  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+  border-radius: 0.4375rem;
+
+  i {
+    font-size: var(--app-text-base);
+  }
+
+  &.audiobook {
+    color: var(--purple-500);
+    background: color-mix(in srgb, var(--purple-500) 15%, transparent);
+  }
+}

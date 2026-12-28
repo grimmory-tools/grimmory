@@ -1,0 +1,6 @@
+<app-book-row
+  [cards]="similarCards()"
+  [status]="similarQuery.status()"
+  [bookMenu]="bookMenu()"
+  (retry)="similarQuery.refetch()"
+  (opened)="openBook.emit($event.id)" />

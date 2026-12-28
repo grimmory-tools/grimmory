@@ -6,7 +6,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {BookMetadataManageService} from '../../../../../book/service/book-metadata-manage.service';
 import {BookNavigationService} from '../../../../../book/service/book-navigation.service';
 import {BookMenuComponent} from '../../../../../book/components/book-menu/book-menu.component';
-import {BookRowComponent} from '../../../../../book/components/book-row/book-row.component';
+import {BookSeriesComponent} from './book-series/book-series.component';
 import {BookQueryService} from '../../../../../book/data/book-query.service';
 import {ReadingQueryService} from '../../../../../reading/data/reading-query.service';
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
@@ -53,7 +53,7 @@ describe('MetadataTabsComponent default tab selection', () => {
     });
 
     TestBed.overrideComponent(MetadataTabsComponent, {
-      remove: {imports: [BookMenuComponent, BookRowComponent]},
+      remove: {imports: [BookMenuComponent, BookSeriesComponent]},
       add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
     });
 
