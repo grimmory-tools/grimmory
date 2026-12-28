@@ -311,20 +311,20 @@ class AdditionalFileServiceTest {
     }
 
     @Test
-    void deleteAdditionalFile_WhenFileIsPrimaryBookFile_ShouldThrowException() {
-        Long bookId = 100L;
-        Long fileId = 1L;
-        bookEntity.setBookFiles(Set.of(fileEntity));
-        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(fileId, bookId)).thenReturn(Optional.of(fileEntity));
+    void deleteAdditionalFile_WhenFileIsPrimaryBookFile_ShouldLeaveRemainingFiles() {
+        BookFileEntity supplement = createBookFile(0L, "map.pdf");
+        supplement.setBookFormat(false);
+        BookFileEntity alternative = createBookFile(2L, "book.epub");
+        bookEntity.setBookFiles(new HashSet<>(Set.of(supplement, fileEntity, alternative)));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(1L, 100L)).thenReturn(Optional.of(fileEntity));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(2L, 100L)).thenReturn(Optional.of(alternative));
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> additionalFileService.deleteAdditionalFile(bookId, fileId)
-        );
+        additionalFileService.deleteAdditionalFile(100L, 1L);
+        assertEquals(alternative, bookEntity.getPrimaryBookFile());
 
-        assertEquals("Primary book file cannot be processed as an additional file: 1", exception.getMessage());
-        verify(additionalFileRepository, never()).delete(any());
-        verify(monitoringRegistrationService, never()).unregisterSpecificPath(any());
+        additionalFileService.deleteAdditionalFile(100L, 2L);
+        assertNull(bookEntity.getPrimaryBookFile());
+        assertEquals(Set.of(supplement), bookEntity.getBookFiles());
     }
 
     @Test
