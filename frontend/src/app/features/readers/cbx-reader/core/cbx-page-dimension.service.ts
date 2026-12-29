@@ -2,7 +2,6 @@ import {HttpClient} from '@angular/common/http';
 import {Service, inject} from '@angular/core';
 import {Observable, of, tap} from 'rxjs';
 import {API_CONFIG} from '../../../../core/config/api-config';
-import {AuthService} from '../../../../shared/service/auth.service';
 import {CbxPageDimension} from '../models/cbx-page-dimension.model';
 
 export type DoublePairs = Record<number, number>;
@@ -15,20 +14,10 @@ export interface WebtoonDetectionResult {
 @Service()
 export class CbxPageDimensionService {
   private readonly http = inject(HttpClient);
-  private readonly authService = inject(AuthService);
 
   private readonly baseUrl = `${API_CONFIG.BASE_URL}/api/v1/cbx`;
 
   private readonly dimensionCache = new Map<string, CbxPageDimension[]>();
-
-  private getToken(): string | null {
-    return this.authService.getInternalAccessToken();
-  }
-
-  private appendToken(url: string): string {
-    const token = this.getToken();
-    return token ? `${url}${url.includes('?') ? '&' : '?'}token=${token}` : url;
-  }
 
   getPageDimensions(bookId: number, bookType?: string): Observable<CbxPageDimension[]> {
     const cacheKey = `${bookId}-${bookType ?? 'default'}`;
@@ -40,7 +29,7 @@ export class CbxPageDimensionService {
     if (bookType) {
       url += `?bookType=${bookType}`;
     }
-    return this.http.get<CbxPageDimension[]>(this.appendToken(url)).pipe(
+    return this.http.get<CbxPageDimension[]>(url).pipe(
       tap(dims => this.dimensionCache.set(cacheKey, dims))
     );
   }
