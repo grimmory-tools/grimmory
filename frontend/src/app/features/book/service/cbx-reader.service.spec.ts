@@ -42,7 +42,7 @@ describe('CbxReaderService', () => {
       result = value;
     });
 
-    const request = httpTestingController.expectOne(req => req.urlWithParams.endsWith('/api/v1/cbx/7/pages?token=token-123'));
+    const request = httpTestingController.expectOne(req => req.urlWithParams.endsWith('/api/v1/cbx/7/pages'));
     expect(request.request.method).toBe('GET');
     request.flush(response);
 
@@ -57,7 +57,7 @@ describe('CbxReaderService', () => {
       result = value;
     });
 
-    const request = httpTestingController.expectOne(req => req.urlWithParams.endsWith('/api/v1/cbx/9/page-info?bookType=CBX&token=token-123'));
+    const request = httpTestingController.expectOne(req => req.urlWithParams.endsWith('/api/v1/cbx/9/page-info?bookType=CBX'));
     expect(request.request.method).toBe('GET');
     request.flush(response);
 

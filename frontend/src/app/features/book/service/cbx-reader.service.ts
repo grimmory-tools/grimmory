@@ -30,7 +30,7 @@ export class CbxReaderService {
     if (bookType) {
       url += `?bookType=${bookType}`;
     }
-    return this.http.get<number[]>(this.appendToken(url));
+    return this.http.get<number[]>(url);
   }
 
   getPageInfo(bookId: number, bookType?: string) {
@@ -38,7 +38,7 @@ export class CbxReaderService {
     if (bookType) {
       url += `?bookType=${bookType}`;
     }
-    return this.http.get<CbxPageInfo[]>(this.appendToken(url));
+    return this.http.get<CbxPageInfo[]>(url);
   }
 
   getPageImageUrl(bookId: number, page: number, bookType?: string): string {
