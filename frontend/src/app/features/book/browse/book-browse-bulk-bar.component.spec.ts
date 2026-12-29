@@ -152,4 +152,18 @@ describe('BookBrowseBulkBarComponent', () => {
     currentUser.set(user({}, 9));
     expect(bar['bulkShelves']().map(shelf => shelf.id)).toEqual([6]);
   });
+
+  it('ticks a shelf holding every selected book and half-ticks one it cannot be sure of', async () => {
+    currentUser.set(user({}));
+    shelves = [{id: 5, userId: 1, name: 'Both'}, {id: 6, userId: 1, name: 'One'}, {id: 7, userId: 1, name: 'None'}];
+    const [both, one] = [5, 6].map(id => ({id, name: '', userId: 1, publicShelf: false}));
+    const bar = mount([{...book(1), shelves: [both, one]}, {...book(2), shelves: [both]}], [1, 2]);
+    await flushQueryAsync();
+    const states = () => bar['bulkShelves']().map(({checked, mixed}) => checked ? 'on' : mixed ? 'mixed' : 'off');
+
+    expect(states()).toEqual(['on', 'mixed', 'off']);
+
+    fixture.componentRef.setInput('books', [{...book(1), shelves: [both]}]);
+    expect(states()).toEqual(['mixed', 'mixed', 'mixed']);
+  });
 });

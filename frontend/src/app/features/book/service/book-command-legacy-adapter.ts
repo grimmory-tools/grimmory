@@ -9,7 +9,6 @@ import {
   AttachBookFilesResult,
   AttachBookFilesVariables,
   BookProgressSource,
-  DeleteAdditionalFileVariables,
   DeleteBooksResult,
   ResetBookProgressResult,
   ResetBookProgressVariables,
@@ -97,18 +96,6 @@ export const legacyBookCachePatches = {
     client: QueryClient,
     result: DeleteBooksResult,
   ): Promise<void> => removeListOnlyBooks(client, result.removedBookIds),
-  deleteAdditionalFile: (
-    client: QueryClient,
-    _result: void,
-    {bookId, fileId}: DeleteAdditionalFileVariables,
-  ): Promise<void> => patchListOnlyBooksWith(client, [{
-    bookId,
-    updater: book => ({
-      ...book,
-      alternativeFormats: book.alternativeFormats?.filter(file => file.id !== fileId),
-      supplementaryFiles: book.supplementaryFiles?.filter(file => file.id !== fileId),
-    }),
-  }]),
   resetProgress: (
     client: QueryClient,
     results: readonly ResetBookProgressResult[],

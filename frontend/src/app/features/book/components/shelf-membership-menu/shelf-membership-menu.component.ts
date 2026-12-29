@@ -1,20 +1,22 @@
-import {ChangeDetectionStrategy, Component, computed, ElementRef, input, linkedSignal, output, viewChild} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, linkedSignal, output, viewChild} from '@angular/core';
 import {Menu} from '@angular/aria/menu';
 import {TranslocoPipe} from '@jsverse/transloco';
 
 import {LucideSearch} from '@lucide/angular';
 
-import {AppMenuComponent} from '../../ui/menu/app-menu.component';
-import {AppMenuCheckboxComponent} from '../../ui/menu/app-menu-checkbox.component';
-import {AppMenuContentDirective} from '../../ui/menu/app-menu-content.directive';
-import {AppMenuItemComponent} from '../../ui/menu/app-menu-item.component';
-import {AppMenuSeparatorComponent} from '../../ui/menu/app-menu-separator.component';
+import {AppMenuComponent} from '../../../../shared/ui/menu/app-menu.component';
+import {AppMenuCheckboxComponent} from '../../../../shared/ui/menu/app-menu-checkbox.component';
+import {AppMenuContentDirective} from '../../../../shared/ui/menu/app-menu-content.directive';
+import {AppMenuItemComponent} from '../../../../shared/ui/menu/app-menu-item.component';
+import {AppMenuSeparatorComponent} from '../../../../shared/ui/menu/app-menu-separator.component';
+import {type UpdateShelfMembershipVariables} from '../../../shelf/data/shelf-command.models';
+import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 
 export interface ShelfMembershipItem {
   id: number;
   name: string;
   checked: boolean;
-  mixed?: boolean;
+  mixed: boolean;
 }
 
 const FILTER_THRESHOLD = 8;
@@ -62,8 +64,8 @@ const FILTER_THRESHOLD = 8;
             <app-menu-checkbox
               [value]="shelf.id"
               [checked]="shelf.checked"
-              [mixed]="shelf.mixed ?? false"
-              (selected)="toggleShelf.emit({shelfId: shelf.id, checked: $event})">{{ shelf.name }}</app-menu-checkbox>
+              [mixed]="shelf.mixed"
+              (selected)="toggleShelf(shelf.id, $event)">{{ shelf.name }}</app-menu-checkbox>
           } @empty {
             @if (shelves().length > 0) {
               <p role="status" class="m-0 flex min-h-7 items-center px-2 py-1 text-sm leading-5 text-text-muted pointer-coarse:min-h-11 pointer-coarse:px-3">{{ 'shared.ui.select.noResults' | transloco }}</p>
@@ -73,9 +75,9 @@ const FILTER_THRESHOLD = 8;
         @if (shelves().length > 0) {
           <app-menu-separator />
         }
-        <app-menu-item value="create-shelf" (selected)="createShelf.emit()">{{ 'shared.ui.shelfMenu.newShelf' | transloco }}</app-menu-item>
+        <app-menu-item value="create-shelf" (selected)="dialogs.openShelfCreatorDialog()">{{ 'shared.ui.shelfMenu.newShelf' | transloco }}</app-menu-item>
         <app-menu-separator />
-        <app-menu-item value="remove-from-all-shelves" (selected)="removeFromAllShelves.emit()">
+        <app-menu-item value="remove-from-all-shelves" (selected)="removeFromAllShelves()">
           {{ 'shared.ui.shelfMenu.removeFromAllShelves' | transloco }}
         </app-menu-item>
       </ng-template>
@@ -83,11 +85,11 @@ const FILTER_THRESHOLD = 8;
   `,
 })
 export class ShelfMembershipMenuComponent {
+  protected readonly dialogs = inject(BookDialogHelperService);
+
   readonly shelves = input.required<ShelfMembershipItem[]>();
 
-  readonly toggleShelf = output<{shelfId: number; checked: boolean}>();
-  readonly createShelf = output<void>();
-  readonly removeFromAllShelves = output<void>();
+  readonly membershipChange = output<Omit<UpdateShelfMembershipVariables, 'bookIds'>>();
 
   readonly menu = viewChild.required(AppMenuComponent);
   readonly ariaMenu = viewChild.required(AppMenuComponent, {read: Menu});
@@ -113,6 +115,20 @@ export class ShelfMembershipMenuComponent {
     }
     return this.shelves().filter(shelf => shelf.name.toLowerCase().includes(needle));
   });
+
+  protected toggleShelf(shelfId: number, checked: boolean): void {
+    this.membershipChange.emit({
+      assignShelfIds: checked ? [shelfId] : [],
+      unassignShelfIds: checked ? [] : [shelfId],
+    });
+  }
+
+  protected removeFromAllShelves(): void {
+    const unassignShelfIds = this.shelves().filter(shelf => shelf.checked || shelf.mixed).map(shelf => shelf.id);
+    if (unassignShelfIds.length > 0) {
+      this.membershipChange.emit({assignShelfIds: [], unassignShelfIds});
+    }
+  }
 
   protected onOpened(): void {
     this.filterVisible.set(this.filterRequired());

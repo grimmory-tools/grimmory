@@ -11,11 +11,10 @@ import {MetadataSourceCommandService} from '../../../metadata/sources/metadata-s
 import {BookCommandService} from '../../data/book-command.service';
 import {ShelfCommandService} from '../../../shelf/data/shelf-command.service';
 import {ShelfQueryService} from '../../../shelf/data/shelf-query.service';
-import type {SidebarSettings} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {BookSummary} from '../../data/book-response.models';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
-import {FileDownloadService} from '../../../../shared/service/file-download.service';
+import {BookFileService} from '../../service/book-file.service';
 import {BookNavigationService} from '../../service/book-navigation.service';
 import {BookMenuComponent} from './book-menu.component';
 
@@ -37,7 +36,7 @@ function makeBook(overrides: Partial<BookSummary> = {}): BookSummary {
     libraryId: 1,
     libraryName: 'Library',
     metadata: {bookId: 1, title: 'The Warden', allMetadataLocked: false},
-    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'EPUB'},
+    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
     ...overrides,
   };
 }
@@ -46,27 +45,23 @@ describe('BookMenuComponent row gating', () => {
   let fixture: ComponentFixture<BookMenuComponent>;
   let element: HTMLElement;
   let permissions: WritableSignal<Permissions>;
-  let userSettings: WritableSignal<SidebarSettings>;
-  let queryClient: ReturnType<typeof createQueryClientHarness>['queryClient'];
   let diskType: WritableSignal<string>;
   let regenerateCover: ReturnType<typeof vi.fn>;
   let generateCover: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     permissions = signal(NO_PERMISSIONS);
-    userSettings = signal<SidebarSettings>({});
     diskType = signal('LOCAL');
     regenerateCover = vi.fn(() => Promise.resolve());
     generateCover = vi.fn(() => Promise.resolve());
     const harness = createQueryClientHarness();
-    queryClient = harness.queryClient;
 
     TestBed.configureTestingModule({
       imports: [BookMenuComponent, getTranslocoModule()],
       providers: [
         ...harness.providers,
         provideRouter([{path: '**', children: []}]),
-        {provide: UserService, useValue: {currentUser: () => ({id: 1, permissions: permissions(), userSettings: userSettings()})}},
+        {provide: UserService, useValue: {currentUser: () => ({id: 1, permissions: permissions(), userSettings: {}})}},
         {provide: ShelfQueryService, useValue: {shelves: () => ({queryKey: ['shelves'], queryFn: () => []})}},
         {provide: MetadataSourceCommandService, useValue: {refreshMetadata: () => ({mutationFn: () => Promise.resolve()})}},
         {provide: BookCommandService, useValue: {
@@ -87,7 +82,7 @@ describe('BookMenuComponent row gating', () => {
         }},
         {provide: BookDialogHelperService, useValue: {}},
         {provide: AppSettingsService, useValue: {appSettings: () => ({diskType: diskType()})}},
-        {provide: FileDownloadService, useValue: {downloadFile: () => undefined}},
+        {provide: BookFileService, useValue: {downloadFile: () => undefined}},
         {provide: BookNavigationService, useValue: {readBook: () => undefined}},
         {provide: ConfirmationService, useValue: {confirm: () => undefined}},
       ],
@@ -158,8 +153,8 @@ describe('BookMenuComponent row gating', () => {
 
     regenerateCover.mockClear();
     showBook(makeBook({
-      primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'EPUB'},
-      alternativeFormats: [{id: 11, bookId: 1, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+      primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
+      alternativeFormats: [{id: 11, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK'}],
     }));
     fixture.componentInstance['onChangeCovers']('generate');
     await vi.waitFor(() => expect(generateCover).toHaveBeenCalledTimes(2));
@@ -184,7 +179,7 @@ describe('BookMenuComponent row gating', () => {
 
     showBook(makeBook({
       primaryFile: undefined,
-      alternativeFormats: [{id: 11, bookId: 1, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+      alternativeFormats: [{id: 11, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK'}],
     }));
     expect(rowLabels()).toEqual([
       'Open Details in New Tab',
@@ -217,8 +212,8 @@ describe('BookMenuComponent row gating', () => {
     fixture.componentRef.setInput('books', []);
 
     (fixture.componentInstance as unknown as {
-      onToggleShelf(shelfId: number, checked: boolean): void;
-    }).onToggleShelf(7, false);
+      onShelvesChange(change: {assignShelfIds: number[]; unassignShelfIds: number[]}): void;
+    }).onShelvesChange({assignShelfIds: [], unassignShelfIds: [7]});
 
     await vi.waitFor(() => {
       const book = (fixture.componentInstance as unknown as {book(): BookSummary | null}).book();
@@ -257,16 +252,5 @@ describe('BookMenuComponent row gating', () => {
     expect(hasSubmenu('Delete')).toBe(true);
     expect(submenuLabels('Download')).toEqual(['warden.epub (2.00 MB)', 'warden.pdf (30.0 MB)', 'warden.opf']);
     expect(submenuLabels('Delete')).toEqual(['Book & all files', 'warden.pdf (30.0 MB)', 'warden.opf']);
-  });
-
-  it('orders shelf submenu items using the sidebar shelf layout', () => {
-    queryClient.setQueryData(['shelves'], [
-      {id: 1, name: 'Zulu', userId: 1, publicShelf: false},
-      {id: 2, name: 'Alpha', userId: 1, publicShelf: false},
-      {id: 3, name: 'Foreign', userId: 2, publicShelf: false},
-    ]);
-    userSettings.set({sidebarShelfSorting: {field: 'name', order: 'asc'}});
-
-    expect(fixture.componentInstance['shelves']().map(shelf => shelf.name)).toEqual(['Alpha', 'Zulu']);
   });
 });

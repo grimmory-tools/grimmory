@@ -96,7 +96,7 @@ describe('createBookBrowseBulkCommands', () => {
   });
 
   it('removes every supplied shelf in one membership mutation', async () => {
-    commandsFor(selection([61, 62])).removeFromAllShelves([7, 8]);
+    commandsFor(selection([61, 62])).updateShelves({assignShelfIds: [], unassignShelfIds: [7, 8]});
     await flushQueryAsync(1);
 
     const request = http.expectOne(`${API_CONFIG.BASE_URL}/api/v1/books/shelves`);

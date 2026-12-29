@@ -8,7 +8,7 @@ export interface BookFileLabelParts {
 }
 
 export function bookFileLabelParts(file: BookFileResponse): BookFileLabelParts {
-  const name = file.fileName ?? file.bookType ?? '';
+  const name = file.fileName;
   const ext = (file.extension ?? '').trim();
   const size = file.fileSizeKb == null ? null : formatFileSizeKb(file.fileSizeKb);
 

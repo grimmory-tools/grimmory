@@ -1,7 +1,7 @@
 import {Component, computed, inject, Input, input, output, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
-import type {BookProgressSource} from '../../../../book/data/book-command.models';
+import {injectBookProgressReset} from '../../../../book/components/book-progress-reset';
 import {BookCommandService} from '../../../../book/data/book-command.service';
 import {legacyBookCachePatches, withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
 import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
@@ -10,7 +10,6 @@ import {UrlHelperService} from '../../../../../shared/service/url-helper.service
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
 import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
 import {UserService} from '../../../../settings/user-management/user.service';
-import {ConfirmationService} from '@openng/optimus-ui/api';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
@@ -84,15 +83,13 @@ export class MetadataViewerComponent {
   protected urlHelper = inject(UrlHelperService);
   protected userService = inject(UserService);
   protected languageResolver = inject(LanguageResolverService);
-  private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly catalog = inject(MetadataCatalogService);
   private readonly currentBook = signal<BookDetail | null>(null);
 
   private readonly readStatusMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setReadStatus(), legacyBookCachePatches.readStatus));
-  private readonly resetProgressMutation = injectMutation(() => withLegacyBookCache(
-    this.bookCommands.resetProgress(), legacyBookCachePatches.resetProgress));
+  protected readonly resetProgress = injectBookProgressReset();
   private readonly setPersonalRatingMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setPersonalRating(), invalidateAllLegacyBooks));
   private readonly resetPersonalRatingMutation = injectMutation(() => withLegacyBookCache(
@@ -206,18 +203,6 @@ export class MetadataViewerComponent {
     }
 
     this.readStatusMutation.mutate({bookIds: [book.id], status});
-  }
-
-  resetProgress(book: BookDetail, source: BookProgressSource): void {
-    this.confirmationService.confirm({
-      message: this.t.translate('metadata.viewer.confirm.resetProgressMessage', { title: book.metadata?.title }),
-      header: this.t.translate('metadata.viewer.confirm.resetProgressHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: this.t.translate('common.yes'),
-      rejectLabel: this.t.translate('common.cancel'),
-      acceptButtonStyleClass: 'p-button-danger',
-      accept: () => this.resetProgressMutation.mutate({bookIds: [book.id], source}),
-    });
   }
 
   onPersonalRatingChange(book: BookDetail, stars: number): void {

@@ -128,14 +128,14 @@ describe('BookMetadataManageService', () => {
       id: 3,
       libraryId: 1,
       libraryName: 'Library',
-      primaryFile: {id: 10, bookId: 3, book: true, folderBased: false, bookType: 'EPUB'},
-      alternativeFormats: [{id: 11, bookId: 3, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+      primaryFile: {id: 10, bookId: 3, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
+      alternativeFormats: [{id: 11, bookId: 3, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK'}],
     };
     const audiobookOnlyBook: BookDetail = {
       id: 4,
       libraryId: 1,
       libraryName: 'Library',
-      primaryFile: {id: 12, bookId: 4, book: true, folderBased: false, bookType: 'AUDIOBOOK'},
+      primaryFile: {id: 12, bookId: 4, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK'},
     };
 
     expect(service.supportsDualCovers(dualFormatBook)).toBe(true);

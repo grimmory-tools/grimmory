@@ -22,7 +22,7 @@ export type BookReadStatus = typeof BOOK_READ_STATUSES[number];
 export interface BookFileResponse {
   id: number;
   bookId: number;
-  fileName?: string;
+  fileName: string;
   filePath?: string;
   fileSubPath?: string;
   book: boolean;

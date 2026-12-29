@@ -27,7 +27,7 @@ import {invalidateAllLegacyBooks} from '../../../../../book/service/legacy-book-
 import {LibraryService} from '../../../../../book/service/library.service';
 import {UserService} from '../../../../../settings/user-management/user.service';
 import {MetadataSourceCommandService} from '../../../../sources/metadata-source-command.service';
-import {injectBookFileDeletion} from '../book-file-deletion';
+import {injectBookFileDeletion} from '../../../../../book/components/book-file-deletion';
 import {formatFileSize, truncateFileName, getFileExtension, getDisplayFormat, getFileIcon} from '../book-file-display';
 
 @Component({
@@ -275,7 +275,7 @@ export class BookActionsComponent {
           label: `${truncatedName} (${formatFileSize(primaryFile)}) [Primary]`,
           icon: getFileIcon(extension),
           tooltipOptions: {tooltipLabel: primaryFile.fileName, tooltipPosition: 'left'},
-          command: () => this.deleteFile(book, primaryFile)
+          command: () => this.deleteFile(primaryFile)
         });
       }
 
@@ -287,7 +287,7 @@ export class BookActionsComponent {
             label: `${truncatedName} (${formatFileSize(format)})`,
             icon: getFileIcon(extension),
             tooltipOptions: {tooltipLabel: format.fileName, tooltipPosition: 'left'},
-            command: () => this.deleteFile(book, format)
+            command: () => this.deleteFile(format)
           });
         });
       }
@@ -309,7 +309,7 @@ export class BookActionsComponent {
             label: `${truncatedName} (${formatFileSize(file)})`,
             icon: getFileIcon(extension),
             tooltipOptions: {tooltipLabel: file.fileName, tooltipPosition: 'left'},
-            command: () => this.deleteFile(book, file)
+            command: () => this.deleteFile(file)
           });
         });
 

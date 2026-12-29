@@ -8,7 +8,7 @@
     <app-menu-separator />
   }
   <app-menu-item value="add-to-shelf" [submenu]="shelfMenu.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
-  <app-menu-item value="mark-as" [submenu]="markAsMenu">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
+  <app-menu-item value="mark-as" [submenu]="markAsMenu.ariaMenu()">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
   @if (actionPermissions().canEmailBook && digital()) {
     <app-menu-item value="send" [submenu]="sendMenu">{{ 'book.menu.send' | transloco }}</app-menu-item>
   }
@@ -36,21 +36,9 @@
 <app-shelf-membership-menu
   #shelfMenu
   [shelves]="shelves()"
-  (toggleShelf)="onToggleShelf($event.shelfId, $event.checked)"
-  (createShelf)="onCreateShelf()"
-  (removeFromAllShelves)="onRemoveFromAllShelves()" />
+  (membershipChange)="onShelvesChange($event)" />
 
-<app-menu #markAsMenu="ngMenu" [ariaLabel]="'book.menu.markAs' | transloco">
-  <app-menu-radio-group [value]="book()?.readStatus ?? null">
-    @for (status of readStatusTargets; track status) {
-      <app-menu-radio [value]="status" (selected)="onSetReadStatus(status)">{{ statusLabelKey(status) | transloco }}</app-menu-radio>
-    }
-  </app-menu-radio-group>
-  <app-menu-separator />
-  <app-menu-item value="clear-read-status" (selected)="onSetReadStatus(clearReadStatus)">
-    {{ clearReadStatusLabelKey | transloco }}
-  </app-menu-item>
-</app-menu>
+<app-book-read-status-menu #markAsMenu [status]="book()?.readStatus ?? null" (statusSelected)="onSetReadStatus($event)" />
 
 <app-menu #moreMenu="ngMenu" [ariaLabel]="'book.menu.more' | transloco">
   @if (canOrganizeFile()) {
@@ -76,7 +64,7 @@
     <app-menu-separator />
   }
   @for (file of additionalFiles(); track file.id) {
-    <app-menu-item [value]="'download-file-' + file.id" (selected)="onDownloadFile(file)">
+    <app-menu-item [value]="'download-file-' + file.id" (selected)="onDownload(file)">
       <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
     </app-menu-item>
   }

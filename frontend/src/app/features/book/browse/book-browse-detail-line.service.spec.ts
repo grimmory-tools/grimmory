@@ -12,7 +12,7 @@ function book(overrides: Partial<BookSummary> = {}): BookSummary {
     id: 1,
     libraryId: 1,
     libraryName: 'Library',
-    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'EPUB'},
+    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
     ...overrides,
   };
 }
