@@ -30,6 +30,7 @@ import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../.
 import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {MetadataSourceCommandService} from '../../../sources/metadata-source-command.service';
 import {MetadataSourceQueryService} from '../../../sources/metadata-source-query.service';
+import {mergeRefreshedValues} from '../merge-refreshed-values';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
 type MetadataValueField = Exclude<MetadataField, {readonly kind: 'image' | 'reviews'}>;
@@ -118,8 +119,12 @@ export class MetadataEditorComponent implements OnInit {
     const metadata = value?.metadata;
     if (!metadata) return;
 
+    const values = this.toFormValues(metadata);
+    this.metadataForm.setValue(metadata.bookId === this.currentBookId
+      ? mergeRefreshedValues(values, this.serverValues, this.metadataForm.getRawValue())
+      : values);
     this.currentBookId = metadata.bookId;
-    this.populateFormFromMetadata(metadata);
+    this.serverValues = values;
   }
 
   get book(): BookDetail | null {
@@ -132,6 +137,7 @@ export class MetadataEditorComponent implements OnInit {
 
   readonly metadataForm = new FormRecord<FormControl<MetadataFormValue>>({});
   currentBookId!: number;
+  private serverValues: Record<string, MetadataFormValue> = {};
   isLoading = false;
   readonly isSaving = signal(false);
   readonly isGeneratingCover = computed(() =>
@@ -162,7 +168,7 @@ export class MetadataEditorComponent implements OnInit {
     }
   }
 
-  private populateFormFromMetadata(metadata: BookDetailMetadata | BookMetadata): void {
+  private toFormValues(metadata: BookDetailMetadata | BookMetadata): Record<string, MetadataFormValue> {
     const comicMetadata: BookDetailComicMetadata | undefined = metadata.comicMetadata;
     const values: Record<string, MetadataFormValue> = {};
     for (const field of METADATA_FIELDS) {
@@ -170,7 +176,7 @@ export class MetadataEditorComponent implements OnInit {
       if (!hasValue(field)) continue;
       values[field.name] = this.toFormValue(field, field.model === 'comic' ? comicMetadata?.[field.name] : metadata[field.name]);
     }
-    this.metadataForm.setValue(values);
+    return values;
   }
 
   private toFormValue(field: MetadataValueField, value: MetadataFormValue | undefined): MetadataFormValue {
@@ -180,13 +186,9 @@ export class MetadataEditorComponent implements OnInit {
   }
 
   async onSave(): Promise<boolean> {
-    const bookId = this.currentBookId;
     this.isSaving.set(true);
     try {
       await this.updateMetadataMutation.mutateAsync(this.buildMetadataVariables());
-      if (this.currentBookId === bookId) {
-        this.metadataForm.markAsPristine();
-      }
       return true;
     } catch {
       return false;
@@ -268,15 +270,16 @@ export class MetadataEditorComponent implements OnInit {
         kept.set(field, this.metadataForm.get(field)?.value);
       }
     }
-    this.populateFormFromMetadata(metadata);
+    this.metadataForm.setValue(this.toFormValues(metadata));
     kept.forEach((value, key) => this.metadataForm.get(key)?.setValue(value));
   }
 
   async fetchFromFile(bookId: number): Promise<void> {
     this.isFetchingFromFile = true;
     try {
-      this.applyFileMetadata(await this.queryClient.query(this.sources.fileMetadata(bookId)));
-      this.metadataForm.markAsDirty();
+      const metadata = await this.queryClient.query(this.sources.fileMetadata(bookId));
+      if (bookId !== this.currentBookId) return;
+      this.applyFileMetadata(metadata);
       this.messageService.add({
         severity: 'info',
         summary: this.t.translate('metadata.editor.toast.successSummary'),
@@ -304,7 +307,7 @@ export class MetadataEditorComponent implements OnInit {
 
   private async stepAfterSave(clicked: OutputEmitterRef<void>): Promise<void> {
     if (this.stepSavePending) return;
-    if (this.autoSaveEnabled && this.metadataForm.dirty) {
+    if (this.autoSaveEnabled && JSON.stringify(this.metadataForm.getRawValue()) !== JSON.stringify(this.serverValues)) {
       this.stepSavePending = true;
       try {
         const saved = await this.onSave();

@@ -19,6 +19,7 @@ import {AppSettingsService} from '../../../../../shared/service/app-settings.ser
 import {METADATA_FIELD_GROUPS, METADATA_FIELDS, type MetadataField} from '../../../../../shared/metadata';
 import {MetadataFieldComponent} from '../../../../../shared/metadata/metadata-field/metadata-field.component';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {mergeRefreshedValues} from '../merge-refreshed-values';
 import type {BookDetail, BookDetailComicMetadata, BookDetailMetadata} from '../../../../book/data/book-response.models';
 
 type MetadataFormValue = string | number | boolean | string[] | null;
@@ -120,8 +121,10 @@ export class MetadataPickerComponent {
       values[field.lockName] = (field.model === 'comic' ? comic?.[field.lockName] : metadata[field.lockName]) ?? false;
       if (hasValue(field)) values[field.name] = fieldValue(metadata, field);
     }
+    this.metadataForm.setValue(previousBookId === metadata.bookId
+      ? mergeRefreshedValues(values, this.originalValues, this.metadataForm.getRawValue())
+      : values);
     this.originalValues = values;
-    this.metadataForm.setValue(values);
     if (this.reviewMode && previousBookId !== metadata.bookId) {
       this.copiedFields = {};
       this.savedFields.set({});
