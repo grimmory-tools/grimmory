@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.3125rem;
-  padding: 0.4375rem 0;
+  padding: 0.5rem 0;
 }
 
 .files-section {
@@ -12,8 +12,6 @@
 
   &.download-all-section {
     align-items: flex-end;
-    margin-bottom: -1.3125rem;
-    margin-top: 0.875rem;
   }
 }
 

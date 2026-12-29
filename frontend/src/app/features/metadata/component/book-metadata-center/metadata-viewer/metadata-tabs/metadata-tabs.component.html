@@ -1,57 +1,43 @@
-<ng-container *transloco="let t; prefix: 'metadata.tabs'">
-  @let currentBook = book();
-  <p-tabs lazy class="custom-p-tabs" [value]="activeTab()" scrollable (valueChange)="onTabChange($event)">
-    <p-tablist>
-      @for (tab of availableTabs(); track tab.value) {
-        <p-tab [value]="tab.value">
-          <i [class]="tab.icon"></i> {{ t(tab.labelKey) }}
-        </p-tab>
-      }
-    </p-tablist>
-    <p-tabpanels>
-      <p-tabpanel value="series">
-        <ng-template #content>
-          <app-book-series [seriesName]="seriesName() ?? ''" [bookId]="currentBook.id"
-            [active]="activeTab() === 'series'" [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="similar">
-        <ng-template #content>
-          <app-similar-books [bookId]="currentBook.id" [active]="activeTab() === 'similar'"
-            [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="covers">
-        <ng-template #content>
-          <app-book-covers [bookId]="currentBook.id" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="notes">
-        <ng-template #content>
-          <app-book-notes-component [bookId]="currentBook.id" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="sessions">
-        <ng-template #content>
-          <app-book-reading-sessions [bookId]="currentBook.id" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="reviews">
-        <ng-template #content>
-          <app-book-reviews [bookId]="currentBook.id" [reviewsLocked]="currentBook.metadata?.reviewsLocked ?? false" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="chapters">
-        <ng-template #content>
-          <app-book-chapters [bookId]="currentBook.id" [active]="activeTab() === 'chapters'" />
-        </ng-template>
-      </p-tabpanel>
-      <p-tabpanel value="files">
-        <ng-template #content>
-          <app-book-files [bookId]="currentBook.id" />
-        </ng-template>
-      </p-tabpanel>
-    </p-tabpanels>
-  </p-tabs>
-  <app-book-menu #bookMenu openInNewTab />
-</ng-container>
+@let currentBook = book();
+<div appTabs>
+  <app-tab-list
+    [tabs]="tabs()"
+    [(selectedTabId)]="selectedTabId"
+    [ariaLabel]="'metadata.center.tabView' | transloco"
+    collapse="scroll" />
+  @for (tab of tabs(); track tab.id) {
+    <div [appTabPanel]="tab.id" class="min-h-86 pt-2">
+      <ng-template appTabContent>
+        @switch (tab.id) {
+          @case ('series') {
+            <app-book-series [seriesName]="currentBook.metadata?.seriesName ?? ''" [bookId]="currentBook.id"
+              [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
+          }
+          @case ('similar') {
+            <app-similar-books [bookId]="currentBook.id" [bookMenu]="bookMenu" (openBook)="openBook.emit($event)" />
+          }
+          @case ('covers') {
+            <app-book-covers [bookId]="currentBook.id" />
+          }
+          @case ('chapters') {
+            <app-book-chapters [bookId]="currentBook.id" />
+          }
+          @case ('files') {
+            <app-book-files [bookId]="currentBook.id" />
+          }
+          @case ('notes') {
+            <app-book-notes-component [bookId]="currentBook.id" />
+          }
+          @case ('sessions') {
+            <app-book-reading-sessions [bookId]="currentBook.id" />
+          }
+          @case ('reviews') {
+            <app-book-reviews [bookId]="currentBook.id" [reviewsLocked]="currentBook.metadata?.reviewsLocked ?? false" />
+          }
+          @default never;
+        }
+      </ng-template>
+    </div>
+  }
+</div>
+<app-book-menu #bookMenu openInNewTab />

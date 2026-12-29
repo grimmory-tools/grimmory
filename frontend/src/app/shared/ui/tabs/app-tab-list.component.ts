@@ -225,8 +225,8 @@ export class AppTabListComponent {
       if (this.collapse() !== 'scroll') return;
       const row = this.rowRef()?.nativeElement;
       if (!row || row.scrollWidth <= row.clientWidth) return;
-      const active = this.tabDirectives().find((tab) => tab.value() === activeId);
-      active?.element.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      const active = this.tabDirectives().find((tab) => tab.value() === activeId)?.element;
+      if (active) row.scrollTo({ left: active.offsetLeft + active.offsetWidth / 2 - row.clientWidth / 2 });
     });
   }
 

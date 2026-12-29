@@ -15,13 +15,10 @@ export class SimilarBooksComponent {
   private readonly bookQuery = inject(BookQueryService);
 
   readonly bookId = input.required<number>();
-  readonly active = input.required<boolean>();
   readonly bookMenu = input.required<BookMenuComponent>();
   readonly openBook = output<number>();
 
-  protected readonly similarQuery = injectQuery(() => ({
-    ...this.bookQuery.recommendations(this.bookId(), ROW_SIZE),
-    enabled: this.active(),
-  }));
+  protected readonly similarQuery = injectQuery(() =>
+    this.bookQuery.recommendations(this.bookId(), ROW_SIZE));
   protected readonly similarCards = computed(() => (this.similarQuery.data() ?? []).map(book => ({book})));
 }
