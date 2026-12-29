@@ -11,6 +11,7 @@ import {EmailV2ProviderService} from '../../../settings/email-v2/email-v2-provid
 import {EmailV2RecipientService} from '../../../settings/email-v2/email-v2-recipient/email-v2-recipient.service';
 import {RadioButton} from '@openng/optimus-ui/radiobutton';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {exceedsEmailSizeLimit} from '../../data/book-actions';
 
 export interface BookSenderSource {
   id: number;
@@ -24,8 +25,6 @@ interface EmailableFile {
   fileSizeKb?: number;
   isPrimary: boolean;
 }
-
-const LARGE_FILE_THRESHOLD_KB = 25 * 1024; // 25MB
 
 @Component({
   selector: 'app-book-sender',
@@ -110,8 +109,7 @@ export class BookSenderComponent implements OnInit {
 
   get showLargeFileWarning(): boolean {
     if (!this.selectedFileId) return false;
-    const selectedFile = this.emailableFiles.find(f => f.id === this.selectedFileId);
-    return !!selectedFile?.fileSizeKb && selectedFile.fileSizeKb > LARGE_FILE_THRESHOLD_KB;
+    return exceedsEmailSizeLimit(this.emailableFiles.find(f => f.id === this.selectedFileId));
   }
 
   formatFileSize(fileSizeKb?: number): string {

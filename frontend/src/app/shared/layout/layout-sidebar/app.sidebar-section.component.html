@@ -1,46 +1,147 @@
 @let currentItem = item();
 
-@if (isExpandable()) {
-  <button
-    type="button"
-    [class]="sectionHeadingButtonClass"
-    [attr.aria-label]="currentItem.label"
-    [attr.aria-expanded]="expanded()"
-    (click)="toggleExpand()"
+@if (currentItem.label; as label) {
+  <div
+    class="mb-1 flex min-w-0 items-center justify-between gap-1 pr-1 group-data-[collapsed]/sidebar:hidden
+      mobile-shell:mt-3.5 mobile-shell:pr-2"
   >
-    <span class="flex min-w-0 flex-1 items-center justify-between gap-2 mobile-shell:gap-3">
-      <span class="truncate">{{ currentItem.label }}</span>
-    </span>
-    <span
-      class="inline-flex shrink-0 items-center justify-center p-0 mobile-shell:-mr-1 mobile-shell:size-7"
-      aria-hidden="true"
+    <h2
+      class="m-0 flex min-w-0 text-app-sm font-medium text-text-secondary mobile-shell:text-app-base
+        mobile-shell:font-semibold"
     >
-      <svg
-        lucideChevronDown
-        class="text-text-muted transition-transform duration-200 group-hover/heading:text-text
-          group-aria-expanded/heading:rotate-180 motion-reduce:transition-none
-          mobile-shell:size-4 mobile-shell:text-text-secondary"
-        aria-hidden="true"
-      ></svg>
-    </span>
-  </button>
-  <div class="mx-1.5 my-2.5 hidden h-px bg-border group-data-[collapsed]/sidebar:block" aria-hidden="true"></div>
-} @else {
-  <div [class]="sectionHeadingClass">
-    <div class="truncate">{{ currentItem.label }}</div>
+      @if (collapsible() && !layoutService.sidebarEditing()) {
+        <button
+          type="button"
+          class="group/heading inline-flex h-6 min-w-0 items-center gap-1 rounded-md px-2 hover:text-text
+            focus-visible:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary
+            pointer-coarse:h-10 mobile-shell:gap-1.5 mobile-shell:px-3"
+          [attr.aria-expanded]="submenuVisible()"
+          (click)="toggleExpand()"
+        >
+          <span class="truncate">{{ label }}</span>
+          <svg
+            lucideChevronDown
+            class="size-3 shrink-0 -rotate-90 text-text-secondary transition-transform duration-200
+              group-hover/heading:text-text group-aria-expanded/heading:rotate-0 motion-reduce:transition-none
+              pointer-coarse:size-4"
+            aria-hidden="true"
+          ></svg>
+        </button>
+      } @else {
+        <span class="flex h-6 min-w-0 items-center px-2 pointer-coarse:h-10 mobile-shell:px-3">
+          <span class="truncate">{{ label }}</span>
+        </span>
+      }
+    </h2>
+    @if (layoutService.sidebarEditing()) {
+      @let selected = selectedSort();
+      @let sortLabel = 'layout.menu.sortSidebarGroup' | transloco: { label, sort: (selected.labelKey | transloco) };
+      <app-button
+        class="pointer-coarse:-mr-2"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        [styleClass]="iconButtonClass"
+        [ariaLabel]="sortLabel"
+        [title]="sortLabel"
+        [appMenuTriggerFor]="sortMenu"
+      >
+        <svg [lucideIcon]="selected.icon" aria-hidden="true"></svg>
+      </app-button>
+      <app-menu #sortMenu [ariaLabel]="'layout.menu.sortBy' | transloco">
+        <ng-template appMenuContent>
+          <app-menu-section>{{ 'layout.menu.sortBy' | transloco }}</app-menu-section>
+          <app-menu-radio-group [value]="selected" (valueSelected)="changeSort($event)">
+            @for (option of sortOptions; track option.labelKey) {
+              <app-menu-radio [value]="option">{{ option.labelKey | transloco }}</app-menu-radio>
+            }
+          </app-menu-radio-group>
+        </ng-template>
+      </app-menu>
+    } @else if (currentItem.create; as create) {
+      <app-button
+        class="pointer-coarse:-mr-2"
+        variant="ghost"
+        size="sm"
+        iconOnly
+        [styleClass]="iconButtonClass"
+        [ariaLabel]="create.label"
+        [title]="create.label"
+        (clicked)="create.action?.()"
+      >
+        <svg lucidePlus aria-hidden="true"></svg>
+      </app-button>
+    }
   </div>
 }
+<div
+  class="mx-1.5 my-2.5 hidden h-px bg-border group-not-first/section:group-data-[collapsed]/sidebar:block"
+  aria-hidden="true"
+></div>
 
 <div
   class="grid grid-rows-[0fr] overflow-hidden transition-[grid-template-rows] duration-200 ease-out
-    aria-[hidden=false]:grid-rows-[1fr] group-data-[collapsed]/sidebar:grid-rows-[1fr]
-    motion-reduce:transition-none"
+    aria-[hidden=false]:grid-rows-[1fr] motion-reduce:transition-none"
   [attr.aria-hidden]="!submenuVisible()"
   [attr.inert]="submenuVisible() ? null : ''"
 >
-  <ul class="m-0 min-h-0 list-none overflow-hidden p-0">
-    @for (child of currentItem.items; track child.id) {
-      <li appSidebarItemRow [item]="child"></li>
+  <div class="min-h-0 overflow-hidden">
+    <ul
+      cdkDropList
+      [cdkDropListDisabled]="!layoutService.sidebarEditing()"
+      (cdkDropListDropped)="onDrop($event)"
+    >
+      @for (child of currentItem.items; track child.id) {
+        <li
+          appSidebarItemRow
+          class="[.cdk-drop-list-dragging_&]:transition-transform [.cdk-drop-list-dragging_&]:duration-[250ms]
+            [.cdk-drop-list-dragging_&]:ease-out motion-reduce:[.cdk-drop-list-dragging_&]:transition-none
+            [&.cdk-drag-animating]:transition-transform [&.cdk-drag-animating]:duration-[250ms]
+            [&.cdk-drag-animating]:ease-out motion-reduce:[&.cdk-drag-animating]:transition-none
+            [&.cdk-drag-placeholder]:opacity-0
+            [&.cdk-drag-preview]:rounded-md [&.cdk-drag-preview]:border [&.cdk-drag-preview]:border-primary
+            [&.cdk-drag-preview]:bg-app! [&.cdk-drag-preview]:shadow-pop"
+          [item]="child"
+          [canMoveUp]="!$first"
+          [canMoveDown]="!$last"
+          cdkDrag
+          cdkDragLockAxis="y"
+          (toggleHidden)="toggleItemHidden.emit(child.id)"
+          (move)="moveItem($index, $index + $event)"
+        ></li>
+      }
+    </ul>
+    @if (currentItem.more.length > 0) {
+      @let moreListId = 'sidebar-more-' + currentItem.id;
+      <ul
+        [id]="moreListId"
+        class="group-data-[collapsed]/sidebar:hidden"
+        [hidden]="!moreExpanded()"
+      >
+        @for (child of currentItem.more; track child.id) {
+          <li appSidebarItemRow [item]="child"></li>
+        }
+      </ul>
+      <button
+        type="button"
+        class="group/more-toggle flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left
+          text-app-base text-text-secondary hover:text-text hover:*:text-text
+          focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary
+          group-data-[collapsed]/sidebar:hidden pointer-coarse:min-h-11 mobile-shell:gap-3 mobile-shell:px-3"
+        [attr.aria-controls]="moreListId"
+        [attr.aria-expanded]="moreExpanded()"
+        (click)="toggleMore()"
+      >
+        <svg lucideEllipsis class="size-4 shrink-0 text-text-muted pointer-coarse:size-5" aria-hidden="true"></svg>
+        <span class="min-w-0 flex-1 truncate">
+          {{ (moreExpanded() ? 'layout.menu.less' : 'layout.menu.more') | transloco }}
+        </span>
+        <svg
+          lucideChevronDown
+          class="size-4 shrink-0 text-text-muted group-aria-expanded/more-toggle:rotate-180 pointer-coarse:size-5"
+          aria-hidden="true"
+        ></svg>
+      </button>
     }
-  </ul>
+  </div>
 </div>

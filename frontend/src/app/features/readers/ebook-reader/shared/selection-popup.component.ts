@@ -1,5 +1,5 @@
 import {Component, HostListener, Input, output} from '@angular/core';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {ReaderIconComponent} from './icon.component';
 
 export type AnnotationStyle = 'highlight' | 'underline' | 'strikethrough' | 'squiggly';
@@ -15,7 +15,7 @@ export interface TextSelectionAction {
 @Component({
   selector: 'app-text-selection-popup',
   standalone: true,
-  imports: [TranslocoDirective, ReaderIconComponent],
+  imports: [TranslocoDirective, TranslocoPipe, ReaderIconComponent],
   templateUrl: './selection-popup.component.html',
   styleUrls: ['./selection-popup.component.scss']
 })
@@ -45,30 +45,30 @@ export class TextSelectionPopupComponent {
   private hasPreview = false;
 
   highlightColors = [
-    {value: '#FACC15', label: 'Yellow'},
-    {value: '#4ADE80', label: 'Green'},
-    {value: '#38BDF8', label: 'Blue'},
-    {value: '#F472B6', label: 'Pink'},
-    {value: '#FB923C', label: 'Orange'}
+    {name: 'yellow', value: '#FACC15'},
+    {name: 'green', value: '#4ADE80'},
+    {name: 'blue', value: '#38BDF8'},
+    {name: 'pink', value: '#F472B6'},
+    {name: 'orange', value: '#FB923C'}
   ];
 
   lineColors = [
-    {value: '#B8860B', label: 'Dark Gold'},
-    {value: '#228B22', label: 'Forest Green'},
-    {value: '#1E90FF', label: 'Dodger Blue'},
-    {value: '#DC143C', label: 'Crimson'},
-    {value: '#FF8C00', label: 'Dark Orange'}
+    {name: 'darkGold', value: '#B8860B'},
+    {name: 'forestGreen', value: '#228B22'},
+    {name: 'dodgerBlue', value: '#1E90FF'},
+    {name: 'crimson', value: '#DC143C'},
+    {name: 'darkOrange', value: '#FF8C00'}
   ];
 
   get colors() {
     return this.selectedStyle === 'highlight' ? this.highlightColors : this.lineColors;
   }
 
-  styles: { value: AnnotationStyle; label: string; icon: string }[] = [
-    {value: 'highlight', label: 'Highlight', icon: 'H'},
-    {value: 'underline', label: 'Underline', icon: 'U'},
-    {value: 'squiggly', label: 'Squiggly', icon: '~'},
-    {value: 'strikethrough', label: 'Strikethrough', icon: 'S'}
+  styles: { value: AnnotationStyle; icon: string }[] = [
+    {value: 'highlight', icon: 'H'},
+    {value: 'underline', icon: 'U'},
+    {value: 'squiggly', icon: '~'},
+    {value: 'strikethrough', icon: 'S'}
   ];
 
   onSelect(): void {

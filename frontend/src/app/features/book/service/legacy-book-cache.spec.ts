@@ -5,7 +5,6 @@ import {Book} from '../model/book.model';
 import {authorQueryKeys} from '../../author/data/author-query-keys';
 import {bookQueryKeys} from '../data/book-query-keys';
 import {
-  invalidateDeletedBookQueries,
   patchBookFieldsInCache,
   patchBooksInCacheWith,
   patchAttachedBookFilesInLegacyCache,
@@ -91,7 +90,6 @@ describe('legacy book cache adapter', () => {
     queryClient.setQueryData(bookQueryKeys.detail(1, false), book);
 
     patchBooksInCacheWith(queryClient, []);
-    invalidateDeletedBookQueries(queryClient, []);
     await removeListOnlyBooks(queryClient, []);
 
     expect(isInvalidated(BOOKS_QUERY_KEY)).toBe(false);

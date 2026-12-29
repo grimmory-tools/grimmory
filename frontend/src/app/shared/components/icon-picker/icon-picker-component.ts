@@ -14,6 +14,7 @@ import {catchError, mergeMap, toArray} from 'rxjs/operators';
 import {LucideCirclePlus, LucideDynamicIcon, LucideImages, LucidePalette, LucideSearch, LucideSparkles, provideLucideConfig, type LucideIconData, type LucideIconNode} from '@lucide/angular';
 import iconNodes from 'lucide-static/icon-nodes.json';
 import {SvgContentDirective} from '../icon/svg-content.directive';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 interface SvgEntry {
   name: string;
@@ -49,7 +50,9 @@ const lucideIconNodes = iconNodes as unknown as Record<string, LucideIconNode[]>
     LucideImages,
     LucidePalette,
     LucideSearch,
-    LucideSparkles
+    LucideSparkles,
+    TranslocoDirective,
+    TranslocoPipe
   ],
   providers: [provideLucideConfig({ size: 16, strokeWidth: 2 })],
   templateUrl: './icon-picker-component.html',
@@ -62,24 +65,13 @@ export class IconPickerComponent implements OnInit {
   urlHelper = inject(UrlHelperService);
   messageService = inject(MessageService);
   userService = inject(UserService);
+  private readonly t = inject(TranslocoService);
 
   private readonly hasLoadedSvgIcons: WritableSignal<boolean> = signal(false);
 
   private readonly MAX_ICON_NAME_LENGTH = 255;
   private readonly MAX_SVG_SIZE = 1048576; // 1MB
   private readonly ICON_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
-  private readonly ERROR_MESSAGES = {
-    NO_CONTENT: 'Please paste SVG content',
-    NO_NAME: 'Please provide a name for the icon',
-    INVALID_NAME: 'Icon name can only contain alphanumeric characters and hyphens',
-    NAME_TOO_LONG: `Icon name must not exceed ${this.MAX_ICON_NAME_LENGTH} characters`,
-    INVALID_SVG: 'Invalid SVG content. Please paste valid SVG code.',
-    MISSING_SVG_TAG: 'Content must include <svg> tag',
-    SVG_TOO_LARGE: 'SVG content must not exceed 1MB',
-    PARSE_ERROR: 'Failed to parse SVG content',
-    LOAD_ICONS_ERROR: 'Failed to load SVG icons. Please try again.',
-    DELETE_ERROR: 'Failed to delete icon. Please try again.'
-  };
 
   searchText: string = '';
   selectedIcon: string | null = null;
@@ -184,7 +176,7 @@ export class IconPickerComponent implements OnInit {
       error: () => {
         this.isLoadingSvgIcons.set(false);
         this.hasLoadedSvgIcons.set(false);
-        this.svgIconsError.set(this.ERROR_MESSAGES.LOAD_ICONS_ERROR);
+        this.svgIconsError.set(this.t.translate('shared.iconPicker.errors.loadFailed'));
       }
     });
   }
@@ -209,7 +201,7 @@ export class IconPickerComponent implements OnInit {
     const trimmedContent = this.svgContent.trim();
     if (!trimmedContent.includes('<svg')) {
       this.svgPreview = null;
-      this.errorMessage.set(this.ERROR_MESSAGES.MISSING_SVG_TAG);
+      this.errorMessage.set(this.t.translate('shared.iconPicker.errors.missingSvgTag'));
       return;
     }
 
@@ -221,7 +213,7 @@ export class IconPickerComponent implements OnInit {
       this.svgPreview = sanitized;
     } catch {
       this.svgPreview = null;
-      this.errorMessage.set(this.ERROR_MESSAGES.PARSE_ERROR);
+      this.errorMessage.set(this.t.translate('shared.iconPicker.errors.parseFailed'));
     }
   }
 
@@ -272,11 +264,6 @@ export class IconPickerComponent implements OnInit {
   }
 
   saveAllSvgs(): void {
-    if (this.svgEntries().length === 0) {
-      this.batchErrorMessage.set('No SVG icons to save');
-      return;
-    }
-
     this.isSavingBatch.set(true);
     this.batchErrorMessage.set('');
 
@@ -322,22 +309,22 @@ export class IconPickerComponent implements OnInit {
         if (successCount > 0 && failureCount === 0) {
           this.messageService.add({
             severity: 'success',
-            summary: 'Icons Saved',
-            detail: `${successCount} SVG icon${successCount > 1 ? 's' : ''} saved successfully.`,
+            summary: this.t.translate('shared.iconPicker.toast.savedSummary'),
+            detail: this.t.translate(successCount === 1 ? 'shared.iconPicker.toast.iconSavedDetail' : 'shared.iconPicker.toast.iconsSavedDetail', {count: successCount}),
             life: 2500
           });
         } else if (successCount > 0 && failureCount > 0) {
           this.messageService.add({
             severity: 'warn',
-            summary: 'Partial Success',
-            detail: `${successCount} SVG icon${successCount > 1 ? 's' : ''} saved, ${failureCount} failed.`,
+            summary: this.t.translate('shared.iconPicker.toast.partialSummary'),
+            detail: this.t.translate(successCount === 1 ? 'shared.iconPicker.toast.iconPartialDetail' : 'shared.iconPicker.toast.iconsPartialDetail', {count: successCount, failed: failureCount}),
             life: 3500
           });
         } else if (failureCount > 0) {
           this.messageService.add({
             severity: 'error',
-            summary: 'Save Failed',
-            detail: `Failed to save ${failureCount} SVG icon${failureCount > 1 ? 's' : ''}.`,
+            summary: this.t.translate('shared.iconPicker.toast.saveFailedSummary'),
+            detail: this.t.translate(failureCount === 1 ? 'shared.iconPicker.toast.iconFailedDetail' : 'shared.iconPicker.toast.iconsFailedDetail', {count: failureCount}),
             life: 4000
           });
         }
@@ -348,7 +335,7 @@ export class IconPickerComponent implements OnInit {
       },
       error: () => {
         this.isSavingBatch.set(false);
-        this.batchErrorMessage.set('Failed to save SVG icons. Please try again.');
+        this.batchErrorMessage.set(this.t.translate('shared.iconPicker.errors.saveFailed'));
       }
     });
   }
@@ -360,8 +347,8 @@ export class IconPickerComponent implements OnInit {
       next: () => {
         this.messageService.add({
           severity: 'success',
-          summary: 'Icon Deleted',
-          detail: 'SVG icon deleted successfully.',
+          summary: this.t.translate('shared.iconPicker.toast.deletedSummary'),
+          detail: this.t.translate('shared.iconPicker.toast.deletedDetail'),
           life: 2500
         });
 
@@ -374,8 +361,8 @@ export class IconPickerComponent implements OnInit {
         this.isLoadingSvgIcons.set(false);
         this.messageService.add({
           severity: 'error',
-          summary: 'Delete Failed',
-          detail: error.error?.message || this.ERROR_MESSAGES.DELETE_ERROR,
+          summary: this.t.translate('shared.iconPicker.toast.deleteFailedSummary'),
+          detail: error.error?.message || this.t.translate('shared.iconPicker.errors.deleteFailed'),
           life: 4000
         });
       }
@@ -384,24 +371,24 @@ export class IconPickerComponent implements OnInit {
 
   private validateSvgInput(): string | null {
     if (!this.svgContent.trim()) {
-      return this.ERROR_MESSAGES.NO_CONTENT;
+      return this.t.translate('shared.iconPicker.errors.noContent');
     }
 
     if (!this.svgName.trim()) {
-      return this.ERROR_MESSAGES.NO_NAME;
+      return this.t.translate('shared.iconPicker.errors.noName');
     }
 
     if (this.svgName.length > this.MAX_ICON_NAME_LENGTH) {
-      return this.ERROR_MESSAGES.NAME_TOO_LONG;
+      return this.t.translate('shared.iconPicker.errors.nameTooLong', {max: this.MAX_ICON_NAME_LENGTH});
     }
 
     if (!this.ICON_NAME_PATTERN.test(this.svgName)) {
-      return this.ERROR_MESSAGES.INVALID_NAME;
+      return this.t.translate('shared.iconPicker.errors.invalidName');
     }
 
     const svgSize = new Blob([this.svgContent]).size;
     if (svgSize > this.MAX_SVG_SIZE) {
-      return this.ERROR_MESSAGES.SVG_TOO_LARGE;
+      return this.t.translate('shared.iconPicker.errors.svgTooLarge');
     }
 
     return null;

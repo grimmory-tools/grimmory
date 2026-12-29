@@ -92,6 +92,8 @@ const submenuOverlayPositions: ConnectedPosition[] = [
     '[class.hidden]': 'concealed()',
     '[attr.aria-label]': 'ariaLabel()',
     '(keydown.escape)': 'onEscape($event)',
+    '(keydown.tab)': 'closeOnTab($event)',
+    '(keydown.shift.tab)': 'closeOnTab($event)',
     '(focusout)': 'onFocusOut($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -290,6 +292,11 @@ export class AppMenuComponent {
     }
   }
 
+  protected closeOnTab(event: Event): void {
+    event.preventDefault();
+    this.closeChain();
+  }
+
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget;
     if (!(next instanceof Element) || !this.rendered()) return;
@@ -329,10 +336,6 @@ export class AppMenuComponent {
   private rootPanel(): AppMenuComponent {
     const parent = this.parentPanel();
     return parent ? parent.rootPanel() : this;
-  }
-
-  private sheetPane(): HTMLElement | null {
-    return this.overlayIsSheet && this.overlayRef?.hasAttached() ? this.overlayRef.overlayElement : null;
   }
 
   private ownItems(): readonly AppMenuAriaItemDirective[] {
@@ -389,7 +392,8 @@ export class AppMenuComponent {
   }
 
   private attachToSheetPane(): void {
-    const pane = this.rootPanel().sheetPane();
+    const root = this.rootPanel();
+    const pane = root.overlayIsSheet && root.overlayRef?.hasAttached() ? root.overlayRef.overlayElement : null;
     if (!pane) return;
     const el = this.host.nativeElement;
     this.pushReturnParent = el.parentNode;

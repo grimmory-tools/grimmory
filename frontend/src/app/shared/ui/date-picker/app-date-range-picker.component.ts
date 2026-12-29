@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 import { type FormValueControl } from '@angular/forms/signals';
+import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Grid, GridCell, GridCellWidget, GridRow } from '@angular/aria/grid';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle } from '@lucide/angular';
+import { LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, LucideX } from '@lucide/angular';
 
 import { AppControlTransitionDirective } from '../control.styles';
 import {
@@ -24,7 +25,7 @@ const NO_SELECTION: DaySelectionFlags = { point: false, spanStart: false, spanEn
 @Component({
   selector: 'app-date-range-picker',
   standalone: true,
-  imports: [OverlayModule, Grid, GridRow, GridCell, GridCellWidget, TranslocoPipe, LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, AppControlTransitionDirective],
+  imports: [OverlayModule, Combobox, ComboboxPopup, ComboboxWidget, Grid, GridRow, GridCell, GridCellWidget, TranslocoPipe, LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, LucideX, AppControlTransitionDirective],
   host: { class: 'block w-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: DATE_PICKER_TEMPLATE,
@@ -46,6 +47,8 @@ export class AppDateRangePickerComponent extends AppDatePickerBaseDirective impl
 
   protected override readonly displayValue = computed(() => {
     const range = this.value();
+    const both = this.formatDateRange(range.start, range.end);
+    if (both !== null) return both;
     const start = this.formatDate(range.start);
     const end = this.formatDate(range.end);
     if (!start && !end) return '';
@@ -70,6 +73,10 @@ export class AppDateRangePickerComponent extends AppDatePickerBaseDirective impl
     }
     this.value.set({ start: range.start, end: day.iso });
     this.close(true);
+  }
+
+  protected override clearValue(): void {
+    this.value.set(EMPTY_RANGE);
   }
 
   protected override anchorIso(): string {

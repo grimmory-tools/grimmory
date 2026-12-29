@@ -12,12 +12,9 @@
       "count": 1
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
       "count": 1
     }
   },
@@ -98,11 +95,6 @@
       "count": 1
     }
   },
-  "src/app/features/author/detail/author-detail/author-detail.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/features/author/detail/author-editor/author-editor.component.ts": {
     "typescript/no-unsafe-assignment": {
       "count": 8
@@ -171,17 +163,9 @@
       "count": 18
     }
   },
-  "src/app/features/book/components/book-notes/book-notes-component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/features/book/components/book-reviews/book-reviews.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
     "typescript/no-unnecessary-condition": {
-      "count": 6
+      "count": 1
     }
   },
   "src/app/features/book/components/book-sender/book-sender.component.ts": {
@@ -240,15 +224,6 @@
     }
   },
   "src/app/features/book/components/shelf-assigner/shelf-assigner.component.ts": {
-    "anti-slop/no-chained-type-assertions": {
-      "count": 2
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 2
-    },
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 5
-    },
     "typescript/no-floating-promises": {
       "count": 1
     },
@@ -321,13 +296,13 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 1
     },
     "typescript/no-unsafe-member-access": {
-      "count": 8
+      "count": 2
     },
     "typescript/no-unsafe-return": {
-      "count": 4
+      "count": 1
     }
   },
   "src/app/features/book/service/book-metadata-manage.service.ts": {
@@ -341,17 +316,14 @@
     }
   },
   "src/app/features/book/service/book.service.ts": {
-    "typescript/no-unnecessary-condition": {
+    "typescript/no-unsafe-assignment": {
       "count": 1
     },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 2
     },
     "typescript/no-unsafe-return": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/features/book/service/library-health.service.ts": {
@@ -522,12 +494,6 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/book-metadata-center.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 3
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
-    },
     "typescript/no-unsafe-argument": {
       "count": 1
     },
@@ -536,66 +502,22 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 2
-    },
-    "typescript/require-await": {
-      "count": 1
-    }
-  },
-  "src/app/features/metadata/component/book-metadata-center/book-reading-sessions/book-reading-sessions.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
-    "anti-slop/no-unknown-parameters": {
-      "count": 1
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 3
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 16
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 8
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 58
-    },
-    "typescript/no-unsafe-call": {
       "count": 2
     },
+    "typescript/no-unnecessary-condition": {
+      "count": 1
+    },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 1
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.ts": {
-    "anti-slop/no-unknown-returns": {
-      "count": 2
-    },
-    "anti-slop/no-unsafe-dictionary-type": {
-      "count": 3
-    },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 45
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 27
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 16
-    },
-    "typescript/no-unsafe-call": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
+      "count": 2
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.ts": {
@@ -609,22 +531,8 @@
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
-    },
     "typescript/no-unnecessary-condition": {
-      "count": 23
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
-  "src/app/features/metadata/component/book-metadata-center/sidecar-viewer/sidecar-viewer.component.spec.ts": {
-    "no-restricted-imports": {
-      "count": 1
+      "count": 5
     }
   },
   "src/app/features/metadata/component/bulk-metadata-update/bulk-metadata-update-component.ts": {
@@ -652,10 +560,10 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
-      "count": 4
+      "count": 3
     }
   },
   "src/app/features/metadata/component/metadata-manager/metadata-manager.component.spec.ts": {
@@ -665,13 +573,13 @@
   },
   "src/app/features/metadata/component/metadata-options-dialog/metadata-advanced-fetch-options/metadata-advanced-fetch-options.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 7
+      "count": 6
     },
     "typescript/consistent-type-assertions": {
       "count": 3
     },
     "typescript/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unsafe-member-access": {
       "count": 4
@@ -703,7 +611,7 @@
   },
   "src/app/features/metadata/component/multi-book-metadata-editor/multi-book-metadata-editor-component.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 6
+      "count": 2
     },
     "typescript/no-unsafe-assignment": {
       "count": 1
@@ -963,7 +871,7 @@
       "count": 13
     },
     "typescript/no-misused-promises": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-unnecessary-condition": {
       "count": 14
@@ -1017,10 +925,7 @@
       "count": 8
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 23
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 3
+      "count": 20
     },
     "typescript/no-unnecessary-condition": {
       "count": 8
@@ -1212,17 +1117,6 @@
       "count": 5
     }
   },
-  "src/app/features/settings/settings.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 4
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    }
-  },
   "src/app/features/settings/task-management/task-helper.service.ts": {
     "typescript/no-unsafe-member-access": {
       "count": 1
@@ -1230,10 +1124,7 @@
   },
   "src/app/features/settings/task-management/task-management.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 5
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
     },
     "typescript/no-unsafe-enum-comparison": {
       "count": 1
@@ -1290,7 +1181,7 @@
       "count": 2
     },
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unnecessary-condition": {
       "count": 3
@@ -1381,11 +1272,6 @@
       "count": 1
     }
   },
-  "src/app/shared/components/library-import-progress-widget/library-import-progress-widget-component.ts": {
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/app/shared/components/login/login.component.ts": {
     "typescript/no-floating-promises": {
       "count": 1
@@ -1400,19 +1286,6 @@
       "count": 2
     },
     "typescript/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.spec.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    }
-  },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.ts": {
-    "typescript/no-unnecessary-condition": {
       "count": 3
     }
   },
@@ -1432,11 +1305,6 @@
   },
   "src/app/shared/components/setup/setup.guard.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/app/shared/components/unified-notification-popover/unified-notification-popover-component.spec.ts": {
-    "no-restricted-imports": {
       "count": 1
     }
   },
@@ -1461,11 +1329,6 @@
   "src/app/shared/layout/navigation/nav-catalog.ts": {
     "typescript/no-unnecessary-type-parameters": {
       "count": 1
-    }
-  },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 2
     }
   },
   "src/app/shared/layout/page-header/app.page-header.component.ts": {
@@ -1493,14 +1356,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 3
-    }
-  },
-  "src/app/shared/metadata/metadata-form.builder.ts": {
-    "anti-slop/no-known-value-widening": {
-      "count": 4
-    },
-    "anti-slop/no-unknown-returns": {
-      "count": 1
     }
   },
   "src/app/shared/metadata/metadata-utils.service.ts": {
@@ -1594,17 +1449,6 @@
       "count": 2
     }
   },
-  "src/app/shared/service/metadata-progress.service.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/shared/service/page-title.service.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -1649,11 +1493,6 @@
       "count": 1
     }
   },
-  "src/app/shared/ui/autocomplete/app-autocomplete-popup.component.ts": {
-    "typescript/no-unsafe-return": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/checkbox/app-checkbox.component.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -1673,9 +1512,6 @@
   "src/app/shared/ui/date-picker/app-date-picker-base.directive.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "src/app/shared/ui/field/app-field.component.ts": {
@@ -1724,11 +1560,6 @@
       "count": 1
     }
   },
-  "src/app/shared/ui/select/app-select-base.directive.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/app/shared/ui/tooltip/app-tooltip.directive.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 1
@@ -1750,25 +1581,6 @@
   "src/app/shared/validators/password-match.validator.ts": {
     "typescript/no-unsafe-assignment": {
       "count": 2
-    }
-  },
-  "src/app/shared/websocket/model/log-notification.model.ts": {
-    "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    }
-  },
-  "src/app/shared/websocket/notification-event.service.ts": {
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "src/app/shared/websocket/rx-stomp.config.spec.ts": {

@@ -164,11 +164,12 @@ class AdditionalFileServiceTest {
     }
 
     @Test
-    void deleteAdditionalFile_WhenFileExists_ShouldDeleteSuccessfully() {
+    void deleteAdditionalFile_WhenFileIsSupplement_ShouldDeleteSuccessfully() {
         Long bookId = 100L;
         Long fileId = 1L;
         Path parentPath = fileEntity.getFullFilePath().getParent();
-        BookFileEntity primaryFile = createBookFile(0L, "primary.epub");
+        BookFileEntity primaryFile = createBookFile(2L, "primary.epub");
+        fileEntity.setBookFormat(false);
         bookEntity.setBookFiles(new HashSet<>(Set.of(primaryFile, fileEntity)));
 
         when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(fileId, bookId)).thenReturn(Optional.of(fileEntity));
@@ -182,6 +183,7 @@ class AdditionalFileServiceTest {
             verify(monitoringRegistrationService).unregisterSpecificPath(parentPath);
             filesMock.verify(() -> Files.deleteIfExists(fileEntity.getFullFilePath()));
             verify(additionalFileRepository).delete(fileEntity);
+            assertEquals(Set.of(primaryFile), bookEntity.getBookFiles());
         }
     }
 
@@ -205,6 +207,27 @@ class AdditionalFileServiceTest {
             filesMock.verify(() -> Files.deleteIfExists(fileEntity.getFullFilePath()));
             verify(additionalFileRepository).delete(fileEntity);
         }
+    }
+
+    @Test
+    void deleteAdditionalFile_WhenAudiobookSharesFolderWithEpub_ShouldKeepEpub() throws IOException {
+        Path folder = Files.createDirectory(tempDir.resolve("Book"));
+        Path track = Files.createFile(folder.resolve("01.mp3"));
+        Path epub = Files.createFile(folder.resolve("Book.epub"));
+        Path cover = Files.createFile(folder.resolve("cover.jpg"));
+        BookFileEntity primaryFile = createBookFile(0L, "Book.epub");
+        primaryFile.setFileSubPath("Book");
+        fileEntity.setFileName("Book");
+        fileEntity.setFolderBased(true);
+        bookEntity.setBookFiles(new HashSet<>(Set.of(primaryFile, fileEntity)));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(1L, 100L)).thenReturn(Optional.of(fileEntity));
+
+        additionalFileService.deleteAdditionalFile(100L, 1L);
+
+        assertFalse(Files.exists(track));
+        assertTrue(Files.exists(epub));
+        assertTrue(Files.exists(cover));
+        verify(additionalFileRepository).delete(fileEntity);
     }
 
     @Test
@@ -309,20 +332,20 @@ class AdditionalFileServiceTest {
     }
 
     @Test
-    void deleteAdditionalFile_WhenFileIsPrimaryBookFile_ShouldThrowException() {
-        Long bookId = 100L;
-        Long fileId = 1L;
-        bookEntity.setBookFiles(Set.of(fileEntity));
-        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(fileId, bookId)).thenReturn(Optional.of(fileEntity));
+    void deleteAdditionalFile_WhenFileIsPrimaryBookFile_ShouldLeaveRemainingFiles() {
+        BookFileEntity supplement = createBookFile(0L, "map.pdf");
+        supplement.setBookFormat(false);
+        BookFileEntity alternative = createBookFile(2L, "book.epub");
+        bookEntity.setBookFiles(new HashSet<>(Set.of(supplement, fileEntity, alternative)));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(1L, 100L)).thenReturn(Optional.of(fileEntity));
+        when(additionalFileRepository.findByIdAndBookIdWithBookAndLibraryPath(2L, 100L)).thenReturn(Optional.of(alternative));
 
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
-                () -> additionalFileService.deleteAdditionalFile(bookId, fileId)
-        );
+        additionalFileService.deleteAdditionalFile(100L, 1L);
+        assertEquals(alternative, bookEntity.getPrimaryBookFile());
 
-        assertEquals("Primary book file cannot be processed as an additional file: 1", exception.getMessage());
-        verify(additionalFileRepository, never()).delete(any());
-        verify(monitoringRegistrationService, never()).unregisterSpecificPath(any());
+        additionalFileService.deleteAdditionalFile(100L, 2L);
+        assertNull(bookEntity.getPrimaryBookFile());
+        assertEquals(Set.of(supplement), bookEntity.getBookFiles());
     }
 
     @Test

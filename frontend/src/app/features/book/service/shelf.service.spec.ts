@@ -75,24 +75,8 @@ describe('ShelfService', () => {
     request.flush(response);
     await flushShelvesQueryResult();
 
-    expect(service.shelves()).toEqual([
-      expect.objectContaining({id: 1, name: 'Reading', systemKey: null}),
-      expect.objectContaining({id: 2, name: 'Archive', systemKey: null}),
-    ]);
+    expect(service.shelves()).toEqual(response);
     expect(service.shelvesError()).toBeNull();
-  });
-
-  it('marks the Kobo system shelf when the backend returns the known Kobo shelf shape', async () => {
-    httpTestingController.expectOne(req => req.url.endsWith('/api/v1/shelves')).flush([
-      buildShelf({id: 1, name: 'Kobo', icon: 'pi pi-tablet'}),
-      buildShelf({id: 2, name: 'Archive', icon: 'pi pi-folder'}),
-    ]);
-    await flushShelvesQueryResult();
-
-    expect(service.shelves()).toEqual([
-      expect.objectContaining({id: 1, name: 'Kobo', systemKey: 'kobo'}),
-      expect.objectContaining({id: 2, name: 'Archive', systemKey: null}),
-    ]);
   });
 
   it('removes shelf queries when the auth token is cleared', () => {

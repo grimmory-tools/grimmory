@@ -1,16 +1,12 @@
 package org.booklore.service.kobo;
 
-import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.mapper.BookEntityToKoboSnapshotBookMapper;
 import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.entity.*;
-import org.booklore.model.enums.ShelfType;
 import org.booklore.repository.KoboDeletedBookProgressRepository;
 import org.booklore.repository.KoboLibrarySnapshotRepository;
 import org.booklore.repository.KoboSnapshotBookRepository;
-import org.booklore.repository.ShelfRepository;
 import lombok.AllArgsConstructor;
-import org.booklore.service.book.BookAccessService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,12 +20,9 @@ public class KoboLibrarySnapshotService {
 
     private final KoboLibrarySnapshotRepository koboLibrarySnapshotRepository;
     private final KoboSnapshotBookRepository koboSnapshotBookRepository;
-    private final ShelfRepository shelfRepository;
     private final BookEntityToKoboSnapshotBookMapper mapper;
     private final KoboDeletedBookProgressRepository koboDeletedBookProgressRepository;
-    private final KoboCompatibilityService koboCompatibilityService;
-    private final AuthenticationService authenticationService;
-    private final BookAccessService bookAccessService;
+    private final KoboBookService koboBookService;
 
     @Transactional(readOnly = true)
     public Optional<KoboLibrarySnapshotEntity> findByIdAndUserId(String id, Long userId) {
@@ -37,13 +30,16 @@ public class KoboLibrarySnapshotService {
     }
 
     @Transactional
-    public KoboLibrarySnapshotEntity create(Long userId) {
+    public KoboLibrarySnapshotEntity create(BookLoreUser user) {
         KoboLibrarySnapshotEntity snapshot = KoboLibrarySnapshotEntity.builder()
                 .id(UUID.randomUUID().toString())
-                .userId(userId)
+                .userId(user.getId())
                 .build();
 
-        List<KoboSnapshotBookEntity> books = mapBooksToKoboSnapshotBook(getKoboShelf(userId), snapshot);
+        List<KoboSnapshotBookEntity> books = mapBooksToKoboSnapshotBook(
+                koboBookService.getBooks(user),
+                snapshot
+        );
         snapshot.setBooks(books);
 
         return koboLibrarySnapshotRepository.save(snapshot);
@@ -123,20 +119,8 @@ public class KoboLibrarySnapshotService {
         return page;
     }
 
-    private ShelfEntity getKoboShelf(Long userId) {
-        return shelfRepository
-                .findByUserIdAndName(userId, ShelfType.KOBO.getName())
-                .orElseThrow(() -> new NoSuchElementException(
-                        String.format("Shelf '%s' not found for user %d", ShelfType.KOBO.getName(), userId)
-                ));
-    }
-
-    private List<KoboSnapshotBookEntity> mapBooksToKoboSnapshotBook(ShelfEntity shelf, KoboLibrarySnapshotEntity snapshot) {
-        BookLoreUser user = authenticationService.getAuthenticatedUser();
-
-        return shelf.getBookEntities().stream()
-                .filter(koboCompatibilityService::isBookSupportedForKobo)
-                .filter(book -> bookAccessService.isAccessible(user, book))
+    private List<KoboSnapshotBookEntity> mapBooksToKoboSnapshotBook(List<BookEntity> bookEntities, KoboLibrarySnapshotEntity snapshot) {
+        return bookEntities.stream()
                 .map(book -> {
                     KoboSnapshotBookEntity snapshotBook = mapper.toKoboSnapshotBook(book);
                     snapshotBook.setSnapshot(snapshot);

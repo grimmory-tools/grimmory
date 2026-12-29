@@ -1,12 +1,14 @@
-import {Component, computed, effect, inject, signal} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
 import {Tab, TabList, TabPanel, TabPanels, Tabs} from '@openng/optimus-ui/tabs';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {BookService} from '../../../book/service/book.service';
+import {bookActionPermissions} from '../../../book/data/book-actions';
+import {BookQueryService} from '../../../book/data/book-query.service';
 import {UserService} from '../../../settings/user-management/user.service';
 import {MetadataEditorComponent} from '../book-metadata-center/metadata-editor/metadata-editor.component';
 import {MetadataSearcherComponent} from '../book-metadata-center/metadata-searcher/metadata-searcher.component';
 import {Button} from '@openng/optimus-ui/button';
 import {injectQuery} from '@tanstack/angular-query';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 
 @Component({
   selector: 'app-multi-book-metadata-editor-component',
@@ -18,7 +20,9 @@ import {injectQuery} from '@tanstack/angular-query';
     TabPanel,
     TabPanels,
     Tabs,
-    Button
+    Button,
+    TranslocoDirective,
+    TranslocoPipe
   ],
   templateUrl: './multi-book-metadata-editor-component.html',
   standalone: true,
@@ -28,7 +32,7 @@ export class MultiBookMetadataEditorComponent {
 
   private readonly config = inject(DynamicDialogConfig);
   readonly ref = inject(DynamicDialogRef);
-  private readonly bookService = inject(BookService);
+  private readonly bookQueryService = inject(BookQueryService);
   private readonly userService = inject(UserService);
   bookIds: number[] = this.config.data?.bookIds ?? [];
   loading = false;
@@ -36,23 +40,15 @@ export class MultiBookMetadataEditorComponent {
   private readonly currentIndex = signal(0);
   private readonly currentBookId = computed(() => this.bookIds[this.currentIndex()] ?? null);
   private readonly bookDetailQuery = injectQuery(() => ({
-    ...this.bookService.bookDetailQueryOptions(this.currentBookId() ?? -1, true),
+    ...this.bookQueryService.detail(this.currentBookId() ?? -1, {withDescription: true}),
     enabled: this.currentBookId() != null,
+    refetchOnWindowFocus: false,
   }));
   readonly currentBook = computed(() => this.bookDetailQuery.data() ?? null);
   readonly position = computed(() => ({current: this.currentIndex() + 1, total: this.bookIds.length}));
 
-  canEditMetadata = false;
-  admin = false;
-
-  constructor() {
-    effect(() => {
-      const user = this.userService.currentUser();
-      if (!user) return;
-      this.canEditMetadata = user.permissions?.canEditMetadata ?? false;
-      this.admin = user.permissions?.admin ?? false;
-    });
-  }
+  protected readonly canEditMetadata = computed(() =>
+    bookActionPermissions(this.userService.currentUser()?.permissions).canEditMetadata);
 
   handleNextBook() {
     const next = this.currentIndex() + 1;

@@ -1,13 +1,14 @@
 import {inject, Service} from '@angular/core';
 import {Observable, of} from 'rxjs';
-import {HttpClient, HttpEventType, HttpParams, HttpRequest} from '@angular/common/http';
+import {HttpClient, HttpEventType, HttpRequest} from '@angular/common/http';
 import {catchError, filter, map, tap, mergeMap} from 'rxjs/operators';
-import {Book, BookMetadata, BulkMetadataUpdateRequest, MetadataUpdateWrapper} from '../model/book.model';
+import {Book, BookMetadata, BulkMetadataUpdateRequest} from '../model/book.model';
+import type {BookDetail} from '../data/book-response.models';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
 import {QueryClient} from '@tanstack/angular-query';
-import {invalidateAllBookCaches, invalidateBooksById, patchBookMetadataInCache, patchBooksInCacheWith} from './legacy-book-cache';
+import {invalidateAllBookCaches, invalidateBooksById, patchBooksInCacheWith} from './legacy-book-cache';
 import {mitigateWebkitUploadBug} from '../../../shared/util/mitigate-webkit-upload-bug';
 
 export interface MetadataValuesSelectAll {
@@ -24,17 +25,6 @@ export class BookMetadataManageService {
   private readonly t = inject(TranslocoService);
 
   private readonly url = `${API_CONFIG.BASE_URL}/api/v1/books`;
-
-  updateBookMetadata(bookId: number | undefined, wrapper: MetadataUpdateWrapper, mergeCategories: boolean, replaceMode: 'REPLACE_ALL' | 'REPLACE_WHEN_PROVIDED' = 'REPLACE_ALL'): Observable<BookMetadata> {
-    const params = new HttpParams().set('mergeCategories', mergeCategories.toString()).set('replaceMode', replaceMode);
-    return this.http.put<BookMetadata>(`${this.url}/${bookId}/metadata`, wrapper, {params}).pipe(
-      tap(updatedMetadata => {
-        if (bookId != null) {
-          patchBookMetadataInCache(this.queryClient, bookId, updatedMetadata);
-        }
-      })
-    );
-  }
 
   updateBooksMetadata(request: BulkMetadataUpdateRequest): Observable<void> {
     return this.http.put(`${this.url}/bulk-edit-metadata`, request).pipe(
@@ -107,47 +97,10 @@ export class BookMetadataManageService {
     );
   }
 
-  getUploadCoverUrl(bookId: number): string {
-    return this.url + '/' + bookId + '/metadata/cover/upload';
-  }
-
-  uploadCoverFromUrl(bookId: number, url: string): Observable<BookMetadata> {
-    return this.http.post<BookMetadata>(`${this.url}/${bookId}/metadata/cover/from-url`, {url}).pipe(
-      tap(updatedMetadata => {
-        patchBookMetadataInCache(this.queryClient, bookId, updatedMetadata);
-      })
-    );
-  }
-
   regenerateCovers(missingOnly = false): Observable<void> {
     return this.http.post<void>(`${this.url}/regenerate-covers?missingOnly=${missingOnly}`, {}).pipe(
       tap(() => {
         void invalidateAllBookCaches(this.queryClient);
-      })
-    );
-  }
-
-  regenerateCover(bookId: number): Observable<void> {
-    return this.http.post<void>(`${this.url}/${bookId}/regenerate-cover`, {}).pipe(
-      tap(() => {
-        invalidateBooksById(this.queryClient, [bookId]);
-      })
-    );
-  }
-
-  generateCustomCover(bookId: number): Observable<void> {
-    return this.http.post<void>(`${this.url}/${bookId}/generate-custom-cover`, {}).pipe(
-      tap(() => {
-        invalidateBooksById(this.queryClient, [bookId]);
-      })
-    );
-  }
-
-
-  uploadAudiobookCoverFromUrl(bookId: number, url: string): Observable<BookMetadata> {
-    return this.http.post<BookMetadata>(`${this.url}/${bookId}/metadata/audiobook-cover/from-url`, {url}).pipe(
-      tap(updatedMetadata => {
-        patchBookMetadataInCache(this.queryClient, bookId, updatedMetadata);
       })
     );
   }
@@ -170,27 +123,7 @@ export class BookMetadataManageService {
       );
   }
 
-  getUploadAudiobookCoverUrl(bookId: number): string {
-    return this.url + '/' + bookId + '/metadata/audiobook-cover/upload';
-  }
-
-  regenerateAudiobookCover(bookId: number): Observable<void> {
-    return this.http.post<void>(`${this.url}/${bookId}/regenerate-audiobook-cover`, {}).pipe(
-      tap(() => {
-        invalidateBooksById(this.queryClient, [bookId]);
-      })
-    );
-  }
-
-  generateCustomAudiobookCover(bookId: number): Observable<void> {
-    return this.http.post<void>(`${this.url}/${bookId}/generate-custom-audiobook-cover`, {}).pipe(
-      tap(() => {
-        invalidateBooksById(this.queryClient, [bookId]);
-      })
-    );
-  }
-
-  supportsDualCovers(book: Book): boolean {
+  supportsDualCovers(book: BookDetail): boolean {
     const allFiles = [book.primaryFile, ...(book.alternativeFormats ?? [])].filter(f => f?.bookType);
     const hasAudiobook = allFiles.some(f => f!.bookType === 'AUDIOBOOK');
     const hasEbook = allFiles.some(f => f!.bookType !== 'AUDIOBOOK');

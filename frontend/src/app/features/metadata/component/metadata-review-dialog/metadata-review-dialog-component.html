@@ -1,11 +1,11 @@
-<div class="metadata-review-container">
+<div class="metadata-review-container" *transloco="let t; prefix: 'metadata.reviewDialog'">
   <div class="panel-header">
     <div class="header-icon-wrapper">
       <i class="pi pi-pencil header-icon"></i>
     </div>
     <div class="header-text">
-      <h2 class="panel-title">Review Metadata Proposal</h2>
-      <p class="panel-description">Review and accept fetched metadata</p>
+      <h2 class="panel-title">{{ t('title') }}</h2>
+      <p class="panel-description">{{ t('description') }}</p>
     </div>
     <p-button
       icon="pi pi-times"
@@ -29,20 +29,20 @@
 
     <div class="dialog-footer">
       <div class="footer-info">
-        <div class="progress-group" pTooltip="{{ currentIndex() + 1 }} of {{ proposals().length }} processed ({{ ((currentIndex() + 1) / proposals().length * 100) | number: '1.0-0' }}%)" tooltipPosition="top">
+        <div class="progress-group" [pTooltip]="t('progressTooltip', { current: currentIndex() + 1, total: proposals().length, percent: ((currentIndex() + 1) / proposals().length * 100) | number: '1.0-0' })" tooltipPosition="top">
           <p-progressBar
             [value]="((currentIndex() + 1) / proposals().length) * 100"
             class="progress-bar"
             showValue="false" />
           <span class="progress-text">
-            Book {{ currentIndex() + 1 }} / {{ proposals().length }}
+            {{ t('progress', { current: currentIndex() + 1, total: proposals().length }) }}
           </span>
         </div>
       </div>
 
       <div class="footer-actions">
         <p-button
-          label="Close"
+          [label]="'common.close' | transloco"
           icon="pi pi-times-circle"
           severity="secondary"
           [outlined]="true"
@@ -51,14 +51,14 @@
         <p-divider layout="vertical"/>
 
         <p-button
-          label="Lock All"
+          [label]="'common.lockAll' | transloco"
           icon="pi pi-lock"
           severity="warn"
           [outlined]="true"
           (click)="lockAllMetadata()" />
 
         <p-button
-          label="Unlock All"
+          [label]="'common.unlockAll' | transloco"
           icon="pi pi-lock-open"
           severity="success"
           [outlined]="true"
@@ -67,7 +67,7 @@
         <p-divider layout="vertical"/>
 
         <p-button
-          label="Accept & Save"
+          [label]="t('acceptAndSave')"
           icon="pi pi-check-circle"
           iconPos="right"
           severity="success"
@@ -77,7 +77,7 @@
         <p-divider layout="vertical"/>
 
         <p-button
-          [label]="isLast ? 'Finish & Close' : 'Next'"
+          [label]="isLast ? t('finishAndClose') : ('common.next' | transloco)"
           [icon]="isLast ? 'pi pi-check-circle' : 'pi pi-angle-right'"
           iconPos="right"
           severity="info"

@@ -9,6 +9,7 @@ import org.booklore.model.dto.Library;
 import org.booklore.model.dto.request.FileMoveRequest;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
+import org.booklore.model.entity.BookMetadataEntity;
 import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.enums.BookFileType;
@@ -827,6 +828,27 @@ class FileMoveServiceTest {
             verify(fileMoveHelper).commitMove(any(), any());
             verify(bookRepository).updateLibrary(100L, 2L, targetLibraryPath);
             verify(notificationService).sendMessage(eq(Topic.BOOK_UPDATE), any());
+        }
+
+        @Test
+        @DisplayName("moves book with only a supplement into the book folder")
+        void movesBookWithOnlySupplement() throws IOException {
+            BookEntity book = createBook(List.of(createBookFile(1L, "map.zip", "Dune", false, false)));
+            book.setMetadata(BookMetadataEntity.builder().title("Dune").build());
+            mockBulkMoveSetup(book, Paths.get("/target/new/NewName.zip"));
+            when(fileMoveHelper.getFileNamingPattern(any())).thenReturn("{title}/{currentFilename}");
+            when(fileMoveHelper.generateNewFilePath(any(), any(), any(), any())).thenCallRealMethod();
+
+            FileMoveRequest request = new FileMoveRequest();
+            FileMoveRequest.Move move = new FileMoveRequest.Move();
+            move.setBookId(100L);
+            move.setTargetLibraryId(2L);
+            move.setTargetLibraryPathId(20L);
+            request.setMoves(List.of(move));
+
+            service.bulkMoveFiles(request);
+
+            verify(fileMoveHelper).commitMove(any(), eq(Paths.get("/target/Dune/map.zip")));
         }
 
         @Test

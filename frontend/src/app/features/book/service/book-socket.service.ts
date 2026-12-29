@@ -7,7 +7,6 @@ import {Book} from '../model/book.model';
 import {
   BookCoverPatch,
   invalidateAllBookCaches,
-  invalidateBooksById,
   patchBookCoversInCache,
   patchListOnlyBooks,
   reconcileBookCacheChangeSet,
@@ -47,10 +46,6 @@ export class BookSocketService {
     }
     patchListOnlyBooks(this.queryClient, [payload]);
     this.queuePatchedBooks([payload.id]);
-  }
-
-  handleBookMetadataUpdate(bookId: number): void {
-    invalidateBooksById(this.queryClient, [bookId]);
   }
 
   handleMultipleBookCoverPatches(patches: readonly BookCoverPatch[]): void {

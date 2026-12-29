@@ -4,7 +4,8 @@ export const overlayListSurfaceClass =
   'z-50 overflow-visible rounded-md border border-border bg-card p-1 text-text shadow-pop';
 export const overlayListRootClass = 'm-0 flex list-none flex-col p-0 outline-none';
 
-const overlayListItemStateClass = 'hover:bg-surface-hover hover:text-text-strong';
+const overlayListItemStateClass =
+  'hover:bg-surface-hover/50 hover:text-text-strong data-[active=true]:bg-surface-hover data-[active=true]:text-text-strong';
 export const overlayListActiveItemStateClass = 'bg-surface-hover text-text-strong';
 export const overlayListItemRowClass =
   'flex min-h-7 w-full select-none items-center gap-2 px-2 py-1 text-sm leading-5 text-inherit no-underline outline-hidden ' +

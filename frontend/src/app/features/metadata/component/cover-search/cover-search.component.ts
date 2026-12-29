@@ -1,18 +1,19 @@
 import {Component, computed, inject, signal} from '@angular/core';
-import {MessageService} from '@openng/optimus-ui/api';
 import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
-import {injectQuery, QueryClient} from '@tanstack/angular-query';
+import {injectMutation, injectQuery, QueryClient} from '@tanstack/angular-query';
 import {Button} from '@openng/optimus-ui/button';
 import {InputText} from '@openng/optimus-ui/inputtext';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
-import {BookService} from '../../../book/service/book.service';
-import {BookMetadataManageService} from '../../../book/service/book-metadata-manage.service';
+import {BookQueryService} from '../../../book/data/book-query.service';
+import {BookCommandService} from '../../../book/data/book-command.service';
+import {withLegacyBookCache} from '../../../book/service/book-command-legacy-adapter';
+import {invalidateAllLegacyBooks} from '../../../book/service/legacy-book-cache';
 import {MetadataSourceQueryService} from '../../sources/metadata-source-query.service';
 import type {CoverImage, CoverSearchParams} from '../../sources/metadata-source-query.models';
 import {Image} from '@openng/optimus-ui/image';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective} from '@jsverse/transloco';
 
 const NO_SEARCH: CoverSearchParams = {bookId: 0, coverType: 'ebook'};
 
@@ -34,12 +35,13 @@ export class CoverSearchComponent {
   private readonly fb = inject(FormBuilder);
   private readonly dynamicDialogConfig = inject(DynamicDialogConfig);
   protected readonly dynamicDialogRef = inject(DynamicDialogRef);
-  private readonly bookService = inject(BookService);
-  private readonly bookMetadataManageService = inject(BookMetadataManageService);
+  private readonly bookQueryService = inject(BookQueryService);
+  private readonly bookCommands = inject(BookCommandService);
   private readonly sources = inject(MetadataSourceQueryService);
   private readonly queryClient = inject(QueryClient);
-  private readonly messageService = inject(MessageService);
-  private readonly t = inject(TranslocoService);
+
+  private readonly setCoverFromUrl = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setCoverFromUrl(), invalidateAllLegacyBooks));
 
   private readonly bookId: number = this.dynamicDialogConfig.data.bookId;
   readonly searchForm = this.fb.nonNullable.group({
@@ -60,7 +62,10 @@ export class CoverSearchComponent {
 
   constructor() {
     const explicitCoverType = this.dynamicDialogConfig.data.coverType;
-    this.bookService.ensureBookDetail(this.bookId, true).then(book => {
+    this.queryClient.query({
+      ...this.bookQueryService.detail(this.bookId, {withDescription: true}),
+      staleTime: 'static',
+    }).then(book => {
       if (!explicitCoverType && book.primaryFile?.bookType === 'AUDIOBOOK') {
         this.coverType = 'audiobook';
       }
@@ -89,28 +94,8 @@ export class CoverSearchComponent {
   }
 
   selectAndSave(image: CoverImage) {
-    const uploadObservable = this.coverType === 'audiobook'
-      ? this.bookMetadataManageService.uploadAudiobookCoverFromUrl(this.bookId, image.url)
-      : this.bookMetadataManageService.uploadCoverFromUrl(this.bookId, image.url);
-
-    uploadObservable.subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: this.t.translate('metadata.coverSearch.toast.coverUpdatedSummary'),
-          detail: this.coverType === 'audiobook'
-            ? this.t.translate('metadata.coverSearch.toast.audiobookCoverUpdatedDetail')
-            : this.t.translate('metadata.coverSearch.toast.ebookCoverUpdatedDetail')
-        });
-        this.dynamicDialogRef.close(true);
-      },
-      error: err => {
-        this.messageService.add({
-          severity: 'error',
-          summary: this.t.translate('metadata.coverSearch.toast.coverUpdateFailedSummary'),
-          detail: err?.message || this.t.translate('metadata.coverSearch.toast.coverUpdateFailedDetail')
-        });
-      }
+    this.setCoverFromUrl.mutate({bookId: this.bookId, target: this.coverType, url: image.url}, {
+      onSuccess: () => this.dynamicDialogRef.close(true),
     });
   }
 

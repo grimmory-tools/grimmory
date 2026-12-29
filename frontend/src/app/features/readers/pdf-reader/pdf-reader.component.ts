@@ -6,6 +6,7 @@ import { BookService } from '../../book/service/book.service';
 import { forkJoin, from, Observable, of, Subject } from "rxjs";
 import { debounceTime, filter, map, switchMap, take } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { bookActionPermissions } from '../../book/data/book-actions';
 import { BookSetting } from '../../book/model/book.model';
 import { UserService } from '../../settings/user-management/user.service';
 import { AuthService } from '../../../shared/service/auth.service';
@@ -127,16 +128,11 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   });
 
   // Zoom presets
-  readonly zoomPresets: { label: string; value: string }[] = [
-    { label: 'Fit Page', value: 'fit-page' },
-    { label: 'Fit Width', value: 'fit-width' },
-    { label: '50%', value: '50%' },
-    { label: '75%', value: '75%' },
-    { label: '100%', value: '100%' },
-    { label: '125%', value: '125%' },
-    { label: '150%', value: '150%' },
-    { label: '200%', value: '200%' },
-  ];
+  readonly zoomPresets = ['fit-page', 'fit-width', '50%', '75%', '100%', '125%', '150%', '200%'];
+
+  zoomLabel(zoom: string): string {
+    return zoom.startsWith('fit-') ? this.t.translate(`readerPdf.toolbar.${zoom}`, {}, this.t.activeLang()) : zoom;
+  }
 
   // --- Internal state (not template-bound) ---
   canPrint = false;
@@ -152,7 +148,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private embedPdfSaveResolve?: (buffer: ArrayBuffer | null) => void;
   private embedPdfSaveTimer?: ReturnType<typeof setTimeout>;
   private embedPdfSavePromise?: Promise<boolean>;
-  private embedPdfInitTime = 0;
   private pendingPdfBuffer?: ArrayBuffer;
   private initTimeout?: ReturnType<typeof setTimeout>;
   private isInitializingBookViewer = false;
@@ -420,7 +415,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
         this.spread = spreadVal;
         this.spreadMode.set(spreadVal);
         this.scrollLayout.set(scrollLayoutVal);
-        this.canPrint = myself.permissions.canDownload || myself.permissions.admin;
+        this.canPrint = bookActionPermissions(myself.permissions).canDownload;
         this.initialPage = pdfMeta.pdfProgress?.page || 1;
         this.page.set(this.initialPage);
         this.zoom.set(this.normalizeZoom(zoomVal));
@@ -739,10 +734,10 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
   private getAnnotationTypeName(type: number): string {
     switch (type) {
-      case 9: return 'Highlight';
-      case 15: return 'Ink';
-      case 3: return 'Text';
-      default: return 'Annotation';
+      case 9: return 'highlight';
+      case 15: return 'ink';
+      case 3: return 'text';
+      default: return 'annotation';
     }
   }
 
@@ -973,9 +968,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private async initDocViewerIframe() {
     if (this.embedPdfIframe) return;
 
-    const t0 = performance.now();
-    this.embedPdfInitTime = t0;
-
     try {
       let pdfBuffer: ArrayBuffer;
 
@@ -1034,7 +1026,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       this.messageService.add({
         severity: 'error',
         summary: this.t.translate('common.error'),
-        detail: 'Failed to load Document Viewer. Check browser console for details.'
+        detail: this.t.translate('readerPdf.docViewer.loadFailed')
       });
     }
   }
@@ -1202,7 +1194,6 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     }
 
     this.pendingPdfBuffer = undefined;
-    this.embedPdfInitTime = 0;
   }
 
   // --- Common viewer methods ---

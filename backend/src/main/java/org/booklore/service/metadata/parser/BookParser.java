@@ -6,6 +6,7 @@ import org.booklore.model.dto.request.FetchMetadataRequest;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface BookParser {
     boolean isEnabled();
@@ -20,4 +21,9 @@ public interface BookParser {
     }
 
     BookMetadata fetchTopMetadata(Book book, FetchMetadataRequest fetchMetadataRequest);
+
+    /** Link to the book's page on this provider, or empty if it has no ID for it or links aren't supported. */
+    default Optional<String> externalUrl(BookMetadata stored) {
+        return Optional.empty();
+    }
 }

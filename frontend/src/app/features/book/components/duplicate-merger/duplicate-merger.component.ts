@@ -23,6 +23,7 @@ import {CoverComponent} from '../../../../shared/components/cover/cover.componen
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {formatFileSizeKb} from '../../../../shared/util/file-size';
+import {bookContentFiles} from '../../data/book-actions';
 import {DeleteBooksPartialError} from '../../data/book-command.models';
 import {BookCommandService} from '../../data/book-command.service';
 import {BookDuplicateGroup} from '../../data/book-query.models';
@@ -156,11 +157,11 @@ export class DuplicateMergerComponent {
   }
 
   getBookFormats(book: BookDetail): string[] {
-    return [book.primaryFile, ...(book.alternativeFormats ?? [])].flatMap(file => file?.bookType ? [file.bookType] : []);
+    return bookContentFiles(book).flatMap(file => file.bookType ? [file.bookType] : []);
   }
 
   getFileCount(book: BookDetail): number {
-    return (book.primaryFile ? 1 : 0) + (book.alternativeFormats?.length ?? 0);
+    return bookContentFiles(book).length;
   }
 
   hasSameFormatConflict(group: DisplayGroup): boolean {
@@ -260,11 +261,6 @@ export class DuplicateMergerComponent {
     try {
       const result = await this.deleteMutation.mutateAsync({bookIds});
       this.applyConfirmedDeletion(group, result.removedBookIds);
-      if (!this.isClosed() && result.fileCleanupFailedBookIds.length) {
-        this.feedback.show('warn', 'book.bookService.toast.someFilesNotDeleted', {
-          fileNames: result.fileCleanupFailedBookIds.join(', '),
-        });
-      }
     } catch (error) {
       if (error instanceof DeleteBooksPartialError) this.applyConfirmedDeletion(group, error.completed.removedBookIds);
     }

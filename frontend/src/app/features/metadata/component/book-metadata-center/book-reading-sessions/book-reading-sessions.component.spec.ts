@@ -1,17 +1,16 @@
-import {SimpleChange} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {of, throwError} from 'rxjs';
 import {TranslocoService} from '@jsverse/transloco';
 
-import {ReadingSessionApiService, ReadingSessionResponse} from '../../../../../shared/service/reading-session-api.service';
+import {createQueryClientHarness} from '../../../../../core/testing/query-testing';
+import type {ReadingSession} from '../../../../reading/data/reading-query.models';
+import {ReadingQueryService} from '../../../../reading/data/reading-query.service';
 import {BookReadingSessionsComponent} from './book-reading-sessions.component';
 
 describe('BookReadingSessionsComponent', () => {
-  const getSessionsByBookId = vi.fn();
   const translate = vi.fn((key: string) => `translated:${key}`);
 
-  function createSession(overrides: Partial<ReadingSessionResponse> = {}): ReadingSessionResponse {
+  function createSession(overrides: Partial<ReadingSession> = {}): ReadingSession {
     return {
       id: 1,
       bookId: 7,
@@ -31,12 +30,12 @@ describe('BookReadingSessionsComponent', () => {
   }
 
   beforeEach(() => {
-    getSessionsByBookId.mockReset();
     translate.mockClear();
 
     TestBed.configureTestingModule({
       providers: [
-        {provide: ReadingSessionApiService, useValue: {getSessionsByBookId}},
+        ...createQueryClientHarness().providers,
+        {provide: ReadingQueryService, useValue: {}},
         {provide: TranslocoService, useValue: {translate}},
       ]
     });
@@ -44,58 +43,6 @@ describe('BookReadingSessionsComponent', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
-  });
-
-  it('loads reading sessions on init and exposes the translated page report template', () => {
-    const session = createSession();
-    getSessionsByBookId.mockReturnValue(of({
-      content: [session],
-      page: {totalElements: 1, totalPages: 1, number: 0, size: 100},
-    }));
-
-    const component = TestBed.runInInjectionContext(() => new BookReadingSessionsComponent());
-    component.bookId = 7;
-    component.ngOnInit();
-
-    expect(getSessionsByBookId).toHaveBeenCalledWith(7, 0, 100);
-    expect(component.sessions).toEqual([session]);
-    expect(component.loading()).toBe(false);
-    expect(component.pageReportTemplate).toBe('translated:metadata.readingSessions.pageReport');
-  });
-
-  it('reloads when the book id changes after the first change and clears loading on errors', () => {
-    getSessionsByBookId
-      .mockReturnValueOnce(throwError(() => new Error('failed')))
-      .mockReturnValueOnce(of({
-        content: [createSession({id: 2, bookId: 9})],
-        page: {totalElements: 1, totalPages: 1, number: 0, size: 100},
-      }));
-
-    const component = TestBed.runInInjectionContext(() => new BookReadingSessionsComponent());
-    component.bookId = 7;
-
-    component.loadSessions();
-    expect(component.loading()).toBe(false);
-    expect(component.sessions).toEqual([]);
-
-    component.bookId = 9;
-    component.ngOnChanges({
-      bookId: new SimpleChange(7, 9, false),
-    });
-
-    expect(getSessionsByBookId).toHaveBeenNthCalledWith(2, 9, 0, 100);
-    expect(component.sessions).toEqual([createSession({id: 2, bookId: 9})]);
-    expect(component.loading()).toBe(false);
-  });
-
-  it('ignores the initial ngOnChanges first-change event', () => {
-    const component = TestBed.runInInjectionContext(() => new BookReadingSessionsComponent());
-
-    component.ngOnChanges({
-      bookId: new SimpleChange(undefined, 7, true),
-    });
-
-    expect(getSessionsByBookId).not.toHaveBeenCalled();
   });
 
   it('formats durations, actual durations, and date helpers consistently', () => {
@@ -143,10 +90,10 @@ describe('BookReadingSessionsComponent', () => {
 
     expect(component.isPageNumber('15')).toBe(true);
     expect(component.isPageNumber('chapter-1')).toBe(false);
-    expect(component.isPageNumber(undefined)).toBe(false);
+    expect(component.isPageNumber(null)).toBe(false);
     expect(component.formatLocation(pageSession)).toBe('translated:metadata.readingSessions.page 15 → 20');
     expect(component.formatLocation(audioSession)).toBe('00:01:00 → 00:02:00');
-    expect(component.formatLocation(createSession({startLocation: undefined, endLocation: undefined}))).toBe('-');
+    expect(component.formatLocation(createSession({startLocation: null, endLocation: null}))).toBe('-');
     expect(component.formatLocation(createSession({startLocation: 'chapter-1', endLocation: 'chapter-2'}))).toBe('-');
   });
 });

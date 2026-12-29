@@ -14,6 +14,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,6 +36,7 @@ import java.nio.channels.UnresolvedAddressException;
 public class LubimyCzytacParser implements BookParser {
 
     private static final String BASE_URL = "https://lubimyczytac.pl";
+    private static final String EXTERNAL_URL_TEMPLATE = BASE_URL + "/ksiazka/{id}/ksiazka";
     private static final String SEARCH_URL = BASE_URL + "/szukaj/ksiazki";
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36";
     private static final int CONNECTION_TIMEOUT_MS = 10000;
@@ -215,6 +217,12 @@ public class LubimyCzytacParser implements BookParser {
         return bookUrls;
     }
 
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return Optional.ofNullable(stored.getLubimyczytacId())
+                .map(id -> UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE).build(id).toString());
+    }
+
     private BookMetadata parseBookDetails(String url) {
         log.info("Parsing book details from: {}", url);
 
@@ -232,6 +240,7 @@ public class LubimyCzytacParser implements BookParser {
         // Extract LubimyCzytac ID from URL (e.g., /ksiazka/123456/title -> 123456)
         String id = extractIdFromUrl(url);
         metadata.setLubimyczytacId(id);
+        metadata.setLubimyczytacUrl(url);
 
         Element titleElement = doc.selectFirst("h1.book__title");
         if (titleElement != null) {

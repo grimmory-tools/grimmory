@@ -34,21 +34,6 @@
       "count": 1
     }
   },
-  "src/app/features/book/components/book-notes/book-notes-component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 1
-    }
-  },
-  "src/app/features/book/components/book-reviews/book-reviews.component.html": {
-    "@angular-eslint/template/no-non-null-assertion": {
-      "count": 5
-    }
-  },
-  "src/app/features/book/components/book-reviews/book-reviews.component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 4
-    }
-  },
   "src/app/features/book/components/bulk-isbn-import-dialog/bulk-isbn-import-dialog.component.html": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1
@@ -118,14 +103,9 @@
       "count": 1
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/book-reading-sessions/book-reading-sessions.component.ts": {
-    "@angular-eslint/prefer-signals": {
-      "count": 1
-    }
-  },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 27
+      "count": 6
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-editor/metadata-editor.component.ts": {
@@ -135,9 +115,6 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-picker/metadata-picker.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 3
-    },
-    "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 2
     }
   },
@@ -146,14 +123,19 @@
       "count": 3
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-tabs/metadata-tabs.component.html": {
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/book-actions/book-actions.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 4
+      "count": 5
+    }
+  },
+  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/comic-metadata/comic-metadata.component.html": {
+    "@angular-eslint/template/no-non-null-assertion": {
+      "count": 2
     }
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.html": {
     "@angular-eslint/template/no-non-null-assertion": {
-      "count": 58
+      "count": 51
     },
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 3
@@ -322,11 +304,6 @@
       "count": 1
     }
   },
-  "src/app/features/series-browser/components/series-browser/series-browser.component.ts": {
-    "@angular-eslint/prefer-host-metadata-property": {
-      "count": 1
-    }
-  },
   "src/app/features/series-browser/components/series-card/series-card.component.html": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1
@@ -430,16 +407,6 @@
     }
   },
   "src/app/shared/components/icon-picker/icon-picker-component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
-  "src/app/shared/components/metadata-progress-widget/metadata-progress-widget-component.html": {
-    "@angular-eslint/template/prefer-contextual-for-variables": {
-      "count": 1
-    }
-  },
-  "src/app/shared/layout/page-header/app.page-header-breadcrumbs.component.ts": {
     "@angular-eslint/template/prefer-contextual-for-variables": {
       "count": 1
     }

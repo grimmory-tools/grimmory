@@ -1,6 +1,7 @@
 package org.booklore.service;
 
 import org.booklore.config.security.service.AuthenticationService;
+import org.booklore.exception.ApiError;
 import org.booklore.model.dto.MagicShelf;
 import org.booklore.model.entity.MagicShelfEntity;
 import org.booklore.repository.MagicShelfRepository;
@@ -50,25 +51,32 @@ public class MagicShelfService {
     @Transactional
     public MagicShelf createOrUpdateShelf(MagicShelf dto) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
+        if (Boolean.TRUE.equals(dto.getIsPublic()) && !isAdmin) {
+            throw ApiError.FORBIDDEN.createException("You are not authorized to manage a public shelf");
+        }
+
         if (dto.getId() != null) {
-            MagicShelfEntity existing = magicShelfRepository.findById(dto.getId()).orElseThrow(() -> new IllegalArgumentException("Shelf not found"));
+            MagicShelfEntity existing = magicShelfRepository.findById(dto.getId()).orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(dto.getId()));
             if (!existing.getUserId().equals(userId)) {
-                throw new SecurityException("You are not authorized to update this shelf");
+                throw ApiError.MAGIC_SHELF_NOT_FOUND.createException(dto.getId());
             }
-            if (existing.isPublic() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
-                throw new SecurityException("You are not authorized to update a public shelf");
+
+            if (existing.isPublic() && !isAdmin) {
+                throw ApiError.MAGIC_SHELF_CANNOT_BE_UPDATED.createException(existing.getName());
             }
             existing.setName(dto.getName());
             existing.setIcon(dto.getIcon());
             existing.setIconType(dto.getIconType());
             existing.setFilterJson(dto.getFilterJson());
-            existing.setPublic(dto.getIsPublic());
+            existing.setPublic(Boolean.TRUE.equals(dto.getIsPublic()));
             MagicShelf result = toDto(magicShelfRepository.save(existing));
             auditService.log(AuditAction.MAGIC_SHELF_UPDATED, "MagicShelf", dto.getId(), "Updated magic shelf: " + dto.getName());
             return result;
         }
         if (magicShelfRepository.existsByUserIdAndName(userId, dto.getName())) {
-            throw new IllegalArgumentException("A shelf with the same name already exists for this user.");
+            throw ApiError.MAGIC_SHELF_ALREADY_EXISTS.createException(dto.getName());
         }
         MagicShelf result = toDto(magicShelfRepository.save(toEntity(dto, userId)));
         auditService.log(AuditAction.MAGIC_SHELF_CREATED, "MagicShelf", result.getId(), "Created magic shelf: " + dto.getName());
@@ -78,9 +86,14 @@ public class MagicShelfService {
     @Transactional
     public void deleteShelf(Long id) {
         Long userId = authenticationService.getAuthenticatedUser().getId();
-        MagicShelfEntity shelf = magicShelfRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Shelf not found"));
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+
+        MagicShelfEntity shelf = magicShelfRepository.findById(id).orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(id));
         if (!shelf.getUserId().equals(userId)) {
-            throw new SecurityException("You are not authorized to delete this shelf");
+            throw ApiError.MAGIC_SHELF_NOT_FOUND.createException(id);
+        }
+        if (shelf.isPublic() && !isAdmin) {
+            throw ApiError.MAGIC_SHELF_CANNOT_BE_DELETED.createException(shelf.getName());
         }
         String shelfName = shelf.getName();
         magicShelfRepository.deleteById(id);
@@ -105,13 +118,19 @@ public class MagicShelfService {
         entity.setIcon(dto.getIcon());
         entity.setIconType(dto.getIconType());
         entity.setFilterJson(dto.getFilterJson());
-        entity.setPublic(dto.getIsPublic());
+        entity.setPublic(Boolean.TRUE.equals(dto.getIsPublic()));
         entity.setUserId(userId);
         return entity;
     }
 
+    @Transactional
     public MagicShelf getShelf(Long id) {
-        MagicShelfEntity shelf = magicShelfRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Shelf not found"));
-        return toDto(shelf);
+        Long userId = authenticationService.getAuthenticatedUser().getId();
+
+        return toDto(
+                magicShelfRepository.findById(id)
+                    .filter(shelf -> shelf.isPublic() || shelf.getUserId().equals(userId))
+                    .orElseThrow(() -> ApiError.MAGIC_SHELF_NOT_FOUND.createException(id))
+        );
     }
 }

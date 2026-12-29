@@ -282,18 +282,28 @@ public class GoodReadsParser implements BookParser, DetailedMetadataProvider {
         }
     }
 
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return Optional.ofNullable(stored.getGoodreadsId()).map(this::buildExternalUrl);
+    }
+
+    private String buildExternalUrl(String goodreadsId) {
+        return UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
+                .build(goodreadsId)
+                .toString();
+    }
+
     private BookMetadata parseBookDetails(JsonNode bookNode, String goodreadsId) {
         if (bookNode == null || bookNode.isMissingNode() || bookNode.isNull()) {
             return null;
         }
 
-        String externalUrl = UriComponentsBuilder.fromUriString(EXTERNAL_URL_TEMPLATE)
-                .build(goodreadsId)
-                .toString();
+        String goodreadsUrl = buildExternalUrl(goodreadsId);
 
         BookMetadata.BookMetadataBuilder builder = BookMetadata.builder()
                 .goodreadsId(goodreadsId)
-                .externalUrl(externalUrl)
+                .goodreadsUrl(goodreadsUrl)
+                .externalUrl(goodreadsUrl)
                 .provider(MetadataProvider.GoodReads);
 
         try {

@@ -196,6 +196,20 @@ export const METADATA_PROVIDER_SCORE_FIELDS: readonly MetadataProviderScoreField
   (field): field is MetadataProviderScoreField => field.providerRole !== 'id',
 );
 
+export const METADATA_PROVIDER_URL_FIELDS = [
+  {name: 'openlibraryUrl', kind: 'string', provider: 'OpenLibrary', providerRole: 'url'},
+  {name: 'amazonUrl', kind: 'string', provider: 'Amazon', providerRole: 'url'},
+  {name: 'goodreadsUrl', kind: 'string', provider: 'GoodReads', providerRole: 'url'},
+  {name: 'googleUrl', kind: 'string', provider: 'Google', providerRole: 'url'},
+  {name: 'hardcoverUrl', kind: 'string', provider: 'Hardcover', providerRole: 'url'},
+  {name: 'comicvineUrl', kind: 'string', provider: 'Comicvine', providerRole: 'url'},
+  {name: 'doubanUrl', kind: 'string', provider: 'Douban', providerRole: 'url'},
+  {name: 'lubimyczytacUrl', kind: 'string', provider: 'Lubimyczytac', providerRole: 'url'},
+  {name: 'ranobedbUrl', kind: 'string', provider: 'Ranobedb', providerRole: 'url'},
+  {name: 'audibleUrl', kind: 'string', provider: 'Audible', providerRole: 'url'},
+  {name: 'applebooksUrl', kind: 'string', provider: 'AppleBooks', providerRole: 'url'},
+] as const;
+
 export function providerFieldRecord<Field extends MetadataProviderField, T>(
   fields: readonly Field[],
   value: (field: Field) => T,

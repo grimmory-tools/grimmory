@@ -10,12 +10,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.booklore.util.epub.EpubURLDecoder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
 @RestController
@@ -49,7 +49,7 @@ public class EpubReaderController {
             HttpServletResponse response) throws IOException {
 
         String cleanPath = filePath.startsWith("/") ? filePath.substring(1) : filePath;
-        cleanPath = URLDecoder.decode(cleanPath, StandardCharsets.UTF_8);
+        cleanPath = EpubURLDecoder.decode(cleanPath, StandardCharsets.UTF_8);
 
         String contentType = epubReaderService.getContentType(bookId, bookType, cleanPath);
         response.setContentType(contentType);

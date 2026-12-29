@@ -237,6 +237,7 @@ class FileUploadServiceTest {
         primaryFile.setFileName("primary.epub");
         primaryFile.setFileSubPath(".");
         primaryFile.setBookType(BookFileType.EPUB);
+        primaryFile.setBookFormat(true);
         book.setBookFiles(Set.of(primaryFile));
 
         when(bookRepository.findByIdWithBookFiles(bookId)).thenReturn(Optional.of(book));
@@ -294,6 +295,21 @@ class FileUploadServiceTest {
             assertThatExceptionOfType(IllegalArgumentException.class)
                     .isThrownBy(() -> service.uploadAdditionalFile(bookId, file, true, BookFileType.PDF, null));
         }
+    }
+
+    @Test
+    void uploadAdditionalFile_acceptsAnySupplementForBookWithoutFormats() {
+        LibraryPathEntity libraryPath = LibraryPathEntity.builder().path(tempDir.toString()).build();
+        LibraryEntity library = LibraryEntity.builder().libraryPaths(List.of(libraryPath)).build();
+        BookEntity book = BookEntity.builder().id(5L).library(library).build();
+        when(bookRepository.findByIdWithBookFiles(5L)).thenReturn(Optional.of(book));
+        when(fileMovingHelper.getFileNamingPattern(library)).thenReturn("Dune/{currentFilename}");
+        MockMultipartFile file = new MockMultipartFile("file", "map.zip", "application/zip", "payload".getBytes());
+
+        service.uploadAdditionalFile(5L, file, false, null, null);
+
+        assertThat(tempDir.resolve("Dune/map.zip")).exists();
+        verify(bookAdditionalFileRepository).save(argThat(saved -> !saved.isBookFormat()));
     }
 
     @Test
@@ -355,6 +371,7 @@ class FileUploadServiceTest {
         book.setLibraryPath(libPath);
         BookFileEntity primaryFile = new BookFileEntity();
         primaryFile.setBook(book);
+        primaryFile.setBookFormat(true);
         book.setBookFiles(Set.of(primaryFile));
         book.getPrimaryBookFile().setFileSubPath(".");
 

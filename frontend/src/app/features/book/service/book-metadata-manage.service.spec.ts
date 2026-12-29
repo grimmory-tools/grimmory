@@ -6,7 +6,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {MessageService} from '@openng/optimus-ui/api';
 
-import {Book, BookMetadata, MetadataUpdateWrapper} from '../model/book.model';
+import type {BookDetail} from '../data/book-response.models';
+import {Book, BookMetadata} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookMetadataManageService} from './book-metadata-manage.service';
 import {TranslocoService} from '@jsverse/transloco';
@@ -59,28 +60,6 @@ describe('BookMetadataManageService', () => {
     queryClient.clear();
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
-  });
-
-  it('updates metadata with merge params and patches the cached metadata', () => {
-    const original = makeBook(7, {title: 'Old Title'});
-    const wrapper: MetadataUpdateWrapper = {
-      metadata: {bookId: 7, title: 'Updated Title'},
-      clearFlags: {},
-    };
-    queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, [original]);
-
-    service.updateBookMetadata(7, wrapper, true, 'REPLACE_WHEN_PROVIDED').subscribe(metadata => {
-      expect(metadata.title).toBe('Updated Title');
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/7/metadata'));
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.params.get('mergeCategories')).toBe('true');
-    expect(request.request.params.get('replaceMode')).toBe('REPLACE_WHEN_PROVIDED');
-    expect(request.request.body).toEqual(wrapper);
-    request.flush({bookId: 7, title: 'Updated Title'});
-
-    expect(queryClient.getQueryData<Book[]>(BOOKS_QUERY_KEY)?.[0].metadata?.title).toBe('Updated Title');
   });
 
   it('toggles cached metadata lock fields for successful bulk lock updates', () => {
@@ -145,21 +124,21 @@ describe('BookMetadataManageService', () => {
   });
 
   it('reports whether a book has both audiobook and ebook files', () => {
-    const dualFormatBook = makeBook(3, {
-      audiobookCoverUpdatedOn: '2026-03-01',
-    });
-    dualFormatBook.primaryFile = {id: 10, bookId: 3, bookType: 'EPUB'};
-    dualFormatBook.alternativeFormats = [{id: 11, bookId: 3, bookType: 'AUDIOBOOK'}];
-
-    const audiobookOnlyBook = makeBook(4);
-    audiobookOnlyBook.primaryFile = {id: 12, bookId: 4, bookType: 'AUDIOBOOK'};
+    const dualFormatBook: BookDetail = {
+      id: 3,
+      libraryId: 1,
+      libraryName: 'Library',
+      primaryFile: {id: 10, bookId: 3, book: true, folderBased: false, bookType: 'EPUB'},
+      alternativeFormats: [{id: 11, bookId: 3, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+    };
+    const audiobookOnlyBook: BookDetail = {
+      id: 4,
+      libraryId: 1,
+      libraryName: 'Library',
+      primaryFile: {id: 12, bookId: 4, book: true, folderBased: false, bookType: 'AUDIOBOOK'},
+    };
 
     expect(service.supportsDualCovers(dualFormatBook)).toBe(true);
     expect(service.supportsDualCovers(audiobookOnlyBook)).toBe(false);
-  });
-
-  it('returns stable upload URLs for ebook and audiobook cover endpoints', () => {
-    expect(service.getUploadCoverUrl(9)).toBe('http://localhost:6060/api/v1/books/9/metadata/cover/upload');
-    expect(service.getUploadAudiobookCoverUrl(9)).toBe('http://localhost:6060/api/v1/books/9/metadata/audiobook-cover/upload');
   });
 });

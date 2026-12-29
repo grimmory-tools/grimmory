@@ -5,6 +5,7 @@ import {TableModule} from '@openng/optimus-ui/table';
 import {DynamicDialogConfig, DynamicDialogRef} from '@openng/optimus-ui/dynamicdialog';
 import {Select} from '@openng/optimus-ui/select';
 import {injectMutation, injectQuery} from '@tanstack/angular-query';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 
 import {BookCommandService} from '../../../features/book/data/book-command.service';
 import {BookQueryService} from '../../../features/book/data/book-query.service';
@@ -35,7 +36,7 @@ interface FilePreview {
 
 @Component({
   selector: 'app-file-mover-component',
-  imports: [Button, FormsModule, TableModule, Select],
+  imports: [Button, FormsModule, TableModule, Select, TranslocoDirective, TranslocoPipe],
   templateUrl: './file-mover-component.html',
   styleUrl: './file-mover-component.scss'
 })
@@ -46,6 +47,7 @@ export class FileMoverComponent {
   private readonly bookCommandService = inject(BookCommandService);
   private readonly libraryService = inject(LibraryService);
   private readonly appSettingsService = inject(AppSettingsService);
+  private readonly t = inject(TranslocoService);
 
   protected readonly bookIds = this.config.data?.bookIds ?? [];
   protected readonly pageCount = Math.ceil(this.bookIds.length / PAGE_SIZE);
@@ -90,9 +92,9 @@ export class FileMoverComponent {
       const library = this.getLibrary(libraryId);
       return {
         libraryId,
-        libraryName: library?.name ?? 'Unknown Library',
+        libraryName: this.getLibraryName(libraryId),
         pattern: library?.fileNamingPattern || this.defaultMovePattern(),
-        source: library?.fileNamingPattern ? 'Library Setting' : 'App Default',
+        sourceKey: library?.fileNamingPattern ? 'librarySetting' : 'appDefault',
         bookCount
       };
     });
@@ -186,7 +188,7 @@ export class FileMoverComponent {
   }
 
   private getLibraryName(libraryId: number): string {
-    return this.getLibrary(libraryId)?.name ?? 'Unknown Library';
+    return this.getLibrary(libraryId)?.name ?? this.t.translate('shared.fileMover.unknownLibrary', {}, this.t.activeLang());
   }
 
   private getLibraryPaths(libraryId: number): LibraryPath[] {

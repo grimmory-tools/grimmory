@@ -74,13 +74,13 @@ export class AppSwitchComponent implements FormCheckboxControl {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
 
   protected readonly rootClass = computed(() => cn(appSwitchRootVariants({ size: this.size() }), this.styleClass()));
   protected readonly inputClass = expandedTouchTargetInputClass;
   protected readonly trackClass = computed(() =>
-    appSwitchTrackVariants({ disabled: this.isUnavailable(), invalid: this.showInvalid() }),
+    appSwitchTrackVariants({ disabled: this.isUnavailable() }),
   );
   protected readonly thumbClass = computed(() =>
     appSwitchThumbVariants({ size: this.size(), disabled: this.isUnavailable() }),

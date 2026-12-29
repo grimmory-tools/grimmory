@@ -6,6 +6,7 @@ import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.service.appsettings.AppSettingService;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.util.FileUtils;
 import org.booklore.util.PathPatternResolver;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.SecureRandom;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -29,6 +31,7 @@ import java.util.Set;
 @AllArgsConstructor
 public class FileMoveHelper {
 
+    private static final SecureRandom random = new SecureRandom();
     private final MonitoringRegistrationService monitoringRegistrationService;
     private final AppSettingService appSettingService;
 
@@ -76,12 +79,25 @@ public class FileMoveHelper {
         executeWithRetry(() -> Files.move(source, target, StandardCopyOption.REPLACE_EXISTING));
     }
 
+    private Path getTemporaryPath(Path parent) {
+        String prefix = ".grimmory-";
+        String suffix = ".tmp";
+        do {
+            String body = Long.toUnsignedString(random.nextLong());
+            Path temporaryPath = parent.resolve(prefix + body + suffix);
+
+            if (!Files.exists(temporaryPath)) {
+                return temporaryPath;
+            }
+        } while (true);
+    }
+
     public Path moveFileWithBackup(Path source) throws IOException {
         if (!waitForFileAccessible(source)) {
             throw new NoSuchFileException(source.toString(), null, "Source file not accessible after retries");
         }
 
-        Path tempPath = source.resolveSibling(source.getFileName().toString() + ".tmp_move");
+        Path tempPath = getTemporaryPath(source.toAbsolutePath().getParent());
         log.info("Moving file from {} to temporary location {}", source, tempPath);
         executeWithRetry(() -> Files.move(source, tempPath, StandardCopyOption.REPLACE_EXISTING));
         return tempPath;
@@ -163,8 +179,8 @@ public class FileMoveHelper {
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return FileUtils.resolvePathWithinBase(libraryPath, newRelativePathStr);
     }
 
     public Path generateNewFilePath(BookEntity book, BookFileEntity bookFile, LibraryPathEntity libraryPathEntity, String pattern) {
@@ -172,8 +188,8 @@ public class FileMoveHelper {
         if (newRelativePathStr.startsWith("/") || newRelativePathStr.startsWith("\\")) {
             newRelativePathStr = newRelativePathStr.substring(1);
         }
-        String path = libraryPathEntity.getPath();
-        return Paths.get(path, newRelativePathStr);
+        Path libraryPath = Paths.get(libraryPathEntity.getPath());
+        return FileUtils.resolvePathWithinBase(libraryPath, newRelativePathStr);
     }
 
     public void deleteEmptyParentDirsUpToLibraryFolders(Path currentDir, Set<Path> libraryRoots) {

@@ -90,7 +90,7 @@ class KoboSettingsServiceTest {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(repository.findByUserId(1L)).thenReturn(Optional.of(settingsEntity));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName()))).thenReturn(Optional.of(ShelfEntity.builder().id(100L).build()));
+        when(shelfService.getUserKoboShelf()).thenReturn(Shelf.builder().id(100L).build());
 
         KoboSyncSettings dto = service.createOrUpdateToken();
 
@@ -116,8 +116,7 @@ class KoboSettingsServiceTest {
     void updateSettings_disableSync_deletesShelf() {
         when(authenticationService.getAuthenticatedUser()).thenReturn(user);
         when(repository.findByUserId(1L)).thenReturn(Optional.of(settingsEntity));
-        Shelf shelf = Shelf.builder().id(100L).build();
-        when(shelfService.getUserKoboShelf()).thenReturn(shelf);
+        when(shelfService.getUserKoboShelf()).thenReturn(Shelf.builder().build());
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         KoboSyncSettings update = new KoboSyncSettings();
@@ -126,7 +125,7 @@ class KoboSettingsServiceTest {
 
         KoboSyncSettings dto = service.updateSettings(update);
 
-        verify(shelfService).deleteShelf(100L);
+        verify(shelfService).deleteUserKoboShelf();
         assertFalse(dto.isSyncEnabled());
         assertFalse(dto.isAutoAddToShelf());
     }
@@ -138,8 +137,8 @@ class KoboSettingsServiceTest {
         when(repository.findByUserId(1L)).thenReturn(Optional.of(settingsEntity));
         when(shelfService.getUserKoboShelf()).thenReturn(null);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName()))).thenReturn(Optional.empty());
-        doReturn(Shelf.builder().id(100L).build()).when(shelfService).createShelf(any(ShelfCreateRequest.class));
+        when(shelfService.getUserKoboShelf()).thenReturn(null);
+        doReturn(Shelf.builder().build()).when(shelfService).createUserKoboShelf();
 
         KoboSyncSettings update = new KoboSyncSettings();
         update.setSyncEnabled(true);
@@ -147,7 +146,7 @@ class KoboSettingsServiceTest {
 
         KoboSyncSettings dto = service.updateSettings(update);
 
-        verify(shelfService).createShelf(any(ShelfCreateRequest.class));
+        verify(shelfService).createUserKoboShelf();
         assertTrue(dto.isSyncEnabled());
         assertTrue(dto.isAutoAddToShelf());
     }
@@ -224,31 +223,31 @@ class KoboSettingsServiceTest {
 
     @Test
     void ensureKoboShelfExists_doesNotCreateIfExists() throws Exception {
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName()))).thenReturn(Optional.of(ShelfEntity.builder().id(100L).build()));
+        when(shelfService.getUserKoboShelf()).thenReturn(Shelf.builder().build());
 
         var method = service.getClass().getDeclaredMethod("ensureKoboShelfExists", Long.class);
         method.setAccessible(true);
         assertDoesNotThrow(() -> method.invoke(service, 1L));
-        verify(shelfService, never()).createShelf(any());
+        verify(shelfService, never()).createUserKoboShelf();
     }
 
     @Test
     void ensureKoboShelfExists_createsIfMissing() throws Exception {
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName()))).thenReturn(Optional.empty());
-        doReturn(Shelf.builder().id(100L).build()).when(shelfService).createShelf(any(ShelfCreateRequest.class));
+        when(shelfService.getUserKoboShelf()).thenReturn(null);
+        doReturn(Shelf.builder().build()).when(shelfService).createUserKoboShelf();
 
         var method = service.getClass().getDeclaredMethod("ensureKoboShelfExists", Long.class);
         method.setAccessible(true);
         assertDoesNotThrow(() -> method.invoke(service, 1L));
-        verify(shelfService).createShelf(any(ShelfCreateRequest.class));
+        verify(shelfService).createUserKoboShelf();
     }
 
     @Test
     void ensureKoboShelfExists_idempotentIfCalledTwice() throws Exception {
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName())))
-                .thenReturn(Optional.empty())
-                .thenReturn(Optional.of(ShelfEntity.builder().id(100L).build()));
-        doReturn(Shelf.builder().id(100L).build()).when(shelfService).createShelf(any(ShelfCreateRequest.class));
+        when(shelfService.getUserKoboShelf())
+                .thenReturn(null)
+                .thenReturn(Shelf.builder().build());
+        doReturn(Shelf.builder().build()).when(shelfService).createUserKoboShelf();
 
         var method = service.getClass().getDeclaredMethod("ensureKoboShelfExists", Long.class);
         method.setAccessible(true);
@@ -256,7 +255,7 @@ class KoboSettingsServiceTest {
         method.invoke(service, 1L);
         method.invoke(service, 1L);
 
-        verify(shelfService, times(1)).createShelf(any(ShelfCreateRequest.class));
+        verify(shelfService, times(1)).createUserKoboShelf();
     }
 
     @Test
@@ -266,8 +265,8 @@ class KoboSettingsServiceTest {
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(settingsEntity));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(shelfService.getShelf(eq(1L), eq(ShelfType.KOBO.getName()))).thenReturn(Optional.empty());
-        doReturn(Shelf.builder().id(100L).build()).when(shelfService).createShelf(any(ShelfCreateRequest.class));
+        when(shelfService.getUserKoboShelf()).thenReturn(null);
+        doReturn(Shelf.builder().build()).when(shelfService).createUserKoboShelf();
 
         KoboSyncSettings dto1 = service.createOrUpdateToken();
         // Simulate a new call with an existing entity

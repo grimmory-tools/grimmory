@@ -30,6 +30,14 @@ export const neutralControlBorderClass =
 export const neutralSurfaceHoverClass =
   'hover:bg-[color-mix(in_srgb,var(--color-text)_6%,var(--color-card))] ' +
   'dark:hover:bg-[color-mix(in_srgb,var(--color-text)_9%,var(--color-card))]';
+export const controlClearButtonClass =
+  'cursor-pointer rounded-sm text-text-muted touch-manipulation transition-colors hover:text-text-strong ' +
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
+export const controlStretchedTriggerClass =
+  'flex min-w-0 flex-1 items-center self-stretch outline-hidden after:absolute after:inset-0';
+export const controlInlineClearButtonClass =
+  'relative z-10 -ml-1 mr-1 flex w-6 items-center justify-center self-stretch ' +
+  `pointer-coarse:-ml-3 pointer-coarse:-mr-1 pointer-coarse:w-10 ${controlClearButtonClass}`;
 export const invisibleControlInputClass =
   'peer absolute inset-0 z-10 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed';
 

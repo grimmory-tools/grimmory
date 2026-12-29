@@ -123,7 +123,7 @@ class BookRepositoryDataJpaTest {
 
         entityManager.clear();
 
-        Optional<BookEntity> result = bookRepository.findByIdForKoboDownload(book.getId());
+        Optional<BookEntity> result = bookRepository.findByIdForKobo(book.getId());
 
         TestTransaction.end();
 

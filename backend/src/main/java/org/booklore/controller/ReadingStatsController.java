@@ -27,15 +27,20 @@ import org.booklore.model.dto.stats.StatsResponses.Week;
 import org.booklore.service.stats.SeriesQueries;
 import org.booklore.service.stats.StatsService;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.beans.propertyeditors.CustomCollectionEditor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Validated
 @Tag(name = "Stats", description = "Endpoints for library and reading statistics")
@@ -46,6 +51,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReadingStatsController {
 
     private final StatsService statsService;
+
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        // Without this, requests with only one facet where the facet contains
+        // a comma will get split with the comma as a delimiter.
+        binder.registerCustomEditor(List.class, "facet", new CustomCollectionEditor(List.class));
+    }
 
     @Operation(summary = "Count books by reading dimension", description = "Retrieve book counts per reading status, personal rating or progress reached.")
     @ApiResponse(responseCode = "200", description = "Counts returned successfully")

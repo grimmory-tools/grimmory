@@ -713,7 +713,8 @@ export class MagicShelfComponent implements OnInit {
   /** A value survives an operator change only when the input the new operator renders can still edit it. */
   private isSingleValue(ruleCtrl: FormGroup, value: unknown): boolean {
     if (value == null || value === '' || Array.isArray(value)) return false;
-    const type = FIELD_CONFIGS[ruleCtrl.get('field')?.value as RuleField]?.type;
+    const field = ruleCtrl.get('field')?.value as RuleField | '' | null;
+    const type = field ? FIELD_CONFIGS[field].type : undefined;
     return type !== 'date' || value instanceof Date;
   }
 

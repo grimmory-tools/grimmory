@@ -3,16 +3,16 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideTanStackQuery, QueryClient} from '@tanstack/angular-query';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {AudiobookService} from '../../../../../readers/audiobook-player/audiobook.service';
 import {BookMetadataManageService} from '../../../../../book/service/book-metadata-manage.service';
 import {BookNavigationService} from '../../../../../book/service/book-navigation.service';
 import {BookMenuComponent} from '../../../../../book/components/book-menu/book-menu.component';
-import {BookRowComponent} from '../../../../../book/components/book-row/book-row.component';
+import {BookSeriesComponent} from './book-series/book-series.component';
 import {BookQueryService} from '../../../../../book/data/book-query.service';
+import {ReadingQueryService} from '../../../../../reading/data/reading-query.service';
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../../shared/service/url-helper.service';
 import {MetadataTabsComponent} from './metadata-tabs.component';
-import {Book} from '../../../../../book/model/book.model';
+import type {BookDetail} from '../../../../../book/data/book-response.models';
 import {getTranslocoModule} from '../../../../../../core/testing/transloco-testing';
 
 describe('MetadataTabsComponent default tab selection', () => {
@@ -38,7 +38,7 @@ describe('MetadataTabsComponent default tab selection', () => {
       providers: [
         {provide: UrlHelperService, useValue: {getCoverUrl: () => null, getAudiobookCoverUrl: () => null}},
         {provide: BookMetadataManageService, useValue: {supportsDualCovers: () => false}},
-        {provide: AudiobookService, useValue: {getAudiobookInfo: () => undefined}},
+        {provide: ReadingQueryService, useValue: {audiobookInfo: () => ({queryKey: ['audiobook-info'], queryFn: () => new Promise(() => undefined)})}},
         {provide: BookNavigationService, useValue: {readBook: vi.fn()}},
         {
           provide: BookQueryService,
@@ -53,7 +53,7 @@ describe('MetadataTabsComponent default tab selection', () => {
     });
 
     TestBed.overrideComponent(MetadataTabsComponent, {
-      remove: {imports: [BookMenuComponent, BookRowComponent]},
+      remove: {imports: [BookMenuComponent, BookSeriesComponent]},
       add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
     });
 
@@ -65,7 +65,7 @@ describe('MetadataTabsComponent default tab selection', () => {
       metadata: {bookId: 21, title: 'Test Book', authors: [], seriesName},
       alternativeFormats: [],
       supplementaryFiles: [],
-    } satisfies Book);
+    } satisfies BookDetail);
     fixture.detectChanges();
 
     return fixture;

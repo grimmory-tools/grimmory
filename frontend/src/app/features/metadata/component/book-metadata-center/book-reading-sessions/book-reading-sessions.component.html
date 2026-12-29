@@ -1,20 +1,24 @@
 <div class="reading-sessions-container" *transloco="let t; prefix: 'metadata.readingSessions'">
-  @if (loading() && sessions.length === 0) {
+  @if (sessionsQuery.isPending()) {
     <div class="loading-state">
       <p-progressSpinner strokeWidth="4" fill="transparent" animationDuration=".8s" />
       <p class="loading-text">{{ t('loading') }}</p>
     </div>
-  } @else if (sessions.length === 0) {
+  } @else if (sessionsQuery.isLoadingError()) {
+    <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
+      <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
+      <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="sessionsQuery.refetch()" />
+    </div>
+  } @else if (sessions().length === 0) {
     <div class="empty-state">
       <i class="pi pi-clock" style="font-size: 3rem; color: var(--text-color-secondary);"></i>
       <p>{{ t('emptyState') }}</p>
     </div>
   } @else {
     <p-table
-      [value]="sessions"
+      [value]="sessions()"
       [paginator]="true"
       [rows]="rows"
-      [loading]="loading()"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} sessions"
       class="p-datatable-sm">

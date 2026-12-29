@@ -525,7 +525,7 @@
               inputId="groupSyncMode"
               [ngModel]="groupSyncMode()"
               (ngModelChange)="groupSyncMode.set($event)"
-              [options]="groupSyncModeOptions"
+              [options]="groupSyncModeOptions()"
               optionLabel="label"
               optionValue="value"
               appendTo="body" />
@@ -559,7 +559,7 @@
                 <td>{{ mapping.oidcGroupClaim }}</td>
                 <td>
                   @if (mapping.isAdmin) {
-                    <app-tag [rounded]="true" color="warning" size="2xs">Admin</app-tag>
+                    <app-tag [rounded]="true" color="warning" size="2xs">{{ t('groupMapping.colAdmin') }}</app-tag>
                   }
                 </td>
                 <td>

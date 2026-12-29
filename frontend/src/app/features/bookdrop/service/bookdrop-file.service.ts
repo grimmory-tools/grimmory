@@ -6,7 +6,6 @@ import {UserService} from '../../settings/user-management/user.service';
 export interface BookdropFileNotification {
   pendingCount: number;
   totalCount: number;
-  lastUpdatedAt?: string;
 }
 
 @Service()
@@ -20,7 +19,7 @@ export class BookdropFileService {
   });
 
   readonly summary = this.summaryState.asReadonly();
-  readonly hasPendingFiles = computed(() => this.summary().pendingCount > 0);
+  readonly pendingCount = computed(() => this.summary().pendingCount);
 
   constructor() {
     effect(() => {

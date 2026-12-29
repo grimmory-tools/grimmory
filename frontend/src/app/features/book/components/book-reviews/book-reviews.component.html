@@ -6,10 +6,15 @@
         <p-progressSpinner/>
         <span class="loading-text">{{ t('labels.loadingReviews') }}</span>
       </div>
-    } @else if (reviews?.length === 0) {
+    } @else if (reviewsQuery.isLoadingError()) {
+      <div class="flex flex-col items-center gap-3 py-16 text-center" role="alert">
+        <p class="m-0 text-sm text-text-muted">{{ 'common.loadError' | transloco }}</p>
+        <app-button variant="soft" size="sm" [label]="'common.retry' | transloco" (clicked)="reviewsQuery.refetch()" />
+      </div>
+    } @else if (reviews().length === 0) {
       <div class="empty-state">
         <div class="empty-state-icon">
-          @if (hasPermission && !reviewsLocked && reviewDownloadEnabled) {
+          @if (hasPermission() && !reviewsLocked() && reviewDownloadEnabled()) {
             <p-button
               outlined
               rounded
@@ -22,11 +27,11 @@
           }
         </div>
         <p class="empty-state-title">{{ t('empty.noReviews') }}</p>
-        @if (!reviewDownloadEnabled) {
+        @if (!reviewDownloadEnabled()) {
           <p class="empty-state-subtitle empty-state-subtitle--warning">
             {{ t('empty.downloadsDisabled') }}
           </p>
-        } @else if (hasPermission && !reviewsLocked) {
+        } @else if (hasPermission() && !reviewsLocked()) {
           <p class="empty-state-subtitle">
             {{ t('empty.fetchPrompt') }}
           </p>
@@ -36,16 +41,16 @@
     } @else {
       <div class="reviews-scroll-container">
         <div class="reviews-horizontal-list">
-          @for (review of reviews; track review.id || $index) {
-            <div [class]="'review-card' + (!review.title ? ' no-title' : '') + (review.spoiler && !isSpoilerRevealed(review.id!) ? ' has-spoiler' : '')">
-              @if (review.spoiler && !isSpoilerRevealed(review.id!)) {
+          @for (review of reviews(); track review.id) {
+            <div [class]="'review-card' + (!review.title ? ' no-title' : '') + (review.spoiler && !isSpoilerRevealed(review.id) ? ' has-spoiler' : '')">
+              @if (review.spoiler && !isSpoilerRevealed(review.id)) {
                 <p-button
                   [label]="t('labels.showSpoiler')"
                   icon="pi pi-eye"
                   severity="warn"
                   size="small"
                   class="spoiler-overlay-button"
-                  (onClick)="revealSpoiler(review.id!)"/>
+                  (onClick)="revealSpoiler(review.id)"/>
               }
 
               <div class="review-header">
@@ -80,8 +85,8 @@
                       <app-rating readonly showValue size="sm" [value]="review.rating" />
                     }
 
-                    @if (hasPermission) {
-                      @if (reviewsLocked) {
+                    @if (hasPermission()) {
+                      @if (reviewsLocked()) {
                         <div class="lock-icon-container">
                           <i class="pi pi-lock lock-icon"
                              [pTooltip]="t('tooltip.reviewsLocked')"
@@ -102,7 +107,7 @@
                 </div>
               </div>
 
-              @if (review.title && (!review.spoiler || isSpoilerRevealed(review.id!))) {
+              @if (review.title && (!review.spoiler || isSpoilerRevealed(review.id))) {
                 <div class="review-title-section">
                   <h4 class="review-title"
                       [pTooltip]="review.title"
@@ -112,7 +117,7 @@
               }
 
               <div class="review-content-area">
-                @if (review.spoiler && !isSpoilerRevealed(review.id!)) {
+                @if (review.spoiler && !isSpoilerRevealed(review.id)) {
                   <div class="spoiler-blur-content">
                     @if (review.title) {
                       <h4 class="review-title review-title--blurred">{{ review.title }}</h4>
@@ -143,15 +148,15 @@
   <div class="action-bar">
     <div class="action-buttons">
 
-      @if (hasPermission) {
+      @if (hasPermission()) {
         <p-button
           outlined
-          [icon]="reviewsLocked ? 'pi pi-lock' : 'pi pi-lock-open'"
+          [icon]="reviewsLocked() ? 'pi pi-lock' : 'pi pi-lock-open'"
           size="small"
-          [severity]="reviewsLocked ? 'danger' : 'success'"
-          [disabled]="!reviewDownloadEnabled || loading()"
+          [severity]="reviewsLocked() ? 'danger' : 'success'"
+          [disabled]="!reviewDownloadEnabled() || loading() || lockMutation.isPending()"
           (click)="toggleReviewsLock()"
-          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (!reviewDownloadEnabled ? t('tooltip.enableDownloads') : (reviewsLocked ? t('tooltip.unlockReviews') : t('tooltip.lockReviews')))"
+          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (!reviewDownloadEnabled() ? t('tooltip.enableDownloads') : (reviewsLocked() ? t('tooltip.unlockReviews') : t('tooltip.lockReviews')))"
           tooltipPosition="left"
           class="action-btn"/>
 
@@ -161,14 +166,14 @@
           size="small"
           severity="primary"
           [loading]="loading()"
-          [disabled]="reviewsLocked || !reviewDownloadEnabled || loading()"
+          [disabled]="reviewsLocked() || !reviewDownloadEnabled() || loading()"
           (click)="fetchNewReviews()"
-          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (!reviewDownloadEnabled ? t('tooltip.enableDownloads') : (reviewsLocked ? t('tooltip.reviewsLocked') : t('tooltip.fetchNewReviews')))"
+          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (!reviewDownloadEnabled() ? t('tooltip.enableDownloads') : (reviewsLocked() ? t('tooltip.reviewsLocked') : t('tooltip.fetchNewReviews')))"
           tooltipPosition="left"
           class="action-btn"/>
       }
 
-      @if (hasPermission && reviews && reviews.length > 0) {
+      @if (hasPermission() && reviews().length > 0) {
         <p-button
           outlined
           icon="pi pi-trash"
@@ -181,15 +186,15 @@
           class="action-btn"/>
       }
 
-      @if (reviews && reviews.length > 0) {
+      @if (reviews().length > 0) {
         <p-button
           outlined
-          [icon]="allSpoilersRevealed ? 'pi pi-eye-slash' : 'pi pi-eye'"
+          [icon]="allSpoilersRevealed() ? 'pi pi-eye-slash' : 'pi pi-eye'"
           size="small"
-          [severity]="allSpoilersRevealed ? 'warn' : 'info'"
+          [severity]="allSpoilersRevealed() ? 'warn' : 'info'"
           [disabled]="loading()"
           (click)="toggleSpoilerVisibility()"
-          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (allSpoilersRevealed ? t('tooltip.hideAllSpoilers') : t('tooltip.revealAllSpoilers'))"
+          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (allSpoilersRevealed() ? t('tooltip.hideAllSpoilers') : t('tooltip.revealAllSpoilers'))"
           tooltipPosition="left"
           class="action-btn"/>
 
@@ -200,7 +205,7 @@
           severity="contrast"
           [disabled]="loading()"
           (click)="toggleSortOrder()"
-          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (sortAscending ? t('tooltip.sortNewest') : t('tooltip.sortOldest'))"
+          [pTooltip]="loading() ? t('tooltip.pleaseWait') : (sortAscending() ? t('tooltip.sortNewest') : t('tooltip.sortOldest'))"
           tooltipPosition="left"
           class="action-btn"/>
       }

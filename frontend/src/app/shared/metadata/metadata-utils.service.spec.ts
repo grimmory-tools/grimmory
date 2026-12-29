@@ -115,19 +115,17 @@ describe('MetadataUtilsService', () => {
     expect(service.isFetchedDifferent('title', form, fetched)).toBe(true);
   });
 
-  it('resets a field to the original value and clears copied and hovered flags', () => {
+  it('resets a field to the original value and clears copied flag', () => {
     const form = createForm();
     form.get('title')?.setValue('Edited Title');
 
     const copiedFields = {title: true};
-    const hoveredFields = {title: true};
     const original = {title: 'Original Title'} as BookMetadata;
 
-    service.resetField('title', form, original, copiedFields, hoveredFields);
+    service.resetField('title', form, original, copiedFields);
 
     expect(form.get('title')?.value).toBe('Original Title');
     expect(copiedFields.title).toBe(false);
-    expect(hoveredFields.title).toBe(false);
   });
 
   it('patches metadata arrays as sorted values and applies lock defaults', () => {

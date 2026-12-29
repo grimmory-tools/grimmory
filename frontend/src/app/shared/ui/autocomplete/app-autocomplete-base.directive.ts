@@ -11,8 +11,10 @@ import {
 } from '@angular/core';
 import { Combobox } from '@angular/aria/combobox';
 
+import { cn } from '../cn';
 import { APP_FIELD } from '../field/app-field.context';
 import { type AppInputSize } from '../input/app-input.variants';
+import { focusInputFromBox } from '../input/focus-input-from-box';
 import { type TagSize } from '../tag/app-tag.variants';
 import {
   toAutocompleteOption,
@@ -20,11 +22,13 @@ import {
   type AppAutocompleteSuggestion,
 } from './app-autocomplete-option';
 import { AppAutocompleteOptionTemplateDirective } from './app-autocomplete-option-template.directive';
+import { APP_AUTOCOMPLETE_SOURCE } from './app-autocomplete-source';
 import { autocompleteBoxVariants } from './app-autocomplete.variants';
 
 @Directive()
 export abstract class AppAutocompleteBaseDirective {
   private readonly fieldContext = inject(APP_FIELD, { optional: true });
+  private readonly source = inject(APP_AUTOCOMPLETE_SOURCE, { optional: true, self: true });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly required = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
@@ -57,23 +61,31 @@ export abstract class AppAutocompleteBaseDirective {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
+  protected readonly loading = computed(() => this.pending() || (this.source?.loading() ?? false));
+  protected readonly suggestionsErrored = computed(() => this.source?.errored() ?? this.errored());
+  protected readonly loaderClass = computed(() =>
+    cn('size-4 shrink-0 text-text-muted motion-reduce:animate-none', this.loading() ? 'animate-spin' : 'invisible'),
+  );
   protected readonly normalizedSuggestions = computed<readonly AppAutocompleteOption[]>(() =>
-    this.suggestions().map(toAutocompleteOption),
+    (this.source?.suggestions() ?? this.suggestions()).map(toAutocompleteOption),
   );
   protected readonly selectedTagSize = computed<TagSize>(() => (this.size() === 'sm' ? 'sm' : 'md'));
+  protected readonly inputGroupClass = computed(() =>
+    cn('flex min-w-[6rem] flex-1 items-center gap-1.5', this.selectedTagSize() === 'sm' ? 'min-h-5.5' : 'min-h-6.5'),
+  );
   protected readonly innerInputClass =
-    'min-w-[6rem] flex-1 border-0 bg-transparent p-0 text-inherit outline-hidden placeholder:text-text-muted disabled:cursor-default';
+    'min-w-0 flex-1 border-0 bg-transparent p-0 text-inherit outline-hidden placeholder:text-text-muted disabled:cursor-default';
 
+  protected readonly focusInputFromBox = focusInputFromBox;
   protected readonly boxClass = computed(() =>
     autocompleteBoxVariants({ size: this.size(), disabled: this.disabled(), invalid: this.showInvalid() }),
   );
 
-  protected focusInputOnPointerdown(event: PointerEvent, input: HTMLInputElement): void {
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('button')) return;
-    input.focus();
+  protected search(term: string): void {
+    this.complete.emit(term);
+    this.source?.search(term);
   }
 
   protected onInputFocus(): void {

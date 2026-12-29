@@ -77,7 +77,7 @@ export class BookRowComponent {
     return cards.length > 0 && cards.every(({book, file}) => (file ?? book.primaryFile)?.bookType === 'AUDIOBOOK');
   });
   protected readonly showFormatPill = computed(() =>
-    this.userService.currentUser()?.userSettings.entityViewPreferences?.global.overlayBookType ?? true);
+    this.userService.currentUser()?.userSettings.entityViewPreferences.global.overlayBookType ?? true);
   protected readonly skeletonVisible = createBrowseSkeletonDelay(this.status, computed(() => this.cards().length > 0));
   protected readonly hiddenWhileLoading = computed(() =>
     this.status() === 'pending' && this.cards().length === 0 && !this.skeletonVisible());

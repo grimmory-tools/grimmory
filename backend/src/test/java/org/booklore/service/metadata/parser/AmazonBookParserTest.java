@@ -622,4 +622,13 @@ public class AmazonBookParserTest {
         String actual = metadata.getDescription().replace("\n", "");
         assertEquals("<div>Hello</div><br><br><div>World</div>", actual);
     }
+
+    @Test
+    public void externalUrl_followsConfiguredDomain() {
+        when(mockAppSettingService.getAppSettings()).thenReturn(getAppSettings("co.uk"));
+
+        assertThat(amazonBookParser.externalUrl(BookMetadata.builder().asin("B000").build()))
+                .contains("https://www.amazon.co.uk/dp/B000");
+        assertThat(amazonBookParser.externalUrl(BookMetadata.builder().build())).isEmpty();
+    }
 }

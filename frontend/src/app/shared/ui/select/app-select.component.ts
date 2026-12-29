@@ -8,13 +8,13 @@ import {
 } from '@angular/core';
 import { type FormValueControl } from '@angular/forms/signals';
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
-import { Listbox, Option } from '@angular/aria/listbox';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LucideCheck, LucideChevronDown, LucideLoaderCircle, LucideSearch, LucideX } from '@lucide/angular';
+import { LucideChevronDown, LucideLoaderCircle, LucideSearch, LucideX } from '@lucide/angular';
 
 import { AppControlTransitionDirective } from '../control.styles';
 import { AppSelectBaseDirective } from './app-select-base.directive';
+import { AppSelectListComponent } from './app-select-list.component';
 import { AppSelectSelectedTemplateDirective } from './app-select.templates';
 import { type SelectOption } from './app-select.options';
 
@@ -27,31 +27,26 @@ import { type SelectOption } from './app-select.options';
     Combobox,
     ComboboxPopup,
     ComboboxWidget,
-    Listbox,
-    Option,
     TranslocoPipe,
     AppControlTransitionDirective,
-    LucideCheck,
+    AppSelectListComponent,
     LucideChevronDown,
     LucideLoaderCircle,
     LucideSearch,
     LucideX,
   ],
-  host: { class: 'block w-full' },
+  host: { class: 'block w-full min-w-0' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #controlRoot class="relative block h-full w-full" (focusout)="markTouchedWhenFocusLeavesControl($event)">
+    <div #controlRoot appControlTransition [class]="controlClass()" (focusout)="markTouchedWhenFocusLeavesControl($event)">
       <div
         ngCombobox
         #cb="ngCombobox"
-        appControlTransition
-        #origin
-        [class]="triggerClass()"
-        [attr.data-expanded]="cb.expanded() ? 'true' : null"
+        [class]="triggerClass"
         [attr.id]="resolvedInputId()"
         [attr.name]="name() || null"
         [attr.aria-label]="ariaLabel() || null"
-        [attr.aria-labelledby]="ariaLabelledBy() || null"
+        [attr.aria-labelledby]="resolvedLabelledBy()"
         [attr.aria-invalid]="showInvalid() ? 'true' : null"
         [attr.aria-busy]="pending() ? 'true' : null"
         [attr.aria-required]="required() ? 'true' : null"
@@ -59,7 +54,7 @@ import { type SelectOption } from './app-select.options';
         [readonly]="readonly()"
         [disabled]="disabled()"
         (expandedChange)="onExpandedChange($event)">
-        <span [class]="labelClass()" [class.text-text-muted]="!hasSelection()">
+        <span [class]="labelClass()">
           @if (selectedTemplate(); as tpl) {
             @if (selectedOption(); as opt) {
               <ng-container [ngTemplateOutlet]="tpl.template" [ngTemplateOutletContext]="{ $implicit: opt }" />
@@ -70,32 +65,31 @@ import { type SelectOption } from './app-select.options';
             {{ triggerLabel() }}
           }
         </span>
-
-        @if (showClear() && hasSelection() && !isUnavailable()) {
-          <button
-            type="button"
-            [attr.aria-label]="'shared.ui.select.clearSelection' | transloco"
-            [class]="clearButtonClass()"
-            (click)="clear($event)">
-            <svg lucideX class="size-4" aria-hidden="true"></svg>
-          </button>
-        }
-
-        <span [class]="indicatorClass()">
-          @if (pending()) {
-            <svg lucideLoaderCircle class="size-4 animate-spin" aria-hidden="true"></svg>
-          } @else {
-            <svg lucideChevronDown class="size-4 transition-transform" [class.rotate-180]="cb.expanded()" aria-hidden="true"></svg>
-          }
-        </span>
       </div>
+
+      @if (canClear()) {
+        <button
+          type="button"
+          [attr.aria-label]="'shared.ui.select.clearSelection' | transloco"
+          [class]="clearButtonClass"
+          (click)="clear()">
+          <svg lucideX class="size-4" aria-hidden="true"></svg>
+        </button>
+      }
+      <span [class]="indicatorClass()">
+        @if (pending()) {
+          <svg lucideLoaderCircle class="size-4 animate-spin" aria-hidden="true"></svg>
+        } @else {
+          <svg lucideChevronDown class="size-4 transition-transform" [class.rotate-180]="cb.expanded()" aria-hidden="true"></svg>
+        }
+      </span>
 
       <ng-template ngComboboxPopup [combobox]="cb" [popupType]="filter() ? 'dialog' : 'listbox'">
         <ng-template
           [cdkConnectedOverlay]="{
-            origin,
+            origin: controlRoot,
             usePopover: 'inline',
-            matchWidth: true,
+            minWidth: controlRoot.offsetWidth,
             positions: overlayPositions,
             viewportMargin: 8,
             push: true
@@ -109,11 +103,12 @@ import { type SelectOption } from './app-select.options';
               ngComboboxWidget
               role="dialog"
               [attr.aria-label]="filterPlaceholder() || ('shared.ui.select.search' | transloco)"
-              [class]="surfaceClass"
+              [class]="surfaceClass()"
               (keydown.escape)="closePopup()"
               (focusout)="markTouchedWhenFocusLeavesControl($event)">
               <div [class]="filterRowClass">
                 <input
+                  #filterInput
                   ngCombobox
                   #filterCombobox="ngCombobox"
                   type="text"
@@ -122,6 +117,7 @@ import { type SelectOption } from './app-select.options';
                   alwaysExpanded
                   [value]="filterText()"
                   (valueChange)="filterText.set($event)"
+                  (keydown.escape)="closePopup()"
                   [placeholder]="filterPlaceholder() || ('shared.ui.select.search' | transloco)"
                   [readonly]="readonly()"
                   [disabled]="disabled()"
@@ -130,98 +126,26 @@ import { type SelectOption } from './app-select.options';
               </div>
 
               <ng-template ngComboboxPopup [combobox]="filterCombobox">
-                <ul
-                  ngComboboxWidget
-                  ngListbox
-                  #list="ngListbox"
-                  tabindex="-1"
-                  focusMode="activedescendant"
-                  selectionMode="explicit"
-                  [value]="listboxValues()"
-                  [activeDescendant]="list.activeDescendant()"
-                  [readonly]="readonly()"
+                <app-select-list
+                  [groups]="renderedGroups()"
+                  [values]="listboxValues()"
                   [disabled]="disabled()"
-                  (valueChange)="onValuesChange($event)"
-                  [class]="listClass()">
-                  @for (grp of renderedGroups(); track grp.trackKey; let first = $first) {
-                    @if (grouped()) {
-                      @if (!first) {
-                        <li role="separator" [class]="separatorClass"></li>
-                      }
-                      <li role="presentation" [class]="sectionClass">{{ grp.label }}</li>
-                    }
-                    @for (option of grp.options; track option) {
-                      <li
-                        ngOption
-                        tabindex="-1"
-                        [value]="option.value"
-                        [label]="option.label"
-                        [disabled]="option.disabled === true"
-                        [class]="optionClass">
-                        @if (optionTemplate(); as tpl) {
-                          <ng-container
-                            [ngTemplateOutlet]="tpl.template"
-                            [ngTemplateOutletContext]="{ $implicit: option }" />
-                        } @else {
-                          <span class="truncate leading-5">{{ option.label }}</span>
-                        }
-                        @if (isSelected(option)) {
-                          <svg lucideCheck class="order-last ml-auto size-4 shrink-0 text-primary" aria-hidden="true"></svg>
-                        }
-                      </li>
-                    }
-                  } @empty {
-                    <li [class]="emptyClass">{{ emptyMessage() || ('shared.ui.select.noResults' | transloco) }}</li>
-                  }
-                </ul>
+                  [readonly]="readonly()"
+                  [emptyMessage]="emptyMessage()"
+                  [optionTemplate]="optionTemplate()"
+                  (valuesChange)="onValuesChange($event)" />
               </ng-template>
             </div>
           } @else {
-            <div [class]="surfaceClass" (focusout)="markTouchedWhenFocusLeavesControl($event)">
-              <ul
-                ngComboboxWidget
-                ngListbox
-                #list="ngListbox"
-                tabindex="-1"
-                focusMode="activedescendant"
-                selectionMode="explicit"
-                [value]="listboxValues()"
-                [activeDescendant]="list.activeDescendant()"
-                [readonly]="readonly()"
+            <div [class]="surfaceClass()" (focusout)="markTouchedWhenFocusLeavesControl($event)">
+              <app-select-list
+                [groups]="renderedGroups()"
+                [values]="listboxValues()"
                 [disabled]="disabled()"
-                (valueChange)="onValuesChange($event)"
-                [class]="listClass()">
-                @for (grp of renderedGroups(); track grp.trackKey; let first = $first) {
-                  @if (grouped()) {
-                    @if (!first) {
-                      <li role="separator" [class]="separatorClass"></li>
-                    }
-                    <li role="presentation" [class]="sectionClass">{{ grp.label }}</li>
-                  }
-                  @for (option of grp.options; track option) {
-                    <li
-                      ngOption
-                      tabindex="-1"
-                      [value]="option.value"
-                      [label]="option.label"
-                      [disabled]="option.disabled === true"
-                      [class]="optionClass">
-                      @if (optionTemplate(); as tpl) {
-                        <ng-container
-                          [ngTemplateOutlet]="tpl.template"
-                          [ngTemplateOutletContext]="{ $implicit: option }" />
-                      } @else {
-                        <span class="truncate leading-5">{{ option.label }}</span>
-                      }
-                      @if (isSelected(option)) {
-                        <svg lucideCheck class="order-last ml-auto size-4 shrink-0 text-primary" aria-hidden="true"></svg>
-                      }
-                    </li>
-                  }
-                } @empty {
-                  <li [class]="emptyClass">{{ emptyMessage() || ('shared.ui.select.noResults' | transloco) }}</li>
-                }
-              </ul>
+                [readonly]="readonly()"
+                [emptyMessage]="emptyMessage()"
+                [optionTemplate]="optionTemplate()"
+                (valuesChange)="onValuesChange($event)" />
             </div>
           }
         </ng-template>
@@ -240,7 +164,9 @@ export class AppSelectComponent<T> extends AppSelectBaseDirective<T> implements 
     return this.findOptionForValue(value);
   });
 
-  protected override readonly hasSelection = computed(() => this.value() != null);
+  protected override readonly hasValue = computed(() => this.value() != null);
+
+  protected override readonly showsPlaceholder = computed(() => this.selectedOption() === null);
 
   protected override readonly triggerLabel = computed(() => this.selectedOption()?.label ?? this.placeholder());
 
@@ -261,16 +187,10 @@ export class AppSelectComponent<T> extends AppSelectBaseDirective<T> implements 
 
     const current = this.value();
     if (current != null && !this.isVisibleValue(current)) return;
-    this.value.set(null);
     this.closePopup();
   }
 
   protected override clearValue(): void {
     this.value.set(null);
-  }
-
-  protected override isSelected(option: SelectOption<T>): boolean {
-    const value = this.value();
-    return value != null && this.valuesMatch(option.value, value);
   }
 }

@@ -463,11 +463,14 @@ public class OpenLibraryParser implements BookParser {
         }
 
         if (edition != null) {
+            String openlibraryUrl = getURI(edition.key).toString();
+
             builder
-                    .externalUrl(getURI(edition.key).toString())
+                    .externalUrl(openlibraryUrl)
                     .title(edition.title)
                     .subtitle(edition.subtitle.orElse(null))
                     .openlibraryId(edition.key)
+                    .openlibraryUrl(openlibraryUrl)
                     .publisher(edition.publishers.flatMap(p -> p.stream().findFirst()).orElse(null))
                     .isbn10(edition.isbn10.flatMap(i -> i.stream().findFirst()).orElse(null))
                     .isbn13(edition.isbn13.flatMap(i -> i.stream().findFirst()).orElse(null))
@@ -476,9 +479,12 @@ public class OpenLibraryParser implements BookParser {
                     .googleId(edition.getIdentifier(IDENTIFIER_GOOGLE))
                     .asin(edition.getIdentifier(IDENTIFIER_AMAZON));
         } else {
+            String openlibraryUrl = getURI(work.key).toString();
+
             builder
-                    .externalUrl(getURI(work.key).toString())
+                    .externalUrl(openlibraryUrl)
                     .openlibraryId(work.key)
+                    .openlibraryUrl(openlibraryUrl)
                     .title(work.title)
                     .subtitle(work.subtitle.orElse(null));
         }

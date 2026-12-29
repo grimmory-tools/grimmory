@@ -12,7 +12,7 @@ import {
   appFieldErrorMessage,
   type AppFieldLike,
 } from '../field/app-field.context';
-import { MESSAGE_ICONS, messageVariants, type MessageColor } from './app-message.variants';
+import { MESSAGE_ICONS, messageVariants, type MessageAppearance, type MessageColor, type MessageSize } from './app-message.variants';
 
 type SummaryLayout = 'list' | 'inline';
 
@@ -67,11 +67,13 @@ type SummaryLayout = 'list' | 'inline';
                 </button>
               }
             } @else {
-              <p class="font-medium text-current">
-                {{ 'shared.ui.message.issueCount' | transloco: { count: summaryCount() } }}
-              </p>
-              <ul class="mt-1 flex flex-col gap-0.5">
-                @for (issue of summaryIssues(); track issue) {
+              @if (hasMultipleSummaryIssues()) {
+                <p class="mb-1 font-medium text-current">
+                  {{ 'shared.ui.message.issueCount' | transloco: { count: summaryCount() } }}
+                </p>
+              }
+              <ul class="flex flex-col gap-0.5">
+                @for (issue of summaryIssues(); track $index) {
                   <li>
                     <button
                       type="button"
@@ -97,6 +99,8 @@ export class AppMessageComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly document = inject(DOCUMENT);
   readonly color = input<MessageColor>('neutral');
+  readonly appearance = input<MessageAppearance>('boxed');
+  readonly size = input<MessageSize>('md');
   readonly field = input<AppFieldLike | undefined>(undefined);
   readonly summary = input(false, { transform: booleanAttribute });
   readonly summaryLayout = input<SummaryLayout>('list');
@@ -110,15 +114,16 @@ export class AppMessageComponent {
   protected readonly fieldMessages = computed<readonly string[]>(() => {
     this.activeLang();
     const state = this.fieldState();
-    if (!state || !state.touched()) return [];
+    if (!state?.touched()) return [];
     return state.errors().map(error => appFieldErrorMessage(error, this.translateFallbackError));
   });
   protected readonly fieldText = computed(() => this.fieldMessages().join(' '));
 
   protected readonly summaryIssues = computed<readonly ValidationError.WithFieldTree[]>(() => {
     const state = this.fieldState();
-    if (!state || !state.touched()) return [];
-    return state.errorSummary();
+    const issues = state?.errorSummary().filter(error => error.fieldTree().touched()) ?? [];
+    const unparsed = new Set(issues.filter(error => error.kind === 'parse').map(error => error.fieldTree));
+    return issues.filter(error => error.kind === 'parse' || !unparsed.has(error.fieldTree));
   });
   protected readonly summaryCount = computed(() => this.summaryIssues().length);
   protected readonly activeSummaryIndex = computed(() => {
@@ -142,7 +147,11 @@ export class AppMessageComponent {
   protected readonly messageIcon = computed(() => MESSAGE_ICONS[this.resolvedColor()]);
   protected readonly iconClass = computed(() => cn('mt-0.5 size-4 shrink-0 leading-none'));
   protected readonly rootClass = computed(() =>
-    cn(messageVariants({ color: this.resolvedColor() }), this.inline() && 'inline-flex align-middle', this.styleClass()),
+    cn(
+      messageVariants({ color: this.resolvedColor(), appearance: this.appearance(), size: this.size() }),
+      this.inline() && 'inline-flex align-middle',
+      this.styleClass(),
+    ),
   );
 
   protected issueLabel(issue: ValidationError): string {
@@ -169,7 +178,8 @@ export class AppMessageComponent {
     const field = (this.document.activeElement as HTMLElement | null)?.closest<HTMLElement>('app-field') ?? null;
     if (!field) return;
 
-    field.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    const reducedMotion = this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    field.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
     const highlightColor = 'color-mix(in srgb, var(--color-danger) 12%, transparent)';
     const highlightShadow = `0 0 0 6px ${highlightColor}`;
     field.animate?.(

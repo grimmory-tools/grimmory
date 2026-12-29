@@ -3,6 +3,7 @@ package org.booklore.service.bookdrop;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.AppProperties;
+import org.booklore.config.security.service.AuthenticationService;
 import org.booklore.exception.ApiError;
 import org.booklore.mapper.BookMapper;
 import org.booklore.mapper.BookdropFileMapper;
@@ -10,9 +11,11 @@ import org.booklore.model.FileProcessResult;
 import org.booklore.model.MetadataUpdateContext;
 import org.booklore.model.MetadataUpdateWrapper;
 import org.booklore.model.dto.Book;
+import org.booklore.model.dto.BookLoreUser;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.model.dto.BookdropFile;
 import org.booklore.model.dto.BookdropFileNotification;
+import org.booklore.model.dto.Library;
 import org.booklore.model.dto.request.BookdropFinalizeRequest;
 import org.booklore.model.dto.response.BookdropFileResult;
 import org.booklore.model.dto.response.BookdropFinalizeResult;
@@ -24,6 +27,7 @@ import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.enums.BookFileExtension;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.MetadataReplaceMode;
+import org.booklore.model.websocket.LogNotification;
 import org.booklore.model.websocket.Topic;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.BookdropFileRepository;
@@ -79,6 +83,7 @@ public class BookDropService {
     private final FileMovingHelper fileMovingHelper;
     private final MonitoringRegistrationService monitoringRegistrationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final AuthenticationService authenticationService;
 
     private static final int CHUNK_SIZE = 100;
 
@@ -104,6 +109,36 @@ public class BookDropService {
         } else {
             return null;
         }
+    }
+
+    private boolean isLibraryAccessible(Long libraryId) {
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
+
+        if (user == null) {
+            return false;
+        }
+
+        if (user.getPermissions() != null && user.getPermissions().isAdmin()) {
+            // Administrators skip this check.
+            return true;
+        }
+
+        if (user.getAssignedLibraries() == null || user.getAssignedLibraries().isEmpty()) {
+            // No libraries and there's no chance of a match.
+            return false;
+        }
+
+        if (libraryId == null) {
+            // If the library ID is null there's also no chance of a match.
+            return false;
+        }
+
+        Set<Long> allowedLibraryIds = user.getAssignedLibraries().stream()
+                .map(Library::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        return allowedLibraryIds.contains(libraryId);
     }
 
     public BookdropFinalizeResult finalizeImport(BookdropFinalizeRequest request) {
@@ -270,7 +305,10 @@ public class BookDropService {
         for (BookdropFileEntity fileEntity : files) {
             try {
                 FileProcessingContext context = prepareFileProcessingContext(fileEntity, metadataById.get(fileEntity.getId()), defaultLibraryId, defaultPathId);
-                affectedLibraries.add(context.libraryId());
+
+                if (isLibraryAccessible(context.libraryId())) {
+                    affectedLibraries.add(context.libraryId());
+                }
             } catch (Exception e) {
                 log.warn("Failed to determine library for file {}: {}", fileEntity.getId(), e.getMessage());
             }
@@ -325,6 +363,11 @@ public class BookDropService {
                              AtomicInteger failedCount) {
         try {
             FileProcessingContext context = prepareFileProcessingContext(fileEntity, fileReq, defaultLibraryId, defaultPathId);
+
+            if (!isLibraryAccessible(context.libraryId)) {
+                throw new RuntimeException("Library ID is not accessible.");
+            }
+
             BookdropFileResult result = moveFile(context.libraryId, context.pathId, context.metadata, fileEntity);
 
             results.getResults().add(result);
@@ -339,7 +382,7 @@ public class BookDropService {
             failedCount.incrementAndGet();
             String msg = String.format("Error finalizing file [id=%s, name=%s]: %s", fileEntity.getId(), fileEntity.getFileName(), e.getMessage());
             log.error(msg, e);
-            notificationService.sendMessage(Topic.LOG, msg);
+            notificationService.sendMessage(Topic.LOG, LogNotification.error(msg));
         }
     }
 

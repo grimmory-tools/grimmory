@@ -13,9 +13,11 @@ import org.booklore.model.dto.response.BookStatusUpdateResponse;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.model.enums.BookFileType;
+import org.booklore.model.enums.MetadataProvider;
 import org.booklore.repository.*;
 import org.booklore.service.FileStreamingService;
 import org.booklore.service.audit.AuditService;
+import org.booklore.service.metadata.MetadataProviderService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
@@ -42,6 +44,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.io.InputStream;
 
@@ -50,6 +53,19 @@ import java.io.InputStream;
 @Service
 @Transactional(readOnly = true)
 public class BookService {
+    private static final Map<MetadataProvider, BiConsumer<BookMetadata, String>> PROVIDER_SETTERS = Map.ofEntries(
+            Map.entry(MetadataProvider.Amazon, BookMetadata::setAmazonUrl),
+            Map.entry(MetadataProvider.AppleBooks, BookMetadata::setApplebooksUrl),
+            Map.entry(MetadataProvider.Audible, BookMetadata::setAudibleUrl),
+            Map.entry(MetadataProvider.Comicvine, BookMetadata::setComicvineUrl),
+            Map.entry(MetadataProvider.Douban, BookMetadata::setDoubanUrl),
+            Map.entry(MetadataProvider.GoodReads, BookMetadata::setGoodreadsUrl),
+            Map.entry(MetadataProvider.Google, BookMetadata::setGoogleUrl),
+            Map.entry(MetadataProvider.Hardcover, BookMetadata::setHardcoverUrl),
+            Map.entry(MetadataProvider.Lubimyczytac, BookMetadata::setLubimyczytacUrl),
+            Map.entry(MetadataProvider.OpenLibrary, BookMetadata::setOpenlibraryUrl),
+            Map.entry(MetadataProvider.Ranobedb, BookMetadata::setRanobedbUrl)
+    );
 
     private final BookRepository bookRepository;
     private final BookFileRepository bookFileRepository;
@@ -70,6 +86,7 @@ public class BookService {
     private final SidecarMetadataWriter sidecarMetadataWriter;
     private final FileStreamingService fileStreamingService;
     private final AuditService auditService;
+    private final MetadataProviderService metadataProviderService;
 
 
     public List<Book> getBookDTOs(boolean includeDescription, boolean stripForListView) {
@@ -140,6 +157,7 @@ public class BookService {
                 .map(Library::getId)
                 .collect(Collectors.toSet());
     }
+
     public Book getBook(long bookId, boolean withDescription) {
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookEntity bookEntity = bookRepository.findByIdWithBookFiles(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
@@ -158,6 +176,18 @@ public class BookService {
 
         if (!withDescription) {
             book.getMetadata().setDescription(null);
+        }
+
+        if (book.getMetadata() != null) {
+            var links = metadataProviderService.getProviderLinks(book.getMetadata());
+            BookMetadata bookMetadata = book.getMetadata();
+
+            for (var entry : links.entrySet()) {
+                var setter = PROVIDER_SETTERS.get(entry.getKey());
+                if (setter != null) {
+                    setter.accept(bookMetadata, entry.getValue());
+                }
+            }
         }
 
         return book;
@@ -358,46 +388,49 @@ public class BookService {
                     .toList();
         }
         List<Long> failedFileDeletions = new ArrayList<>();
-        for (BookEntity book : books) {
-            for (BookFileEntity bookFile : book.getBookFiles()) {
-                Path fullFilePath = bookFile.getFullFilePath();
-                try {
-                    if (Files.exists(fullFilePath)) {
-                        try {
-                            monitoringRegistrationService.unregisterSpecificPath(fullFilePath.getParent());
-                        } catch (Exception ex) {
-                            log.warn("Failed to unregister monitoring for path: {}", fullFilePath.getParent(), ex);
-                        }
-
-                        // Handle folder-based audiobooks (delete directory recursively)
-                        if (bookFile.isFolderBased() && Files.isDirectory(fullFilePath)) {
-                            deleteDirectoryRecursively(fullFilePath);
-                            log.info("Deleted folder-based audiobook: {}", fullFilePath);
-                        } else {
-                            Files.delete(fullFilePath);
-                            log.info("Deleted book file: {}", fullFilePath);
-                        }
-
-                        Set<Path> libraryRoots = book.getLibrary().getLibraryPaths().stream()
-                                .map(LibraryPathEntity::getPath)
-                                .map(Paths::get)
-                                .map(Path::normalize)
-                                .collect(Collectors.toSet());
-
-                        try {
-                            sidecarMetadataWriter.deleteSidecarFiles(fullFilePath);
-                        } catch (Exception e) {
-                            log.warn("Failed to delete sidecar files for: {}", fullFilePath, e);
-                        }
-
-                        deleteEmptyParentDirsUpToLibraryFolders(fullFilePath.getParent(), libraryRoots);
+        List<BookFileEntity> deepestFirst = books.stream()
+                .flatMap(book -> book.getBookFiles().stream())
+                .sorted(Comparator.comparing(BookFileEntity::getFullFilePath).reversed())
+                .toList();
+        for (BookFileEntity bookFile : deepestFirst) {
+            BookEntity book = bookFile.getBook();
+            Path fullFilePath = bookFile.getFullFilePath();
+            try {
+                if (Files.exists(fullFilePath)) {
+                    try {
+                        monitoringRegistrationService.unregisterSpecificPath(fullFilePath.getParent());
+                    } catch (Exception ex) {
+                        log.warn("Failed to unregister monitoring for path: {}", fullFilePath.getParent(), ex);
                     }
-                } catch (IOException e) {
-                    log.warn("Failed to delete book file: {}", fullFilePath, e);
-                    failedFileDeletions.add(book.getId());
-                } finally {
-                    monitoringRegistrationService.registerSpecificPath(fullFilePath.getParent(), book.getLibrary().getId());
+
+                    // Handle folder-based audiobooks
+                    if (bookFile.isFolderBased() && Files.isDirectory(fullFilePath)) {
+                        FileUtils.deleteFolderAudiobook(fullFilePath);
+                        log.info("Deleted folder-based audiobook: {}", fullFilePath);
+                    } else {
+                        Files.delete(fullFilePath);
+                        log.info("Deleted book file: {}", fullFilePath);
+                    }
+
+                    Set<Path> libraryRoots = book.getLibrary().getLibraryPaths().stream()
+                            .map(LibraryPathEntity::getPath)
+                            .map(Paths::get)
+                            .map(Path::normalize)
+                            .collect(Collectors.toSet());
+
+                    try {
+                        sidecarMetadataWriter.deleteSidecarFiles(fullFilePath);
+                    } catch (Exception e) {
+                        log.warn("Failed to delete sidecar files for: {}", fullFilePath, e);
+                    }
+
+                    deleteEmptyParentDirsUpToLibraryFolders(fullFilePath.getParent(), libraryRoots);
                 }
+            } catch (IOException e) {
+                log.warn("Failed to delete book file: {}", fullFilePath, e);
+                failedFileDeletions.add(book.getId());
+            } finally {
+                monitoringRegistrationService.registerSpecificPath(fullFilePath.getParent(), book.getLibrary().getId());
             }
         }
 
@@ -413,16 +446,6 @@ public class BookService {
         return failedFileDeletions.isEmpty()
                 ? ResponseEntity.ok(response)
                 : ResponseEntity.status(HttpStatus.MULTI_STATUS).body(response);
-    }
-
-    private void deleteDirectoryRecursively(Path path) throws IOException {
-        if (!Files.exists(path)) return;
-
-        try (var walk = Files.walk(path)) {
-            walk.sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
-        }
     }
 
     public void deleteEmptyParentDirsUpToLibraryFolders(Path currentDir, Set<Path> libraryRoots) {

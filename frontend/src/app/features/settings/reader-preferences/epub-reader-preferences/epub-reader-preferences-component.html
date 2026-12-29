@@ -15,8 +15,8 @@
                   class="theme-option"
                   [class.selected]="selectedTheme === theme.name"
                   (click)="selectedTheme = theme.name"
-                  [attr.aria-label]="theme.label"
-                  [pTooltip]="theme.label"
+                  [attr.aria-label]="'readerEbook.themes.' + theme.name | transloco"
+                  [pTooltip]="'readerEbook.themes.' + theme.name | transloco"
                   tooltipPosition="bottom">
                   <span class="theme-colors">
                     <span class="theme-color" [style.background-color]="theme.light.bg"></span>

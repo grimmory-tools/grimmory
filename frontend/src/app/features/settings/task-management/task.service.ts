@@ -15,7 +15,7 @@ export enum TaskType {
   REFRESH_METADATA_MANUAL = 'REFRESH_METADATA_MANUAL'
 }
 
-export const TASK_TYPE_CONFIG: Record<TaskType, { parallel: boolean; async: boolean; displayOrder: number }> = {
+export const TASK_TYPE_CONFIG: Partial<Record<string, { parallel: boolean; async: boolean; displayOrder: number }>> = {
   [TaskType.REFRESH_LIBRARY_METADATA]: {parallel: false, async: true, displayOrder: 1},
   [TaskType.SYNC_LIBRARY_FILES]: {parallel: false, async: false, displayOrder: 2},
   [TaskType.BOOKDROP_PERIODIC_SCANNING]: {parallel: false, async: false, displayOrder: 3},
@@ -24,7 +24,7 @@ export const TASK_TYPE_CONFIG: Record<TaskType, { parallel: boolean; async: bool
   [TaskType.CLEANUP_TEMP_METADATA]: {parallel: false, async: false, displayOrder: 6},
   [TaskType.REFRESH_METADATA_MANUAL]: {parallel: false, async: false, displayOrder: 7},
   [TaskType.CLEAR_PDF_CACHE]: {parallel: false, async: false, displayOrder: 8},
-};
+} satisfies Record<TaskType, { parallel: boolean; async: boolean; displayOrder: number }>;
 
 export enum MetadataReplaceMode {
   REPLACE_ALL = 'REPLACE_ALL',

@@ -19,7 +19,6 @@ function batchProgress(status: MetadataBatchStatus): MetadataBatchProgressNotifi
     total: 1,
     message: 'Refreshing metadata',
     status,
-    review: false,
   };
 }
 

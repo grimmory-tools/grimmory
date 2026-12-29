@@ -10,6 +10,7 @@ import org.booklore.model.dto.Shelf;
 import org.booklore.model.dto.request.ShelfCreateRequest;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.ShelfEntity;
+import org.booklore.model.enums.IconType;
 import org.booklore.model.enums.ShelfType;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.ShelfRepository;
@@ -17,8 +18,7 @@ import org.booklore.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.booklore.service.book.BookAccessService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +32,7 @@ public class ShelfService {
 
     private final ShelfRepository shelfRepository;
     private final BookRepository bookRepository;
+    private final BookAccessService bookAccessService;
     private final ShelfMapper shelfMapper;
     private final BookMapper bookMapper;
     private final AuthenticationService authenticationService;
@@ -45,7 +46,7 @@ public class ShelfService {
             throw ApiError.SHELF_ALREADY_EXISTS.createException(request.getName());
         }
         if (request.isPublicShelf() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
-            throw new AccessDeniedException("Only admins can create public shelves");
+            throw ApiError.FORBIDDEN.createException("Only admins can create public shelves");
         }
         ShelfEntity shelfEntity = ShelfEntity.builder()
                 .icon(request.getIcon())
@@ -62,8 +63,12 @@ public class ShelfService {
     @Transactional
     public Shelf updateShelf(Long id, ShelfCreateRequest request) {
         ShelfEntity shelfEntity = findShelfByIdOrThrow(id);
-        if (request.isPublicShelf() && !authenticationService.getAuthenticatedUser().getPermissions().isAdmin()) {
-            throw new AccessDeniedException("Only admins can update shelves to be public");
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+        if (request.isPublicShelf() && !isAdmin) {
+            throw ApiError.FORBIDDEN.createException("Only admins can make shelves public");
+        }
+        if (shelfEntity.isPublic() && !isAdmin) {
+            throw ApiError.SHELF_CANNOT_BE_UPDATED.createException(shelfEntity.getName());
         }
         String koboShelfName = ShelfType.KOBO.getName();
         if (koboShelfName.equals(shelfEntity.getName()) && !koboShelfName.equals(request.getName())) {
@@ -90,9 +95,42 @@ public class ShelfService {
     }
 
     @Transactional
-    public void deleteShelf(Long shelfId) {
-        shelfRepository.deleteById(shelfId);
-        auditService.log(AuditAction.SHELF_DELETED, "Shelf", shelfId, "Deleted shelf: " + shelfId);
+    public void deleteShelf(Long id) {
+        ShelfEntity shelfEntity = findShelfByIdOrThrow(id);
+        boolean isAdmin = authenticationService.getAuthenticatedUser().getPermissions().isAdmin();
+        if (shelfEntity.isPublic() && !isAdmin) {
+            throw ApiError.SHELF_CANNOT_BE_DELETED.createException(shelfEntity.getName());
+        }
+        shelfRepository.delete(shelfEntity);
+        auditService.log(AuditAction.SHELF_DELETED, "Shelf", id, "Deleted shelf: " + id);
+    }
+
+    @Transactional
+    public Shelf createUserKoboShelf() {
+        Long userId = getAuthenticatedUserId();
+
+        ShelfEntity shelfEntity = ShelfEntity.builder()
+                .name(ShelfType.KOBO.getName())
+                .icon(ShelfType.KOBO.getIcon())
+                .iconType(IconType.LUCIDE)
+                .user(fetchUserEntityById(userId))
+                .build();
+        Shelf result = shelfMapper.toShelf(shelfRepository.save(shelfEntity));
+        auditService.log(AuditAction.SHELF_CREATED, "Shelf", shelfEntity.getId(), "Created shelf: " + ShelfType.KOBO.getName());
+        return result;
+    }
+
+    @Transactional
+    public void deleteUserKoboShelf() {
+        Shelf shelf = getUserKoboShelf();
+
+        if (shelf == null) {
+            return;
+        }
+
+        long id = shelf.getId();
+        shelfRepository.deleteById(id);
+        auditService.log(AuditAction.SHELF_DELETED, "Shelf", id, "Deleted shelf: " + id);
     }
 
     public Shelf getUserKoboShelf() {
@@ -103,7 +141,9 @@ public class ShelfService {
 
     public List<Book> getShelfBooks(Long shelfId) {
         findShelfByIdOrThrow(shelfId);
+        BookLoreUser user = authenticationService.getAuthenticatedUser();
         return bookRepository.findAllWithMetadataByShelfId(shelfId).stream()
+                .filter(book -> bookAccessService.isAccessible(user, book))
                 .map(bookMapper::toBook)
                 .toList();
     }
@@ -115,15 +155,11 @@ public class ShelfService {
 
     private BookLoreUserEntity fetchUserEntityById(Long userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with ID " + userId));
+                .orElseThrow(() -> ApiError.USER_NOT_FOUND.createException(userId));
     }
 
     private ShelfEntity findShelfByIdOrThrow(Long shelfId) {
         return shelfRepository.findById(shelfId)
                 .orElseThrow(() -> ApiError.SHELF_NOT_FOUND.createException(shelfId));
-    }
-
-    public Optional<ShelfEntity> getShelf(Long id, String name) {
-        return shelfRepository.findByUserIdAndName(id, name);
     }
 }

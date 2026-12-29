@@ -427,10 +427,11 @@ class LibraryFileHelperTest {
     }
 
     @Test
-    void detectDeletedBookIds_shouldIgnoreBooksWithoutFiles() {
+    void detectDeletedBookIds_shouldIgnoreBooksWithoutBookFormats() {
+        BookFileEntity supplement = BookFileEntity.builder().id(1L).isBookFormat(false).build();
         BookEntity book = BookEntity.builder()
                 .id(1L)
-                .bookFiles(Collections.emptySet())
+                .bookFiles(Set.of(supplement))
                 .build();
 
         List<Long> actual = libraryFileHelper.detectDeletedBookIds(Collections.emptyList(), List.of(book));
@@ -442,7 +443,7 @@ class LibraryFileHelperTest {
     void detectDeletedBookIds_shouldIgnoreDeletedBooks() {
         BookEntity book = BookEntity.builder()
                 .id(1L)
-                .bookFiles(Set.of(BookFileEntity.builder().build()))
+                .bookFiles(Set.of(BookFileEntity.builder().isBookFormat(true).build()))
                 .deleted(true)
                 .build();
 
@@ -465,6 +466,7 @@ class LibraryFileHelperTest {
                 .build();
 
         BookFileEntity existing = BookFileEntity.builder()
+                .isBookFormat(true)
                 .folderBased(true)
                 .fileSubPath("example")
                 .fileName("a")
@@ -499,6 +501,7 @@ class LibraryFileHelperTest {
                 .build();
 
         BookFileEntity existing = BookFileEntity.builder()
+                .isBookFormat(true)
                 .fileSubPath("example")
                 .fileName("file.epub")
                 .build();
@@ -512,6 +515,7 @@ class LibraryFileHelperTest {
         existing.setBook(book);
 
         BookFileEntity expectedMissingBookFileEntity = BookFileEntity.builder()
+                .isBookFormat(true)
                 .fileSubPath("missing")
                 .fileName("missing.epub")
                 .build();
@@ -576,6 +580,7 @@ class LibraryFileHelperTest {
                 .build();
 
         BookFileEntity bookFile = BookFileEntity.builder()
+                .isBookFormat(true)
                 .fileSubPath("example")
                 .fileName("a.epub")
                 .build();
@@ -616,6 +621,7 @@ class LibraryFileHelperTest {
                 .build();
 
         BookFileEntity audiobookFolder = BookFileEntity.builder()
+                .isBookFormat(true)
                 .folderBased(true)
                 .fileSubPath("example")
                 .fileName("a")
@@ -661,6 +667,7 @@ class LibraryFileHelperTest {
                 .build();
 
         BookFileEntity bookFile = BookFileEntity.builder()
+                .isBookFormat(true)
                 .fileSubPath("example")
                 .fileName("a.epub")
                 .build();

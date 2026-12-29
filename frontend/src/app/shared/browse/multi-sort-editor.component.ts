@@ -1,13 +1,14 @@
-import {Component, computed, inject, input, model, signal} from '@angular/core';
+import {Component, computed, inject, input, model} from '@angular/core';
 import {CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray, type CdkDragDrop} from '@angular/cdk/drag-drop';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
-import {LucideChevronDown, LucideChevronUp, LucideDynamicIcon, LucideGripVertical, LucideX} from '@lucide/angular';
+import {LucideChevronDown, LucideChevronUp, LucideDynamicIcon, LucideGripVertical, LucidePlus, LucideX} from '@lucide/angular';
 
 import {type BrowseSortTerm} from '../../core/data/browse.models';
 import {AppButtonComponent} from '../ui/button/app-button.component';
-import {AppSelectComponent} from '../ui/select/app-select.component';
-import {type SelectOption} from '../ui/select/app-select.options';
+import {AppMenuItemComponent} from '../ui/menu/app-menu-item.component';
+import {AppMenuComponent} from '../ui/menu/app-menu.component';
+import {AppMenuTriggerDirective} from '../ui/menu/app-menu-trigger.directive';
 import {browseSortDirectionIcon, type BrowseSortField, type BrowseSortOption} from './sort';
 
 @Component({
@@ -15,7 +16,9 @@ import {browseSortDirectionIcon, type BrowseSortField, type BrowseSortOption} fr
   imports: [
     TranslocoPipe,
     AppButtonComponent,
-    AppSelectComponent,
+    AppMenuComponent,
+    AppMenuItemComponent,
+    AppMenuTriggerDirective,
     CdkDrag,
     CdkDragHandle,
     CdkDropList,
@@ -23,6 +26,7 @@ import {browseSortDirectionIcon, type BrowseSortField, type BrowseSortOption} fr
     LucideChevronUp,
     LucideDynamicIcon,
     LucideGripVertical,
+    LucidePlus,
     LucideX,
   ],
   template: `
@@ -80,13 +84,19 @@ import {browseSortDirectionIcon, type BrowseSortField, type BrowseSortOption} fr
       </div>
     }
     </div>
-    <app-select
-      class="mt-3 block"
-      [options]="addOptions()"
-      [(value)]="addSelection"
-      [placeholder]="'browse.sort.addField' | transloco"
-      [ariaLabel]="'browse.sort.addField' | transloco"
-      (valueChange)="add($event)" />
+    <app-button
+      class="mt-3"
+      [label]="'browse.sort.addField' | transloco"
+      [appMenuTriggerFor]="addMenu">
+      <svg lucidePlus aria-hidden="true"></svg>
+    </app-button>
+    <app-menu #addMenu [ariaLabel]="'browse.sort.addField' | transloco">
+      @for (option of addOptions(); track option.id) {
+        <app-menu-item [value]="option.id" (selected)="add(option)">{{ option.labelKey | transloco }}</app-menu-item>
+      } @empty {
+        <app-menu-item value="none" disabled>{{ 'browse.sort.allFieldsAdded' | transloco }}</app-menu-item>
+      }
+    </app-menu>
   `,
 })
 export class BrowseMultiSortEditorComponent<Key extends string> {
@@ -98,8 +108,6 @@ export class BrowseMultiSortEditorComponent<Key extends string> {
   readonly terms = model.required<readonly BrowseSortTerm<Key>[]>();
   readonly options = input.required<readonly BrowseSortOption<Key>[]>();
   readonly sortField = input.required<(key: Key) => BrowseSortField>();
-
-  protected readonly addSelection = signal<Key | null>(null);
 
   protected readonly rows = computed(() => {
     this.activeLang();
@@ -117,12 +125,9 @@ export class BrowseMultiSortEditorComponent<Key extends string> {
     });
   });
 
-  protected readonly addOptions = computed<SelectOption<Key>[]>(() => {
-    this.activeLang();
+  protected readonly addOptions = computed(() => {
     const used = new Set(this.terms().map(term => term.key));
-    return this.options()
-      .filter(option => !used.has(option.id))
-      .map(option => ({value: option.id, label: this.transloco.translate(option.labelKey)}));
+    return this.options().filter(option => !used.has(option.id));
   });
 
   protected drop(event: CdkDragDrop<unknown>): void {
@@ -156,15 +161,7 @@ export class BrowseMultiSortEditorComponent<Key extends string> {
     this.terms.set(terms.filter((_, i) => i !== index));
   }
 
-  protected add(key: Key | null): void {
-    if (!key) {
-      return;
-    }
-    const option = this.options().find(candidate => candidate.id === key);
-    if (!option) {
-      return;
-    }
+  protected add(option: BrowseSortOption<Key>): void {
     this.terms.set([...this.terms(), {key: option.id, direction: option.defaultDirection}]);
-    this.addSelection.set(null);
   }
 }

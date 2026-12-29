@@ -3,7 +3,6 @@ import {HttpTestingController, provideHttpClientTesting} from '@angular/common/h
 import {TestBed} from '@angular/core/testing';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
-import {MetadataBatchProgressNotification, MetadataBatchStatus} from '../../../shared/model/metadata-batch-progress.model';
 import {
   FetchedMetadataProposalStatus,
   MetadataFetchTask,
@@ -66,59 +65,5 @@ describe('MetadataTaskService', () => {
     request.flush({task});
 
     expect(result).toEqual(task);
-  });
-
-  it('deletes tasks by id', () => {
-    let completed = false;
-    service.deleteTask('task-2').subscribe(() => {
-      completed = true;
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/metadata/tasks/task-2'));
-    expect(request.request.method).toBe('DELETE');
-    request.flush(null);
-
-    expect(completed).toBe(true);
-  });
-
-  it('posts status updates with the requested query param', () => {
-    let completed = false;
-    service.updateProposalStatus('task-3', 17, 'ACCEPTED').subscribe(() => {
-      completed = true;
-    });
-
-    const request = httpTestingController.expectOne(req =>
-      req.url.endsWith('/api/metadata/tasks/task-3/proposals/17/status')
-      && req.params.get('status') === 'ACCEPTED'
-    );
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toBeNull();
-    request.flush(null);
-
-    expect(completed).toBe(true);
-  });
-
-  it('fetches active tasks directly from the active endpoint', () => {
-    const tasks: MetadataBatchProgressNotification[] = [
-      {
-        taskId: 'task-4',
-        completed: 3,
-        total: 8,
-        message: 'still running',
-        status: MetadataBatchStatus.IN_PROGRESS,
-        review: false,
-      },
-    ];
-
-    let result: MetadataBatchProgressNotification[] | undefined;
-    service.getActiveTasks().subscribe(value => {
-      result = value;
-    });
-
-    const request = httpTestingController.expectOne(req => req.url.endsWith('/api/metadata/tasks/active'));
-    expect(request.request.method).toBe('GET');
-    request.flush(tasks);
-
-    expect(result).toEqual(tasks);
   });
 });

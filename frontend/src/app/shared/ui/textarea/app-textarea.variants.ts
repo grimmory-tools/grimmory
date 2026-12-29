@@ -2,7 +2,7 @@ import { cva } from 'class-variance-authority';
 import { neutralControlBorderClass } from '../control.styles';
 
 export const appTextareaVariants = cva(
-  `block w-full rounded-md border ${neutralControlBorderClass} bg-card text-text-strong shadow-control outline-hidden ` +
+  `block w-full rounded-md border ${neutralControlBorderClass} bg-card text-text-strong shadow-control ` +
     'px-3 py-[0.4375rem] text-sm leading-5 pointer-coarse:text-base ' +
     'min-h-(--app-textarea-min) pointer-coarse:min-h-[max(2.75rem,var(--app-textarea-min))] ' +
     'placeholder:text-text-muted transition-[background-color,border-color,color] duration-150 ' +
@@ -11,7 +11,7 @@ export const appTextareaVariants = cva(
   {
     variants: {
       autoResize: {
-        true: 'resize-none overflow-hidden',
+        true: 'resize-none overflow-hidden field-sizing-content',
         false: 'resize-y',
       },
     },

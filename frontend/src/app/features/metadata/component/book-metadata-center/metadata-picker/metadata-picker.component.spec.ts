@@ -1,32 +1,25 @@
 import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
-import {of} from 'rxjs';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {MessageService} from '@openng/optimus-ui/api';
-import {CdkDragDrop} from '@angular/cdk/drag-drop';
-import {AutoCompleteSelectEvent} from '@openng/optimus-ui/autocomplete';
+import {HttpTestingController} from '@angular/common/http/testing';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {API_CONFIG} from '../../../../../core/config/api-config';
+import {createQueryClientHarness, flushQueryAsync} from '../../../../../core/testing/query-testing';
 
-import {Book, BookMetadata} from '../../../../book/model/book.model';
-import {BookMetadataManageService} from '../../../../book/service/book-metadata-manage.service';
+import type {BookDetail, BookDetailMetadata} from '../../../../book/data/book-response.models';
 import {AppSettings} from '../../../../../shared/model/app-settings.model';
 import {AppSettingsService} from '../../../../../shared/service/app-settings.service';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
-import {MetadataFormBuilder} from '../../../../../shared/metadata';
-import {MetadataUtilsService} from '../../../../../shared/metadata/metadata-utils.service';
 import {getTranslocoModule} from '../../../../../core/testing/transloco-testing';
 import {MetadataPickerComponent} from './metadata-picker.component';
 
 describe('MetadataPickerComponent', () => {
   const appSettings = signal<AppSettings | null>(null);
-  const updateBookMetadata = vi.fn(() => of(void 0));
-  const uploadAudiobookCoverFromUrl = vi.fn(() => of(void 0));
-  const supportsDualCovers = vi.fn(() => true);
-  const messageAdd = vi.fn();
+  const metadataUrl = `${API_CONFIG.BASE_URL}/api/v1/books/21/metadata?mergeCategories=false&replaceMode=REPLACE_WHEN_PROVIDED`;
   const getThumbnailUrl = vi.fn((bookId: number, updatedOn?: string) => `thumb:${bookId}:${updatedOn ?? 'none'}`);
   const getCoverUrl = vi.fn((bookId: number, updatedOn?: string) => `cover:${bookId}:${updatedOn ?? 'none'}`);
   const getAudiobookCoverUrl = vi.fn((bookId: number, updatedOn?: string) => `audio-cover:${bookId}:${updatedOn ?? 'none'}`);
 
-  function createMetadata(overrides: Partial<BookMetadata> = {}): BookMetadata {
+  function createMetadata(overrides: Partial<BookDetailMetadata> = {}) {
     return {
       bookId: 21,
       title: 'Original Title',
@@ -44,26 +37,22 @@ describe('MetadataPickerComponent', () => {
     };
   }
 
-  function createBook(metadata: Partial<BookMetadata> = {}, overrides: Partial<Book> = {}): Book {
+  function createBook(metadata: Partial<BookDetailMetadata> = {}, overrides: Partial<BookDetail> = {}): BookDetail {
     return {
       id: 21,
       libraryId: 1,
       libraryName: 'Library',
       metadata: createMetadata(metadata),
-      primaryFile: {id: 1, bookId: 21, bookType: 'EPUB'},
+      primaryFile: {id: 1, bookId: 21, book: true, folderBased: false, bookType: 'EPUB'},
       alternativeFormats: [],
       supplementaryFiles: [],
       isPhysical: false,
       ...overrides,
-    } as Book;
+    };
   }
 
   beforeEach(async () => {
     appSettings.set(null);
-    updateBookMetadata.mockClear();
-    uploadAudiobookCoverFromUrl.mockClear();
-    supportsDualCovers.mockClear();
-    messageAdd.mockClear();
     getThumbnailUrl.mockClear();
     getCoverUrl.mockClear();
     getAudiobookCoverUrl.mockClear();
@@ -71,21 +60,17 @@ describe('MetadataPickerComponent', () => {
     await TestBed.configureTestingModule({
       imports: [getTranslocoModule({preloadLangs: true})],
       providers: [
-        MetadataFormBuilder,
-        MetadataUtilsService,
         {provide: AppSettingsService, useValue: {appSettings}},
-        {
-          provide: BookMetadataManageService,
-          useValue: {updateBookMetadata, uploadAudiobookCoverFromUrl, supportsDualCovers},
-        },
+        ...createQueryClientHarness().providers,
         {
           provide: UrlHelperService,
           useValue: {getThumbnailUrl, getCoverUrl, getAudiobookCoverUrl},
         },
-        {provide: MessageService, useValue: {add: messageAdd}},
       ]
     }).compileComponents();
   });
+
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('syncs provider field visibility from app settings', () => {
     appSettings.set({
@@ -97,18 +82,18 @@ describe('MetadataPickerComponent', () => {
     } as AppSettings);
 
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
-    TestBed.flushEffects();
+    const providerFields = component.sections().find(section => section.key === 'providers')?.fields ?? [];
 
-    expect(component.metadataProviderFields().map(field => field.controlName)).toContain('googleId');
-    expect(component.metadataProviderFields().map(field => field.controlName)).toContain('audibleId');
-    expect(component.metadataProviderFields().map(field => field.controlName)).not.toContain('amazonRating');
+    expect(providerFields.map(field => field.name)).toContain('googleId');
+    expect(providerFields.map(field => field.name)).toContain('audibleId');
+    expect(providerFields.map(field => field.name)).not.toContain('amazonRating');
   });
 
   it('patches book metadata into the form and resets review state when a new book arrives', () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.reviewMode = true;
     component.copiedFields = {title: true};
-    component.savedFields = {title: true};
+    component.savedFields.set({title: true});
     component.hoveredFields = {title: true};
     component.fetchedMetadata = createMetadata({provider: 'Comicvine'});
 
@@ -118,40 +103,10 @@ describe('MetadataPickerComponent', () => {
     expect(component.metadataForm.get('title')?.value).toBe('Original Title');
     expect(component.metadataForm.get('authors')?.value).toEqual(['Alice']);
     expect(component.metadataForm.get('title')?.disabled).toBe(false);
-    expect(component.originalMetadata.thumbnailUrl).toBe('thumb:21:2026-03-26');
-    expect(component.comicSectionExpanded).toBe(true);
+    expect(component.sections().find(section => section.key === 'comicDetails')?.hasData).toBe(true);
     expect(component.copiedFields).toEqual({});
-    expect(component.savedFields).toEqual({});
+    expect(component.savedFields()).toEqual({});
     expect(component.hoveredFields).toEqual({});
-  });
-
-  it('handles author and array autocomplete helpers without duplicating values', () => {
-    const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
-    component.fetchedMetadata = createMetadata();
-    component.book = createBook();
-    component.metadataForm.get('authors')?.setValue(['Alice', 'Bob']);
-
-    component.dropAuthor({previousIndex: 1, currentIndex: 0} as CdkDragDrop<string[]>);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob', 'Alice']);
-
-    component.removeAuthor(1);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob']);
-
-    component.authorInputValue = 'Cara';
-    component.onAuthorInputKeyUp({key: 'Enter'} as KeyboardEvent);
-    expect(component.metadataForm.get('authors')?.value).toEqual(['Bob', 'Cara']);
-    expect(component.authorInputValue).toBe('');
-
-    component.onAutoCompleteSelect('categories', {
-      value: 'Fantasy',
-      originalEvent: {target: {value: 'Fantasy'}},
-    } as unknown as AutoCompleteSelectEvent);
-    component.onAutoCompleteKeyUp('categories', {
-      key: 'Enter',
-      target: {value: 'History'},
-    } as unknown as KeyboardEvent);
-
-    expect(component.metadataForm.get('categories')?.value).toEqual(['Fantasy', 'History']);
   });
 
   it('copies fetched values and resets fields back to the original metadata', () => {
@@ -177,7 +132,7 @@ describe('MetadataPickerComponent', () => {
     expect(component.isValueCopied('title')).toBe(false);
   });
 
-  it('saves metadata and marks copied fields as saved', () => {
+  it('saves metadata and marks copied fields as saved', async () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata();
     component.book = createBook();
@@ -186,22 +141,37 @@ describe('MetadataPickerComponent', () => {
     component.metadataForm.get('title')?.enable();
     component.metadataForm.get('title')?.setValue('Updated Title');
 
-    component.onSave();
+    const saving = component.onSave();
+    await flushQueryAsync();
+    const request = TestBed.inject(HttpTestingController).expectOne({method: 'PUT', url: metadataUrl});
+    expect(request.request.body).toMatchObject({metadata: {title: 'Updated Title'}, clearFlags: {title: false}});
+    request.flush({bookId: 21});
 
-    expect(updateBookMetadata).toHaveBeenCalledWith(21, expect.objectContaining({
-      metadata: expect.objectContaining({title: 'Updated Title'}),
-      clearFlags: expect.any(Object),
-    }), false, 'REPLACE_WHEN_PROVIDED');
-    expect(component.isSaving).toBe(false);
+    await saving;
+    expect(component.isSaving()).toBe(false);
     expect(component.isValueSaved('title')).toBe(true);
-    expect(messageAdd).toHaveBeenCalledWith({
-      severity: 'info',
-      summary: 'Success',
-      detail: 'Book metadata updated',
-    });
   });
 
-  it('uploads an Audible cover when its fetched cover was copied', () => {
+  it('passes non-empty numeric text through on save instead of clearing it', async () => {
+    const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
+    component.fetchedMetadata = createMetadata();
+    component.book = createBook({pageCount: 250, seriesNumber: 2});
+    component.metadataForm.get('pageCount')?.setValue('250x');
+    component.metadataForm.get('seriesNumber')?.setValue('');
+
+    const saving = component.onSave();
+    await flushQueryAsync();
+    const request = TestBed.inject(HttpTestingController).expectOne(metadataUrl);
+    expect(request.request.body).toMatchObject({
+      metadata: {pageCount: '250x', seriesNumber: undefined},
+      clearFlags: {pageCount: false, seriesNumber: true},
+    });
+    request.flush(null, {status: 400, statusText: 'Bad Request'});
+    await saving;
+    expect(component.isSaving()).toBe(false);
+  });
+
+  it('uploads an Audible cover when its fetched cover was copied', async () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata({
       provider: 'Audible',
@@ -210,31 +180,53 @@ describe('MetadataPickerComponent', () => {
     component.book = createBook();
     component.copiedFields = {audiobookThumbnailUrl: true};
 
-    component.onSave();
+    const http = TestBed.inject(HttpTestingController);
+    const saving = component.onSave();
+    await flushQueryAsync();
+    http.expectOne(metadataUrl).flush({bookId: 21});
+    component.reviewMode = true;
+    component.book = createBook();
+    component.fetchedMetadata = createMetadata();
+    await flushQueryAsync();
+    const cover = http.expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/books/21/metadata/audiobook-cover/from-url`});
+    expect(cover.request.body).toEqual({url: 'https://covers.example/audiobook.jpg'});
+    expect(component.isSaving()).toBe(true);
+    cover.flush(null);
 
-    expect(uploadAudiobookCoverFromUrl).toHaveBeenCalledWith(21, 'https://covers.example/audiobook.jpg');
+    await saving;
     expect(component.isValueSaved('audiobookThumbnailUrl')).toBe(true);
   });
 
-  it('toggles individual and all lock states', () => {
+  it('toggles individual and all lock states', async () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata();
     component.book = createBook();
 
-    component.toggleLock('thumbnailUrl');
+    component.toggleLock('coverLocked');
     expect(component.metadataForm.get('coverLocked')?.value).toBe(true);
     expect(component.metadataForm.get('thumbnailUrl')?.disabled).toBe(false);
+    expect(component.metadataForm.get('reviewsLocked')).toBeNull();
 
     component.lockAll();
     component.unlockAll();
 
-    expect(updateBookMetadata).toHaveBeenCalledTimes(3);
+    for (const locks of [
+      {coverLocked: true, subtitleLocked: false},
+      {coverLocked: true, subtitleLocked: true},
+      {coverLocked: false, subtitleLocked: false},
+    ]) {
+      await flushQueryAsync();
+      const request = TestBed.inject(HttpTestingController).expectOne(metadataUrl);
+      expect(request.request.body).toMatchObject({metadata: locks});
+      request.flush({bookId: 21});
+    }
+    await flushQueryAsync();
   });
 
   it('tracks hover state for copied fields that are not saved', () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.copiedFields = {title: true};
-    component.savedFields = {title: false};
+    component.savedFields.set({title: false});
 
     component.onMouseEnter('title');
     expect(component.hoveredFields['title']).toBe(true);
@@ -257,7 +249,7 @@ describe('MetadataPickerComponent', () => {
     const book = createBook({}, {
       isPhysical: true,
       primaryFile: undefined,
-      alternativeFormats: [{id: 2, bookId: 21, bookType: 'AUDIOBOOK'}],
+      alternativeFormats: [{id: 2, bookId: 21, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
     });
     component.fetchedMetadata = createMetadata({provider: 'Comicvine'});
 
@@ -269,7 +261,7 @@ describe('MetadataPickerComponent', () => {
     expect(component.supportsDualCovers(book)).toBe(true);
   });
 
-  it('reports fetched and current comic data and section visibility', () => {
+  it('derives comic sections and data flags from the shared registry', () => {
     const component = TestBed.runInInjectionContext(() => new MetadataPickerComponent());
     component.fetchedMetadata = createMetadata({
       provider: 'Comicvine',
@@ -277,9 +269,33 @@ describe('MetadataPickerComponent', () => {
     });
     component.book = createBook();
 
-    expect(component.getFetchedComicValue('issueNumber')).toBe('7');
-    expect(component.hasAnyFetchedComicData()).toBe(true);
-    expect(component.hasAnyCurrentComicData()).toBe(true);
-    expect(component.shouldShowComicSection()).toBe(true);
+    const comicSections = component.sections().filter(section => section.comic);
+    expect(comicSections.map(section => section.key)).toEqual(['comicDetails', 'comicCreators', 'comicUniverse']);
+    expect(comicSections.find(section => section.key === 'comicDetails')?.hasData).toBe(true);
+    expect(comicSections.find(section => section.key === 'comicUniverse')?.hasData).toBe(false);
+  });
+
+  it('renders registry sections and prefixed shared field controls without duplicate labels or locks', async () => {
+    const fixture = TestBed.createComponent(MetadataPickerComponent);
+    fixture.componentRef.setInput('fetchedMetadata', createMetadata({ageRating: 0, comicMetadata: undefined}));
+    fixture.componentRef.setInput('book', createBook({comicMetadata: undefined}));
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const headings = Array.from(root.querySelectorAll('.section-header span:first-of-type'), el => el.textContent.trim());
+    expect(headings).toEqual(['Cover Image', 'Details', 'Series', 'Publishing', 'Categorization', 'Metadata Providers']);
+
+    const titleLabel = root.querySelector<HTMLLabelElement>('label[for$="-title"]');
+    const prefix = titleLabel?.htmlFor.slice(0, -'title'.length) ?? '';
+    const titleRow = root.querySelector(`.field-row:has(#${prefix}titleLabel)`);
+    expect(prefix).toMatch(/^picker-\d+-$/);
+    expect(titleRow?.querySelectorAll('label')).toHaveLength(1);
+    expect(titleRow?.querySelectorAll('.lock-btn')).toHaveLength(1);
+    expect(titleRow?.querySelector('app-metadata-field p-button')).toBeNull();
+    expect(titleRow?.querySelector<HTMLInputElement>(`input#${prefix}title`)?.value).toBe('Original Title');
+    const ageRating = root.querySelector<HTMLElement>(`#${prefix}ageRating[aria-labelledby="${prefix}ageRatingLabel"]`);
+    expect(ageRating).toBeTruthy();
+    root.querySelector<HTMLLabelElement>(`label[for="${prefix}ageRating"]`)?.click();
+    expect(document.activeElement).toBe(ageRating);
   });
 });

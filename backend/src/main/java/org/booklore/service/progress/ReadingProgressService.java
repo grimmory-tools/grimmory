@@ -202,6 +202,8 @@ public class ReadingProgressService {
     public void updateReadProgress(ReadProgressRequest request) {
         BookEntity book = bookRepository.findByIdWithBookFiles(request.getBookId())
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(request.getBookId()));
+        BookFileEntity bookFile = book.getPrimaryBookFile();
+
         BookLoreUser user = authenticationService.getAuthenticatedUser();
         BookLoreUserEntity userEntity = findUserOrThrow(user.getId());
         Instant now = Instant.now();
@@ -229,37 +231,38 @@ public class ReadingProgressService {
 
                 saveToUserBookFileProgress(userEntity, fileProgress, now);
 
-                BookFileEntity bookFile = bookFileRepository.findById(fileProgress.bookFileId())
+                bookFile = bookFileRepository.findById(fileProgress.bookFileId())
                         .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book file not found"));
+
+                if (bookFile.getBook() == null || !book.equals(bookFile.getBook())) {
+                    // If the book file doesn't have a parent or the parent isn't the same then
+                    // we technically didn't find what the user was looking for.
+                    throw ApiError.GENERIC_NOT_FOUND.createException("Book file not found");
+                }
+
                 updateProgressFromFileProgress(progress, bookFile.getBookType(), fileProgress);
             } else {
-                BookFileEntity primaryFile = book.getPrimaryBookFile();
-                if (primaryFile == null) {
+                if (bookFile == null) {
                     throw ApiError.UNSUPPORTED_BOOK_TYPE.createException();
                 }
-                percentage = updateProgressByBookType(progress, primaryFile.getBookType(), request);
+                percentage = updateProgressByBookType(progress, bookFile.getBookType(), request);
 
                 if (percentage != null) {
-                    saveToUserBookFileProgressFromLegacy(userEntity, primaryFile, progress, now);
+                    saveToUserBookFileProgressFromLegacy(userEntity, bookFile, progress, now);
                 }
             }
 
             if (percentage != null) {
                 progress.setReadStatus(calculateReadStatus(percentage, progress.getReadStatus()));
-                BookFileEntity primaryFile = book.getPrimaryBookFile();
-                if (primaryFile != null) {
-                    setProgressPercent(progress, primaryFile.getBookType(), percentage);
-                }
+                setProgressPercent(progress, bookFile.getBookType(), percentage);
             }
         }
 
         if (percentage != null) {
             ReadStatus newStatus = calculateReadStatus(percentage, progress.getReadStatus());
             progress.setReadStatus(newStatus);
-            BookFileEntity primaryFile = book.getPrimaryBookFile();
-            if (primaryFile != null) {
-                setProgressPercent(progress, primaryFile.getBookType(), percentage);
-            }
+            setProgressPercent(progress, bookFile.getBookType(), percentage);
+
             // Auto-set dateFinished when the book transitions to READ and no date is set yet
             if (newStatus == ReadStatus.READ && progress.getDateFinished() == null) {
                 progress.setDateFinished(now);
@@ -272,7 +275,7 @@ public class ReadingProgressService {
         userBookProgressRepository.save(progress);
 
         if (percentage != null) {
-            koreaderService.syncProgressToKoreader(book.getId(), percentage, user.getId());
+            koreaderService.syncProgressToKoreader(bookFile, percentage, user.getId());
             hardcoverSyncService.syncProgressToHardcover(book.getId(), percentage, user.getId());
         }
     }

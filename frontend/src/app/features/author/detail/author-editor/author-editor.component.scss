@@ -5,15 +5,19 @@
   min-height: 0;
 }
 
+.editor-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .editor-container {
-  padding: 0.875rem 0.4375rem;
   display: flex;
   gap: 1.75rem;
   flex: 1;
 
   @media (width <= 767px) {
     flex-direction: column;
-    align-items: center;
   }
 }
 
@@ -106,10 +110,6 @@
     width: 100%;
     height: 100%;
   }
-}
-
-.form-footer {
-  margin-top: auto;
 }
 
 .footer-actions {

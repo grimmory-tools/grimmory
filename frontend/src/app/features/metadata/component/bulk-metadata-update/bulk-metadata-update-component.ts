@@ -10,7 +10,7 @@ import {MessageService} from '@openng/optimus-ui/api';
 import {FacetSuggestionsDirective} from '../../../book/components/facet-suggestions.directive';
 import {BookMetadataManageService} from '../../../book/service/book-metadata-manage.service';
 import {BulkMetadataUpdateRequest} from '../../../book/model/book.model';
-import {TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {
   BOOK_AGE_RATING_LABEL_KEYS,
   BOOK_AGE_RATINGS,
@@ -38,6 +38,8 @@ import {Select} from '@openng/optimus-ui/select';
     AutoComplete,
     Select,
     FacetSuggestionsDirective,
+    TranslocoDirective,
+    TranslocoPipe,
   ],
   providers: [MessageService],
   templateUrl: './bulk-metadata-update-component.html',
@@ -200,8 +202,8 @@ export class BulkMetadataUpdateComponent implements OnInit {
               this.loading = false;
               this.messageService.add({
                 severity: 'success',
-                summary: 'Metadata & Cover Updated',
-                detail: 'Books updated and cover upload started. Refresh the page when complete.'
+                summary: this.t.translate('metadata.bulkUpdate.toast.coverUpdatedSummary'),
+                detail: this.t.translate('metadata.bulkUpdate.toast.coverUpdatedDetail')
               });
               this.ref.close(true);
             },
@@ -210,8 +212,8 @@ export class BulkMetadataUpdateComponent implements OnInit {
               this.loading = false;
               this.messageService.add({
                 severity: 'warn',
-                summary: 'Partial Success',
-                detail: 'Metadata updated but cover upload failed'
+                summary: this.t.translate('metadata.bulkUpdate.toast.coverFailedSummary'),
+                detail: this.t.translate('metadata.bulkUpdate.toast.coverFailedDetail')
               });
               this.ref.close(true);
             }
@@ -220,8 +222,8 @@ export class BulkMetadataUpdateComponent implements OnInit {
           this.loading = false;
           this.messageService.add({
             severity: 'success',
-            summary: 'Metadata Updated',
-            detail: 'Books updated successfully'
+            summary: this.t.translate('metadata.bulkUpdate.toast.updatedSummary'),
+            detail: this.t.translate('metadata.bulkUpdate.toast.updatedDetail')
           });
           this.ref.close(true);
         }
@@ -231,8 +233,8 @@ export class BulkMetadataUpdateComponent implements OnInit {
         this.loading = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Update Failed',
-          detail: 'An error occurred while updating book metadata'
+          summary: this.t.translate('metadata.bulkUpdate.toast.updateFailedSummary'),
+          detail: this.t.translate('metadata.bulkUpdate.toast.updateFailedDetail')
         });
       }
     });

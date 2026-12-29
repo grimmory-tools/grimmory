@@ -1,4 +1,5 @@
 import {HttpTestingController} from '@angular/common/http/testing';
+import {injectMutation} from '@tanstack/angular-query';
 import {TestBed} from '@angular/core/testing';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -234,6 +235,32 @@ describe('UserService', () => {
         userSettings: expect.objectContaining({metadataCenterViewMode: 'dialog'}),
       }),
     );
+  });
+
+  it('saves settings one at a time, and keeps the ones that saved when a later one fails', async () => {
+    httpTestingController.expectOne(req => req.url.endsWith('/api/v1/users/me')).flush(buildUser({id: 21}));
+    await flushCurrentUserQuery();
+    const mutation = TestBed.runInInjectionContext(() => injectMutation(() => service.saveUserSettings()));
+    const nextSave = () => httpTestingController.expectOne(req => req.url.endsWith('/api/v1/users/21/settings'));
+
+    mutation.mutate({userId: 21, settings: {
+      sidebarShelfSorting: {field: 'name', order: 'desc'},
+      sidebarLayout: {shelf: {order: [], hidden: ['shelf:1']}},
+    }});
+    await flushCurrentUserQuery();
+    const first = nextSave();
+    expect(first.request.body).toEqual({key: 'sidebarShelfSorting', value: {field: 'name', order: 'desc'}});
+    first.flush(null);
+    await flushCurrentUserQuery();
+
+    const second = nextSave();
+    expect(second.request.body).toEqual({key: 'sidebarLayout', value: {shelf: {order: [], hidden: ['shelf:1']}}});
+    second.flush(null, {status: 500, statusText: 'Server Error'});
+    await flushCurrentUserQuery();
+
+    expect(service.currentUser()?.userSettings.sidebarShelfSorting).toEqual({field: 'name', order: 'desc'});
+    expect(service.currentUser()?.userSettings.sidebarLayout).toBeUndefined();
+    expect(mutation.isError()).toBe(true);
   });
 
   it('updates the current-user profile through the profile endpoint', async () => {

@@ -17,6 +17,7 @@ import org.booklore.repository.UserBookProgressRepository;
 import org.booklore.service.file.FileMoveHelper;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
 import org.booklore.service.progress.ReadingProgressService;
+import org.booklore.util.FileUtils;
 import org.booklore.util.PathPatternResolver;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -144,14 +146,28 @@ public class BookFileAttachmentService {
         return sourceBooksToDeleteIds;
     }
 
+    private boolean isSameFile(Path a, Path b) {
+        try {
+            return Files.isSameFile(a, b);
+        } catch (NoSuchFileException e) {
+            return false;
+        } catch (IOException e) {
+            log.error("Unable to check if same file", e);
+            return false;
+        }
+    }
+
     private List<Long> attachWithFileMove(BookEntity targetBook, List<BookEntity> sourceBooks,
                                           BookFileEntity targetPrimaryFile) {
         String fileNamingPattern = fileMoveHelper.getFileNamingPattern(targetBook.getLibrary());
         String patternResolvedPath = PathPatternResolver.resolvePattern(targetBook, targetPrimaryFile, fileNamingPattern);
-        Path libraryRootPath = Paths.get(targetBook.getLibraryPath().getPath());
-        Path patternFullPath = libraryRootPath.resolve(patternResolvedPath);
+        Path libraryRootPath = Paths.get(targetBook.getLibraryPath().getPath()).toAbsolutePath();
+        Path patternFullPath = FileUtils.resolvePathWithinBase(
+                libraryRootPath,
+                patternResolvedPath
+        );
 
-        Path actualPrimaryFilePath = targetPrimaryFile.getFullFilePath();
+        Path actualPrimaryFilePath = targetPrimaryFile.getFullFilePath().toAbsolutePath();
         boolean primaryFileAtPatternLocation = Files.exists(patternFullPath) &&
                 patternFullPath.normalize().equals(actualPrimaryFilePath.normalize());
 
@@ -233,9 +249,14 @@ public class BookFileAttachmentService {
                     String resolvedPath = PathPatternResolver.resolvePattern(targetBook, existingFile, fileNamingPattern);
                     String newFileName = Paths.get(resolvedPath).getFileName().toString();
                     newFileName = resolveFilenameConflict(targetDirectory, newFileName);
-                    Path destinationPath = targetDirectory.resolve(newFileName);
 
-                    if (!currentPath.normalize().equals(destinationPath.normalize())) {
+                    Path destinationPath = FileUtils.requirePathWithinBase(
+                            targetDirectory.resolve(newFileName),
+                            libraryRootPath
+                    );
+
+
+                    if (!isSameFile(currentPath, destinationPath.normalize())) {
                         try {
                             Files.move(currentPath, destinationPath);
                             completedMoves.add(new CompletedMove(currentPath, destinationPath));
@@ -280,32 +301,44 @@ public class BookFileAttachmentService {
 
                     String extension = getFileExtension(fileToMove.getFileName()).toLowerCase();
                     int existingCount = extensionCounts.getOrDefault(extension, 0);
-                    String newFileName;
+                    String targetFileName;
                     if (extension.isEmpty()) {
-                        newFileName = existingCount > 0
+                        targetFileName = existingCount > 0
                                 ? baseFileName + "_" + existingCount
                                 : baseFileName;
                     } else {
-                        newFileName = existingCount > 0
+                        targetFileName = existingCount > 0
                                 ? baseFileName + "_" + existingCount + "." + extension
                                 : baseFileName + "." + extension;
                     }
                     extensionCounts.merge(extension, 1, Integer::sum);
 
-                    newFileName = resolveFilenameConflict(targetDirectory, newFileName);
+                    Path targetFilePath = FileUtils.requirePathWithinBase(
+                            targetDirectory.resolve(targetFileName),
+                            libraryRootPath
+                    );
 
-                    Path destinationPath = targetDirectory.resolve(newFileName);
-                    try {
-                        Files.move(sourceFilePath, destinationPath);
-                        completedMoves.add(new CompletedMove(sourceFilePath, destinationPath));
-                        log.info("Moved file from {} to {}", sourceFilePath, destinationPath);
-                    } catch (IOException e) {
-                        log.error("Failed to move file from {} to {}", sourceFilePath, destinationPath, e);
-                        throw ApiError.INTERNAL_SERVER_ERROR.createException("Failed to move file: " + e.getMessage());
+                    if (!isSameFile(sourceFilePath, targetFilePath)) {
+                        targetFileName = resolveFilenameConflict(targetDirectory, targetFileName);
+
+                        targetFilePath = FileUtils.requirePathWithinBase(
+                                targetDirectory.resolve(targetFileName),
+                                libraryRootPath
+                        );
+
+                        try {
+                            Files.move(sourceFilePath, targetFilePath);
+                            log.info("Moved file from {} to {}", sourceFilePath, targetFilePath);
+                        } catch (IOException e) {
+                            log.error("Failed to move file from {} to {}", sourceFilePath, targetFilePath, e);
+                            throw ApiError.INTERNAL_SERVER_ERROR.createException("Failed to move file: " + e.getMessage());
+                        }
                     }
 
+                    completedMoves.add(new CompletedMove(sourceFilePath, targetFilePath));
+
                     fileToMove.setFileSubPath(targetFileSubPath);
-                    fileToMove.setFileName(newFileName);
+                    fileToMove.setFileName(targetFileName);
 
                     sourceBook.getBookFiles().remove(fileToMove);
                     fileToMove.setBook(targetBook);

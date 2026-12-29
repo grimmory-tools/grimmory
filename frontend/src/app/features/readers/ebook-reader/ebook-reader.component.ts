@@ -31,7 +31,7 @@ import {EpubCustomFontService} from './features/fonts/custom-font.service';
 import {TextSelectionAction, TextSelectionPopupComponent} from './shared/selection-popup.component';
 import {NoteDialogResult, ReaderNoteDialogComponent} from './dialogs/note-dialog.component';
 import {EbookShortcutsHelpComponent} from './dialogs/shortcuts-help.component';
-import {TranslocoPipe} from '@jsverse/transloco';
+import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {RelocateProgressData} from './state/progress.service';
 import {WakeLockService} from '../../../shared/service/wake-lock.service';
 import {ViewEvent} from './core/view-manager.service';
@@ -99,6 +99,7 @@ export class EbookReaderComponent implements OnInit {
   private readonly wakeLockService = inject(WakeLockService);
   private readonly messageService = inject(MessageService);
   private readonly pageTitle = inject(PageTitleService);
+  private readonly t = inject(TranslocoService);
 
   public sidebarService = inject(ReaderSidebarService);
   public leftSidebarService = inject(ReaderLeftSidebarService);
@@ -276,7 +277,7 @@ export class EbookReaderComponent implements OnInit {
       catchError((err) => {
         console.error('Failed to load ebook', err);
         this.isLoading.set(false);
-        this.messageService.add({severity: 'error', summary: 'Error', detail: 'Failed to load book'});
+        this.messageService.add({severity: 'error', summary: this.t.translate('common.error'), detail: this.t.translate('shared.reader.failedToLoadBook')});
         return of(null);
       }),
       takeUntilDestroyed(this.destroyRef)

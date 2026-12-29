@@ -26,7 +26,7 @@ import {
   selector: 'app-checkbox',
   standalone: true,
   imports: [AppControlTransitionDirective],
-  host: { class: 'inline-block align-middle' },
+  host: { class: 'inline-flex align-middle' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span [class]="rootClass()">
@@ -85,13 +85,13 @@ export class AppCheckboxComponent implements FormCheckboxControl {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
   protected readonly isUnavailable = computed(() => this.disabled() || this.readonly());
 
   protected readonly rootClass = computed(() => cn(appCheckboxRootVariants({ size: this.size() }), this.styleClass()));
   protected readonly inputClass = expandedTouchTargetInputClass;
   protected readonly boxClass = computed(() =>
-    appCheckboxBoxVariants({ disabled: this.isUnavailable(), invalid: this.showInvalid() }),
+    appCheckboxBoxVariants({ disabled: this.isUnavailable() }),
   );
   protected readonly checkIndicatorClass = computed(() =>
     cn(

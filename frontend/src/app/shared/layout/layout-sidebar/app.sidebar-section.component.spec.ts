@@ -18,6 +18,7 @@ describe('AppSidebarSectionComponent', () => {
     currentPath,
     sidebarCollapsed,
     isDesktop,
+    sidebarEditing: signal(false),
     desktopSidebarCollapsed: computed(() => isDesktop() && sidebarCollapsed()),
     sidebarExpandedState: signal<Readonly<Record<string, boolean>>>({}),
     isSidebarExpanded: vi.fn((key: string, defaultExpanded: boolean) => {
@@ -47,6 +48,7 @@ describe('AppSidebarSectionComponent', () => {
     component = fixture.componentInstance;
 
     layoutService.sidebarExpandedState.set({});
+    layoutService.sidebarEditing.set(false);
     layoutService.sidebarCollapsed.set(false);
     layoutService.isDesktop.set(true);
     layoutService.isSidebarExpanded.mockClear();
@@ -57,21 +59,21 @@ describe('AppSidebarSectionComponent', () => {
     fixture.destroy();
   });
 
-  it('treats expandable sections as default-expanded', async () => {
+  it('treats sections as default-expanded', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
+      sort: null,
+      more: [],
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const submenu = host.querySelector('ul')?.parentElement;
-    expect(component.isExpandable()).toBe(true);
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(component.expanded()).toBe(true);
+    expect(host.querySelector('h2 > button')?.textContent?.trim()).toBe('Libraries');
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('true');
     expect(submenu?.getAttribute('aria-hidden')).toBe('false');
     expect(submenu?.hasAttribute('inert')).toBe(false);
@@ -79,10 +81,10 @@ describe('AppSidebarSectionComponent', () => {
 
   it('persists expanded state and updates submenu accessibility when toggled', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
+      sort: null,
+      more: [],
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
@@ -91,7 +93,7 @@ describe('AppSidebarSectionComponent', () => {
     host.querySelector('button')?.click();
     await fixture.whenStable();
 
-    const submenu = host.querySelector('ul')?.parentElement;
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(layoutService.setSidebarExpanded).toHaveBeenCalledWith('library', false);
     expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('false');
     expect(submenu?.getAttribute('aria-hidden')).toBe('true');
@@ -100,10 +102,10 @@ describe('AppSidebarSectionComponent', () => {
 
   it('keeps children available while the sidebar is collapsed even if the saved section state is closed', async () => {
     fixture.componentRef.setInput('item', {
-      id: 'libraries',
-      menuKey: 'library',
+      id: 'library',
+      sort: null,
+      more: [],
       label: 'Libraries',
-      expandable: true,
       items: [{ id: 'library-1', label: 'Library A', routerLink: ['/library/1/books'] }],
     });
 
@@ -112,10 +114,111 @@ describe('AppSidebarSectionComponent', () => {
     await fixture.whenStable();
 
     const host = fixture.nativeElement as HTMLElement;
-    const submenu = host.querySelector('ul')?.parentElement;
+    const submenu = host.querySelector('ul')?.closest('[aria-hidden]');
     expect(component.expanded()).toBe(false);
     expect(component.submenuVisible()).toBe(true);
     expect(submenu?.getAttribute('aria-hidden')).toBe('false');
     expect(submenu?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('shows an empty section as a plain heading and marks it so the collapsed rail can leave it out', async () => {
+    fixture.componentRef.setInput('item', { id: 'magicShelf', label: 'Magic Shelves', items: [], more: [], sort: null });
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('h2')?.textContent?.trim()).toBe('Magic Shelves');
+    expect(host.querySelector('h2 button')).toBeNull();
+    expect(host.hasAttribute('data-has-items')).toBe(false);
+
+    fixture.componentRef.setInput('item', {
+      id: 'magicShelf',
+      label: 'Magic Shelves',
+      sort: null,
+      items: [],
+      more: [{ id: 'magicShelf:1', label: 'Unread', routerLink: ['/magic-shelf/1/books'], hidden: true }],
+    });
+    await fixture.whenStable();
+
+    expect(host.querySelector('h2 button')?.getAttribute('aria-expanded')).toBe('true');
+    expect(host.hasAttribute('data-has-items')).toBe(false);
+  });
+
+  it('shows a plain heading in edit mode so the group name stays readable', async () => {
+    fixture.componentRef.setInput('item', {
+      id: 'library',
+      label: 'Libraries',
+      sort: { field: 'id', order: 'asc' },
+      items: [{ id: 'library:1', label: 'Alpha', hidden: false }],
+      more: [],
+    });
+    layoutService.sidebarEditing.set(true);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('h2')?.textContent?.trim()).toBe('Libraries');
+    expect(host.querySelector('h2 button')).toBeNull();
+  });
+
+  it('reveals hidden items in place and remembers the choice', async () => {
+    fixture.componentRef.setInput('item', {
+      id: 'library',
+      label: 'Libraries',
+      sort: null,
+      items: [{ id: 'library:1', label: 'Alpha', hidden: false, routerLink: ['/library/1/books'] }],
+      more: [{ id: 'library:2', label: 'Bravo', hidden: true, routerLink: ['/library/2/books'] }],
+    });
+    await fixture.whenStable();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const toggle = () => host.querySelector<HTMLButtonElement>('button[aria-controls="sidebar-more-library"]');
+    const hiddenList = () => host.querySelector<HTMLElement>('#sidebar-more-library');
+    expect(toggle()?.textContent?.trim()).toBe('More');
+    expect(hiddenList()?.hidden).toBe(true);
+
+    toggle()?.click();
+    await fixture.whenStable();
+
+    expect(layoutService.setSidebarExpanded).toHaveBeenCalledWith('library:more', true);
+    expect(toggle()?.textContent?.trim()).toBe('Less');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+    expect(hiddenList()?.hidden).toBe(false);
+    expect(host.querySelector('#sidebar-more-library a')?.textContent).toContain('Bravo');
+  });
+
+  it('reorders items with the move buttons and keeps keyboard focus on the moved button', async () => {
+    const items = [
+      { id: 'library:1', label: 'Alpha', hidden: false },
+      { id: 'library:2', label: 'Bravo', hidden: false },
+      { id: 'library:3', label: 'Charlie', hidden: false },
+    ];
+    const section = (order: string[], sort: { field: string; order: string } | null) => ({
+      id: 'library',
+      more: [],
+      label: 'Libraries',
+      sort,
+      items: order.map((id) => items.find((item) => item.id === id)),
+    });
+    fixture.componentRef.setInput('item', section(['library:1', 'library:2', 'library:3'], { field: 'name', order: 'asc' }));
+    layoutService.sidebarEditing.set(true);
+    const changes: string[][] = [];
+    component.orderChange.subscribe((order) => {
+      changes.push(order);
+      fixture.componentRef.setInput('item', section(order, null));
+    });
+    await fixture.whenStable();
+
+    const button = (label: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(button('Sort Libraries: A to Z')).not.toBeNull();
+    expect(button('Move Alpha up')?.disabled).toBe(true);
+    expect(button('Move Charlie down')?.disabled).toBe(true);
+
+    button('Move Charlie up')?.focus();
+    button('Move Charlie up')?.click();
+    await fixture.whenStable();
+
+    expect(changes).toEqual([['library:1', 'library:3', 'library:2']]);
+    expect(button('Sort Libraries: Manual')).not.toBeNull();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Move Charlie up');
   });
 });

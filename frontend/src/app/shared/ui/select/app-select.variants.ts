@@ -6,7 +6,7 @@ export type AppSelectVariant = 'outlined' | 'bare';
 
 export const appSelectTriggerVariants = cva(
   'relative inline-flex w-full cursor-pointer select-none items-center p-0 text-left font-normal ' +
-    'outline-hidden transition-[background-color,border-color,color] duration-150',
+    'transition-[background-color,border-color,color] duration-150',
   {
     variants: {
       size: {
@@ -18,11 +18,13 @@ export const appSelectTriggerVariants = cva(
         outlined:
           `rounded-md border ${neutralControlBorderClass} bg-card shadow-control ` +
           'focus-within:border-primary/60 focus-within:outline-1 focus-within:outline-offset-0 focus-within:outline-primary/60 ' +
-          'data-[expanded=true]:border-primary/60',
-        bare: 'rounded-none border-0 bg-transparent shadow-none',
+          'has-[[aria-expanded=true]]:border-primary/60',
+        bare:
+          'rounded-none border-0 bg-transparent shadow-none ' +
+          'has-[[role=combobox]:focus-visible]:outline-2 has-[[role=combobox]:focus-visible]:-outline-offset-2 has-[[role=combobox]:focus-visible]:outline-primary',
       },
       invalid: {
-        true: 'border-danger focus-within:border-danger focus-within:outline-danger data-[expanded=true]:border-danger',
+        true: 'border-danger dark:border-danger focus-within:border-danger focus-within:outline-danger has-[[aria-expanded=true]]:border-danger',
         false: '',
       },
       disabled: {

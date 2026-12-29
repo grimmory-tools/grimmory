@@ -131,7 +131,7 @@ describe('OpdsSettings', () => {
 
     component.copyEndpoint();
 
-    expect(writeText).toHaveBeenCalledWith("http://localhost:6060/api/v1/opds");
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/v1/opds`);
     await vi.waitFor(() => expect(messageServiceAdd).toHaveBeenCalledWith({
       severity: 'success',
       summary: 'common.success',
@@ -155,7 +155,7 @@ describe('OpdsSettings', () => {
 
     component.copyEndpoint();
 
-    expect(writeText).toHaveBeenCalledWith("http://localhost:6060/api/v1/opds");
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/v1/opds`);
     await vi.waitFor(() => expect(messageServiceAdd).toHaveBeenCalledWith({
       severity: 'error',
       summary: 'common.error',
@@ -179,7 +179,7 @@ describe('OpdsSettings', () => {
 
     component.copyKomgaEndpoint();
 
-    expect(writeText).toHaveBeenCalledWith("http://localhost:6060/komga");
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/komga`);
     await vi.waitFor(() => expect(messageServiceAdd).toHaveBeenCalledWith({
       severity: 'success',
       summary: 'common.success',
@@ -203,7 +203,7 @@ describe('OpdsSettings', () => {
 
     component.copyKomgaEndpoint();
 
-    expect(writeText).toHaveBeenCalledWith("http://localhost:6060/komga");
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/komga`);
     await vi.waitFor(() => expect(messageServiceAdd).toHaveBeenCalledWith({
       severity: 'error',
       summary: 'common.error',

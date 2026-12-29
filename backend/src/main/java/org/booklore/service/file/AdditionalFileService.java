@@ -6,6 +6,7 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.repository.BookAdditionalFileRepository;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.util.FileUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +28,6 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import java.io.File;
 
 @Slf4j
 @AllArgsConstructor
@@ -59,14 +59,13 @@ public class AdditionalFileService {
 
         BookFileEntity file = fileOpt.get();
         BookEntity book = file.getBook();
-        validateAdditionalFile(file, book);
 
         try {
             monitoringRegistrationService.unregisterSpecificPath(file.getFullFilePath().getParent());
 
             Path filePath = file.getFullFilePath();
             if (file.isFolderBased() && Files.isDirectory(filePath)) {
-                deleteDirectoryRecursively(filePath);
+                FileUtils.deleteFolderAudiobook(filePath);
                 log.info("Deleted folder-based audiobook: {}", filePath);
             } else {
                 Files.deleteIfExists(filePath);
@@ -79,18 +78,8 @@ public class AdditionalFileService {
             additionalFileRepository.delete(file);
         }
 
-        if (file.isBook() && book != null) {
+        if (book != null) {
             book.getBookFiles().remove(file);
-        }
-    }
-
-    private void deleteDirectoryRecursively(Path path) throws IOException {
-        if (!Files.exists(path)) return;
-
-        try (var walk = Files.walk(path)) {
-            walk.sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
         }
     }
 

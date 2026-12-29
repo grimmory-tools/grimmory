@@ -15,7 +15,7 @@ export type TagColor =
 export type TagSize = 'sm' | 'md';
 
 export const tagVariants = cva(
-  'inline-flex items-center gap-1 rounded-full border font-medium leading-none whitespace-nowrap',
+  'inline-flex max-w-full items-center gap-1 rounded-full border font-medium leading-none whitespace-nowrap',
   {
     variants: {
       color: {
@@ -50,7 +50,7 @@ export const tagVariants = cva(
 
 export const tagRemoveVariants = cva(
   'relative -my-0.5 inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch rounded-r-full ' +
-    "touch-manipulation pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-[''] " +
+    "touch-manipulation pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-[''] " +
     'transition-colors hover:bg-current/15 ' +
     'focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-current',
   {

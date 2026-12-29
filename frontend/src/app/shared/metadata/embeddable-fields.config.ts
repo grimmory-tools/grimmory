@@ -1,17 +1,20 @@
 import {BookType} from '../../features/book/model/book.model';
-import {ALL_COMIC_METADATA_FIELDS} from './metadata-field.config';
+import {METADATA_FIELDS, METADATA_PROVIDER_FIELDS} from './metadata-fields';
 
 const EBOOK_EMBEDDABLE: ReadonlySet<string> = new Set([
   'title', 'subtitle', 'authors', 'publisher', 'publishedDate', 'language',
   'categories', 'description', 'seriesName', 'seriesNumber', 'seriesTotal',
   'isbn10', 'isbn13', 'moods', 'tags', 'ageRating', 'contentRating', 'pageCount',
+  ...METADATA_PROVIDER_FIELDS.map(field => field.name),
 ]);
 
 const CBX_EMBEDDABLE: ReadonlySet<string> = new Set([
   'title', 'description', 'publisher', 'publishedDate', 'language',
   'authors', 'categories', 'tags', 'seriesName', 'seriesNumber', 'seriesTotal',
   'pageCount', 'isbn13', 'ageRating',
-  ...ALL_COMIC_METADATA_FIELDS.map(f => f.controlName),
+  ...METADATA_FIELDS
+    .filter(field => field.model === 'comic' && field.name !== 'webLink' && field.name !== 'notes')
+    .map(field => field.name),
 ]);
 
 const AUDIOBOOK_EMBEDDABLE: ReadonlySet<string> = new Set([
@@ -26,12 +29,9 @@ const EMBEDDABLE_FIELDS: Partial<Record<BookType, ReadonlySet<string>>> = {
   AUDIOBOOK: AUDIOBOOK_EMBEDDABLE,
 };
 
-const PROVIDER_EMBEDDABLE_TYPES: ReadonlySet<BookType> = new Set<BookType>(['EPUB', 'PDF']);
-
-export function isFieldEmbeddable(bookType: BookType | undefined, controlName: string, providerFieldNames: ReadonlySet<string>): boolean {
+export function isFieldEmbeddable(bookType: BookType | undefined, fieldName: string): boolean {
   if (!bookType) return false;
-  if (EMBEDDABLE_FIELDS[bookType]?.has(controlName)) return true;
-  return PROVIDER_EMBEDDABLE_TYPES.has(bookType) && providerFieldNames.has(controlName);
+  return EMBEDDABLE_FIELDS[bookType]?.has(fieldName) ?? false;
 }
 
 export function hasMetadataWriter(bookType: BookType | undefined): boolean {

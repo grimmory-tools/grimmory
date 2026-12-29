@@ -32,12 +32,12 @@ export class ReaderStateService {
   private readonly userService = inject(UserService);
   private readonly epubCustomFontService = inject(EpubCustomFontService);
 
-  private readonly BASE_FONTS = [
-    {name: 'Publisher\'s', value: null},
-    {name: 'Serif', value: 'serif'},
-    {name: 'Sans-Serif', value: 'sans-serif'},
-    {name: 'Monospace', value: 'monospace'},
-    {name: 'Cursive', value: 'cursive'},
+  private readonly BASE_FONTS: {name?: string; value: string | null}[] = [
+    {value: null},
+    {value: 'serif'},
+    {value: 'sans-serif'},
+    {value: 'monospace'},
+    {value: 'cursive'},
   ];
 
   private readonly defaultState: ReaderState = {
@@ -65,7 +65,7 @@ export class ReaderStateService {
   readonly state = this._state.asReadonly();
 
   readonly themes = themes;
-  private readonly _fonts = signal<{ name: string; value: string | null }[]>(this.BASE_FONTS);
+  private readonly _fonts = signal(this.BASE_FONTS);
   readonly fonts = this._fonts.asReadonly();
 
   constructor() {

@@ -1,0 +1,100 @@
+@let current = field();
+@if (!controlOnly()) {
+  <label [id]="labelId()" [for]="inputId()">{{ current.labelKey | transloco }} @if (embeddable()) { <i class="pi pi-file-export embeddable-indicator" [pTooltip]="'metadata.editor.writtenToFileTooltip' | transloco" tooltipPosition="top"></i> }</label>
+}
+<div class="field-control" [class.field-with-lock]="!controlOnly()">
+  @switch (current.kind) {
+    @case ('list') {
+      <div class="author-chips-container"
+           cdkDropList cdkDropListOrientation="mixed"
+           (cdkDropListDropped)="dropAuthor($event)">
+        @for (author of (control().valueChanges | async) ?? control().value; track $index) {
+          <span class="author-chip" cdkDrag>
+            @if ($first) { <span class="main-author-badge">m</span> }
+            {{ author }}
+            <i
+              class="pi pi-times author-chip-remove"
+              role="button"
+              tabindex="0"
+              (click)="removeAuthor($index)"
+              (keydown.enter)="removeAuthor($index)"></i>
+          </span>
+        }
+        <p-autoComplete
+          class="author-add-input"
+          [formControl]="authorInput"
+          [inputId]="inputId()"
+          [appFacetSuggestions]="current.facet"
+          appendTo="body"
+          (keydown.enter)="$event.preventDefault()"
+          (onKeyUp)="onAuthorInputKeyUp($event)"
+          (onSelect)="onAuthorInputSelect($event)"
+          placeholder="Add author..." />
+      </div>
+    }
+    @case ('set') {
+      <div class="autocomplete-wrapper">
+        <p-autoComplete
+          [formControlName]="current.name"
+          [inputId]="inputId()"
+          [multiple]="true"
+          [appFacetSuggestions]="current.facet"
+          [showClear]="true"
+          appendTo="body"
+          (keydown.enter)="$event.preventDefault()"
+          (onKeyUp)="onAutoCompleteKeyUp($event)" />
+      </div>
+    }
+    @case ('enum')
+    @case ('boolean') {
+      <p-select
+        [formControlName]="current.name"
+        [inputId]="inputId()"
+        [ariaLabelledBy]="labelId()"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        [placeholder]="current.kind === 'enum' ? ('metadata.editor.selectPlaceholder' | transloco) : undefined"
+        [showClear]="current.kind === 'enum'"
+        [size]="size()"
+        appendTo="body" />
+    }
+    @case ('date') {
+      <p-datepicker
+        [formControlName]="current.name"
+        [inputId]="inputId()"
+        dataType="string"
+        dateFormat="yy-mm-dd"
+        [keepInvalid]="true"
+        fluid="true"
+        appendTo="body" />
+    }
+    @case ('text') {
+      <textarea pTextarea [id]="inputId()" [formControlName]="current.name" [rows]="rows()"></textarea>
+    }
+    @case ('reviews') {
+      <input pSize="small" pInputText [id]="inputId()" [disabled]="true" [value]="'metadata.editor.noValue' | transloco" />
+    }
+    @default {
+      @if (current.kind === 'string' && current.facet; as facet) {
+        <p-autoComplete
+          [fluid]="true"
+          [formControlName]="current.name"
+          [inputId]="inputId()"
+          [appFacetSuggestions]="facet"
+          appendTo="body" />
+      } @else {
+        <input pInputText [pSize]="size()" [id]="inputId()" [formControlName]="current.name" />
+      }
+    }
+  }
+  @if (!controlOnly()) {
+    @let locked = (lock().valueChanges | async) ?? lock().value;
+    <p-button
+      [icon]="locked ? 'pi pi-lock' : 'pi pi-lock-open'"
+      [outlined]="true"
+      [severity]="locked ? 'warn' : 'success'"
+      [size]="current.kind === 'text' ? 'small' : size()"
+      (onClick)="lockToggled.emit(current.lockName)" />
+  }
+</div>

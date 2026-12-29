@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.booklore.config.security.userdetails.UserAuthenticationDetails;
 import org.booklore.mapper.custom.BookLoreUserTransformer;
 import org.booklore.model.dto.BookLoreUser;
+import org.booklore.model.entity.KoboUserSettingsEntity;
 import org.booklore.model.entity.UserPermissionsEntity;
 import org.booklore.repository.KoboUserSettingsRepository;
 import org.booklore.repository.UserRepository;
@@ -47,7 +48,9 @@ public class KoboAuthFilter extends OncePerRequestFilter {
 
         String token = parts[3];
 
-        var userTokenOpt = koboUserSettingsRepository.findByToken(token);
+        var userTokenOpt = koboUserSettingsRepository.findByToken(token)
+                .filter(KoboUserSettingsEntity::isSyncEnabled);
+
         if (userTokenOpt.isEmpty()) {
             log.warn("Invalid KOBO token");
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid KOBO token");

@@ -27,6 +27,7 @@ class FileUtilsTest {
         bookEntity.setLibraryPath(libraryPathEntity);
 
         BookFileEntity bookFileEntity = new BookFileEntity();
+        bookFileEntity.setBookFormat(true);
         bookFileEntity.setBook(bookEntity);
         bookFileEntity.setFileSubPath(subPath);
         bookFileEntity.setFileName(fileName);
@@ -129,6 +130,17 @@ class FileUtilsTest {
     void testDeleteDirectoryRecursively_nonExistentPath() {
         Path nonExistent = tempDir.resolve("doesNotExist");
         assertDoesNotThrow(() -> FileUtils.deleteDirectoryRecursively(nonExistent));
+    }
+
+    @Test
+    void deleteFolderAudiobook_symbolicLink_keepsLinkedFiles() throws IOException {
+        Path track = Files.createFile(Files.createDirectory(tempDir.resolve("original")).resolve("01.mp3"));
+        Path link = Files.createSymbolicLink(tempDir.resolve("link"), track.getParent());
+
+        FileUtils.deleteFolderAudiobook(link);
+
+        assertFalse(Files.isSymbolicLink(link));
+        assertTrue(Files.exists(track));
     }
 
     @Test

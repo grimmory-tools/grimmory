@@ -1,11 +1,15 @@
 package org.booklore.util;
 
+import org.booklore.model.dto.Book;
 import org.booklore.model.dto.BookMetadata;
+import org.booklore.model.entity.AuthorEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookMetadataEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -246,6 +250,7 @@ class PathPatternResolverTest {
         BookEntity book = new BookEntity();
 
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setBook(book);
         primaryFile.setFileName("book.epub");
         primaryFile.setFileSubPath("");
@@ -392,6 +397,64 @@ class PathPatternResolverTest {
         assertTrue(authorsBytes <= MAX_AUTHORS_BYTES, 
             String.format("Authors part should be truncated to <= %d bytes, got: %d", 
                 MAX_AUTHORS_BYTES, authorsBytes));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={
+            "",
+            ".",
+            "..",
+    })
+    @DisplayName("Should prevent folder-based conflicts with reserved filesystem names like '..'")
+    void testResolvePattern_handlesFolderConflictsFilesystemNames(String authorName) {
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .title("Example")
+                .authors(List.of(
+                        AuthorEntity.builder().name(authorName).build()
+                ))
+                .build();
+
+        BookFileEntity bookFileEntity = BookFileEntity.builder()
+                .folderBased(true)
+                .fileName("original")
+                .build();
+
+        BookEntity bookEntity = BookEntity.builder()
+                .metadata(metadata)
+                .build();
+
+        String actual = PathPatternResolver.resolvePattern(bookEntity, bookFileEntity, "{authors}/{title}");
+
+        assertEquals("Example", actual);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings={
+            "",
+            ".",
+            "..",
+    })
+    @DisplayName("Should prevent file-based conflicts with reserved filesystem names like ..")
+    void testResolvePattern_handlesConflictsFilesystemNames(String authorName) {
+        BookMetadataEntity metadata = BookMetadataEntity.builder()
+                .title("Example")
+                .authors(List.of(
+                        AuthorEntity.builder().name(authorName).build()
+                ))
+                .build();
+
+        BookFileEntity bookFileEntity = BookFileEntity.builder()
+                .folderBased(false)
+                .fileName("original")
+                .build();
+
+        BookEntity bookEntity = BookEntity.builder()
+                .metadata(metadata)
+                .build();
+
+        String actual = PathPatternResolver.resolvePattern(bookEntity, bookFileEntity, "{authors}/{title}");
+
+        assertEquals("Example", actual);
     }
 
     @Test

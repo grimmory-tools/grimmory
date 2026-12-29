@@ -20,6 +20,7 @@ import org.booklore.repository.LibraryRepository;
 import org.booklore.service.NotificationService;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
+import org.booklore.util.FileUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -50,6 +51,16 @@ public class FileMoveService {
     private final TransactionTemplate transactionTemplate;
     private final SidecarMetadataWriter sidecarMetadataWriter;
 
+    private boolean isSameFile(Path pathA, Path pathB) {
+        if (pathA.equals(pathB)) {
+            return true;
+        }
+
+        Path normalizedPathA = pathA.toAbsolutePath().normalize();
+        Path normalizedPathB = pathB.toAbsolutePath().normalize();
+
+        return normalizedPathA.equals(normalizedPathB);
+    }
 
     public void bulkMoveFiles(FileMoveRequest request) {
         List<FileMoveRequest.Move> moves = request.getMoves();
@@ -145,11 +156,15 @@ public class FileMoveService {
                     .collect(Collectors.toMap(BookFileEntity::getId, f -> f, (a, b) -> a, LinkedHashMap::new))
                     .values().stream().toList();
 
-            Path currentPrimaryFilePath = bookEntity.getFullFilePath();
+            BookFileEntity primaryFile = bookEntity.getPrimaryBookFile();
+            BookFileEntity namingFile = primaryFile != null
+                    ? primaryFile
+                    : Collections.min(bookFiles, Comparator.comparingLong(BookFileEntity::getId));
+            Path currentFilePath = namingFile.getFullFilePath().toAbsolutePath().normalize();
             String pattern = fileMoveHelper.getFileNamingPattern(targetLibrary);
-            Path newFilePath = fileMoveHelper.generateNewFilePath(bookEntity, libraryPathEntity, pattern);
+            Path newFilePath = fileMoveHelper.generateNewFilePath(bookEntity, namingFile, libraryPathEntity, pattern);
 
-            if (currentPrimaryFilePath.equals(newFilePath)) {
+            if (currentFilePath.equals(newFilePath)) {
                 return;
             }
 
@@ -177,10 +192,13 @@ public class FileMoveService {
                 if (bookFile.isBook()) {
                     targetPath = fileMoveHelper.generateNewFilePath(bookEntity, bookFile, libraryPathEntity, pattern);
                 } else {
-                    targetPath = targetParentDir.resolve(bookFile.getFileName());
+                    targetPath = FileUtils.resolvePathWithinBase(
+                            targetParentDir,
+                            bookFile.getFileName()
+                    );
                 }
 
-                if (sourcePath.equals(targetPath)) {
+                if (isSameFile(sourcePath, targetPath)) {
                     continue;
                 }
 
@@ -242,7 +260,7 @@ public class FileMoveService {
             libraryRoots.add(Paths.get(bookEntity.getLibraryPath().getPath()).toAbsolutePath().normalize());
 
             try {
-                sidecarMetadataWriter.moveSidecarFiles(currentPrimaryFilePath, newFilePath);
+                sidecarMetadataWriter.moveSidecarFiles(currentFilePath, newFilePath);
             } catch (Exception e) {
                 log.warn("Failed to move sidecar files for book ID {}: {}", bookId, e.getMessage());
             }
@@ -317,7 +335,7 @@ public class FileMoveService {
             Path currentPrimaryFilePath = bookWithFiles.getFullFilePath();
             Path expectedPrimaryFilePath = fileMoveHelper.generateNewFilePath(bookWithFiles, bookWithFiles.getLibraryPath(), pattern);
 
-            if (currentPrimaryFilePath.equals(expectedPrimaryFilePath)) {
+            if (isSameFile(currentPrimaryFilePath, expectedPrimaryFilePath)) {
                 return FileMoveResult.builder().moved(false).build();
             }
 
@@ -357,7 +375,7 @@ public class FileMoveService {
                     targetPath = targetParentDir.resolve(bookFile.getFileName());
                 }
 
-                if (sourcePath.equals(targetPath)) {
+                if (isSameFile(sourcePath, targetPath)) {
                     continue;
                 }
 

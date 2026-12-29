@@ -1,5 +1,6 @@
 {
   "common": {
+    "viewDocumentation": "View documentation",
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
@@ -25,19 +26,18 @@
     "discard": "Discard",
     "review": "Review",
     "libraryPathInaccessible": "Library path inaccessible",
-    "displaySettings": "Display settings",
-    "cardSize": "Card size",
-    "decreaseCardSize": "Decrease card size",
-    "increaseCardSize": "Increase card size",
-    "cardSizeControls": "Card size controls",
     "on": "On",
     "off": "Off",
     "moreActionsFor": "More actions for {{label}}",
+    "loadError": "Failed to load",
     "dialogLoadError": "An error occurred while loading the dialog. Please try again.",
     "commandFailed": "Something went wrong",
     "serverUnreachable": "Couldn't reach the server.",
     "metadata": "Metadata",
-    "openInNewTab": "Open Details in New Tab"
+    "openInNewTab": "Open Details in New Tab",
+    "clearAll": "Clear All",
+    "lockAll": "Lock All",
+    "unlockAll": "Unlock All"
   },
   "auth": {
     "oidc": {
@@ -378,6 +378,29 @@
       "preferencesUpdated": "Preferences Updated",
       "preferencesUpdatedDetail": "Your preferences have been saved successfully."
     },
+    "localSettings": {
+      "title": "Local Settings",
+      "description": "Browser level settings that only affect the current device. These settings are stored in the browser's local storage and will not be synced across devices.",
+      "cacheTitle": "Cache Storage Settings",
+      "cacheDescription": "Configure Cache Storage to improve performance and reduce server requests.",
+      "enableCache": "Enable Cache Storage",
+      "enableCacheDescription": "Store data locally in your browser for faster access",
+      "cacheUsage": "Cache Storage Usage (MB)",
+      "cacheUsageDescription": "Current size occupied by Cache Storage",
+      "refresh": "Refresh",
+      "clearCache": "Clear Cache",
+      "clearCacheDescription": "Remove all data stored in Cache Storage",
+      "confirm": {
+        "clearHeader": "Clear Cache Storage",
+        "clearMessage": "Are you sure you want to clear all Cache Storage data? This action cannot be undone."
+      },
+      "toast": {
+        "clearedSummary": "Storage Cache cleared",
+        "clearedDetail": "All Cache Storage data has been cleared successfully.",
+        "clearFailedSummary": "Clear cache failed",
+        "clearFailedDetail": "Unable to clear Cache Storage. Please try again."
+      }
+    },
     "fonts": {
       "sectionTitle": "Custom Font Library",
       "sectionDesc": "Personalize your reading experience by uploading custom fonts to use with eBook formats (EPUB, FB2, MOBI, AZW3). Upload up to 10 custom font files that will be available for selection in the eBook reader settings.",
@@ -534,23 +557,6 @@
       "sortSavedDetail": "Sort configuration saved for this {{entityType}}.",
       "editSort": "Edit Sort",
       "tableSortConfig": "Sort Config"
-    },
-    "sidebarSort": {
-      "sectionTitle": "Sidebar Library and Shelf Sorting Preference",
-      "sectionDesc": "Configure sorting options for your library and shelves names shown in the left menu sidebar.",
-      "library": "Library",
-      "libraryDesc": "Choose how library names are sorted and displayed in the sidebar.",
-      "shelf": "Shelf",
-      "shelfDesc": "Choose how shelf names are sorted and displayed in the sidebar.",
-      "magicShelf": "Magic Shelf",
-      "magicShelfDesc": "Choose how magic shelf names are sorted and displayed in the sidebar.",
-      "selectSorting": "Select Sorting",
-      "nameAsc": "Name | Ascending",
-      "nameDesc": "Name | Descending",
-      "creationAsc": "Creation Date | Ascending",
-      "creationDesc": "Creation Date | Descending",
-      "prefsUpdated": "Preferences Updated",
-      "prefsUpdatedDetail": "Your preferences have been saved successfully."
     },
     "metaCenter": {
       "sectionTitle": "View Preferences",
@@ -1117,8 +1123,7 @@
     "status": {
       "running": "Running",
       "stale": "Stale",
-      "neverRun": "Never run",
-      "justNow": "Just now"
+      "neverRun": "Never run"
     },
     "cron": {
       "noSchedule": "No schedule",
@@ -1127,7 +1132,15 @@
       "validationPrefix": "Cron expression must have exactly 6 fields (seconds, minutes, hours, day, month, weekday)",
       "invalidField": "Invalid {{name}} field: {{value}}",
       "updateSuccess": "Scheduled task configuration has been updated successfully.",
-      "updateError": "Failed to update scheduled task configuration."
+      "updateError": "Failed to update scheduled task configuration.",
+      "fields": {
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "dayOfMonth": "Day of Month",
+        "month": "Month",
+        "dayOfWeek": "Day of Week"
+      }
     },
     "buttons": {
       "run": "Run",
@@ -1191,6 +1204,58 @@
       "action": "Action",
       "description": "Description",
       "ip": "IP Address"
+    },
+    "allUsers": "All Users",
+    "allActions": "All Actions",
+    "actions": {
+      "LOGIN_SUCCESS": "Login Success",
+      "LOGIN_FAILED": "Login Failed",
+      "USER_CREATED": "User Created",
+      "USER_UPDATED": "User Updated",
+      "USER_DELETED": "User Deleted",
+      "PASSWORD_CHANGED": "Password Changed",
+      "LIBRARY_CREATED": "Library Created",
+      "LIBRARY_UPDATED": "Library Updated",
+      "LIBRARY_DELETED": "Library Deleted",
+      "LIBRARY_SCANNED": "Library Scanned",
+      "BOOK_UPLOADED": "Book Uploaded",
+      "BOOK_DELETED": "Book Deleted",
+      "PERMISSIONS_CHANGED": "Permissions Changed",
+      "METADATA_UPDATED": "Metadata Updated",
+      "SETTINGS_UPDATED": "Settings Updated",
+      "OIDC_CONFIG_CHANGED": "OIDC Config Changed",
+      "TASK_EXECUTED": "Task Executed",
+      "BOOK_SENT": "Book Sent",
+      "SHELF_CREATED": "Shelf Created",
+      "SHELF_UPDATED": "Shelf Updated",
+      "SHELF_DELETED": "Shelf Deleted",
+      "MAGIC_SHELF_CREATED": "Magic Shelf Created",
+      "MAGIC_SHELF_UPDATED": "Magic Shelf Updated",
+      "MAGIC_SHELF_DELETED": "Magic Shelf Deleted",
+      "EMAIL_PROVIDER_CREATED": "Email Provider Created",
+      "EMAIL_PROVIDER_UPDATED": "Email Provider Updated",
+      "EMAIL_PROVIDER_DELETED": "Email Provider Deleted",
+      "OPDS_USER_CREATED": "OPDS User Created",
+      "OPDS_USER_DELETED": "OPDS User Deleted",
+      "OPDS_USER_UPDATED": "OPDS User Updated",
+      "NAMING_PATTERN_CHANGED": "Naming Pattern Changed",
+      "LOGIN_RATE_LIMITED": "Login Rate Limited",
+      "REFRESH_RATE_LIMITED": "Refresh Rate Limited",
+      "DUPLICATE_BOOKS_MERGED": "Duplicate Books Merged",
+      "BOOK_FILE_DETACHED": "Book File Detached",
+      "AUTHOR_METADATA_UPDATED": "Author Metadata Updated",
+      "AUTHOR_DELETED": "Author Deleted",
+      "LOGOUT": "Logout",
+      "BACKCHANNEL_LOGOUT": "Backchannel Logout",
+      "OIDC_GROUP_MAPPING_CREATED": "OIDC Group Mapping Created",
+      "OIDC_GROUP_MAPPING_UPDATED": "OIDC Group Mapping Updated",
+      "OIDC_GROUP_MAPPING_DELETED": "OIDC Group Mapping Deleted",
+      "OIDC_CONNECTION_TEST": "OIDC Connection Test",
+      "OIDC_FORCE_ONLY_MODE_CHANGED": "OIDC-Only Mode Changed",
+      "OIDC_LOGIN_SUCCESS": "OIDC Login Success",
+      "OIDC_LOGIN_FAILED": "OIDC Login Failed",
+      "OIDC_USER_PROVISIONED": "OIDC User Provisioned",
+      "OIDC_ACCOUNT_LINKED": "OIDC Account Linked"
     }
   },
   "settingsAuth": {
@@ -1285,7 +1350,12 @@
       "descriptionPlaceholder": "Optional description",
       "adminLabel": "Grant Admin",
       "permissionsLabel": "Permissions",
-      "librariesLabel": "Library Access"
+      "librariesLabel": "Library Access",
+      "syncModes": {
+        "disabled": "Disabled",
+        "onLoginReplace": "On Login (Replace)",
+        "onLoginAdditive": "On Login (Additive)"
+      }
     },
     "infoPanel": {
       "sectionTitle": "Provider Configuration Reference",
@@ -1593,34 +1663,107 @@
       "foldersWillBeSelected": "{{ count }} folders will be selected",
       "selectDirectoriesBtn": "Select Directories"
     },
-    "liveNotification": {
-      "defaultMessage": "No recent notifications..."
-    },
-    "metadataProgress": {
-      "taskStalled": "Task stalled or backend unavailable",
-      "taskCancelled": "Task cancelled by user",
-      "cancellationScheduledSummary": "Cancellation Scheduled",
-      "cancellationScheduledDetail": "Task cancellation has been successfully scheduled",
-      "cancelFailedSummary": "Cancel Failed",
-      "cancelFailedDetail": "Failed to cancel the task. Please try again.",
-      "taskTitle": "Metadata Fetch Task",
-      "tagReview": "Review",
-      "tagAuto": "Auto",
-      "bookProgress": "Book <strong>{{ current }}</strong> of {{ total }}",
-      "reviewBtn": "Review",
-      "discardBtn": "Discard",
-      "dismissBtn": "Dismiss",
-      "discardTooltip": "Preserve current metadata, discard new fetched metadata",
-      "cancelBtn": "Cancel",
-      "cancelTooltip": "Cancel this task",
-      "statusInProgress": "In Progress",
-      "statusCompleted": "Completed",
-      "statusError": "Error",
-      "statusCancelled": "Cancelled"
-    },
     "reader": {
       "failedToLoadPages": "Failed to load pages",
-      "failedToLoadBook": "Failed to load the book"
+      "failedToLoadBook": "Failed to load the book",
+      "annotationColors": {
+        "yellow": "Yellow",
+        "green": "Green",
+        "blue": "Blue",
+        "pink": "Pink",
+        "orange": "Orange",
+        "amber": "Amber",
+        "purple": "Purple",
+        "deepOrange": "Deep Orange",
+        "darkGold": "Dark Gold",
+        "forestGreen": "Forest Green",
+        "dodgerBlue": "Dodger Blue",
+        "crimson": "Crimson",
+        "darkOrange": "Dark Orange"
+      }
+    },
+    "fileMover": {
+      "title": "Move & Organize Files",
+      "previewFile": "Preview and organize {{ count }} file. Files will be renamed based on metadata and naming patterns.",
+      "previewFiles": "Preview and organize {{ count }} files. Files will be renamed based on metadata and naming patterns.",
+      "metadataWarning": "Requires good metadata quality.",
+      "learnMore": "Learn more",
+      "hide": "Hide",
+      "infoOrganize": "Your files will be automatically renamed, organized, and can be moved between libraries based on your preferences. Check the preview below to see how your files will look.",
+      "infoNaming": "Want to change how files are named? Go to Settings → File Naming Pattern. Each library can have its own naming pattern!",
+      "infoMove": "This will actually move and rename files on your computer across different library folders. Make sure you're happy with the preview first!",
+      "infoMetadata": "This feature relies entirely on your books' metadata. If your metadata is missing or inconsistent, the resulting file names will be incorrect. Only recommended for well-curated libraries.",
+      "namingRules": "Naming Rules",
+      "bookCount": "{{ count }} book",
+      "booksCount": "{{ count }} books",
+      "noPattern": "No pattern configured",
+      "librarySetting": "Library Setting",
+      "appDefault": "App Default",
+      "unknownLibrary": "Unknown Library",
+      "bulkAssignment": "Bulk Assignment",
+      "setAllFiles": "Set all files to:",
+      "libraryPlaceholder": "Select library",
+      "pathPlaceholder": "Select path",
+      "filePreview": "File Preview",
+      "columns": {
+        "id": "ID",
+        "currentPath": "Current Path",
+        "targetLibrary": "Target Library",
+        "libraryPath": "Library Path",
+        "newPath": "New Path"
+      },
+      "noPaths": "No paths",
+      "previous": "Previous",
+      "pageInfo": "Page {{ current }} of {{ total }}",
+      "fileMoved": "{{ count }} file successfully moved",
+      "filesMoved": "{{ count }} files successfully moved",
+      "moveFiles": "Move Files",
+      "moving": "Moving..."
+    },
+    "iconPicker": {
+      "title": "Choose an Icon",
+      "description": "Select from library or add custom SVGs",
+      "tabDefault": "Default",
+      "tabSvgLibrary": "SVG Library",
+      "tabAddCustom": "Add Custom",
+      "searchPlaceholder": "Search icons",
+      "svgSearchPlaceholder": "Search SVG icons...",
+      "loading": "Loading icons...",
+      "dropToDelete": "Drop here to delete",
+      "svgInput": "SVG Input",
+      "iconName": "Icon Name",
+      "iconNamePlaceholder": "e.g., my-custom-icon",
+      "svgCode": "SVG Code",
+      "preview": "Preview",
+      "addToQueue": "Add to Queue",
+      "queue": "Queue",
+      "saveAll": "Save All Icons",
+      "errors": {
+        "noContent": "Please paste SVG content",
+        "noName": "Please provide a name for the icon",
+        "invalidName": "Icon name can only contain alphanumeric characters and hyphens",
+        "nameTooLong": "Icon name must not exceed {{ max }} characters",
+        "missingSvgTag": "Content must include <svg> tag",
+        "svgTooLarge": "SVG content must not exceed 1MB",
+        "parseFailed": "Failed to parse SVG content",
+        "loadFailed": "Failed to load SVG icons. Please try again.",
+        "deleteFailed": "Failed to delete icon. Please try again.",
+        "saveFailed": "Failed to save SVG icons. Please try again."
+      },
+      "toast": {
+        "savedSummary": "Icons Saved",
+        "iconSavedDetail": "{{ count }} SVG icon saved successfully.",
+        "iconsSavedDetail": "{{ count }} SVG icons saved successfully.",
+        "partialSummary": "Partial Success",
+        "iconPartialDetail": "{{ count }} SVG icon saved, {{ failed }} failed.",
+        "iconsPartialDetail": "{{ count }} SVG icons saved, {{ failed }} failed.",
+        "saveFailedSummary": "Save Failed",
+        "iconFailedDetail": "Failed to save {{ count }} SVG icon.",
+        "iconsFailedDetail": "Failed to save {{ count }} SVG icons.",
+        "deletedSummary": "Icon Deleted",
+        "deletedDetail": "SVG icon deleted successfully.",
+        "deleteFailedSummary": "Delete Failed"
+      }
     },
     "settingsHelper": {
       "settingsSavedSummary": "Settings Saved",
@@ -1739,7 +1882,6 @@
     },
     "menu": {
       "adjustSidebarWidth": "Adjust sidebar width",
-      "home": "Home",
       "dashboard": "Dashboard",
       "allBooks": "All Books",
       "libraries": "Libraries",
@@ -1753,19 +1895,29 @@
       "updateAvailable": "Update Available",
       "versionCopied": "Version {{ version }} copied to clipboard.",
       "versionCopyFailed": "Unable to copy version {{ version }}.",
-      "tools": "Tools",
       "collapseSidebar": "Collapse sidebar",
       "expandSidebar": "Expand sidebar",
       "goToDashboard": "Grimmory — go to dashboard",
-      "notifications": "Notifications",
-      "primaryNav": "Primary navigation",
+      "primaryNav": "Primary",
       "resizeSidebar": "Resize sidebar",
+      "sidebarCollapsed": "Collapsed",
       "search": "Search",
-      "add": "Create",
       "createMagicShelf": "Create Magic Shelf",
       "editSidebar": "Edit sidebar",
       "doneEditing": "Done editing",
       "more": "More",
+      "less": "Less",
+      "showItem": "Show {{label}}",
+      "resetSidebar": "Reset",
+      "moveItemUp": "Move {{label}} up",
+      "moveItemDown": "Move {{label}} down",
+      "sortBy": "Sort by",
+      "sortSidebarGroup": "Sort {{label}}: {{sort}}",
+      "sortNameAsc": "A to Z",
+      "sortNameDesc": "Z to A",
+      "sortCreationAsc": "Oldest first",
+      "sortCreationDesc": "Newest first",
+      "sortManual": "Manual",
       "account": "Account",
       "settings": "Settings",
       "libraryStats": "Library Stats",
@@ -1779,6 +1931,32 @@
       "profile": "Profile",
       "logout": "Log out",
       "toggleNavigation": "Toggle navigation"
+    },
+    "activity": {
+      "title": "Activity",
+      "fetch": {
+        "IN_PROGRESS": "Fetching metadata",
+        "ERROR": "Metadata fetch failed",
+        "COMPLETED": "Metadata fetched",
+        "CANCELLED": "Metadata fetch cancelled"
+      },
+      "review": {
+        "COMPLETED": "Metadata ready to review",
+        "ERROR": "Metadata fetch failed"
+      },
+      "import": {
+        "IN_PROGRESS": "Importing library",
+        "COMPLETED": "Library imported"
+      },
+      "progress": "{{ done }} of {{ total }}",
+      "booksToReview": "{{ count }} book(s) to review",
+      "cancel": "Cancel",
+      "openReview": "Review",
+      "discard": "Discard",
+      "dismiss": "Dismiss",
+      "openLibrary": "Open library",
+      "cancelScheduledSummary": "Cancellation Scheduled",
+      "cancelScheduledDetail": "Task cancellation has been successfully scheduled"
     },
     "closeNavigation": "Close navigation",
     "pageHeader": {
@@ -1847,6 +2025,7 @@
       "metadataSourcePreferSidecar": "Prefer Sidecar",
       "metadataSourcePreferEmbedded": "Prefer Embedded",
       "metadataSourceNone": "None",
+      "audiobook": "Audiobook",
       "organizationMode": "Organization mode",
       "organizationModeTooltip": "How files are grouped into books during scanning",
       "organizationModeLockedTooltip": "Organization mode cannot be changed after library creation. To use a different mode, create a new library.",
@@ -1882,12 +2061,6 @@
         "createFailedSummary": "Creation Failed",
         "createFailedDetail": "An error occurred while creating the library. Please try again."
       }
-    },
-    "loading": {
-      "title": "Loading Library",
-      "processing": "Processing:",
-      "complete": "Library Loading Complete!",
-      "openLibrary": "Open Library"
     }
   },
   "bookdrop": {
@@ -1925,8 +2098,6 @@
     },
     "fileReview": {
       "title": "Review Bookdrop Files",
-      "viewDocumentationTooltip": "View documentation",
-      "description": "These files were uploaded to the <strong>Bookdrop Folder</strong>. Review their fetched metadata, assign a library and subpath, and finalize where they belong in your collection.",
       "rescan": "Rescan",
       "rescanTooltip": "Manually trigger a rescan of the Bookdrop folder",
       "loadingMessage": "Loading Bookdrop files. Please wait...",
@@ -2005,11 +2176,6 @@
         "extractMetadataDialogHeader": "Extract Metadata from Filenames"
       }
     },
-    "filesWidget": {
-      "title": "Pending Bookdrop Files",
-      "lastUpdated": "Last updated:",
-      "reviewBtn": "Review"
-    },
     "finalizeResult": {
       "panelTitle": "Import Summary",
       "panelDescription": "Results of your book import",
@@ -2085,11 +2251,9 @@
   "metadata": {
     "center": {
       "title": "Book Details",
-      "description": "View and edit book metadata",
       "tabView": "Book Details",
       "tabEdit": "Edit Metadata",
-      "tabSearch": "Search Metadata",
-      "tabSidecar": "Sidecar"
+      "tabSearch": "Search Metadata"
     },
     "readingSessions": {
       "loading": "Loading reading sessions...",
@@ -2117,33 +2281,12 @@
       "uploadAudiobookCoverTooltip": "Upload audiobook cover",
       "regenerateAudiobookCoverTooltip": "Regenerate audiobook cover (From File)",
       "generateCustomAudiobookCoverTooltip": "Generate Custom Audiobook Cover",
-      "title": "Title",
-      "subtitle": "Subtitle",
-      "language": "Language",
-      "authors": "Authors",
-      "publisher": "Publisher",
-      "publishDate": "Publish Date",
-      "genres": "Genres",
-      "moods": "Moods",
-      "tags": "Tags",
-      "seriesName": "Series Name",
-      "seriesNumber": "Series #",
-      "seriesTotal": "Series Total",
-      "publicReviews": "Public Reviews",
       "noValue": "No Value",
-      "isbn10": "ISBN 10",
-      "isbn13": "ISBN 13",
-      "ageRating": "Age Rating",
-      "contentRating": "Content Rating",
-      "pages": "Pages",
-      "description": "Description",
       "audiobookDetails": "Audiobook Details",
       "comicBookDetails": "Comic Book Details",
       "providerMetadata": "Provider Metadata",
       "autoFetchBtn": "Auto Fetch",
       "fetchingBtn": "Fetching...",
-      "unlockAllBtn": "Unlock All",
-      "lockAllBtn": "Lock All",
       "saveBtn": "Save",
       "fetchFromFileBtn": "From File",
       "fetchFromFileTooltip": "Load metadata embedded in the book file",
@@ -2154,41 +2297,15 @@
       "booleanUnknown": "Unknown",
       "booleanYes": "Yes",
       "booleanNo": "No",
-      "contentRatingEveryone": "Everyone",
-      "contentRatingTeen": "Teen",
-      "contentRatingMature": "Mature",
-      "contentRatingAdult": "Adult",
-      "contentRatingExplicit": "Explicit",
-      "ageRatingAllAges": "All Ages",
       "selectPlaceholder": "Select",
       "toast": {
         "successSummary": "Success",
-        "metadataUpdated": "Book metadata updated",
         "errorSummary": "Error",
-        "metadataUpdateFailed": "Failed to update book metadata",
-        "metadataLocked": "Metadata Locked",
-        "allFieldsLocked": "All fields have been successfully locked.",
-        "metadataUnlocked": "Metadata Unlocked",
-        "allFieldsUnlocked": "All fields have been successfully unlocked.",
-        "lockStateFailed": "Failed to update lock state",
-        "uploadFailedSummary": "Upload Failed",
-        "uploadFailedDetail": "An error occurred while uploading the cover",
-        "uploadErrorSummary": "Upload Error",
-        "uploadErrorDetail": "An error occurred while uploading the cover",
-        "coverRegenerated": "Book cover regenerated successfully.",
         "partialSuccessSummary": "Partial Success",
         "coverRegenPartialDetail": "Cover regenerated but failed to refresh display. Please refresh the page.",
-        "coverRegenFailed": "Failed to regenerate cover",
-        "customCoverGenerated": "Custom cover generated successfully.",
         "customCoverPartialDetail": "Cover generated but failed to refresh display. Please refresh the page.",
-        "customCoverFailed": "Failed to generate custom cover",
-        "audiobookCoverRegenerated": "Audiobook cover regenerated successfully.",
         "audiobookCoverRegenPartialDetail": "Cover regenerated but failed to refresh display. Please refresh the page.",
-        "audiobookCoverRegenFailed": "Failed to regenerate audiobook cover",
-        "customAudiobookCoverGenerated": "Custom audiobook cover generated successfully.",
         "customAudiobookCoverPartialDetail": "Cover generated but failed to refresh display. Please refresh the page.",
-        "customAudiobookCoverFailed": "Failed to generate custom audiobook cover",
-        "audiobookUploadFailed": "An error occurred while uploading the audiobook cover",
         "fileMetadataLoaded": "Metadata loaded from book file. Review and save.",
         "fileMetadataFailed": "Failed to extract metadata from book file"
       }
@@ -2199,14 +2316,6 @@
       "copyMissingTooltip": "Copy missing fields",
       "copyAllTooltip": "Copy all fields",
       "sectionCoverImage": "Cover Image",
-      "sectionBasicInfo": "Basic Information",
-      "sectionTagsCategories": "Tags & Categories",
-      "sectionDescription": "Description",
-      "sectionSeriesInfo": "Series Information",
-      "sectionBookDetails": "Book Details",
-      "sectionComicDetails": "Comic Book Details",
-      "sectionAudiobookDetails": "Audiobook Details",
-      "sectionProviderMetadata": "Provider Metadata",
       "coverLabelEbook": "Ebook",
       "coverLabel": "Cover",
       "coverLabelAudiobook": "Audiobook",
@@ -2223,18 +2332,7 @@
       "lockAllTooltip": "Lock all fields",
       "backToListBtn": "Back to List",
       "saveChangesBtn": "Save Changes",
-      "na": "N/A",
-      "toast": {
-        "successSummary": "Success",
-        "metadataUpdated": "Book metadata updated",
-        "errorSummary": "Error",
-        "metadataUpdateFailed": "Failed to update book metadata",
-        "metadataLocked": "Metadata Locked",
-        "allFieldsLocked": "All fields have been successfully locked.",
-        "metadataUnlocked": "Metadata Unlocked",
-        "allFieldsUnlocked": "All fields have been successfully unlocked.",
-        "lockStateFailed": "Failed to update lock state"
-      }
+      "na": "N/A"
     },
     "searcher": {
       "providersLabel": "Providers",
@@ -2359,10 +2457,6 @@
       "audiobookAbridged": "Abridged",
       "abridged": "Abridged",
       "unabridged": "Unabridged",
-      "readBtn": "Read",
-      "playBtn": "Play",
-      "continueReadingBtn": "Continue Reading",
-      "continueBtn": "Continue",
       "fetchMetadataBtn": "Fetch Metadata",
       "fetchingBtn": "Fetching...",
       "fetchMetadataTooltip": "Quickly refresh metadata using your default fetch settings",
@@ -2391,44 +2485,6 @@
       "channelMono": "Mono",
       "channelStereo": "Stereo",
       "channelMultiple": "{{ count }} channels",
-      "toast": {
-        "readStatusUpdatedSummary": "Read Status Updated",
-        "readStatusUpdatedDetail": "Marked as \"{{ status }}\"",
-        "readStatusFailedSummary": "Update Failed",
-        "readStatusFailedDetail": "Could not update read status.",
-        "progressResetSummary": "Progress Reset",
-        "progressResetDetail": "Reading progress has been reset.",
-        "progressResetFailedSummary": "Failed",
-        "progressResetFailedDetail": "Could not reset progress.",
-        "ratingSavedSummary": "Rating Saved",
-        "ratingSavedDetail": "Personal rating updated successfully",
-        "ratingFailedSummary": "Update Failed",
-        "ratingFailedDetail": "Could not update personal rating",
-        "ratingResetSummary": "Rating Reset",
-        "ratingResetDetail": "Personal rating has been cleared.",
-        "ratingResetFailedSummary": "Reset Failed",
-        "ratingResetFailedDetail": "Could not reset personal rating",
-        "quickSendSuccessSummary": "Success",
-        "quickSendSuccessDetail": "The book sending has been scheduled.",
-        "quickSendErrorSummary": "Error",
-        "quickSendErrorDetail": "An error occurred while sending the book.",
-        "deleteSupplementarySuccessSummary": "Success",
-        "deleteSupplementarySuccessDetail": "Supplementary file \"{{ fileName }}\" deleted successfully",
-        "deleteSupplementaryErrorSummary": "Error",
-        "deleteSupplementaryErrorDetail": "Failed to delete supplementary file: {{ error }}",
-        "deleteFormatSuccessSummary": "Success",
-        "deleteFormatSuccessDetail": "Book format \"{{ fileName }}\" deleted successfully",
-        "deleteFormatErrorSummary": "Error",
-        "deleteFormatErrorDetail": "Failed to delete book format: {{ error }}",
-        "detachFileSuccessSummary": "File Detached",
-        "detachFileSuccessDetail": "The file has been detached and a new book has been created.",
-        "detachFileErrorSummary": "Detach Failed",
-        "detachFileErrorDetail": "Failed to detach file.",
-        "dateUpdatedSummary": "Date Updated",
-        "dateUpdatedDetail": "Book finish date has been updated.",
-        "dateUpdateFailedSummary": "Update Failed",
-        "dateUpdateFailedDetail": "Could not update book finish date."
-      },
       "confirm": {
         "resetProgressMessage": "Reset reading progress for \"{{ title }}\"?",
         "resetProgressHeader": "Confirm Reset",
@@ -2460,30 +2516,19 @@
       "exportTooltip": "Export current book metadata to a sidecar (.metadata.json) file",
       "importBtn": "Import from Sidecar",
       "importTooltip": "Import metadata from the sidecar file into Grimmory",
-      "noSidecarTitle": "No Sidecar File Found",
       "noSidecarDescription": "No sidecar metadata file exists for this book. Use the Export button to create one.",
       "generatedLabel": "Generated:",
       "versionLabel": "Version:",
       "byLabel": "By:",
       "coverFileLabel": "Cover file:",
+      "showContents": "Show contents",
       "loading": "Loading sidecar data...",
       "readFailed": "Could not load sidecar metadata. Please try again.",
       "syncStatusInSync": "In Sync",
       "syncStatusOutdated": "Outdated",
       "syncStatusConflict": "Conflict",
       "syncStatusMissing": "Missing",
-      "syncStatusNA": "N/A",
-      "syncStatusUnknown": "Unknown",
-      "toast": {
-        "exportSuccessSummary": "Export Successful",
-        "exportSuccessDetail": "Sidecar metadata file has been created.",
-        "exportFailedSummary": "Export Failed",
-        "exportFailedDetail": "Failed to create sidecar metadata file.",
-        "importSuccessSummary": "Import Successful",
-        "importSuccessDetail": "Metadata has been imported from sidecar file.",
-        "importFailedSummary": "Import Failed",
-        "importFailedDetail": "Failed to import metadata from sidecar file."
-      }
+      "syncStatusNA": "N/A"
     },
     "coverSearch": {
       "searchAudiobookCover": "Search Audiobook Cover",
@@ -2506,14 +2551,7 @@
       "coversFoundPlural": "{{ count }} covers found",
       "resultsHint": "Click on an image to preview, or select to apply",
       "selectCover": "Select Cover",
-      "bookCoverAlt": "Book cover {{ index }}",
-      "toast": {
-        "coverUpdatedSummary": "Cover Updated",
-        "ebookCoverUpdatedDetail": "Ebook cover image updated successfully.",
-        "audiobookCoverUpdatedDetail": "Audiobook cover image updated successfully.",
-        "coverUpdateFailedSummary": "Cover Update Failed",
-        "coverUpdateFailedDetail": "Failed to update cover image."
-      }
+      "bookCoverAlt": "Book cover {{ index }}"
     },
     "manager": {
       "title": "Metadata Manager",
@@ -2657,7 +2695,44 @@
       "inactiveProvider": "{{provider}} (disabled)"
     },
     "fetchOptions": {
+      "title": "Metadata Refresh Options",
+      "libraryDescription": "Library-level custom metadata fetch",
       "startRefresh": "Start Refresh"
+    },
+    "reviewDialog": {
+      "title": "Review Metadata Proposal",
+      "description": "Review and accept fetched metadata",
+      "progress": "Book {{ current }} / {{ total }}",
+      "progressTooltip": "{{ current }} of {{ total }} processed ({{ percent }}%)",
+      "acceptAndSave": "Accept & Save",
+      "finishAndClose": "Finish & Close"
+    },
+    "bulkUpdate": {
+      "title": "Bulk Edit Metadata",
+      "clearWarning": "Checking Clear will remove that field's metadata from all selected books.",
+      "authorsTooltip": "Enter multiple authors. Press Enter after typing each name.",
+      "genresTooltip": "Enter multiple genres. Press Enter after typing each genre.",
+      "moodsTooltip": "Enter multiple moods. Press Enter after typing each mood.",
+      "tagsTooltip": "Enter multiple tags. Press Enter after typing each tag.",
+      "seriesTotalTooltip": "Total number of books in the series.",
+      "unchangedPlaceholder": "Leave unchanged",
+      "mergeGenres": "Keep existing genres and add new ones (uncheck to remove all existing genres)",
+      "mergeMoods": "Keep existing moods and add new ones (uncheck to remove all existing moods)",
+      "mergeTags": "Keep existing tags and add new ones (uncheck to remove all existing tags)",
+      "coverDescription": "Upload an image to set as the cover for all selected books.",
+      "removeFile": "Remove file",
+      "selectImage": "Select Image",
+      "applyToSelected": "Apply to Selected",
+      "toast": {
+        "updatedSummary": "Metadata Updated",
+        "updatedDetail": "Books updated successfully",
+        "coverUpdatedSummary": "Metadata & Cover Updated",
+        "coverUpdatedDetail": "Books updated and cover upload started. Refresh the page when complete.",
+        "coverFailedSummary": "Partial Success",
+        "coverFailedDetail": "Metadata updated but cover upload failed",
+        "updateFailedSummary": "Update Failed",
+        "updateFailedDetail": "An error occurred while updating book metadata"
+      }
     },
     "providers": {
       "openLibrary": "Open Library",
@@ -2675,7 +2750,6 @@
   },
   "notebook": {
     "pageTitle": "Notebook",
-    "pageDescription": "All your highlights, notes, and bookmarks across your library in one place.",
     "searchPlaceholder": "Search annotations...",
     "filterAll": "All",
     "filterHighlights": "Highlights",
@@ -2794,39 +2868,37 @@
       "none": "None"
     },
     "notes": {
+      "loading": "Loading notes...",
+      "emptyTitle": "No notes yet for this book",
+      "emptyDescription": "Click \"Add Note\" to create your first note and start capturing your thoughts",
+      "updatedAt": "Updated {{ date }}",
+      "createdAt": "Created {{ date }}",
+      "addNote": "Add New Note",
+      "editNote": "Edit Note",
+      "deleteNote": "Delete Note",
+      "noteTitle": "Title",
+      "noteTitlePlaceholder": "Enter note title",
+      "noteContent": "Content",
+      "noteContentPlaceholder": "Enter your note content...",
+      "saveNote": "Save Note",
+      "updateNote": "Update Note",
       "confirm": {
         "deleteMessage": "Are you sure you want to delete the note \"{{ title }}\"?",
         "deleteHeader": "Confirm Deletion"
       },
       "toast": {
-        "loadFailedDetail": "Failed to load notes for this book.",
         "validationSummary": "Validation Error",
-        "validationDetail": "Both title and content are required.",
-        "createSuccessDetail": "Note created successfully.",
-        "createFailedDetail": "Failed to create note.",
-        "updateSuccessDetail": "Note updated successfully.",
-        "updateFailedDetail": "Failed to update note.",
-        "deleteSuccessDetail": "Note deleted successfully.",
-        "deleteFailedDetail": "Failed to delete note."
+        "validationDetail": "Both title and content are required."
       }
     },
     "bookService": {
       "toast": {
         "someFilesNotDeletedSummary": "Some files could not be deleted",
         "someFilesNotDeletedDetail": "Books: {{ fileNames }}",
-        "booksDeletedSummary": "Books Deleted",
-        "booksDeletedDetail": "{{ count }} book(s) deleted successfully.",
-        "deleteFailedSummary": "Delete Failed",
-        "deleteFailedDetail": "An error occurred while deleting books.",
         "physicalBookCreatedSummary": "Physical Book Created",
         "physicalBookCreatedDetail": "\"{{ title }}\" has been added to your library.",
         "creationFailedSummary": "Creation Failed",
         "creationFailedDetail": "An error occurred while creating the physical book.",
-        "fileDeletedSummary": "File Deleted",
-        "additionalFileDeletedDetail": "Additional file deleted successfully.",
-        "bookFileDeletedDetail": "Book file deleted successfully.",
-        "fileDeleteFailedSummary": "Delete Failed",
-        "fileDeleteFailedDetail": "An error occurred while deleting the file.",
         "fileUploadedSummary": "File Uploaded",
         "fileUploadedDetail": "Additional file uploaded successfully.",
         "uploadFailedSummary": "Upload Failed",
@@ -2901,28 +2973,6 @@
         "deleteAllHeader": "Confirm Delete All",
         "deleteMessage": "Are you sure you want to delete this review by {{ reviewer }}?",
         "deleteHeader": "Confirm Deletion"
-      },
-      "toast": {
-        "loadFailedSummary": "Failed to Load Reviews",
-        "loadFailedDetail": "Could not load reviews for this book.",
-        "reviewsUpdatedSummary": "Reviews Updated",
-        "reviewsUpdatedDetail": "Latest reviews have been fetched successfully.",
-        "fetchFailedSummary": "Fetch Failed",
-        "fetchFailedDetail": "Could not fetch new reviews for this book.",
-        "allDeletedSummary": "All Reviews Deleted",
-        "allDeletedDetail": "All reviews have been successfully deleted.",
-        "deleteAllFailedSummary": "Delete Failed",
-        "deleteAllFailedDetail": "Could not delete all reviews.",
-        "deleteSuccessSummary": "Review Deleted",
-        "deleteSuccessDetail": "The review has been successfully deleted.",
-        "deleteFailedSummary": "Delete Failed",
-        "deleteFailedDetail": "Could not delete the review.",
-        "lockedSummary": "Reviews Locked",
-        "lockedDetail": "Reviews are now protected from refreshes.",
-        "unlockedSummary": "Reviews Unlocked",
-        "unlockedDetail": "Reviews can now be refreshed.",
-        "lockFailedSummary": "Lock Toggle Failed",
-        "lockFailedDetail": "Could not change the lock status for reviews."
       },
       "labels": {
         "loadingReviews": "Getting latest reviews...",
@@ -3177,10 +3227,8 @@
     },
     "lockUnlockDialog": {
       "title": "Lock or Unlock Metadata",
-      "selectedCount": "{{ count }} book(s) selected",
+      "thumbnail": "Thumbnail",
       "reset": "Reset",
-      "lockAll": "Lock All",
-      "unlockAll": "Unlock All",
       "save": "Save",
       "saving": "Saving...",
       "locked": "Locked",
@@ -3356,7 +3404,7 @@
       "goodreadsRating": "Goodreads Rating",
       "goodreadsReviewCount": "Goodreads Rating Count",
       "hardcoverRating": "Hardcover Rating",
-      "hardcoverReviewCount": "Hardcover Rating Count",
+      "hardcoverReviewCount": "Hardcover Review Count",
       "ranobedbRating": "RanobeDB Rating",
       "pageCount": "Pages",
       "publishedDate": "Published Date",
@@ -3379,7 +3427,7 @@
       "comicLocation": "Comic Location",
       "comicCreator": "Comic Creator",
       "lubimyczytacRating": "Lubimyczytać Rating",
-      "audibleReviewCount": "Audible Rating Count",
+      "audibleReviewCount": "Audible Review Count",
       "audibleRating": "Audible Rating",
       "applebooksRating": "Apple Books Rating",
       "applebooksReviewCount": "Apple Books Rating Count",
@@ -3519,13 +3567,7 @@
       "placeholder": "Write your note here...",
       "noteColor": "Note Color",
       "updateNote": "Update Note",
-      "saveNote": "Save Note",
-      "colorAmber": "Amber",
-      "colorGreen": "Green",
-      "colorBlue": "Blue",
-      "colorPink": "Pink",
-      "colorPurple": "Purple",
-      "colorDeepOrange": "Deep Orange"
+      "saveNote": "Save Note"
     },
     "shortcutsHelp": {
       "title": "Keyboard Shortcuts",
@@ -3792,7 +3834,36 @@
       "addNote": "Add Note",
       "goToLink": "Go to Link",
       "removeLink": "Remove Link",
-      "deleteAnnotation": "Delete Annotation"
+      "deleteAnnotation": "Delete Annotation",
+      "styles": {
+        "highlight": "Highlight",
+        "underline": "Underline",
+        "squiggly": "Squiggly",
+        "strikethrough": "Strikethrough"
+      }
+    },
+    "themes": {
+      "default": "Default",
+      "gray": "Gray",
+      "sepia": "Sepia",
+      "crimson": "Crimson",
+      "meadow": "Meadow",
+      "rosewood": "Rosewood",
+      "azure": "Azure",
+      "dawnlight": "Dawnlight",
+      "ember": "Ember",
+      "aurora": "Aurora",
+      "ocean": "Ocean",
+      "mist": "Mist",
+      "amoled": "AMOLED"
+    },
+    "fonts": {
+      "default": "Book Default",
+      "serif": "Serif",
+      "sans-serif": "Sans Serif",
+      "roboto": "Roboto",
+      "monospace": "Monospace",
+      "cursive": "Cursive"
     },
     "shortcutsHelp": {
       "title": "Keyboard Shortcuts",
@@ -3882,7 +3953,9 @@
       "deselectTool": "Deselect Tool",
       "pan": "Pan Mode",
       "moreOptions": "More options",
-      "closeSearch": "Close search"
+      "closeSearch": "Close search",
+      "fit-page": "Fit Page",
+      "fit-width": "Fit Width"
     },
     "footer": {
       "firstPage": "First Page",
@@ -3909,7 +3982,13 @@
       "annotationHint": "Use the highlight tool to annotate text",
       "deleteBookmark": "Delete bookmark",
       "deleteAnnotation": "Delete annotation",
-      "page": "Page"
+      "page": "Page",
+      "annotationTypes": {
+        "highlight": "Highlight",
+        "ink": "Ink",
+        "text": "Text",
+        "annotation": "Annotation"
+      }
     },
     "toast": {
       "failedToLoadBook": "Failed to load the book",
@@ -3924,7 +4003,8 @@
       "dismiss": "Dismiss",
       "saveDocument": "Save Changes",
       "changesSaved": "Changes saved successfully.",
-      "saveFailed": "Failed to save changes."
+      "saveFailed": "Failed to save changes.",
+      "loadFailed": "Failed to load Document Viewer. Check browser console for details."
     }
   },
   "stats": {
@@ -4647,8 +4727,7 @@
   },
   "seriesBrowser": {
     "pageTitle": "Series",
-    "browseAllSeries": "Browse All Series",
-    "searchPlaceholder": "Search by series name or author...",
+    "searchPlaceholder": "Search Series",
     "readNext": "Read Next",
     "booksRead": "books read",
     "noSeriesFound": "No series match your search or filters.",
@@ -4679,8 +4758,6 @@
       "uploadPhotoTooltip": "Upload photo",
       "lockField": "Lock field",
       "unlockField": "Unlock field",
-      "lockAllBtn": "Lock All",
-      "unlockAllBtn": "Unlock All",
       "searchPhotoTooltip": "Search photo",
       "searchPhotoTitle": "Search Author Photo",
       "toast": {
@@ -4747,6 +4824,7 @@
     "sort": {
       "multiSort": "Multi-Sort",
       "addField": "Add Field",
+      "allFieldsAdded": "All fields added",
       "apply": "Apply",
       "moveUp": "Move Up",
       "moveDown": "Move Down",
@@ -4759,8 +4837,6 @@
     },
     "rail": {
       "searchValues": "Search…",
-      "searchFields": "Title, author, genre…",
-      "searchAuthors": "Name or ASIN…",
       "clearSearch": "Clear search",
       "searchScope": {
         "allBooks": "Search All Books",

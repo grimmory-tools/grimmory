@@ -102,7 +102,6 @@ public class FileUploadService {
         final String originalFileName = getValidatedFileName(file);
         final Long libraryId = book.getLibrary() != null ? book.getLibrary().getId() : null;
         final String sanitizedFileName = PathPatternResolver.truncateFilenameWithExtension(originalFileName);
-        final boolean wasPhysicalBook = Boolean.TRUE.equals(book.getIsPhysical());
 
         Path tempPath = null;
         boolean monitoringUnregistered = false;
@@ -121,8 +120,8 @@ public class FileUploadService {
             final String fileSubPath;
             final BookFileType effectiveBookType;
 
-            // Handle physical books or books that lost all their files
-            if (wasPhysicalBook || book.getPrimaryBookFile() == null) {
+            // Handle books without a book format
+            if (book.getPrimaryBookFile() == null) {
                 LibraryPathEntity libraryPath = book.getLibraryPath();
                 if (libraryPath == null) {
                     libraryPath = determineLibraryPathForPhysicalBook(book);
@@ -132,15 +131,19 @@ public class FileUploadService {
                 String pattern = fileMovingHelper.getFileNamingPattern(book.getLibrary());
                 String resolvedRelativePath = PathPatternResolver.resolvePattern(book.getMetadata(), pattern, sanitizedFileName);
                 Path safeRelativePath = toSafeRelativePath(resolvedRelativePath);
-                finalFileName = safeRelativePath.getFileName().toString();
+                finalFileName = isBook ? safeRelativePath.getFileName().toString() : sanitizedFileName;
                 fileSubPath = safeRelativePath.getParent() != null
                     ? safeRelativePath.getParent().toString()
                         : "";
                 finalRootPath = FileUtils.normalizeAbsolutePath(Path.of(libraryPath.getPath()));
-                finalPath = resolvePathWithinRoot(finalRootPath, safeRelativePath.toString());
-                String extension = sanitizedFileName.substring(sanitizedFileName.lastIndexOf('.') + 1);
-                effectiveBookType = BookFileType.fromExtension(extension)
-                        .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported book file extension: " + extension));
+                finalPath = resolvePathWithinRoot(finalRootPath, buildSafeRelativePath(fileSubPath, finalFileName));
+                if (isBook) {
+                    String extension = sanitizedFileName.substring(sanitizedFileName.lastIndexOf('.') + 1);
+                    effectiveBookType = BookFileType.fromExtension(extension)
+                            .orElseThrow(() -> ApiError.INVALID_FILE_FORMAT.createException("Unsupported book file extension: " + extension));
+                } else {
+                    effectiveBookType = bookType;
+                }
             } else if (isBook) {
                 String pattern = fileMovingHelper.getFileNamingPattern(book.getLibrary());
                 String resolvedRelativePath = PathPatternResolver.resolvePattern(book.getMetadata(), pattern, sanitizedFileName);

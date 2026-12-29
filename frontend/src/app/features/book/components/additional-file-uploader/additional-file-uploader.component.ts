@@ -10,7 +10,8 @@ import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {Subject} from 'rxjs';
 import {BookFileService} from '../../service/book-file.service';
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
-import {AdditionalFileType, Book} from '../../model/book.model';
+import {AdditionalFileType} from '../../model/book.model';
+import type {BookDetail} from '../../data/book-response.models';
 import {MessageService} from '@openng/optimus-ui/api';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 
@@ -49,7 +50,7 @@ export class AdditionalFileUploaderComponent implements OnInit, OnDestroy {
   private readonly messageService = inject(MessageService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  book!: Book;
+  book!: BookDetail;
   files: UploadingFile[] = [];
   fileType: AdditionalFileType = AdditionalFileType.ALTERNATIVE_FORMAT;
   isUploading = false;

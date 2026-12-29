@@ -8,7 +8,7 @@ import {
 } from '../control.styles';
 
 export type ButtonTone = 'neutral' | 'primary' | 'danger';
-export type ButtonVariant = 'soft' | 'solid' | 'ghost';
+export type ButtonVariant = 'soft' | 'solid' | 'ghost' | 'bare';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export const buttonVariants = cva(
@@ -22,7 +22,12 @@ export const buttonVariants = cva(
   {
     variants: {
       tone: { neutral: '', primary: '', danger: '' },
-      variant: { soft: '', solid: '', ghost: '' },
+      variant: {
+        soft: '',
+        solid: '',
+        ghost: '',
+        bare: 'rounded-none border-0 bg-transparent shadow-none focus-visible:-outline-offset-2',
+      },
       size: {
         sm: `${controlHeightBySize.sm} px-3 gap-1.5 text-xs`,
         md: `${controlHeightBySize.md} px-3 gap-2 text-sm`,
@@ -67,6 +72,9 @@ export const buttonVariants = cva(
       },
       { tone: 'primary', variant: 'ghost', class: 'bg-transparent border-transparent text-primary hover:bg-primary/10' },
       { tone: 'danger', variant: 'ghost', class: 'bg-transparent border-transparent text-danger hover:bg-danger/10' },
+      { tone: 'neutral', variant: 'bare', class: `text-text-strong ${neutralSurfaceHoverClass}` },
+      { tone: 'primary', variant: 'bare', class: 'text-primary hover:bg-primary/10' },
+      { tone: 'danger', variant: 'bare', class: 'text-danger hover:bg-danger/10' },
       { iconOnly: true, size: 'sm', class: `${controlIconOnlyWidthBySize.sm} px-0 gap-0` },
       { iconOnly: true, size: 'md', class: `${controlIconOnlyWidthBySize.md} px-0 gap-0` },
       { iconOnly: true, size: 'lg', class: `${controlIconOnlyWidthBySize.lg} px-0 gap-0` },

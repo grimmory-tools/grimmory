@@ -129,6 +129,7 @@ public class BookEntity {
         }
         return bookFiles
                 .stream()
+                .filter(BookFileEntity::isBookFormat)
                 .min(Comparator.comparingLong(BookFileEntity::getId))
                 .orElse(null);
     }

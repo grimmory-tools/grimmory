@@ -1,0 +1,17 @@
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5469rem 0.7656rem;
+  background: var(--color-page);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0.6563rem 0.6563rem 0 0;
+  font-weight: 600;
+  font-size: var(--app-text-sm);
+  color: var(--color-text);
+
+  i:first-child {
+    color: var(--color-primary);
+    margin-right: 0.4375rem;
+  }
+}

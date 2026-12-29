@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
 import { type FormValueControl } from '@angular/forms/signals';
+import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Grid, GridCell, GridCellWidget, GridRow } from '@angular/aria/grid';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle } from '@lucide/angular';
+import { LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, LucideX } from '@lucide/angular';
 
 import { AppControlTransitionDirective } from '../control.styles';
 import {
@@ -18,7 +19,7 @@ const NO_SELECTION: DaySelectionFlags = { point: false, spanStart: false, spanEn
 @Component({
   selector: 'app-date-picker',
   standalone: true,
-  imports: [OverlayModule, Grid, GridRow, GridCell, GridCellWidget, TranslocoPipe, LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, AppControlTransitionDirective],
+  imports: [OverlayModule, Combobox, ComboboxPopup, ComboboxWidget, Grid, GridRow, GridCell, GridCellWidget, TranslocoPipe, LucideCalendar, LucideChevronLeft, LucideChevronRight, LucideLoaderCircle, LucideX, AppControlTransitionDirective],
   host: { class: 'block w-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: DATE_PICKER_TEMPLATE,
@@ -39,6 +40,10 @@ export class AppDatePickerComponent extends AppDatePickerBaseDirective implement
   protected override pickDay(day: DayCell): void {
     this.value.set(day.iso);
     this.close(true);
+  }
+
+  protected override clearValue(): void {
+    this.value.set('');
   }
 
   protected override anchorIso(): string {

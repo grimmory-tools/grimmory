@@ -13,9 +13,6 @@ import {API_CONFIG} from '../../../core/config/api-config';
 import {Book} from '../model/book.model';
 import {AuthService} from '../../../shared/service/auth.service';
 
-const KOBO_SHELF_NAME = 'Kobo';
-const KOBO_SHELF_ICON = 'pi pi-tablet';
-
 @Service()
 export class ShelfService {
   private readonly http = inject(HttpClient);
@@ -55,7 +52,7 @@ export class ShelfService {
   private getShelvesQueryOptions() {
     return queryOptions({
       queryKey: SHELVES_QUERY_KEY,
-      queryFn: async () => this.decorateShelves(await lastValueFrom(this.http.get<Shelf[]>(this.url)))
+      queryFn: () => lastValueFrom(this.http.get<Shelf[]>(this.url))
     });
   }
 
@@ -95,16 +92,4 @@ export class ShelfService {
   getBooksOnShelf(shelfId: number): Observable<Book[]> {
     return this.http.get<Book[]>(`${this.url}/${shelfId}/books`);
   }
-
-  private decorateShelves(shelves: Shelf[]): Shelf[] {
-    return shelves.map((shelf) => ({
-      ...shelf,
-      systemKey: this.getSystemKey(shelf),
-    }));
-  }
-
-  private getSystemKey(shelf: Shelf): Shelf['systemKey'] {
-    return shelf.name === KOBO_SHELF_NAME && shelf.icon === KOBO_SHELF_ICON ? 'kobo' : null;
-  }
-
 }

@@ -230,7 +230,7 @@ export class AppRatingComponent implements FormValueControl<number> {
   protected readonly resolvedDescribedBy = computed(
     () => this.ariaDescribedBy() || this.fieldContext?.describedById() || null,
   );
-  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? true));
+  protected readonly showInvalid = computed(() => this.invalid() && (this.fieldContext?.validationVisible() ?? this.touched()));
 
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
   private readonly readonlyRoot = viewChild<ElementRef<HTMLElement>>('readonlyRoot');

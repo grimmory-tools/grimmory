@@ -176,6 +176,7 @@ class ReadingProgressServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setId(1L);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.EPUB);
@@ -257,6 +258,7 @@ class ReadingProgressServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setId(1L);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.PDF);
@@ -295,6 +297,7 @@ class ReadingProgressServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setId(1L);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.EPUB);
@@ -321,7 +324,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService).syncProgressToKoreader(bookId, 100f, 2L);
+        verify(koreaderService).syncProgressToKoreader(primaryFile, 100f, 2L);
     }
 
     @Test
@@ -330,6 +333,7 @@ class ReadingProgressServiceTest {
         BookEntity book = new BookEntity();
         book.setId(bookId);
         BookFileEntity primaryFile = new BookFileEntity();
+        primaryFile.setBookFormat(true);
         primaryFile.setId(1L);
         primaryFile.setBook(book);
         primaryFile.setBookType(BookFileType.PDF);
@@ -356,7 +360,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService).syncProgressToKoreader(bookId, 50f, 2L);
+        verify(koreaderService).syncProgressToKoreader(primaryFile, 50f, 2L);
     }
 
     @Test
@@ -386,7 +390,7 @@ class ReadingProgressServiceTest {
 
         readingProgressService.updateReadProgress(req);
 
-        verify(koreaderService, never()).syncProgressToKoreader(anyLong(), anyFloat(), anyLong());
+        verify(koreaderService, never()).syncProgressToKoreader(any(), anyFloat(), anyLong());
     }
 
     @Test

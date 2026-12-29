@@ -4,25 +4,13 @@ import {Observable, tap} from 'rxjs';
 import {QueryClient} from '@tanstack/angular-query';
 
 import {API_CONFIG} from '../../../core/config/api-config';
-import {invalidateAllBookCaches, invalidateBooksById} from '../../book/service/legacy-book-cache';
+import {invalidateAllBookCaches} from '../../book/service/legacy-book-cache';
 
 @Service()
 export class SidecarService {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
   private readonly apiUrl = `${API_CONFIG.BASE_URL}/api/v1`;
-
-  exportToSidecar(bookId: number): Observable<{message: string}> {
-    return this.http.post<{message: string}>(`${this.apiUrl}/books/${bookId}/sidecar/export`, {});
-  }
-
-  importFromSidecar(bookId: number): Observable<{message: string}> {
-    return this.http.post<{message: string}>(`${this.apiUrl}/books/${bookId}/sidecar/import`, {}).pipe(
-      tap(() => {
-        invalidateBooksById(this.queryClient, [bookId]);
-      })
-    );
-  }
 
   bulkExport(libraryId: number): Observable<{message: string, exported: number}> {
     return this.http.post<{message: string, exported: number}>(

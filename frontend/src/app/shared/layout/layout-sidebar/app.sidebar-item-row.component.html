@@ -1,80 +1,129 @@
 @let currentItem = item();
 @let count = formattedCount();
+@let visibleInputId = 'sidebar-item-visible-' + currentItem.id;
 
 <ng-template #rowContent>
   <span
-    class="flex min-h-8 w-full min-w-0 items-center gap-2 py-1 pr-1 pl-2
-      transition-[padding,width] duration-200 ease-in-out motion-reduce:transition-none
-      group-data-[collapsed]/sidebar:pr-1.5
-      mobile-shell:min-h-11 mobile-shell:gap-3 mobile-shell:px-3 mobile-shell:py-2.5"
+    class="flex w-full min-w-0 items-center gap-2 py-1 pr-1 pl-2 transition-[padding,width] duration-200 ease-in-out
+      motion-reduce:transition-none group-data-[collapsed]/sidebar:justify-center group-data-[collapsed]/sidebar:px-0
+      mobile-shell:gap-3 mobile-shell:px-3"
   >
-    <span class="relative inline-flex size-4 shrink-0 items-center justify-center mobile-shell:size-5">
-      @if (currentItem.unhealthy) {
-        <span
-          class="absolute -top-0.5 -left-0.5 inline-block size-2.5 animate-pulse rounded-full bg-danger motion-reduce:animate-none"
-          role="img"
-          [attr.aria-label]="'common.libraryPathInaccessible' | transloco"
-          [appTooltip]="'common.libraryPathInaccessible' | transloco"
-          appTooltipPosition="right"
-        ></span>
+    <span
+      class="relative inline-flex size-4 shrink-0 items-center justify-center text-text-muted
+        group-data-[active]/row:text-inherit group-data-[collapsed]/sidebar:text-inherit
+        pointer-coarse:size-5"
+    >
+      @if (layoutService.sidebarEditing()) {
+        <app-checkbox
+          size="sm"
+          [inputId]="visibleInputId"
+          [ariaLabel]="'layout.menu.showItem' | transloco: { label: currentItem.label }"
+          [checked]="!currentItem.hidden"
+          (checkedChange)="toggleHidden.emit()"
+        />
+      } @else {
+        @if (currentItem.unhealthy) {
+          <span
+            class="absolute -top-0.5 -left-0.5 inline-block size-2.5 animate-pulse rounded-full bg-danger
+              motion-reduce:animate-none"
+            role="img"
+            [attr.aria-label]="'common.libraryPathInaccessible' | transloco"
+            [appTooltip]="'common.libraryPathInaccessible' | transloco"
+            appTooltipPosition="right"
+          ></span>
+        }
+        <app-icon-display
+          class="inline-flex size-full items-center justify-center overflow-hidden"
+          [icon]="iconSelection()"
+          size="100%"
+          [displayEmpty]="true"
+        />
       }
-      <app-icon-display
-        class="inline-flex size-full items-center justify-center overflow-hidden"
-        [icon]="iconSelection()"
-        size="16px"
-        [displayEmpty]="true"
-      />
     </span>
     <span
-      class="inline-flex min-w-0 flex-1 items-baseline justify-start gap-2 overflow-hidden
-        whitespace-nowrap text-app-base group-data-[collapsed]/sidebar:sr-only"
+      class="inline-flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden whitespace-nowrap
+        text-app-base group-data-[collapsed]/sidebar:sr-only group-data-[hidden]/row:opacity-50"
     >
-      <span class="min-w-0 truncate">{{ currentItem.label }}</span>
+      <span #labelText class="min-w-0 truncate">{{ currentItem.label }}</span>
       @if (count) {
-        <span class="hidden shrink-0 text-app-sm tabular-nums text-text-secondary mobile-shell:inline">{{ count }}</span>
+        <span class="hidden shrink-0 text-app-xs tabular-nums text-text-secondary mobile-shell:inline">{{ count }}</span>
       }
     </span>
   </span>
 </ng-template>
 
+<ng-template #trailingCount>
+  @if (count) {
+    <span class="pr-2 text-app-xs tabular-nums text-text-secondary mobile-shell:hidden">{{ count }}</span>
+  }
+</ng-template>
+
 <div
-  class="group/row grid min-h-8 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-md
-    hover:bg-surface-hover focus-within:bg-surface-hover has-aria-[current=page]:bg-active-surface!
-    has-[>a:focus-visible]:inset-ring has-[>a:focus-visible]:inset-ring-primary/50
-    has-[>button:focus-visible]:inset-ring has-[>button:focus-visible]:inset-ring-primary/50
-    mobile-shell:min-h-11 mobile-shell:rounded-lg mobile-shell:hover:bg-transparent mobile-shell:focus-within:bg-transparent
-    mobile-shell:has-[>a:focus-visible]:inset-ring-0 mobile-shell:has-[>button:focus-visible]:inset-ring-0
-    mobile-shell:has-[:focus-visible]:outline-2 mobile-shell:has-[:focus-visible]:-outline-offset-2
-    mobile-shell:has-[:focus-visible]:outline-primary"
+  class="group/row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center rounded-md
+    hover:bg-surface-hover data-[active]:bg-active-surface! has-[>a:focus-visible]:outline-2
+    has-[>a:focus-visible]:-outline-offset-2 has-[>a:focus-visible]:outline-primary
+    mobile-shell:rounded-lg mobile-shell:hover:bg-transparent"
+  [attr.data-active]="isRouteActive() ? '' : null"
   [attr.data-menu-open]="menuOpen() ? '' : null"
+  [attr.data-hidden]="layoutService.sidebarEditing() && currentItem.hidden ? '' : null"
 >
-  @if (currentItem.action) {
-    <button
-      type="button"
-      [class]="rowLinkClass"
-      [appTooltip]="currentItem.label"
-      [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
-      appTooltipPosition="right"
-      (click)="runAction($event)"
-    >
+  @if (layoutService.sidebarEditing()) {
+    <label [class]="rowLinkClass" [htmlFor]="visibleInputId">
       <ng-container [ngTemplateOutlet]="rowContent" />
-    </button>
-  } @else if (currentItem.routerLink) {
+    </label>
+  } @else {
     <a
       [class]="rowLinkClass"
       [attr.aria-current]="isRouteActive() ? 'page' : null"
+      [attr.title]="linkTitle()"
       [routerLink]="currentItem.routerLink"
       [appTooltip]="currentItem.label"
       [appTooltipDisabled]="!layoutService.desktopSidebarCollapsed()"
       appTooltipPosition="right"
-      tabindex="0"
+      (pointerenter)="updateLinkTitle()"
     >
       <ng-container [ngTemplateOutlet]="rowContent" />
     </a>
   }
 
-  <span class="flex shrink-0 items-center group-data-[collapsed]/sidebar:hidden">
-    @if (currentItem.menuTarget; as menuTarget) {
+  <span class="flex items-center group-data-[collapsed]/sidebar:hidden">
+    @if (layoutService.sidebarEditing()) {
+      <span
+        class="hidden group-focus-within/row:contents group-hover/row:contents pointer-coarse:contents
+          mobile-shell:contents"
+      >
+        <app-button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          [styleClass]="moveButtonClass"
+          [disabled]="!canMoveUp()"
+          [ariaLabel]="'layout.menu.moveItemUp' | transloco: { label: currentItem.label }"
+          (clicked)="moveBy(-1, $event)"
+        >
+          <svg lucideChevronUp aria-hidden="true"></svg>
+        </app-button>
+        <app-button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          [styleClass]="moveButtonClass"
+          [disabled]="!canMoveDown()"
+          [ariaLabel]="'layout.menu.moveItemDown' | transloco: { label: currentItem.label }"
+          (clicked)="moveBy(1, $event)"
+        >
+          <svg lucideChevronDown aria-hidden="true"></svg>
+        </app-button>
+      </span>
+      <span
+        cdkDragHandle
+        class="mr-1 flex h-8 w-6 shrink-0 cursor-grab items-center justify-center text-text-muted
+          active:cursor-grabbing pointer-coarse:h-11 mobile-shell:mr-2"
+        aria-hidden="true"
+      >
+        <svg lucideGripVertical class="size-4 pointer-coarse:size-5"></svg>
+      </span>
+    } @else if (currentItem.menuTarget; as menuTarget) {
       <app-library-shelf-menu
         #entityMenu
         [target]="menuTarget"
@@ -85,30 +134,29 @@
       @if (entityMenu.available()) {
         <button
           type="button"
-          class="flex h-6 min-w-7 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2
-            text-app-sm text-text-secondary transition-colors duration-200 hover:bg-transparent hover:text-primary
-            focus-visible:bg-surface-hover focus-visible:inset-ring focus-visible:inset-ring-primary/50 focus-visible:outline-none
-            motion-reduce:transition-none mobile-shell:mr-1.5
-            mobile-shell:focus-visible:bg-transparent mobile-shell:focus-visible:inset-ring-0"
+          class="group/more relative mr-1 flex h-6 min-w-6 items-center justify-end rounded-md text-app-xs
+            text-text-secondary hover:bg-surface-hover hover:text-text focus-visible:outline-2
+            focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:after:absolute
+            pointer-coarse:after:-inset-2 mobile-shell:mr-2"
           [attr.aria-label]="'common.moreActionsFor' | transloco: {label: currentItem.label}"
           [appMenuTriggerFor]="entityMenu.menu()"
         >
-          <span class="flex items-center justify-center">
-            <svg
-              lucideEllipsisVertical
-              class="hidden group-hover/row:inline group-data-[menu-open]/row:inline mobile-shell:inline"
-              aria-hidden="true"
-            ></svg>
-            <span
-              class="tabular-nums group-hover/row:hidden group-data-[menu-open]/row:hidden mobile-shell:hidden"
-            >{{ count }}</span>
-          </span>
+          <svg
+            lucideEllipsisVertical
+            class="mx-auto hidden size-4 pointer-coarse:size-5 group-hover/row:inline group-focus-visible/more:inline
+              group-data-[menu-open]/row:inline mobile-shell:inline"
+            aria-hidden="true"
+          ></svg>
+          <span
+            class="pr-1 tabular-nums group-hover/row:hidden group-focus-visible/more:hidden
+              group-data-[menu-open]/row:hidden mobile-shell:hidden"
+          >{{ count }}</span>
         </button>
-      } @else if (count) {
-        <p [class]="endCountClass">{{ count }}</p>
+      } @else {
+        <ng-container [ngTemplateOutlet]="trailingCount" />
       }
-    } @else if (count) {
-      <p [class]="endCountClass">{{ count }}</p>
+    } @else {
+      <ng-container [ngTemplateOutlet]="trailingCount" />
     }
   </span>
 </div>

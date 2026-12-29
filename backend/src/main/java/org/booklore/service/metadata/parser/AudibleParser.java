@@ -175,6 +175,11 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
         return EXTERNAL_BASE_URIS.getOrDefault(getTld(), EXTERNAL_BASE_URIS.get(DEFAULT_TLD));
     }
 
+    @Override
+    public Optional<String> externalUrl(BookMetadata stored) {
+        return Optional.ofNullable(stored.getAudibleId()).map(this::buildExternalURI);
+    }
+
     private String buildExternalURI(String asin) {
         if (asin == null) {
             return null;
@@ -461,9 +466,11 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
                 )
                 .orElse(Set.of());
 
+        String audibleUrl = buildExternalURI(product.asin);
+
         return BookMetadata.builder()
                 .provider(MetadataProvider.Audible)
-                .externalUrl(buildExternalURI(product.asin))
+                .externalUrl(audibleUrl)
                 .asin(product.asin)
                 .audibleId(product.asin)
                 .title(product.title)
@@ -480,6 +487,7 @@ public class AudibleParser implements BookParser, DetailedMetadataProvider {
                 .thumbnailUrl(product.productImages.map(m -> m.get(IMAGE_SIZE)).orElse(null))
                 .audibleRating(product.rating.map(r -> r.overallDistribution.averageRating).orElse(null))
                 .audibleReviewCount(product.rating.map(AudibleRating::reviewCount).orElse(null))
+                .audibleUrl(audibleUrl)
                 .abridged(abridged)
                 .audiobookMetadata(audiobookMetadata)
                 .build();

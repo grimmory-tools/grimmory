@@ -35,34 +35,6 @@ describe('SidecarService', () => {
     TestBed.resetTestingModule();
   });
 
-  it('exports a sidecar for a book', () => {
-    service.exportToSidecar(42).subscribe(response => {
-      expect(response).toEqual({message: 'ok'});
-    });
-
-    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/books/42/sidecar/export`);
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({});
-    request.flush({message: 'ok'});
-  });
-
-  it('imports a sidecar for a book', () => {
-    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
-
-    service.importFromSidecar(42).subscribe(response => {
-      expect(response).toEqual({message: 'done'});
-    });
-
-    const request = httpTestingController.expectOne(`${API_CONFIG.BASE_URL}/api/v1/books/42/sidecar/import`);
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({});
-    request.flush({message: 'done'});
-
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({queryKey: ['books', 'detail', 42]});
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({queryKey: bookQueryKeys.collections()});
-    expect(invalidateQueriesSpy).toHaveBeenCalledWith({queryKey: authorQueryKeys.collections()});
-  });
-
   it('bulk exports sidecars for a library', () => {
     service.bulkExport(7).subscribe(response => {
       expect(response).toEqual({message: 'exported', exported: 3});

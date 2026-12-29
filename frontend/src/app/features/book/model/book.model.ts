@@ -1,6 +1,5 @@
 import {Shelf} from './shelf.model';
 import {CbxBackgroundColor, CbxFitMode, CbxPageSpread, CbxPageSplitOption, CbxPageViewMode, CbxScrollMode, NewPdfReaderSetting} from '../../settings/user-management/user.service';
-import {BookReview} from '../components/book-reviews/book-review-service';
 
 export const BOOK_TYPES = ['PDF', 'EPUB', 'CBX', 'FB2', 'MOBI', 'AZW3', 'AUDIOBOOK'] as const;
 export type BookType = typeof BOOK_TYPES[number];
@@ -168,35 +167,46 @@ export interface BookMetadata {
   isbn13?: string;
   isbn10?: string;
   openlibraryId?: string;
+  openlibraryUrl?: string;
   asin?: string;
   goodreadsId?: string;
   comicvineId?: string;
+  comicvineUrl?: string | null;
   hardcoverId?: string;
   hardcoverBookId?: string | null;
   doubanId?: string;
   googleId?: string;
+  googleUrl?: string | null;
   pageCount?: number | null;
   language?: string;
   rating?: number | null;
   reviewCount?: number | null;
   amazonRating?: number | null;
   amazonReviewCount?: number | null;
+  amazonUrl?: string | null;
   goodreadsRating?: number | null;
   goodreadsReviewCount?: number | null;
+  goodreadsUrl?: string | null;
   hardcoverReviewCount?: number | null;
+  hardcoverUrl?: string | null;
   doubanRating?: number | null;
   doubanReviewCount?: number | null;
+  doubanUrl?: string | null;
   lubimyczytacId?: string;
   lubimyczytacRating?: number | null;
+  lubimyczytacUrl?: string | null;
   ranobedbId?: string;
   ranobedbRating?: number | null;
+  ranobedbUrl?: string | null;
   hardcoverRating?: number | null;
   audibleId?: string;
   audibleRating?: number | null;
   audibleReviewCount?: number | null;
+  audibleUrl?: string | null;
   applebooksId?: string;
   applebooksRating?: number | null;
   applebooksReviewCount?: number | null;
+  applebooksUrl?: string | null;
   narrator?: string;
   abridged?: boolean | null;
   narratorLocked?: boolean;
@@ -213,7 +223,6 @@ export interface BookMetadata {
   providerBookId?: string;
   externalUrl?: string;
   thumbnailUrl?: string | null;
-  reviews?: BookReview[];
   titleLocked?: boolean;
   subtitleLocked?: boolean;
   publisherLocked?: boolean;
@@ -267,62 +276,6 @@ export interface BookMetadata {
   allMetadataLocked?: boolean;
 
   [key: string]: unknown;
-}
-
-export interface MetadataClearFlags {
-  title?: boolean;
-  subtitle?: boolean;
-  publisher?: boolean;
-  publishedDate?: boolean;
-  description?: boolean;
-  seriesName?: boolean;
-  seriesNumber?: boolean;
-  seriesTotal?: boolean;
-  isbn13?: boolean;
-  isbn10?: boolean;
-  openlibraryId?: boolean;
-  asin?: boolean;
-  goodreadsId?: boolean;
-  comicvineId?: boolean;
-  hardcoverId?: boolean;
-  hardcoverBookId?: boolean;
-  googleId?: boolean;
-  pageCount?: boolean;
-  language?: boolean;
-  amazonRating?: boolean;
-  amazonReviewCount?: boolean;
-  goodreadsRating?: boolean;
-  goodreadsReviewCount?: boolean;
-  hardcoverRating?: boolean;
-  hardcoverReviewCount?: boolean;
-  lubimyczytacId?: boolean;
-  lubimyczytacRating?: boolean;
-  ranobedbId?: boolean;
-  ranobedbRating?: boolean;
-  audibleId?: boolean;
-  audibleRating?: boolean;
-  audibleReviewCount?: boolean;
-  applebooksId?: boolean;
-  applebooksRating?: boolean;
-  applebooksReviewCount?: boolean;
-  doubanId?: boolean;
-  doubanRating?: boolean;
-  doubanReviewCount?: boolean;
-  narrator?: boolean;
-  abridged?: boolean;
-  authors?: boolean;
-  categories?: boolean;
-  moods?: boolean;
-  tags?: boolean;
-  cover?: boolean;
-  audiobookCover?: boolean;
-  ageRating?: boolean;
-  contentRating?: boolean;
-}
-
-export interface MetadataUpdateWrapper {
-  metadata: BookMetadata;
-  clearFlags: MetadataClearFlags;
 }
 
 export interface PdfViewerSetting {
@@ -411,11 +364,6 @@ export interface BulkMetadataUpdateRequest {
   clearContentRating?: boolean;
 }
 
-export interface BookDeletionResponse {
-  deleted: number[];
-  failedFileDeletions: number[];
-}
-
 export enum ReadStatus {
   UNREAD = 'UNREAD',
   READING = 'READING',
@@ -459,21 +407,4 @@ export interface CreatePhysicalBookRequest {
   pageCount?: number;
   categories?: string[];
   thumbnailUrl?: string;
-}
-
-export interface BookStatusUpdateResponse {
-  bookId: number;
-  readStatus: ReadStatus;
-  readStatusModifiedTime: string;
-  dateFinished?: string;
-}
-
-export interface PersonalRatingUpdateResponse {
-  bookId: number;
-  personalRating?: number;
-}
-
-export interface DetachBookFileResponse {
-  sourceBook: Book;
-  newBook: Book;
 }

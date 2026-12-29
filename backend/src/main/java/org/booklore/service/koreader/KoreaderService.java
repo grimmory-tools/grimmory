@@ -18,8 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @AllArgsConstructor
@@ -30,7 +32,7 @@ public class KoreaderService {
 
     private final UserBookProgressRepository progressRepository;
     private final UserBookFileProgressRepository fileProgressRepository;
-    private final BookRepository bookRepository;
+    private final BookFileRepository bookFileRepository;
     private final UserRepository userRepository;
     private final KoreaderUserRepository koreaderUserRepository;
     private final HardcoverSyncService hardcoverSyncService;
@@ -47,8 +49,18 @@ public class KoreaderService {
 
     public KoreaderProgress getProgress(String bookHash) {
         KoreaderUserDetails authDetails = getAuthDetailsWithSyncCheck();
-        BookEntity book = findBookByHash(bookHash);
-        UserBookProgressEntity progress = findUserProgress(authDetails.getBookLoreUserId(), book.getId());
+
+        BookFileEntity bookFile = bookFileRepository.findByCurrentHash(bookHash)
+                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book not found for hash " + bookHash));
+        BookEntity book = bookFile.getBook();
+        if (book == null) {
+            throw ApiError.GENERIC_NOT_FOUND.createException("Book not found for hash " + bookHash);
+        }
+
+        UserBookProgressEntity progress = findUserProgress(
+                authDetails.getBookLoreUserId(),
+                bookFile.getBook().getId()
+        );
 
         log.info("getProgress: fetched progress='{}' percentage={} for userId={} bookHash={}",
                 progress.getKoreaderProgress(), progress.getKoreaderProgressPercent(),
@@ -88,18 +100,21 @@ public class KoreaderService {
     @Transactional
     public void saveProgress(String bookHash, KoreaderProgress koProgress) {
         KoreaderUserDetails authDetails = getAuthDetailsWithSyncCheck();
-        BookEntity book = findBookByHash(bookHash);
+
+        BookFileEntity bookFile = bookFileRepository.findByCurrentHash(bookHash)
+                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book not found for hash " + bookHash));
+
         BookLoreUserEntity user = findBookLoreUser(authDetails.getBookLoreUserId());
 
-        UserBookProgressEntity userProgress = getOrCreateUserProgress(user, book);
+        UserBookProgressEntity userProgress = getOrCreateUserProgress(user, bookFile.getBook());
         Float previousProgressPercent = userProgress.getKoreaderProgressPercent();
         ReadStatus previousReadStatus = userProgress.getReadStatus();
-        updateProgressData(userProgress, koProgress, book);
+        updateProgressData(bookFile, userProgress, koProgress);
 
         progressRepository.save(userProgress);
 
         // Also save to file-level progress table (dual-write)
-        saveToFileProgress(user, book, userProgress);
+        saveToFileProgress(user, bookFile, userProgress);
 
         log.info("saveProgress: saved progress='{}' percentage={} for userId={} bookHash={}", koProgress.getProgress(), koProgress.getPercentage(), authDetails.getBookLoreUserId(), bookHash);
 
@@ -108,20 +123,26 @@ public class KoreaderService {
         if (koProgress.getPercentage() != null && (!koProgress.getPercentage().equals(previousProgressPercent)
                 || userProgress.getReadStatus() != previousReadStatus)) {
             Float progressPercent = normalizeProgressPercent(koProgress.getPercentage());
-            hardcoverSyncService.syncProgressToHardcover(book.getId(), progressPercent, authDetails.getBookLoreUserId());
+            hardcoverSyncService.syncProgressToHardcover(bookFile.getBook().getId(), progressPercent, authDetails.getBookLoreUserId());
         }
     }
 
     @Transactional
-    public void syncProgressToKoreader(long bookId, float percentage, long userId) {
+    public void syncProgressToKoreader(BookFileEntity bookFile, float percentage, long userId) {
+        if (bookFile == null) {
+            log.warn("KOReader sync skipped: book file was not passed");
+            return;
+        }
+
+        BookEntity book = bookFile.getBook();
+
         try {
             koreaderUserRepository.findByBookLoreUserId(userId)
                     .filter(KoreaderUserEntity::isSyncEnabled)
                     .ifPresent(koreaderUser -> {
-                        BookEntity book = bookRepository.findById(bookId).orElse(null);
                         BookLoreUserEntity user = userRepository.findById(userId).orElse(null);
-                        if (book == null || user == null) {
-                            log.warn("KOReader sync skipped: bookId={} or userId={} was not found", bookId, userId);
+                        if (user == null) {
+                            log.warn("KOReader sync skipped: userId={} was not found", userId);
                             return;
                         }
 
@@ -135,39 +156,44 @@ public class KoreaderService {
                         progress.setKoreaderDevice(DEFAULT_DEVICE_NAME);
                         progress.setKoreaderDeviceId(DEFAULT_DEVICE_ID);
 
-                        BookFileEntity primaryFile = book.getPrimaryBookFile();
-                        if (primaryFile != null && primaryFile.getBookType() == BookFileType.EPUB
-                                && progress.getEpubProgress() != null) {
+                        BookFileType bookType = bookFile != null ? bookFile.getBookType() : null;
+                        if (bookType == BookFileType.EPUB && progress.getEpubProgress() != null) {
                             try {
                                 String xpointer = epubCfiService.convertCfiToProgressXPointer(
-                                        primaryFile.getFullFilePath(), progress.getEpubProgress());
+                                        bookFile.getFullFilePath(), progress.getEpubProgress());
                                 progress.setKoreaderProgress(xpointer);
                             } catch (Exception e) {
                                 progress.setKoreaderProgress(null);
                                 log.warn("Failed to convert CFI to XPointer for KOReader sync", e);
                             }
+                        } else if (bookType == BookFileType.PDF && progress.getPdfProgress() != null) {
+                            progress.setKoreaderProgress(progress.getPdfProgress().toString());
+                        } else if (bookType == BookFileType.CBX && progress.getCbxProgress() != null) {
+                            progress.setKoreaderProgress(progress.getCbxProgress().toString());
                         }
 
                         progressRepository.save(progress);
                     });
         } catch (Exception e) {
-            log.warn("Failed to sync progress to KOReader for userId={} bookId={}", userId, bookId, e);
+            log.warn("Failed to sync progress to KOReader for userId={} bookId={}", userId, book.getId(), e);
         }
     }
 
-    private void saveToFileProgress(BookLoreUserEntity user, BookEntity book, UserBookProgressEntity progress) {
+    private void saveToFileProgress(BookLoreUserEntity user, BookFileEntity bookFile, UserBookProgressEntity progress) {
         try {
-            BookFileEntity primaryFile = book.getPrimaryBookFile();
             UserBookFileProgressEntity fileProgress = fileProgressRepository
-                    .findByUserIdAndBookFileId(user.getId(), primaryFile.getId())
+                    .findByUserIdAndBookFileId(user.getId(), bookFile.getId())
                     .orElseGet(UserBookFileProgressEntity::new);
 
             fileProgress.setUser(user);
-            fileProgress.setBookFile(primaryFile);
+            fileProgress.setBookFile(bookFile);
             fileProgress.setLastReadTime(progress.getLastReadTime());
 
             // Map progress based on book type
-            switch (primaryFile.getBookType()) {
+            switch (bookFile.getBookType()) {
+                case null -> {
+                    // Null has to be first to prevent a NPE
+                }
                 case EPUB, FB2, MOBI, AZW3 -> {
                     fileProgress.setPositionData(progress.getEpubProgress());
                     fileProgress.setPositionHref(progress.getEpubProgressHref());
@@ -183,37 +209,79 @@ public class KoreaderService {
                             String.valueOf(progress.getCbxProgress()) : null);
                     fileProgress.setProgressPercent(progress.getCbxProgressPercent());
                 }
+                default -> {
+                    // Do nothing.
+                }
             }
 
             fileProgressRepository.save(fileProgress);
         } catch (Exception e) {
-            log.warn("Failed to save file-level progress for book {}: {}", book.getId(), e.getMessage());
+            log.warn("Failed to save file-level progress for book file {}: {}", bookFile.getId(), e.getMessage());
         }
     }
 
-    private void updateProgressData(UserBookProgressEntity userProgress, KoreaderProgress koProgress, BookEntity book) {
+    private String parseXpointer(String progress, Path path) {
+        try {
+            return epubCfiService.convertXPointerToCfi(path, progress);
+        } catch (Exception e) {
+            log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
+    private Integer parsePage(String progress) {
+        try {
+            int page = Integer.parseInt(progress);
+
+            if (page > 0) {
+                return page;
+            }
+        } catch (NumberFormatException e) {
+            log.warn("Failed to convert koreader progress to page: {}", e.getMessage());
+        }
+
+        return null;
+    }
+
+    private void updateProgressData(BookFileEntity bookFile, UserBookProgressEntity userProgress, KoreaderProgress koProgress) {
         userProgress.setKoreaderProgress(koProgress.getProgress());
         userProgress.setKoreaderProgressPercent(koProgress.getPercentage());
         userProgress.setKoreaderDevice(koProgress.getDevice());
         userProgress.setKoreaderDeviceId(koProgress.getDevice_id());
         userProgress.setKoreaderLastSyncTime(Instant.now());
         userProgress.setLastReadTime(Instant.now());
-        if (koProgress.getProgress() != null) {
-            try {
-                String cfi = epubCfiService.convertXPointerToCfi(book.getFullFilePath(), koProgress.getProgress());
 
-                float percent = koProgress.getPercentage() * 100f;
-                float rounded = BigDecimal
-                        .valueOf(percent)
-                        .setScale(1, RoundingMode.HALF_UP)
-                        .floatValue();
+        String progress = koProgress.getProgress() == null ? null : koProgress.getProgress().trim();
+        Float percent = koProgress.getPercentage() == null ? null : BigDecimal
+                .valueOf(koProgress.getPercentage() * 100f)
+                .setScale(1, RoundingMode.HALF_UP)
+                .floatValue();;
 
-                userProgress.setEpubProgress(cfi);
-                userProgress.setEpubProgressPercent(rounded);
-
-                log.info("Converted xpointer to CFI for BookLore reader sync: {}", cfi);
-            } catch (Exception e) {
-                log.warn("Failed to convert xpointer to CFI: {}", e.getMessage());
+        switch (bookFile.getBookType()) {
+            case null -> {
+                // Null has to be first to prevent a NPE
+            }
+            case EPUB -> {
+                userProgress.setEpubProgress(parseXpointer(progress, bookFile.getFullFilePath()));
+                userProgress.setEpubProgressHref(null);
+                userProgress.setEpubProgressPercent(percent);
+            }
+            case FB2, MOBI, AZW3 -> {
+                userProgress.setEpubProgress(null);
+                userProgress.setEpubProgressHref(null);
+                userProgress.setEpubProgressPercent(percent);
+            }
+            case PDF -> {
+                userProgress.setPdfProgress(parsePage(progress));
+                userProgress.setPdfProgressPercent(percent);
+            }
+            case CBX -> {
+                userProgress.setCbxProgress(parsePage(progress));
+                userProgress.setCbxProgressPercent(percent);
+            }
+            default -> {
+                // Do nothing
             }
         }
 
@@ -274,11 +342,6 @@ public class KoreaderService {
             log.warn("Password mismatch for user '{}'", authDetails.getUsername());
             throw ApiError.GENERIC_UNAUTHORIZED.createException("Invalid credentials");
         }
-    }
-
-    private BookEntity findBookByHash(String bookHash) {
-        return bookRepository.findByCurrentHash(bookHash)
-                .orElseThrow(() -> ApiError.GENERIC_NOT_FOUND.createException("Book not found for hash " + bookHash));
     }
 
     private BookLoreUserEntity findBookLoreUser(long userId) {

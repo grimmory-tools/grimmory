@@ -33,6 +33,7 @@ import {
   ShelfMembershipMenuComponent,
   type ShelfMembershipItem,
 } from '../../../../shared/components/shelf-menu/shelf-membership-menu.component';
+import {orderShelvesBySidebarLayout} from '../../../../shared/layout/layout-sidebar/sidebar-layout';
 import {UserService} from '../../../settings/user-management/user.service';
 import {MetadataSourceCommandService} from '../../../metadata/sources/metadata-source-command.service';
 import {BookCommandService} from '../../data/book-command.service';
@@ -44,10 +45,12 @@ import {
 import {type BookProgressSource} from '../../data/book-command.models';
 import {
   bookActionPermissions,
+  bookContentFiles,
   bookCoverTargets,
   bookProgressPercentage,
   bookReadAction,
   type BookReadAction,
+  exceedsEmailSizeLimit,
 } from '../../data/book-actions';
 import {
   BOOK_READ_STATUS_LABEL_KEYS,
@@ -72,7 +75,6 @@ import {
   type BookFileLabelParts,
 } from './book-menu-file-label';
 
-const LARGE_EMAIL_FILE_KB = 25 * 1024;
 const BOOKS_API_URL = `${API_CONFIG.BASE_URL}/api/v1/books`;
 const BOOK_MENU_READ_ACTION_LABEL_KEYS: Readonly<Record<BookReadAction, string>> = {
   read: 'book.readAction.read.long',
@@ -189,9 +191,9 @@ export class BookMenuComponent {
       return [];
     }
     const onShelfIds = overlayShelfIds(book, this.pendingShelfMembership().get(book.id));
-    const currentUserId = this.userService.currentUser()?.id;
-    return (this.shelvesQuery.data() ?? [])
-      .filter(shelf => shelf.userId === currentUserId)
+    const currentUser = this.userService.currentUser();
+    const userShelves = (this.shelvesQuery.data() ?? []).filter(shelf => shelf.userId === currentUser?.id);
+    return orderShelvesBySidebarLayout(userShelves, currentUser?.userSettings ?? {})
       .map(shelf => ({id: shelf.id, name: shelf.name, checked: onShelfIds.has(shelf.id)}));
   });
   private readonly shownFile = computed(() => this.fileSnapshot() ?? this.book()?.primaryFile);
@@ -227,8 +229,7 @@ export class BookMenuComponent {
   protected readonly newTabIcon: LucideIconData = LucideSquareArrowUpRightExit.icon;
   protected readonly digital = computed(() => {
     const book = this.book();
-    return book != null
-      && (book.primaryFile != null || (book.alternativeFormats ?? []).length > 0);
+    return book != null && bookContentFiles(book).length > 0;
   });
   protected readonly quickSendAvailable = computed(() => this.book()?.primaryFile != null);
   protected readonly additionalFiles = computed(() => {
@@ -361,7 +362,7 @@ export class BookMenuComponent {
 
   protected onQuickSend(): void {
     const book = this.book()!;
-    if ((book.primaryFile?.fileSizeKb ?? 0) <= LARGE_EMAIL_FILE_KB) {
+    if (!exceedsEmailSizeLimit(book.primaryFile)) {
       this.quickSend(book.id);
       return;
     }
