@@ -29,6 +29,7 @@ export class BookQueryService extends BrowseQueryService<BookSummary, BookQueryF
         {withDescription},
       ),
       ...QUERY_DEFAULTS,
+      refetchOnWindowFocus: false,
     });
   }
 

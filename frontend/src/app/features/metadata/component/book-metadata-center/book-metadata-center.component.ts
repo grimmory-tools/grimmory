@@ -71,7 +71,6 @@ export class BookMetadataCenterComponent implements OnInit {
     return {
       ...this.bookQueryService.detail(bookId ?? -1, {withDescription: true}),
       enabled: bookId != null,
-      refetchOnWindowFocus: false,
     };
   });
   readonly book = computed(() => this.bookQuery.data() ?? null);

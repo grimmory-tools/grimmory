@@ -1,110 +1,111 @@
 <ng-container *transloco="let t; prefix: 'metadata.tabs'">
-  @let currentBook = book();
-  @let permissions = actionPermissions();
-  @let currentFileCount = fileCount();
-  <div class="files-tab-content">
-    @if (permissions.canDownload && currentFileCount > 1) {
-      <div class="files-section download-all-section">
-        <p-button
-          [label]="t('downloadAll', { count: currentFileCount })"
-          icon="pi pi-download"
-          severity="info"
-          outlined
-          (onClick)="bookFileService.downloadAllFiles(currentBook)"
-          [pTooltip]="t('downloadAllTooltip')"
-          tooltipPosition="top" />
-      </div>
-    }
-    @for (section of sections(); track section.key) {
-      <div class="files-section">
-        <h4 class="files-section-title">{{ t(section.key) }}</h4>
-        <div class="files-list">
-          @for (file of section.files; track file.id) {
-            <div class="file-item" [class.primary-file]="section.key === 'primaryFile'">
-              <div class="file-info">
-                @if (file.book) {
-                  <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(file.extension)">
-                    {{ file.extension | uppercase }}
-                  </span>
-                } @else {
-                  <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
-                }
-                <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
-                <span class="file-size">{{ formatFileSize(file) }}</span>
-              </div>
-              <div class="file-actions">
-                @if (file.book && file.bookType) {
-                  @let audio = file.bookType === 'AUDIOBOOK';
-                  <p-button
-                    [icon]="audio ? 'pi pi-play' : 'pi pi-book'"
-                    size="small"
-                    text
-                    severity="primary"
-                    [pTooltip]="t(audio ? 'playTooltip' : 'readTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType})" />
-                  @if (file.bookType === 'EPUB') {
+  @if (bookQuery.data(); as currentBook) {
+    @let permissions = actionPermissions();
+    @let currentFileCount = fileCount();
+    <div class="files-tab-content">
+      @if (permissions.canDownload && currentFileCount > 1) {
+        <div class="files-section download-all-section">
+          <p-button
+            [label]="t('downloadAll', { count: currentFileCount })"
+            icon="pi pi-download"
+            severity="info"
+            outlined
+            (onClick)="bookFileService.downloadAllFiles(currentBook)"
+            [pTooltip]="t('downloadAllTooltip')"
+            tooltipPosition="top" />
+        </div>
+      }
+      @for (section of sections(); track section.key) {
+        <div class="files-section">
+          <h4 class="files-section-title">{{ t(section.key) }}</h4>
+          <div class="files-list">
+            @for (file of section.files; track file.id) {
+              <div class="file-item" [class.primary-file]="section.key === 'primaryFile'">
+                <div class="file-info">
+                  @if (file.book) {
+                    <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(file.extension)">
+                      {{ file.extension | uppercase }}
+                    </span>
+                  } @else {
+                    <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
+                  }
+                  <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
+                  <span class="file-size">{{ formatFileSize(file) }}</span>
+                </div>
+                <div class="file-actions">
+                  @if (file.book && file.bookType) {
+                    @let audio = file.bookType === 'AUDIOBOOK';
                     <p-button
-                      icon="pi pi-play"
+                      [icon]="audio ? 'pi pi-play' : 'pi pi-book'"
                       size="small"
                       text
-                      severity="info"
-                      [pTooltip]="t('streamingReaderTooltip')"
+                      severity="primary"
+                      [pTooltip]="t(audio ? 'playTooltip' : 'readTooltip')"
                       tooltipPosition="top"
-                      (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType, streaming: true})" />
+                      (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType})" />
+                    @if (file.bookType === 'EPUB') {
+                      <p-button
+                        icon="pi pi-play"
+                        size="small"
+                        text
+                        severity="info"
+                        [pTooltip]="t('streamingReaderTooltip')"
+                        tooltipPosition="top"
+                        (onClick)="bookNavigation.readBook(currentBook, {bookType: file.bookType, streaming: true})" />
+                    }
                   }
-                }
-                @if (permissions.canDownload) {
-                  <p-button
-                    icon="pi pi-download"
-                    size="small"
-                    text
-                    severity="success"
-                    [pTooltip]="t('downloadTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="bookFileService.downloadFile(currentBook, file)" />
-                }
-                @if (section.canDetach) {
-                  <p-button
-                    icon="pi pi-external-link"
-                    size="small"
-                    text
-                    severity="warn"
-                    [pTooltip]="t('detachTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="requestDetach(file)" />
-                }
-                @if (permissions.canDeleteBook) {
-                  <p-button
-                    icon="pi pi-trash"
-                    size="small"
-                    text
-                    severity="danger"
-                    [pTooltip]="t('deleteTooltip')"
-                    tooltipPosition="top"
-                    (onClick)="deleteFile(currentBook, file)" />
-                }
+                  @if (permissions.canDownload) {
+                    <p-button
+                      icon="pi pi-download"
+                      size="small"
+                      text
+                      severity="success"
+                      [pTooltip]="t('downloadTooltip')"
+                      tooltipPosition="top"
+                      (onClick)="bookFileService.downloadFile(currentBook, file)" />
+                  }
+                  @if (section.canDetach) {
+                    <p-button
+                      icon="pi pi-external-link"
+                      size="small"
+                      text
+                      severity="warn"
+                      [pTooltip]="t('detachTooltip')"
+                      tooltipPosition="top"
+                      (onClick)="requestDetach(file)" />
+                  }
+                  @if (permissions.canDeleteBook) {
+                    <p-button
+                      icon="pi pi-trash"
+                      size="small"
+                      text
+                      severity="danger"
+                      [pTooltip]="t('deleteTooltip')"
+                      tooltipPosition="top"
+                      (onClick)="deleteFile(currentBook, file)" />
+                  }
+                </div>
               </div>
-            </div>
-          }
+            }
+          </div>
         </div>
-      </div>
-    } @empty {
-      <div class="empty-state">
-        <i class="pi pi-book empty-state-icon"></i>
-        <h4 class="empty-state-title">{{ t('physicalBookTitle') }}</h4>
-        <p class="empty-state-message">{{ t('physicalBookMessage') }}</p>
-        <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
-      </div>
-    }
-    @if (showSidecar()) {
-      <div class="files-section">
-        <h4 class="files-section-title">{{ 'metadata.sidecar.title' | transloco }}</h4>
-        <p class="files-section-description">{{ 'metadata.sidecar.description' | transloco }}</p>
-        <app-book-sidecar [bookId]="currentBook.id" />
-      </div>
-    }
-  </div>
+      } @empty {
+        <div class="empty-state">
+          <i class="pi pi-book empty-state-icon"></i>
+          <h4 class="empty-state-title">{{ t('physicalBookTitle') }}</h4>
+          <p class="empty-state-message">{{ t('physicalBookMessage') }}</p>
+          <p class="empty-state-hint">{{ t('physicalBookHint') }}</p>
+        </div>
+      }
+      @if (showSidecar()) {
+        <div class="files-section">
+          <h4 class="files-section-title">{{ 'metadata.sidecar.title' | transloco }}</h4>
+          <p class="files-section-description">{{ 'metadata.sidecar.description' | transloco }}</p>
+          <app-book-sidecar [bookId]="currentBook.id" />
+        </div>
+      }
+    </div>
+  }
 </ng-container>
 
 <ng-container *transloco="let t; prefix: 'metadata.viewer'">

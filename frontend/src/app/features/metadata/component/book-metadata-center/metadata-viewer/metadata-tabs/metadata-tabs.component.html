@@ -23,7 +23,7 @@
       </p-tabpanel>
       <p-tabpanel value="covers">
         <ng-template #content>
-          <app-book-covers [book]="currentBook" />
+          <app-book-covers [bookId]="currentBook.id" />
         </ng-template>
       </p-tabpanel>
       <p-tabpanel value="notes">
@@ -48,7 +48,7 @@
       </p-tabpanel>
       <p-tabpanel value="files">
         <ng-template #content>
-          <app-book-files [book]="currentBook" />
+          <app-book-files [bookId]="currentBook.id" />
         </ng-template>
       </p-tabpanel>
     </p-tabpanels>
