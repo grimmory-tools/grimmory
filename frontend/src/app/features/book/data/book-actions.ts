@@ -9,13 +9,7 @@ type ProgressKey = 'epubProgress' | 'pdfProgress' | 'cbxProgress' | 'audiobookPr
 type ProgressBook = Readonly<Partial<Record<ProgressKey, {readonly percentage?: number | null}>>>
   & {readonly primaryFile?: ProgressFile};
 
-type BookFileEntry = Pick<BookFileResponse, 'id' | 'fileName' | 'bookType'>;
-
-interface FilesBook {
-  readonly primaryFile?: BookFileEntry;
-  readonly alternativeFormats?: readonly BookFileEntry[];
-  readonly supplementaryFiles?: readonly BookFileEntry[];
-}
+type FilesBook = Pick<BookSummary, 'primaryFile' | 'alternativeFormats' | 'supplementaryFiles'>;
 
 const EMAIL_SIZE_LIMIT_KB = 25 * 1024;
 
@@ -82,6 +76,12 @@ export function bookHasGrimmoryProgress(book: ProgressBook): boolean {
     .some(progress => progress?.percentage != null);
 }
 
+export function bookFurthestGrimmoryProgress(book: ProgressBook): number | null {
+  const percentages = [book.epubProgress, book.pdfProgress, book.cbxProgress, book.audiobookProgress]
+    .flatMap(progress => progress?.percentage ?? []);
+  return percentages.length > 0 ? Math.max(...percentages) : null;
+}
+
 export function bookProgressPercentage(
   book: ProgressBook,
   file: ProgressFile | undefined = book.primaryFile,
@@ -109,15 +109,22 @@ export function bookReadAction(
   return audiobook ? 'play' : 'read';
 }
 
-export function bookContentFiles(book: FilesBook): readonly BookFileEntry[] {
+export function bookContentFiles(book: FilesBook): readonly BookFileResponse[] {
   return [
     ...(book.primaryFile ? [book.primaryFile] : []),
     ...(book.alternativeFormats ?? []),
   ];
 }
 
-export function bookAllFiles(book: FilesBook): readonly BookFileEntry[] {
+export function bookAllFiles(book: FilesBook): readonly BookFileResponse[] {
   return [...bookContentFiles(book), ...(book.supplementaryFiles ?? [])];
+}
+
+export function bookDownloadFiles(
+  book: FilesBook,
+  {canDownload}: Pick<ReturnType<typeof bookActionPermissions>, 'canDownload'>,
+): readonly BookFileResponse[] {
+  return canDownload ? bookAllFiles(book) : [];
 }
 
 export function canAttachToAnotherBook(

@@ -160,7 +160,7 @@
   },
   "src/app/features/book/components/book-menu/book-menu.component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
-      "count": 15
+      "count": 2
     }
   },
   "src/app/features/book/components/book-reviews/book-reviews.component.ts": {

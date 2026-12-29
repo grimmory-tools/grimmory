@@ -141,8 +141,8 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
 
     delete(): void {
       confirmationService.confirm({
-        message: transloco.translate('book.browser.confirm.deleteMessage', {count: selectedCount()}),
-        header: transloco.translate('book.browser.confirm.deleteHeader'),
+        message: transloco.translate('book.menu.confirmDelete.booksMessage', {count: selectedCount()}),
+        header: transloco.translate('book.menu.confirmDelete.booksHeader'),
         acceptLabel: transloco.translate('common.delete'),
         rejectLabel: transloco.translate('common.cancel'),
         acceptButtonStyleClass: 'p-button-danger',

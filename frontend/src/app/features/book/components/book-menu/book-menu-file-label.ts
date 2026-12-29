@@ -9,17 +9,15 @@ export interface BookFileLabelParts {
 
 export function bookFileLabelParts(file: BookFileResponse): BookFileLabelParts {
   const name = file.fileName;
-  const ext = (file.extension ?? '').trim();
-  const size = file.fileSizeKb == null ? null : formatFileSizeKb(file.fileSizeKb);
+  const extension = file.extension ? `.${file.extension}` : '';
+  const extensionStart = name.toLowerCase().endsWith(extension.toLowerCase())
+    ? name.length - extension.length
+    : name.length;
+  const size = file.fileSizeKb == null ? '' : ` (${formatFileSizeKb(file.fileSizeKb)})`;
 
-  let base = name;
-  if (ext && base.toLowerCase().endsWith(`.${ext.toLowerCase()}`)) {
-    base = base.slice(0, -(ext.length + 1));
-  }
-
-  const extensionSuffix = ext ? `.${ext}` : '';
-  const sizeSuffix = size ? ` (${size})` : '';
-  const suffix = `${extensionSuffix}${sizeSuffix}`;
-  const full = `${base}${suffix}`.trim();
-  return {base: base || name, suffix, full: full || name};
+  return {
+    base: name.slice(0, extensionStart),
+    suffix: name.slice(extensionStart) + size,
+    full: name + size,
+  };
 }
