@@ -3,15 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChild,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core';
 import {NgTemplateOutlet} from '@angular/common';
-import {Router} from '@angular/router';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {ConfirmationService} from '@openng/optimus-ui/api';
 import {
@@ -40,6 +41,7 @@ import {
   bookProgressPercentage,
   bookReadAction,
   exceedsEmailSizeLimit,
+  isMetadataFullyLocked,
 } from '../../data/book-actions';
 import {
   type BookDetail,
@@ -50,14 +52,17 @@ import {
 import {AppSettingsService} from '../../../../shared/service/app-settings.service';
 import {legacyBookCachePatches, withLegacyBookCache} from '../../service/book-command-legacy-adapter';
 import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
+import {BookDetailsTabs} from '../../service/book-details-tabs';
 import {BookFileService} from '../../service/book-file.service';
 import {BookNavigationService} from '../../service/book-navigation.service';
 import {injectBookFileDeletion} from '../book-file-deletion';
+import {BookFileLabelComponent} from '../book-file-label/book-file-label.component';
 import {injectBookProgressReset} from '../book-progress-reset';
 import {BookReadStatusMenuComponent} from '../book-read-status-menu/book-read-status-menu.component';
 import {injectBookShelfMembership} from '../shelf-membership-menu/book-shelf-membership';
 import {ShelfMembershipMenuComponent} from '../shelf-membership-menu/shelf-membership-menu.component';
-import {bookFileLabelParts} from './book-menu-file-label';
+
+type MenuBook = BookSummary | BookDetail;
 
 function progressText(percentage: number | null | undefined): string {
   return percentage ? `${Math.max(1, Math.round(percentage))}%` : '';
@@ -75,6 +80,7 @@ function progressText(percentage: number | null | undefined): string {
     AppMenuCheckboxComponent,
     AppMenuItemComponent,
     AppMenuSeparatorComponent,
+    BookFileLabelComponent,
     BookReadStatusMenuComponent,
     ShelfMembershipMenuComponent,
   ],
@@ -88,17 +94,18 @@ export class BookMenuComponent {
   private readonly shelfCommands = inject(ShelfCommandService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly transloco = inject(TranslocoService);
-  private readonly router = inject(Router);
+  protected readonly detailsTabs = inject(BookDetailsTabs);
   protected readonly bookFiles = inject(BookFileService);
   protected readonly navigation = inject(BookNavigationService);
   protected readonly dialogs = inject(BookDialogHelperService);
 
-  readonly books = input<readonly BookSummary[]>([]);
+  readonly books = input<readonly MenuBook[]>([]);
   readonly openInNewTab = input(false, {transform: booleanAttribute});
   readonly deleted = output<readonly number[]>();
+  protected readonly extraItems = contentChild<TemplateRef<unknown>>('extraItems');
 
   private readonly rootMenu = viewChild.required(AppMenuComponent);
-  private readonly target = signal<{book: BookSummary; file?: BookFileResponse} | null>(null);
+  private readonly target = signal<{book: MenuBook; file?: BookFileResponse} | null>(null);
   protected readonly openMenuBookId = signal<number | null>(null);
   readonly openBookId = this.openMenuBookId.asReadonly();
 
@@ -136,7 +143,6 @@ export class BookMenuComponent {
   protected readonly deleteFile = injectBookFileDeletion();
 
   protected readonly progressText = progressText;
-  protected readonly fileLabelParts = bookFileLabelParts;
   protected readonly newTabIcon: LucideIconData = LucideSquareArrowUpRightExit.icon;
   protected readonly permissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
@@ -176,9 +182,9 @@ export class BookMenuComponent {
     const book = this.book();
     return book ? progressText(bookFurthestGrimmoryProgress(book)) : '';
   });
-  protected readonly metadataLocked = linkedSignal(() => this.book()?.metadata?.allMetadataLocked ?? false);
+  protected readonly metadataLocked = linkedSignal(() => isMetadataFullyLocked(this.book()?.metadata));
 
-  openFor(book: BookSummary, request: ContextMenuRequest, file?: BookFileResponse): void {
+  openFor(book: MenuBook, request: ContextMenuRequest, file?: BookFileResponse): void {
     if (!request.contextmenu && this.openBookId() === book.id) {
       this.rootMenu().close();
       return;
@@ -196,24 +202,20 @@ export class BookMenuComponent {
     this.readStatusMutation.mutate({bookIds: [this.book()!.id], status});
   }
 
-  protected setMetadataLock(book: BookSummary, locked: boolean): void {
+  protected setMetadataLock(book: MenuBook, locked: boolean): void {
     this.metadataLocksMutation.mutate({bookIds: [book.id], locked}, {
-      onError: () => this.metadataLocked.set(this.book()?.metadata?.allMetadataLocked ?? false),
+      onError: () => this.metadataLocked.set(isMetadataFullyLocked(this.book()?.metadata)),
     });
   }
 
-  protected openMetadataTab(book: BookSummary, tab: 'edit' | 'match'): void {
-    void this.router.navigate(['/book', book.id], {queryParams: {tab}});
-  }
-
-  protected changeCovers(book: BookSummary, kind: 'regenerate' | 'generate'): void {
+  protected changeCovers(book: MenuBook, kind: 'regenerate' | 'generate'): void {
     const mutation = kind === 'regenerate' ? this.regenerateCoverMutation : this.generateCoverMutation;
     for (const target of bookCoverTargets(book, kind)) {
       mutation.mutate({bookId: book.id, target});
     }
   }
 
-  protected quickSend(book: BookSummary): void {
+  protected quickSend(book: MenuBook): void {
     const send = () => this.quickSendMutation.mutate({bookId: book.id});
     if (!exceedsEmailSizeLimit(book.primaryFile)) {
       send();
@@ -231,7 +233,7 @@ export class BookMenuComponent {
     });
   }
 
-  protected deleteBook(book: BookSummary): void {
+  protected deleteBook(book: MenuBook): void {
     this.confirmationService.confirm({
       header: this.transloco.translate('book.menu.confirmDelete.bookHeader'),
       message: this.transloco.translate('book.menu.confirmDelete.bookMessage', {title: book.metadata?.title}),

@@ -91,10 +91,6 @@ export class BookService {
 
   /*------------------ Book Operations ------------------*/
 
-  updateBookShelves(bookIds: Set<number | undefined>, shelvesToAssign: Set<number | null | undefined>, shelvesToUnassign: Set<number | null | undefined>): Observable<Book[]> {
-    return this.bookPatchService.updateBookShelves(bookIds, shelvesToAssign, shelvesToUnassign);
-  }
-
   createPhysicalBook(request: CreatePhysicalBookRequest): Observable<Book> {
     return this.http.post<Book>(`${this.url}/physical`, request).pipe(
       tap(newBook => {

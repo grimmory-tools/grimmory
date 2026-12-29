@@ -3,7 +3,7 @@ import {Observable, throwError, from} from 'rxjs';
 import {HttpClient, HttpEventType, HttpRequest} from '@angular/common/http';
 import {catchError, filter, map, tap} from 'rxjs/operators';
 import {AdditionalFile, AdditionalFileType} from '../model/book.model';
-import type {BookDetail} from '../data/book-response.models';
+import type {BookDetail, BookFileResponse} from '../data/book-response.models';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {MessageService} from '@openng/optimus-ui/api';
 import {FileDownloadService} from '../../../shared/service/file-download.service';
@@ -36,8 +36,7 @@ export class BookFileService {
     return this.http.get<Blob>(url, {responseType: 'blob' as 'json'});
   }
 
-  downloadFile(book: BookDetail, file = book.primaryFile): void {
-    if (!file) return;
+  downloadFile(book: BookDetail, file: BookFileResponse): void {
     const path = file.id === book.primaryFile?.id ? 'download' : `files/${file.id}/download`;
     this.fileDownloadService.downloadFile(`${this.url}/${book.id}/${path}`, file.fileName);
   }

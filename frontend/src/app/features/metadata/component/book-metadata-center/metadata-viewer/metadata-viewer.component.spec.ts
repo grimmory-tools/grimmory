@@ -9,6 +9,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {ConfirmationService} from '@openng/optimus-ui/api';
 import {TranslocoService} from '@jsverse/transloco';
 
+import {isMetadataFullyLocked} from '../../../../book/data/book-actions';
 import {createBook, createFile, createMetadata} from './metadata-viewer.testing';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {UserService} from '../../../../settings/user-management/user.service';
@@ -133,11 +134,11 @@ describe('MetadataViewerComponent', () => {
     expect(component.getStatusLabel('UNSET')).toBe('book.filter.readStatus.unset');
     expect(component.getBookCoverUrl(createBook())).toBe('cover:21:2026-03-26');
     expect(component.getBookCoverUrl(createBook({primaryFile: createFile(1, {bookType: 'AUDIOBOOK'})}))).toBe('audio:21:2026-03-26');
-    expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: false}))).toBe(false);
-    expect(component.isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: true}))).toBe(true);
-    expect(component.getChannelLabel(1)).toBe('metadata.viewer.channelMono');
-    expect(component.getChannelLabel(2)).toBe('metadata.viewer.channelStereo');
-    expect(component.getChannelLabel(6)).toBe('metadata.viewer.channelMultiple:count=6');
+    expect(isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: false}))).toBe(false);
+    expect(isMetadataFullyLocked(createMetadata({titleLocked: true, subtitleLocked: true}))).toBe(true);
+    expect(isMetadataFullyLocked(createMetadata({
+      titleLocked: true, comicMetadata: {issueNumberLocked: false},
+    }))).toBe(false);
   });
 
 });

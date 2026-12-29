@@ -1,5 +1,6 @@
+import {CdkScrollable} from '@angular/cdk/scrolling';
 import {NgTemplateOutlet} from '@angular/common';
-import {computed, Component, DestroyRef, effect, inject, OnInit, signal} from '@angular/core';
+import {computed, Component, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, NavigationSkipped, NavigationStart, Router} from '@angular/router';
 import {UserService} from '../../../settings/user-management/user.service';
@@ -14,6 +15,7 @@ import {MetadataEditorComponent} from './metadata-editor/metadata-editor.compone
 import {MetadataSearcherComponent} from './metadata-searcher/metadata-searcher.component';
 import {injectQuery} from '@tanstack/angular-query';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
+import {BookDetailsTabs} from '../../../book/service/book-details-tabs';
 import {BookNavigationService} from '../../../book/service/book-navigation.service';
 import {AppPageHeaderComponent} from '../../../../shared/layout/page-header/app.page-header.component';
 import {AppPageHeaderBreadcrumbsComponent} from '../../../../shared/layout/page-header/app.page-header-breadcrumbs.component';
@@ -35,6 +37,7 @@ enum BookMetadataTab {
   standalone: true,
   templateUrl: './book-metadata-center.component.html',
   imports: [
+    CdkScrollable,
     NgTemplateOutlet,
     AppPageHeaderComponent,
     AppPageHeaderBreadcrumbsComponent,
@@ -50,6 +53,7 @@ enum BookMetadataTab {
     TranslocoPipe,
   ],
   styleUrls: ['./book-metadata-center.component.scss'],
+  providers: [{provide: BookDetailsTabs, useExisting: BookMetadataCenterComponent}],
 })
 export class BookMetadataCenterComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -89,6 +93,7 @@ export class BookMetadataCenterComponent implements OnInit {
   private readonly openTabIds = computed(() => this.tabConfigs.filter(tab => this.canOpenTab(tab.id)).map(tab => tab.id));
   private readonly queryTab = this.config ? null : injectQueryTab(this.openTabIds, BookMetadataTab.View);
   private readonly dialogTab = signal<string | undefined>(undefined);
+  private readonly dialogScroller = viewChild<ElementRef<HTMLElement>>('scrollElement');
   readonly activeTab = computed(() =>
     this.queryTab?.active() ?? this.openTabIds().find(id => id === this.dialogTab()) ?? BookMetadataTab.View);
   protected readonly tabs = computed<TabItem[]>(() => this.tabConfigs
@@ -143,7 +148,7 @@ export class BookMetadataCenterComponent implements OnInit {
     }
   }
 
-  protected selectTab(id: string | undefined, scroller?: HTMLElement): void {
+  protected selectTab(id: string | undefined): void {
     if (!id || id === String(this.activeTab())) {
       return;
     }
@@ -152,6 +157,7 @@ export class BookMetadataCenterComponent implements OnInit {
     } else {
       this.queryTab.select(id);
     }
+    const scroller = this.dialogScroller()?.nativeElement;
     if (scroller) {
       scroller.scrollTop = 0;
     }
@@ -166,6 +172,15 @@ export class BookMetadataCenterComponent implements OnInit {
     const bookIds = this.bookNavigation.contextBookIds();
     if (index >= 0 && index < bookIds.length) {
       this.showBook(bookIds[index]);
+    }
+  }
+
+  open(bookId: number, tab: 'edit' | 'match'): void {
+    if (this.config) {
+      this.currentBookId.set(bookId);
+      this.selectTab(tab);
+    } else {
+      void this.router.navigate(['/book', bookId], {queryParams: {tab}});
     }
   }
 

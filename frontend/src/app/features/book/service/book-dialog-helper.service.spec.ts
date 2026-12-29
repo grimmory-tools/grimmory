@@ -44,13 +44,6 @@ describe('BookDialogHelperService', () => {
     expect(dialogRef).toEqual({id: 'dialog-ref'});
   }, 15_000);
 
-  it('returns null instead of opening the shelf assigner when no inputs are provided', async () => {
-    const dialogRef = await service.openShelfAssignerDialog(null, null);
-
-    expect(dialogRef).toBeNull();
-    expect(dialogLauncherService.openDialog).not.toHaveBeenCalled();
-  });
-
   it('opens the bulk file attacher with the provided source books', async () => {
     const sourceBooks = [{id: 1}, {id: 2}] as never[];
 

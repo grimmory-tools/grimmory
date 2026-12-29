@@ -7,7 +7,6 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {Book} from '../model/book.model';
 import {BOOKS_QUERY_KEY} from './book-query-keys';
 import {BookPatchService} from './book-patch.service';
-import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
 
 function buildBook(id: number, overrides: Partial<Book> = {}): Book {
   return {
@@ -98,15 +97,5 @@ describe('BookPatchService', () => {
 
     httpTestingController.expectNone(req => req.url.endsWith('/api/v1/books/progress'));
     expect(cachedBook(7).epubProgress).toEqual({cfi: 'epubcfi(/6/2)', percentage: 15});
-  });
-
-  it('refreshes shelf counts after changing book membership', () => {
-    queryClient.setQueryData(shelfQueryKeys.shelves(), []);
-
-    service.updateBookShelves(new Set([1]), new Set([7]), new Set()).subscribe();
-
-    httpTestingController.expectOne(req => req.url.endsWith('/api/v1/books/shelves')).flush([]);
-
-    expect(queryClient.getQueryState(shelfQueryKeys.shelves())?.isInvalidated).toBe(true);
   });
 });

@@ -1,6 +1,12 @@
 import {type User} from '../../settings/user-management/user.service';
 import {type BookCoverTarget} from './book-command.models';
-import {type BookFileResponse, type BookFileType, type BookSummary} from './book-response.models';
+import {
+  type BookDetailMetadata,
+  type BookFileResponse,
+  type BookFileType,
+  type BookSummary,
+  type BookSummaryMetadata,
+} from './book-response.models';
 
 type ProgressFile = Pick<BookFileResponse, 'bookType'>;
 
@@ -71,11 +77,6 @@ export function bookGrimmoryProgress(
   }
 }
 
-export function bookHasGrimmoryProgress(book: ProgressBook): boolean {
-  return [book.epubProgress, book.pdfProgress, book.cbxProgress, book.audiobookProgress]
-    .some(progress => progress?.percentage != null);
-}
-
 export function bookFurthestGrimmoryProgress(book: ProgressBook): number | null {
   const percentages = [book.epubProgress, book.pdfProgress, book.cbxProgress, book.audiobookProgress]
     .flatMap(progress => progress?.percentage ?? []);
@@ -142,8 +143,15 @@ export function exceedsEmailSizeLimit(
   return (file?.fileSizeKb ?? 0) > EMAIL_SIZE_LIMIT_KB;
 }
 
+export function isMetadataFullyLocked(metadata: BookDetailMetadata | BookSummaryMetadata | undefined): boolean {
+  if (!metadata) return false;
+  if ('allMetadataLocked' in metadata) return metadata.allMetadataLocked;
+  const locks = Object.entries({...metadata, ...metadata.comicMetadata}).filter(([key]) => key.endsWith('Locked'));
+  return locks.length > 0 && locks.every(([, locked]) => locked === true);
+}
+
 export function bookCoverTargets(
-  book: BookSummary,
+  book: FilesBook,
   kind: 'regenerate' | 'generate',
 ): readonly BookCoverTarget[] {
   const files = bookContentFiles(book);

@@ -25,6 +25,7 @@
     @if (canOrganizeFile()) {
       <app-menu-item value="organize-file" (selected)="dialogs.openFileMoverDialog([book.id])">{{ 'book.menu.organizeFile' | transloco }}</app-menu-item>
     }
+    <ng-container [ngTemplateOutlet]="extraItems()" ngTemplateOutletInjector="outlet" />
     <app-menu-separator />
     <app-menu-item value="reset-progress" [submenu]="resetProgressMenu">{{ 'book.menu.resetProgress' | transloco }}</app-menu-item>
     @if (permissions().canDeleteBook) {
@@ -53,19 +54,11 @@
   }
 </app-menu>
 
-<ng-template #fileLabel let-file>
-  @let parts = fileLabelParts(file);
-  <span class="flex w-full min-w-0 items-baseline" [attr.title]="parts.full">
-    <span class="min-w-0 truncate">{{ parts.base }}</span>
-    <span class="shrink-0">{{ parts.suffix }}</span>
-  </span>
-</ng-template>
-
 <app-menu #downloadMenu="ngMenu" [ariaLabel]="'book.menu.download' | transloco">
   @if (book(); as book) {
     @for (file of downloadFiles(); track file.id) {
       <app-menu-item [value]="file.id" (selected)="bookFiles.downloadFile(book, file)">
-        <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
+        <app-book-file-label [file]="file" />
       </app-menu-item>
     }
   }
@@ -77,7 +70,7 @@
     <app-menu-separator />
     @for (file of files(); track file.id) {
       <app-menu-item [value]="file.id" variant="destructive" (selected)="deleteFile(file)">
-        <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
+        <app-book-file-label [file]="file" />
       </app-menu-item>
     }
   }
@@ -93,11 +86,11 @@
 <app-menu #metadataMenu="ngMenu" [ariaLabel]="'common.metadata' | transloco">
   @if (book(); as book) {
     @if (permissions().canEditMetadata) {
-      <app-menu-item value="edit-metadata" (selected)="openMetadataTab(book, 'edit')">{{ 'book.menu.editMetadata' | transloco }}</app-menu-item>
+      <app-menu-item value="edit-metadata" (selected)="detailsTabs.open(book.id, 'edit')">{{ 'book.menu.editMetadata' | transloco }}</app-menu-item>
       <app-menu-separator />
       <app-menu-item value="refresh-metadata" (selected)="refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [book.id]})">{{ 'book.menu.fetchMetadata' | transloco }}</app-menu-item>
       <app-menu-item value="refresh-metadata-with-options" (selected)="dialogs.openMetadataRefreshDialog([book.id])">{{ 'book.menu.fetchMetadataWithOptions' | transloco }}</app-menu-item>
-      <app-menu-item value="search-providers" (selected)="openMetadataTab(book, 'match')">{{ 'book.menu.searchProviders' | transloco }}</app-menu-item>
+      <app-menu-item value="search-providers" (selected)="detailsTabs.open(book.id, 'match')">{{ 'book.menu.searchProviders' | transloco }}</app-menu-item>
       <app-menu-separator />
       @if (book.primaryFile) {
         <app-menu-item value="restore-cover" (selected)="changeCovers(book, 'regenerate')">{{ 'book.menu.restoreCover' | transloco }}</app-menu-item>

@@ -2457,8 +2457,6 @@
       "audiobookAbridged": "Abridged",
       "abridged": "Abridged",
       "unabridged": "Unabridged",
-      "fetchMetadataBtn": "Fetch Metadata",
-      "fetchingBtn": "Fetching...",
       "fetchMetadataTooltip": "Quickly refresh metadata using your default fetch settings",
       "goToPreviousBook": "Go to Previous Book",
       "goToNextBook": "Go to Next Book",
@@ -2466,21 +2464,13 @@
       "ratingTooltip": "★ {{rating}} | {{reviews}} reviews",
       "ratingTooltipNoReviews": "★ {{rating}}",
       "loadingBookDetails": "Loading book details...",
+      "readingOptions": "Reading Options",
       "menuStreamingReader": "Streaming Reader",
       "menuStandardReader": "Standard Reader",
-      "menuShelf": "Shelf",
       "menuUploadFile": "Upload File",
-      "menuOrganizeFiles": "Organize Files",
-      "menuSendBook": "Send Book",
-      "menuQuickSend": "Quick Send",
-      "menuCustomSend": "Custom Send",
       "menuMarkPhysical": "Mark as Physical",
       "menuUnmarkPhysical": "Unmark as Physical",
       "menuAttachToAnotherBook": "Attach to Another Book",
-      "menuDeleteFileFormats": "Delete File Formats",
-      "menuDeleteSupplementaryFiles": "Delete Supplementary Files",
-      "menuDeleteBookAllFiles": "Delete Book & All Files",
-      "menuDeleteBook": "Delete Book",
       "navigationPosition": "{{ current }} of {{ total }}",
       "channelMono": "Mono",
       "channelStereo": "Stereo",
@@ -2490,13 +2480,7 @@
         "detachFileHeader": "Detach File",
         "detachFileMessage": "This will detach \"{{ fileName }}\" from this book and create a new standalone book for it. The file will not be deleted.",
         "detachFileCopyMetadata": "Copy metadata to new book",
-        "detachFileBtn": "Detach",
-        "deleteBookMessage": "Are you sure you want to delete \"{{ title }}\"?\n\nThis will permanently remove the book record from your library.\n\nThis action cannot be undone.",
-        "deleteBookAllFilesMessage": "Are you sure you want to delete \"{{ title }}\"?\n\nThis will permanently remove the book record AND all associated files from your filesystem.\n\nThis action cannot be undone.",
-        "deleteEverythingBtn": "Delete Everything",
-        "largeFileMessage": "This file exceeds 25MB. Some email providers may reject large attachments.\n\nDo you want to send it anyway?",
-        "largeFileHeader": "Large File Warning",
-        "sendAnyway": "Send Anyway"
+        "detachFileBtn": "Detach"
       }
     },
     "sidecar": {
@@ -3159,25 +3143,6 @@
       "shelfStatus": {
         "shelved": "Shelved",
         "unshelved": "Unshelved"
-      }
-    },
-    "shelfAssigner": {
-      "title": "Assign Books to Shelves",
-      "descriptionMulti": "Select shelves for {{ count }} book(s)",
-      "descriptionSingle": "Organize \"{{ title }}\" into your shelves",
-      "shelvesAvailable": "{{ count }} shelf(ves) available",
-      "searchPlaceholder": "Search shelves...",
-      "emptyTitle": "No Shelves Available",
-      "emptyDescription": "Create your first shelf to start organizing your books.<br/>Click the button below to get started.",
-      "createShelf": "Create Shelf",
-      "cancelButton": "Cancel",
-      "saveChanges": "Save Changes",
-      "loading": {
-        "updatingShelves": "Updating shelves for {{ count }} book(s)..."
-      },
-      "toast": {
-        "updateSuccessDetail": "Book shelves updated",
-        "updateFailedDetail": "Failed to update book shelves"
       }
     },
     "shelfCreator": {

@@ -89,8 +89,8 @@
                 </h1>
                 <i
                   class="pi lock-icon"
-                  [class]="isMetadataFullyLocked(book?.metadata!) ? 'pi-lock locked' : 'pi-lock-open unlocked'"
-                  [pTooltip]="isMetadataFullyLocked(book?.metadata!) ? t('metadataLocked') : t('metadataUnlocked')"
+                  [class]="metadataLocked() ? 'pi-lock locked' : 'pi-lock-open unlocked'"
+                  [pTooltip]="metadataLocked() ? t('metadataLocked') : t('metadataUnlocked')"
                   tooltipPosition="top"
                 ></i>
               </div>
@@ -327,9 +327,9 @@
               <span class="metadata-key">{{ t('grimmoryProgressLabel') }}</span>
               <span class="metadata-value-group">
                 <app-tag size="3xs" variant="pill" [color]="getProgressColor(progress)">
-                  {{ progress !== null ? progress + '%' : 'N/A' }}
+                  {{ progress !== null ? progress + '%' : '-' }}
                 </app-tag>
-                @if (canResetGrimmoryProgress()) {
+                @if (progress !== null) {
                   <p-button
                     [pTooltip]="t('resetProgress')"
                     tooltipPosition="bottom"
@@ -379,8 +379,8 @@
                     {{ getStatusLabel(selectedReadStatus) }}
                   </app-tag>
                 </span>
-                <i class="pi pi-pencil edit-icon" role="button" tabindex="0" (click)="menu.toggle($event)" (keydown.enter)="menu.toggle($event)"></i>
-                <p-menu #menu [popup]="true" [model]="readStatusMenuItems" />
+                <i class="pi pi-pencil edit-icon" role="button" tabindex="0" [attr.aria-label]="'book.menu.markAs' | transloco" [appMenuTriggerFor]="readStatusMenu.menu()"></i>
+                <app-book-read-status-menu #readStatusMenu [status]="selectedReadStatus" (statusSelected)="updateReadStatus(book, $event)" />
               </span>
             </div>
 
