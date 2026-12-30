@@ -25,7 +25,7 @@
               <app-menu-item
                 [value]="format.id"
                 (selected)="navigation.readBook(currentBook, {bookType: format.bookType})">
-                {{ format.bookType === 'AUDIOBOOK' ? ('book.fieldGroups.audiobook' | transloco) : getDisplayFormat(format) ?? format.bookType }}
+                {{ format.bookType === 'AUDIOBOOK' ? ('book.fieldGroups.audiobook' | transloco) : format.extension?.toUpperCase() ?? format.bookType }}
               </app-menu-item>
               @if (format.bookType === 'EPUB') {
                 <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB', streaming: true})">{{ 'metadata.viewer.menuStreamEpub' | transloco }}</app-menu-item>

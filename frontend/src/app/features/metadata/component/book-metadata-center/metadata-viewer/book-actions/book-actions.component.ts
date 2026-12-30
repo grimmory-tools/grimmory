@@ -19,9 +19,9 @@ import {
   bookContentFiles,
   bookDownloadFiles,
   bookGrimmoryProgress,
+  bookProgressText,
   bookReadAction,
   canAttachToAnotherBook,
-  progressText,
 } from '../../../../../book/data/book-actions';
 import {BookCommandService} from '../../../../../book/data/book-command.service';
 import {type BookDetail} from '../../../../../book/data/book-response.models';
@@ -71,7 +71,6 @@ export class BookActionsComponent {
   readonly book = input.required<BookDetail>();
 
   protected readonly contextMenuRequest = contextMenuRequest;
-  protected readonly getDisplayFormat = getDisplayFormat;
   protected readonly permissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
   protected readonly downloadFiles = computed(() => bookDownloadFiles(this.book(), this.permissions()));
@@ -79,8 +78,8 @@ export class BookActionsComponent {
   protected readonly readIcon = computed(() =>
     (this.readAction() === 'read' ? LucideBookOpen : LucidePlay).icon);
   protected readonly readProgress = computed(() => {
-    const progress = bookGrimmoryProgress(this.book()) ?? 0;
-    return progress < 100 ? progressText(progress) : '';
+    const progress = bookGrimmoryProgress(this.book());
+    return progress && progress < 100 ? bookProgressText(progress) : '';
   });
   protected readonly readFormats = computed(() => {
     const files = bookContentFiles(this.book());

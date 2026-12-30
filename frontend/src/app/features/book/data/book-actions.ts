@@ -94,6 +94,10 @@ export function bookProgressPercentage(
   return progress ?? book.koreaderProgress?.percentage ?? book.koboProgress?.percentage ?? null;
 }
 
+export function bookProgressText(percentage: number | null | undefined): string {
+  return percentage ? `${Math.max(1, Math.round(percentage))}%` : '';
+}
+
 function bookPartlyRead(book: ProgressBook, file: ProgressFile | undefined): boolean {
   const progress = bookGrimmoryProgress(book, file);
   return progress !== null && progress > 0 && progress < 100;
@@ -108,10 +112,6 @@ export function bookReadAction(
     return audiobook ? 'continueListening' : 'continueReading';
   }
   return audiobook ? 'play' : 'read';
-}
-
-export function progressText(percentage: number | null | undefined): string {
-  return percentage ? `${Math.max(1, Math.floor(percentage))}%` : '';
 }
 
 export function bookContentFiles(book: FilesBook): readonly BookFileResponse[] {

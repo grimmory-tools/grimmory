@@ -39,10 +39,10 @@ import {
   bookDownloadFiles,
   bookFurthestGrimmoryProgress,
   bookProgressPercentage,
+  bookProgressText,
   bookReadAction,
   exceedsEmailSizeLimit,
   isMetadataFullyLocked,
-  progressText,
 } from '../../data/book-actions';
 import {
   type BookDetail,
@@ -139,7 +139,7 @@ export class BookMenuComponent {
   protected readonly resetProgress = injectBookProgressReset();
   protected readonly deleteFile = injectBookFileDeletion();
 
-  protected readonly progressText = progressText;
+  protected readonly progressText = bookProgressText;
   protected readonly newTabIcon: LucideIconData = LucideSquareArrowUpRightExit.icon;
   protected readonly permissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
@@ -172,12 +172,12 @@ export class BookMenuComponent {
     return {
       labelKey: `book.readAction.${action}.long`,
       icon: continuing ? undefined : (action === 'read' ? LucideBookOpen : LucidePlay).icon,
-      progress: continuing ? progressText(bookProgressPercentage(book, file)) : '',
+      progress: continuing ? bookProgressText(bookProgressPercentage(book, file)) : '',
     };
   });
   protected readonly grimmoryProgress = computed(() => {
     const book = this.book();
-    return book ? progressText(bookFurthestGrimmoryProgress(book)) : '';
+    return book ? bookProgressText(bookFurthestGrimmoryProgress(book)) : '';
   });
   protected readonly metadataLocked = linkedSignal(() => isMetadataFullyLocked(this.book()?.metadata));
 
