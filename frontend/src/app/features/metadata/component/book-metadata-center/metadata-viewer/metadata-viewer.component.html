@@ -379,7 +379,9 @@
                     {{ getStatusLabel(selectedReadStatus) }}
                   </app-tag>
                 </span>
-                <i class="pi pi-pencil edit-icon" role="button" tabindex="0" [attr.aria-label]="'book.menu.markAs' | transloco" [appMenuTriggerFor]="readStatusMenu.menu()"></i>
+                <button type="button" [attr.aria-label]="'book.menu.markAs' | transloco" [appMenuTriggerFor]="readStatusMenu.menu()">
+                  <i class="pi pi-pencil edit-icon" aria-hidden="true"></i>
+                </button>
                 <app-book-read-status-menu #readStatusMenu [status]="selectedReadStatus" (statusSelected)="updateReadStatus(book, $event)" />
               </span>
             </div>
