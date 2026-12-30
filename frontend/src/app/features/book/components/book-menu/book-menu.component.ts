@@ -42,6 +42,7 @@ import {
   bookReadAction,
   exceedsEmailSizeLimit,
   isMetadataFullyLocked,
+  progressText,
 } from '../../data/book-actions';
 import {
   type BookDetail,
@@ -63,10 +64,6 @@ import {injectBookShelfMembership} from '../shelf-membership-menu/book-shelf-mem
 import {ShelfMembershipMenuComponent} from '../shelf-membership-menu/shelf-membership-menu.component';
 
 type MenuBook = BookSummary | BookDetail;
-
-function progressText(percentage: number | null | undefined): string {
-  return percentage ? `${Math.max(1, Math.round(percentage))}%` : '';
-}
 
 @Component({
   selector: 'app-book-menu',

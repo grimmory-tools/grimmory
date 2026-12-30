@@ -49,6 +49,7 @@ import { AppMenuComponent } from '../menu/app-menu.component';
         [iconPos]="iconPos()"
         (clicked)="clicked.emit($event)">
         <ng-content />
+        <ng-content select="[appButtonSuffix]" ngProjectAs="[appButtonSuffix]" />
       </app-button>
       <app-button
         #menuButton

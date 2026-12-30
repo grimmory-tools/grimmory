@@ -91,45 +91,30 @@ async function mountBookActions(initialBook: BookDetail, permissions: Record<str
 }
 
 describe(BookActionsComponent, () => {
-  it('reads the book in any of its other formats', async () => {
-    const {itemLabels, openMenu, choose, readBook} = await mountBookActions(everyFormat);
+  it('reads the book in any of its formats', async () => {
+    const {buttons, itemLabels, openMenu, choose, readBook} = await mountBookActions(createBook({
+      ...everyFormat,
+      alternativeFormats: [...everyFormat.alternativeFormats ?? [], createFile(5, {bookType: 'AUDIOBOOK', extension: 'm4b'})],
+      epubProgress: {cfi: null, href: null, contentSourceProgressPercent: null, ttsPositionCfi: null, percentage: 43},
+      pdfProgress: {page: 12, percentage: 12},
+    }));
 
+    expect(buttons()[0]).toBe('Continue43%');
     await openMenu('Reading Options');
-    expect(itemLabels('Reading Options')).toEqual(['Streaming Reader', 'PDF']);
-    await choose('Reading Options', 'Streaming Reader');
+    expect(itemLabels('Reading Options')).toEqual(['EPUB', 'EPUB (Streaming)', 'PDF', 'Audiobook']);
+    await choose('Reading Options', 'EPUB (Streaming)');
     await openMenu('Reading Options');
-    await choose('Reading Options', 'PDF');
+    await choose('Reading Options', 'Audiobook');
 
     expect(readBook.mock.calls.map(([, options]) => options as unknown)).toEqual([
-      {streaming: true}, {bookType: 'PDF'},
+      {bookType: 'EPUB', streaming: true}, {bookType: 'AUDIOBOOK'},
     ]);
   });
 
-  it('offers both readers for an alternative EPUB', async () => {
-    const {openMenu, choose, readBook} = await mountBookActions(createBook({
-      primaryFile: createFile(1, {bookType: 'PDF'}),
-      alternativeFormats: [createFile(2, {bookType: 'EPUB'})],
-    }));
+  it('does not offer to continue from progress made outside Grimmory', async () => {
+    const {buttons} = await mountBookActions(createBook({koreaderProgress: {percentage: 43}}));
 
-    for (const reader of ['Standard Reader', 'Streaming Reader']) {
-      await openMenu('Reading Options');
-      await choose('Reading Options', 'EPUB');
-      await choose('EPUB', reader);
-    }
-
-    expect(readBook.mock.calls.map(([, options]) => options as unknown)).toEqual([
-      {bookType: 'EPUB'}, {bookType: 'EPUB', streaming: true},
-    ]);
-  });
-
-  it('names an alternative audiobook rather than showing its format code', async () => {
-    const {itemLabels, openMenu} = await mountBookActions(createBook({
-      primaryFile: createFile(1, {bookType: 'PDF'}),
-      alternativeFormats: [createFile(2, {bookType: 'AUDIOBOOK'})],
-    }));
-
-    await openMenu('Reading Options');
-    expect(itemLabels('Reading Options')).toEqual(['Audiobook']);
+    expect(buttons()[0]).toBe('Read');
   });
 
   it('keeps the open menu in step with the refreshed book', async () => {

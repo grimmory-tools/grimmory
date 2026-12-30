@@ -9,15 +9,19 @@ import {LayoutService} from '../../../../../../shared/layout/layout.service';
 import {AppButtonComponent} from '../../../../../../shared/ui/button/app-button.component';
 import {AppMenuComponent, contextMenuRequest} from '../../../../../../shared/ui/menu/app-menu.component';
 import {AppMenuItemComponent} from '../../../../../../shared/ui/menu/app-menu-item.component';
+import {AppMenuSectionComponent} from '../../../../../../shared/ui/menu/app-menu-section.component';
 import {AppMenuSeparatorComponent} from '../../../../../../shared/ui/menu/app-menu-separator.component';
 import {AppSplitButtonComponent} from '../../../../../../shared/ui/split-button/app-split-button.component';
 import {BookFileLabelComponent} from '../../../../../book/components/book-file-label/book-file-label.component';
 import {BookMenuComponent} from '../../../../../book/components/book-menu/book-menu.component';
 import {
   bookActionPermissions,
+  bookContentFiles,
   bookDownloadFiles,
+  bookGrimmoryProgress,
   bookReadAction,
   canAttachToAnotherBook,
+  progressText,
 } from '../../../../../book/data/book-actions';
 import {BookCommandService} from '../../../../../book/data/book-command.service';
 import {type BookDetail} from '../../../../../book/data/book-response.models';
@@ -40,6 +44,7 @@ import {formatFileSize, getDisplayFormat} from '../book-file-display';
     AppButtonComponent,
     AppMenuComponent,
     AppMenuItemComponent,
+    AppMenuSectionComponent,
     AppMenuSeparatorComponent,
     AppSplitButtonComponent,
     BookFileLabelComponent,
@@ -66,17 +71,20 @@ export class BookActionsComponent {
   readonly book = input.required<BookDetail>();
 
   protected readonly contextMenuRequest = contextMenuRequest;
+  protected readonly getDisplayFormat = getDisplayFormat;
   protected readonly permissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
   protected readonly downloadFiles = computed(() => bookDownloadFiles(this.book(), this.permissions()));
   protected readonly readAction = computed(() => bookReadAction(this.book()));
   protected readonly readIcon = computed(() =>
     (this.readAction() === 'read' ? LucideBookOpen : LucidePlay).icon);
-  protected readonly streamable = computed(() => this.book().primaryFile?.bookType === 'EPUB');
-  protected readonly otherFormats = computed(() => {
-    const {primaryFile, alternativeFormats} = this.book();
-    const formats = (alternativeFormats ?? []).flatMap(file => file.bookType ?? []);
-    return [...new Set(formats)].filter(format => format !== primaryFile?.bookType);
+  protected readonly readProgress = computed(() => {
+    const progress = bookGrimmoryProgress(this.book()) ?? 0;
+    return progress < 100 ? progressText(progress) : '';
+  });
+  protected readonly readFormats = computed(() => {
+    const files = bookContentFiles(this.book());
+    return files.filter((file, index) => files.findIndex(({bookType}) => bookType === file.bookType) === index);
   });
   protected readonly downloadLabel = computed(() => {
     const [file] = this.downloadFiles();

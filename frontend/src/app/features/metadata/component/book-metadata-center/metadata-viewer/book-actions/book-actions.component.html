@@ -5,7 +5,7 @@
   @if (currentBook.primaryFile) {
     @let readLabel = 'book.readAction.' + readAction() + '.short' | transloco;
     <div class="md:mr-0.5 md:border-r md:border-border md:pr-2">
-      @if (streamable() || otherFormats().length > 0) {
+      @if (readFormats().length > 1 || currentBook.primaryFile.bookType === 'EPUB') {
         <app-split-button
           tone="primary"
           variant="solid"
@@ -13,18 +13,22 @@
           [menuAriaLabel]="'metadata.viewer.readingOptions' | transloco"
           (clicked)="navigation.readBook(currentBook)">
           <svg [lucideIcon]="readIcon()" aria-hidden="true"></svg>
+          <span appButtonSuffix class="text-xs tabular-nums opacity-80 empty:hidden">{{ readProgress() }}</span>
           <app-menu [ariaLabel]="'metadata.viewer.readingOptions' | transloco">
-            @if (streamable()) {
-              <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {streaming: true})">{{ 'metadata.viewer.menuStreamingReader' | transloco }}</app-menu-item>
-              @if (otherFormats().length > 0) {
+            @for (format of readFormats(); track format.id) {
+              @if ($index === 1) {
                 <app-menu-separator />
               }
-            }
-            @for (format of otherFormats(); track format) {
-              @if (format === 'EPUB') {
-                <app-menu-item [value]="format" [submenu]="epubMenu">{{ format }}</app-menu-item>
-              } @else {
-                <app-menu-item [value]="format" (selected)="navigation.readBook(currentBook, {bookType: format})">{{ format === 'AUDIOBOOK' ? ('book.fieldGroups.audiobook' | transloco) : format }}</app-menu-item>
+              @if ($count > 1 && $index < 2) {
+                <app-menu-section>{{ ($first ? 'metadata.viewer.menuDefaultFormat' : 'metadata.tabs.alternativeFormats') | transloco }}</app-menu-section>
+              }
+              <app-menu-item
+                [value]="format.id"
+                (selected)="navigation.readBook(currentBook, {bookType: format.bookType})">
+                {{ format.bookType === 'AUDIOBOOK' ? ('book.fieldGroups.audiobook' | transloco) : getDisplayFormat(format) ?? format.bookType }}
+              </app-menu-item>
+              @if (format.bookType === 'EPUB') {
+                <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB', streaming: true})">{{ 'metadata.viewer.menuStreamEpub' | transloco }}</app-menu-item>
               }
             }
           </app-menu>
@@ -32,6 +36,7 @@
       } @else {
         <app-button tone="primary" variant="solid" [label]="readLabel" (clicked)="navigation.readBook(currentBook)">
           <svg [lucideIcon]="readIcon()" aria-hidden="true"></svg>
+          <span appButtonSuffix class="text-xs tabular-nums opacity-80 empty:hidden">{{ readProgress() }}</span>
         </app-button>
       }
     </div>
@@ -83,11 +88,6 @@
     <svg lucideEllipsis aria-hidden="true"></svg>
   </app-button>
 </div>
-
-<app-menu #epubMenu="ngMenu" ariaLabel="EPUB">
-  <app-menu-item value="standard" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB'})">{{ 'metadata.viewer.menuStandardReader' | transloco }}</app-menu-item>
-  <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB', streaming: true})">{{ 'metadata.viewer.menuStreamingReader' | transloco }}</app-menu-item>
-</app-menu>
 
 <app-book-menu
   #bookMenu
