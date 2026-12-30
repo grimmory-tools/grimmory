@@ -79,7 +79,7 @@ export class BookDialogHelperService {
     });
   }
 
-  async openMetadataRefreshDialog(bookIds: Set<number>): Promise<DynamicDialogRef | null> {
+  async openMetadataRefreshDialog(bookIds: Iterable<number>): Promise<DynamicDialogRef | null> {
     return this.openMetadataRefreshDialogWithContext({
       metadataRefreshType: MetadataRefreshType.BOOKS,
       bookIds: Array.from(bookIds)
@@ -127,7 +127,7 @@ export class BookDialogHelperService {
     });
   }
 
-  async openFileMoverDialog(bookIds: Set<number>): Promise<DynamicDialogRef | null> {
+  async openFileMoverDialog(bookIds: Iterable<number>): Promise<DynamicDialogRef | null> {
     return this.dialogLauncherService.launchLazyDialog(async () => {
       const {FileMoverComponent} = await import('../../../shared/components/file-mover/file-mover-component');
       return this.openDialog(FileMoverComponent, {

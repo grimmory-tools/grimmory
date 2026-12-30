@@ -31,14 +31,14 @@ import {MetadataSourceCommandService} from '../../../metadata/sources/metadata-s
 import {BookCommandService} from '../../data/book-command.service';
 import {type UpdateShelfMembershipVariables} from '../../../shelf/data/shelf-command.models';
 import {ShelfCommandService} from '../../../shelf/data/shelf-command.service';
-import {type BookProgressSource} from '../../data/book-command.models';
 import {
   bookActionPermissions,
-  bookContentFiles,
+  bookAllFiles,
   bookCoverTargets,
+  bookDownloadFiles,
+  bookFurthestGrimmoryProgress,
   bookProgressPercentage,
   bookReadAction,
-  type BookReadAction,
   exceedsEmailSizeLimit,
 } from '../../data/book-actions';
 import {
@@ -57,17 +57,11 @@ import {injectBookProgressReset} from '../book-progress-reset';
 import {BookReadStatusMenuComponent} from '../book-read-status-menu/book-read-status-menu.component';
 import {injectBookShelfMembership} from '../shelf-membership-menu/book-shelf-membership';
 import {ShelfMembershipMenuComponent} from '../shelf-membership-menu/shelf-membership-menu.component';
-import {
-  bookFileLabelParts,
-  type BookFileLabelParts,
-} from './book-menu-file-label';
+import {bookFileLabelParts} from './book-menu-file-label';
 
-const BOOK_MENU_READ_ACTION_LABEL_KEYS: Readonly<Record<BookReadAction, string>> = {
-  read: 'book.readAction.read.long',
-  continueReading: 'book.readAction.continueReading.long',
-  play: 'book.readAction.play.long',
-  continueListening: 'book.readAction.continueListening.long',
-};
+function progressText(percentage: number | null | undefined): string {
+  return percentage ? `${Math.max(1, Math.round(percentage))}%` : '';
+}
 
 @Component({
   selector: 'app-book-menu',
@@ -89,24 +83,23 @@ const BOOK_MENU_READ_ACTION_LABEL_KEYS: Readonly<Record<BookReadAction, string>>
 export class BookMenuComponent {
   private readonly userService = inject(UserService);
   private readonly appSettingsService = inject(AppSettingsService);
-  private readonly bookFiles = inject(BookFileService);
-  private readonly bookNavigation = inject(BookNavigationService);
-  private readonly dialogHelper = inject(BookDialogHelperService);
   private readonly metadataSourceCommands = inject(MetadataSourceCommandService);
   private readonly bookCommands = inject(BookCommandService);
   private readonly shelfCommands = inject(ShelfCommandService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly transloco = inject(TranslocoService);
   private readonly router = inject(Router);
+  protected readonly bookFiles = inject(BookFileService);
+  protected readonly navigation = inject(BookNavigationService);
+  protected readonly dialogs = inject(BookDialogHelperService);
+
   readonly books = input<readonly BookSummary[]>([]);
   readonly openInNewTab = input(false, {transform: booleanAttribute});
-
   readonly deleted = output<readonly number[]>();
 
   private readonly rootMenu = viewChild.required(AppMenuComponent);
-  private readonly bookSnapshot = signal<BookSummary | null>(null);
-  private readonly fileSnapshot = signal<BookFileResponse | undefined>(undefined);
-  private readonly openMenuBookId = signal<number | null>(null);
+  private readonly target = signal<{book: BookSummary; file?: BookFileResponse} | null>(null);
+  protected readonly openMenuBookId = signal<number | null>(null);
   readonly openBookId = this.openMenuBookId.asReadonly();
 
   private readonly shelfMembershipMutation = injectMutation(() => {
@@ -114,189 +107,116 @@ export class BookMenuComponent {
       this.shelfCommands.updateMembership(), legacyBookCachePatches.shelfMembership);
     return {
       ...options,
-      onSuccess: async (data, variables, onMutateResult, context) => {
-        await options.onSuccess?.(data, variables, onMutateResult, context);
-        this.updateShelfSnapshot(data);
+      onSuccess: async (books, ...rest) => {
+        await options.onSuccess?.(books, ...rest);
+        this.showConfirmedShelves(books);
       },
     } satisfies typeof options;
   });
   private readonly readStatusMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setReadStatus(), legacyBookCachePatches.readStatus));
-  private readonly refreshMetadataMutation = injectMutation(() => this.metadataSourceCommands.refreshMetadata());
   private readonly deleteBooksMutation = injectMutation(() => {
     const options = withLegacyBookCache(
       this.bookCommands.deleteBooks(), legacyBookCachePatches.deleteBooks);
     return {
       ...options,
-      onSuccess: async (data, variables, onMutateResult, context) => {
-        await options.onSuccess?.(data, variables, onMutateResult, context);
-        this.deleted.emit(data.removedBookIds);
+      onSuccess: async (result, ...rest) => {
+        await options.onSuccess?.(result, ...rest);
+        this.deleted.emit(result.removedBookIds);
       },
     } satisfies typeof options;
   });
-  private readonly deleteFile = injectBookFileDeletion();
   private readonly quickSendMutation = injectMutation(() => this.bookCommands.quickSend());
-  private readonly metadataLocksMutation = injectMutation(() => {
-    const options = withLegacyBookCache(
-      this.bookCommands.setAllMetadataLocks(), legacyBookCachePatches.metadataAllLocks);
-    return {
-      ...options,
-      onError: async (error, variables, onMutateResult, context) => {
-        await options.onError?.(error, variables, onMutateResult, context);
-        this.metadataLocked.set(this.book()?.metadata?.allMetadataLocked ?? false);
-      },
-    } satisfies typeof options;
-  });
-  private readonly resetProgress = injectBookProgressReset();
   private readonly regenerateCoverMutation = injectMutation(() => this.bookCommands.regenerateCover());
   private readonly generateCoverMutation = injectMutation(() => this.bookCommands.generateCover());
+  protected readonly refreshMetadataMutation = injectMutation(() => this.metadataSourceCommands.refreshMetadata());
+  protected readonly metadataLocksMutation = injectMutation(() => withLegacyBookCache(
+    this.bookCommands.setAllMetadataLocks(), legacyBookCachePatches.metadataAllLocks));
+  protected readonly resetProgress = injectBookProgressReset();
+  protected readonly deleteFile = injectBookFileDeletion();
 
-  protected readonly book = computed<BookSummary | null>(() => {
-    const snapshot = this.bookSnapshot();
-    if (!snapshot) {
-      return null;
-    }
-    return this.books().find(book => book.id === snapshot.id) ?? snapshot;
-  });
-  protected readonly actionPermissions = computed(() =>
+  protected readonly progressText = progressText;
+  protected readonly fileLabelParts = bookFileLabelParts;
+  protected readonly newTabIcon: LucideIconData = LucideSquareArrowUpRightExit.icon;
+  protected readonly permissions = computed(() =>
     bookActionPermissions(this.userService.currentUser()?.permissions));
+  protected readonly canOrganizeFile = computed(() =>
+    this.permissions().canOrganizeFiles && this.appSettingsService.appSettings()?.diskType === 'LOCAL');
+
+  protected readonly book = computed(() => {
+    const opened = this.target()?.book;
+    return this.books().find(book => book.id === opened?.id) ?? opened ?? null;
+  });
+  protected readonly files = computed(() => {
+    const book = this.book();
+    return book ? bookAllFiles(book) : [];
+  });
+  protected readonly downloadFiles = computed(() => {
+    const book = this.book();
+    return book ? bookDownloadFiles(book, this.permissions()) : [];
+  });
   protected readonly shelves = injectBookShelfMembership(() => {
     const book = this.book();
     return book ? [book] : [];
   });
-  private readonly shownFile = computed(() => this.fileSnapshot() ?? this.book()?.primaryFile);
-  protected readonly readable = computed(() => this.shownFile() != null);
-  private readonly readAction = computed(() => {
+  protected readonly shownFile = computed(() => this.target()?.file ?? this.book()?.primaryFile);
+  protected readonly readItem = computed(() => {
     const book = this.book();
-    return book ? bookReadAction(book, this.shownFile()) : null;
+    const file = this.shownFile();
+    if (!book || !file) return null;
+    const action = bookReadAction(book, file);
+    const continuing = action === 'continueReading' || action === 'continueListening';
+    return {
+      labelKey: `book.readAction.${action}.long`,
+      icon: continuing ? undefined : (action === 'read' ? LucideBookOpen : LucidePlay).icon,
+      progress: continuing ? progressText(bookProgressPercentage(book, file)) : '',
+    };
   });
-  protected readonly readLabelKey = computed(() => {
-    const action = this.readAction();
-    return action ? BOOK_MENU_READ_ACTION_LABEL_KEYS[action] : null;
-  });
-  protected readonly readProgress = computed(() => {
+  protected readonly grimmoryProgress = computed(() => {
     const book = this.book();
-    const action = this.readAction();
-    if (!book || (action !== 'continueReading' && action !== 'continueListening')) {
-      return '';
-    }
-    return `${Math.max(1, Math.round(bookProgressPercentage(book, this.shownFile()) ?? 0))}%`;
+    return book ? progressText(bookFurthestGrimmoryProgress(book)) : '';
   });
-  protected readonly readIcon = computed<LucideIconData | undefined>(() => {
-    switch (this.readAction()) {
-      case 'read':
-        return LucideBookOpen.icon;
-      case 'play':
-        return LucidePlay.icon;
-      case 'continueReading':
-      case 'continueListening':
-      case null:
-        return undefined;
-    }
-  });
-  protected readonly newTabIcon: LucideIconData = LucideSquareArrowUpRightExit.icon;
-  protected readonly digital = computed(() => {
-    const book = this.book();
-    return book != null && bookContentFiles(book).length > 0;
-  });
-  protected readonly quickSendAvailable = computed(() => this.book()?.primaryFile != null);
-  protected readonly additionalFiles = computed(() => {
-    const book = this.book();
-    return book
-      ? [...(book.alternativeFormats ?? []), ...(book.supplementaryFiles ?? [])]
-      : [];
-  });
-  protected readonly canOrganizeFile = computed(() =>
-    this.actionPermissions().canOrganizeFiles
-      && this.appSettingsService.appSettings()?.diskType === 'LOCAL');
-  protected readonly hasMetadataActions = computed(() => {
-    const permissions = this.actionPermissions();
-    return permissions.canEditMetadata || permissions.canLockUnlockMetadata;
-  });
-  protected readonly metadataLocked = linkedSignal(
-    () => this.book()?.metadata?.allMetadataLocked ?? false,
-  );
-  protected readonly metadataLockPending = computed(() => this.metadataLocksMutation.isPending());
+  protected readonly metadataLocked = linkedSignal(() => this.book()?.metadata?.allMetadataLocked ?? false);
 
   openFor(book: BookSummary, request: ContextMenuRequest, file?: BookFileResponse): void {
-    if (!request.contextmenu && this.openMenuBookId() === book.id) {
+    if (!request.contextmenu && this.openBookId() === book.id) {
       this.rootMenu().close();
       return;
     }
-    this.bookSnapshot.set(book);
-    this.fileSnapshot.set(file);
+    this.target.set({book, file});
     this.openMenuBookId.set(book.id);
     this.rootMenu().openFrom(request);
   }
 
-  close(): void {
-    this.rootMenu().close();
-  }
-
-  protected fileLabelParts(file: BookFileResponse): BookFileLabelParts {
-    return bookFileLabelParts(file);
-  }
-
-  protected clearOpenBook(): void {
-    this.openMenuBookId.set(null);
-  }
-
-  protected onRead(): void {
-    this.bookNavigation.readBook(this.book()!, {bookType: this.shownFile()?.bookType});
-  }
-
-  protected onShelvesChange(change: Omit<UpdateShelfMembershipVariables, 'bookIds'>): void {
+  protected updateShelves(change: Omit<UpdateShelfMembershipVariables, 'bookIds'>): void {
     this.shelfMembershipMutation.mutate({bookIds: [this.book()!.id], ...change});
   }
 
-  protected onSetReadStatus(status: BookReadStatus): void {
+  protected setReadStatus(status: BookReadStatus): void {
     this.readStatusMutation.mutate({bookIds: [this.book()!.id], status});
   }
 
-  protected onResetProgress(source: BookProgressSource): void {
-    this.resetProgress(this.book()!, source);
+  protected setMetadataLock(book: BookSummary, locked: boolean): void {
+    this.metadataLocksMutation.mutate({bookIds: [book.id], locked}, {
+      onError: () => this.metadataLocked.set(this.book()?.metadata?.allMetadataLocked ?? false),
+    });
   }
 
-  protected onOrganizeFile(): void {
-    void this.dialogHelper.openFileMoverDialog(new Set([this.book()!.id]));
+  protected openMetadataTab(book: BookSummary, tab: 'edit' | 'match'): void {
+    void this.router.navigate(['/book', book.id], {queryParams: {tab}});
   }
 
-  protected onSearchMetadata(): void {
-    this.router.navigate(['/book', this.book()!.id], {queryParams: {tab: 'match'}});
-  }
-
-  protected onFetchMetadata(): void {
-    this.refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [this.book()!.id]});
-  }
-
-  protected onFetchMetadataWithOptions(): void {
-    void this.dialogHelper.openMetadataRefreshDialog(new Set([this.book()!.id]));
-  }
-
-  protected onEditMetadata(): void {
-    this.router.navigate(['/book', this.book()!.id], {queryParams: {tab: 'edit'}});
-  }
-
-  protected onChangeCovers(kind: 'regenerate' | 'generate'): void {
-    const book = this.book()!;
+  protected changeCovers(book: BookSummary, kind: 'regenerate' | 'generate'): void {
     const mutation = kind === 'regenerate' ? this.regenerateCoverMutation : this.generateCoverMutation;
     for (const target of bookCoverTargets(book, kind)) {
       mutation.mutate({bookId: book.id, target});
     }
   }
 
-  protected onMetadataLockChange(locked: boolean): void {
-    this.metadataLocksMutation.mutate({bookIds: [this.book()!.id], locked});
-  }
-
-  protected onDownload(file?: BookFileResponse): void {
-    this.bookFiles.downloadFile(this.book()!, file);
-  }
-
-  protected onQuickSend(): void {
-    const book = this.book()!;
+  protected quickSend(book: BookSummary): void {
+    const send = () => this.quickSendMutation.mutate({bookId: book.id});
     if (!exceedsEmailSizeLimit(book.primaryFile)) {
-      this.quickSend(book.id);
+      send();
       return;
     }
     this.confirmationService.confirm({
@@ -307,22 +227,14 @@ export class BookMenuComponent {
       rejectLabel: this.transloco.translate('common.cancel'),
       acceptButtonProps: {severity: 'warn'},
       rejectButtonProps: {severity: 'secondary'},
-      accept: () => this.quickSend(book.id),
+      accept: send,
     });
   }
 
-  protected onCustomSend(): void {
-    void this.dialogHelper.openCustomSendDialog(this.book()!);
-  }
-
-  protected onDeleteRequested(): void {
-    const book = this.book()!;
+  protected deleteBook(book: BookSummary): void {
     this.confirmationService.confirm({
-      message: this.transloco.translate('book.menu.confirm.deleteBookMessage', {title: book.metadata?.title}),
-      header: this.transloco.translate('book.menu.confirm.deleteBookHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptIcon: 'pi pi-trash',
-      rejectIcon: 'pi pi-times',
+      header: this.transloco.translate('book.menu.confirmDelete.bookHeader'),
+      message: this.transloco.translate('book.menu.confirmDelete.bookMessage', {title: book.metadata?.title}),
       acceptLabel: this.transloco.translate('common.delete'),
       rejectLabel: this.transloco.translate('common.cancel'),
       acceptButtonStyleClass: 'p-button-danger',
@@ -331,19 +243,10 @@ export class BookMenuComponent {
     });
   }
 
-  protected onDeleteFileRequested(file: BookFileResponse): void {
-    this.deleteFile(file);
-  }
-
-  private quickSend(bookId: number): void {
-    this.quickSendMutation.mutate({bookId});
-  }
-
-  private updateShelfSnapshot(books: readonly BookDetail[]): void {
-    const snapshot = this.bookSnapshot();
-    const updated = books.find(book => book.id === snapshot?.id);
-    if (snapshot && updated) {
-      this.bookSnapshot.set({...snapshot, shelves: updated.shelves});
-    }
+  private showConfirmedShelves(books: readonly BookDetail[]): void {
+    this.target.update(target => {
+      const updated = books.find(book => book.id === target?.book.id);
+      return target && updated ? {...target, book: {...target.book, shelves: updated.shelves}} : target;
+    });
   }
 }

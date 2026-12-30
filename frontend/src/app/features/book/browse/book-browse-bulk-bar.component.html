@@ -83,13 +83,13 @@
     @if (bulkPermissions().canCustomFetchMetadata) {
       <app-menu-item value="fetch-metadata-with-options" [disabled]="isResolving()" (selected)="commands.fetchMetadataWithOptions()">{{ 'book.menu.fetchMetadataWithOptions' | transloco }}</app-menu-item>
     }
-    <app-menu-separator [class]="autoSeparatorClass" />
+    <app-menu-separator />
     @if (bulkPermissions().canLockUnlockMetadata) {
       <app-menu-item value="lock-metadata" [disabled]="isResolving()" (selected)="commands.setMetadataLocks(true)">{{ 'common.lockAll' | transloco }}</app-menu-item>
       <app-menu-item value="unlock-metadata" [disabled]="isResolving()" (selected)="commands.setMetadataLocks(false)">{{ 'common.unlockAll' | transloco }}</app-menu-item>
       <app-menu-item value="lock-unlock-metadata" [disabled]="isResolving()" (selected)="commands.lockUnlockMetadata()">{{ 'browse.bulk.lockUnlockMetadata' | transloco }}</app-menu-item>
     }
-    <app-menu-separator [class]="autoSeparatorClass" />
+    <app-menu-separator />
     @if (bulkPermissions().canRegenerateCover) {
       <app-menu-item value="restore-cover" [disabled]="isResolving()" (selected)="commands.changeCovers('regenerate')">{{ 'book.menu.restoreCover' | transloco }}</app-menu-item>
       <app-menu-item value="generate-cover" [disabled]="isResolving()" (selected)="commands.changeCovers('generate')">{{ 'book.menu.generateCover' | transloco }}</app-menu-item>
@@ -109,14 +109,14 @@
     @if (overflowed().has('metadata')) {
       <app-menu-item value="metadata" [disabled]="isResolving()" [submenu]="bulkMetadataMenu.menu">{{ 'common.metadata' | transloco }}</app-menu-item>
     }
-    <app-menu-separator [class]="autoSeparatorClass" />
+    <app-menu-separator />
     @if (bulkPermissions().canResetGrimmoryProgress) {
       <app-menu-item value="reset-grimmory-progress" [disabled]="isResolving()" (selected)="commands.resetProgress('GRIMMORY')">{{ 'book.menu.resetGrimmoryProgress' | transloco }}</app-menu-item>
     }
     @if (bulkPermissions().canResetKoreaderProgress) {
       <app-menu-item value="reset-koreader-progress" [disabled]="isResolving()" (selected)="commands.resetProgress('KOREADER')">{{ 'book.menu.resetKoreaderProgress' | transloco }}</app-menu-item>
     }
-    <app-menu-separator [class]="autoSeparatorClass" />
+    <app-menu-separator />
     @if (bulkPermissions().canOrganizeFiles) {
       <app-menu-item value="organize-files" [disabled]="isResolving()" (selected)="commands.organizeFiles()">{{ 'browse.bulk.organizeFiles' | transloco }}</app-menu-item>
     }
@@ -125,7 +125,7 @@
         {{ 'book.fileAttacher.attachFilesBulk' | transloco }}
       </app-menu-item>
     }
-    <app-menu-separator [class]="autoSeparatorClass" />
+    <app-menu-separator />
     @if (overflowed().has('delete')) {
       <app-menu-item value="delete" variant="destructive" [loading]="bulkDeleting()" [disabled]="isResolving()" (selected)="commands.delete()">
         {{ 'common.delete' | transloco }}

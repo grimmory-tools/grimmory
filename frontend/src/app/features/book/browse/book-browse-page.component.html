@@ -33,10 +33,7 @@
       (mobileSelectToggle)="page.toggleMobileSelect()" />
   </ng-template>
 
-  <app-book-menu
-    openInNewTab
-    [books]="books()"
-    (deleted)="page.selection.pruneDeleted($event)" />
+  <app-book-menu openInNewTab [books]="books()" (deleted)="page.selection.pruneDeleted($event)" />
 
   <app-book-browse-bulk-bar
     [selection]="page.selection"

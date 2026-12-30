@@ -1,51 +1,56 @@
-<app-menu [ariaLabel]="'book.menu.label' | transloco" (closed)="clearOpenBook()">
-  @if (readable() && readLabelKey(); as labelKey) {
-    <app-menu-item value="read" [trailingIcon]="readIcon()" [trailingText]="readProgress()" (selected)="onRead()">{{ labelKey | transloco }}</app-menu-item>
-    <app-menu-separator />
-  }
-  @if (openInNewTab() && book(); as menuBook) {
-    <app-menu-item value="open-details-new-tab" [link]="['/book', menuBook.id]" target="_blank" [trailingIcon]="newTabIcon">{{ 'common.openInNewTab' | transloco }}</app-menu-item>
-    <app-menu-separator />
-  }
-  <app-menu-item value="add-to-shelf" [submenu]="shelfMenu.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
-  <app-menu-item value="mark-as" [submenu]="markAsMenu.ariaMenu()">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
-  @if (actionPermissions().canEmailBook && digital()) {
-    <app-menu-item value="send" [submenu]="sendMenu">{{ 'book.menu.send' | transloco }}</app-menu-item>
-  }
-  @if (actionPermissions().canDownload && digital()) {
-    @if (additionalFiles().length > 0) {
-      <app-menu-item value="download" [submenu]="downloadMenu">{{ 'book.menu.download' | transloco }}</app-menu-item>
-    } @else {
-      <app-menu-item value="download" (selected)="onDownload()">{{ 'book.menu.download' | transloco }}</app-menu-item>
+<app-menu [ariaLabel]="'book.menu.label' | transloco" (closed)="openMenuBookId.set(null)">
+  @if (book(); as book) {
+    @if (readItem(); as read) {
+      <app-menu-item value="read" [trailingIcon]="read.icon" [trailingText]="read.progress" (selected)="navigation.readBook(book, {bookType: shownFile()?.bookType})">{{ read.labelKey | transloco }}</app-menu-item>
+      <app-menu-separator />
     }
-  }
-  @if (hasMetadataActions()) {
-    <app-menu-item value="metadata" [submenu]="metadataMenu">{{ 'common.metadata' | transloco }}</app-menu-item>
-  }
-  <app-menu-item value="more" [submenu]="moreMenu">{{ 'book.menu.more' | transloco }}</app-menu-item>
-  @if (actionPermissions().canDeleteBook) {
+    @if (openInNewTab()) {
+      <app-menu-item value="open-details-new-tab" [link]="['/book', book.id]" target="_blank" [trailingIcon]="newTabIcon">{{ 'common.openInNewTab' | transloco }}</app-menu-item>
+      <app-menu-separator />
+    }
+    <app-menu-item value="add-to-shelf" [submenu]="shelfMenu.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
+    <app-menu-item value="mark-as" [submenu]="markAsMenu.ariaMenu()">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
     <app-menu-separator />
-    @if (additionalFiles().length > 0) {
-      <app-menu-item value="delete" variant="destructive" [submenu]="deleteMenu">{{ 'common.delete' | transloco }}</app-menu-item>
-    } @else {
-      <app-menu-item value="delete" variant="destructive" (selected)="onDeleteRequested()">{{ 'common.delete' | transloco }}</app-menu-item>
+    @if (permissions().canEmailBook && book.primaryFile) {
+      <app-menu-item value="send" [submenu]="sendMenu">{{ 'book.menu.send' | transloco }}</app-menu-item>
+    }
+    @if (downloadFiles().length > 1) {
+      <app-menu-item value="download" [submenu]="downloadMenu">{{ 'book.menu.download' | transloco }}</app-menu-item>
+    } @else if (downloadFiles()[0]; as file) {
+      <app-menu-item value="download" (selected)="bookFiles.downloadFile(book, file)">{{ 'book.menu.download' | transloco }}</app-menu-item>
+    }
+    @if (permissions().canEditMetadata || permissions().canLockUnlockMetadata) {
+      <app-menu-item value="metadata" [submenu]="metadataMenu">{{ 'common.metadata' | transloco }}</app-menu-item>
+    }
+    @if (canOrganizeFile()) {
+      <app-menu-item value="organize-file" (selected)="dialogs.openFileMoverDialog([book.id])">{{ 'book.menu.organizeFile' | transloco }}</app-menu-item>
+    }
+    <app-menu-separator />
+    <app-menu-item value="reset-progress" [submenu]="resetProgressMenu">{{ 'book.menu.resetProgress' | transloco }}</app-menu-item>
+    @if (permissions().canDeleteBook) {
+      @if (files().length > 0) {
+        <app-menu-item value="delete" variant="destructive" [submenu]="deleteMenu">{{ 'common.delete' | transloco }}</app-menu-item>
+      } @else {
+        <app-menu-item value="delete" variant="destructive" (selected)="deleteBook(book)">{{ 'common.delete' | transloco }}</app-menu-item>
+      }
     }
   }
 </app-menu>
 
-<app-shelf-membership-menu
-  #shelfMenu
-  [shelves]="shelves()"
-  (membershipChange)="onShelvesChange($event)" />
+<app-shelf-membership-menu #shelfMenu [shelves]="shelves()" (membershipChange)="updateShelves($event)" />
 
-<app-book-read-status-menu #markAsMenu [status]="book()?.readStatus ?? null" (statusSelected)="onSetReadStatus($event)" />
+<app-book-read-status-menu #markAsMenu [status]="book()?.readStatus ?? null" (statusSelected)="setReadStatus($event)" />
 
-<app-menu #moreMenu="ngMenu" [ariaLabel]="'book.menu.more' | transloco">
-  @if (canOrganizeFile()) {
-    <app-menu-item value="organize-file" (selected)="onOrganizeFile()">{{ 'book.menu.organizeFile' | transloco }}</app-menu-item>
+<app-menu #resetProgressMenu="ngMenu" [ariaLabel]="'book.menu.resetProgress' | transloco">
+  @if (book(); as book) {
+    <app-menu-item value="reset-grimmory-progress" [trailingText]="grimmoryProgress()" (selected)="resetProgress(book, 'GRIMMORY')">{{ 'book.menu.progressSource.grimmory' | transloco }}</app-menu-item>
+    @if (book.koreaderProgress) {
+      <app-menu-item value="reset-koreader-progress" [trailingText]="progressText(book.koreaderProgress.percentage)" (selected)="resetProgress(book, 'KOREADER')">{{ 'book.menu.progressSource.koreader' | transloco }}</app-menu-item>
+    }
+    @if (book.koboProgress) {
+      <app-menu-item value="reset-kobo-progress" [trailingText]="progressText(book.koboProgress.percentage)" (selected)="resetProgress(book, 'KOBO')">{{ 'book.menu.progressSource.kobo' | transloco }}</app-menu-item>
+    }
   }
-  <app-menu-item value="reset-grimmory-progress" (selected)="onResetProgress('GRIMMORY')">{{ 'book.menu.resetGrimmoryProgress' | transloco }}</app-menu-item>
-  <app-menu-item value="reset-koreader-progress" (selected)="onResetProgress('KOREADER')">{{ 'book.menu.resetKoreaderProgress' | transloco }}</app-menu-item>
 </app-menu>
 
 <ng-template #fileLabel let-file>
@@ -57,59 +62,57 @@
 </ng-template>
 
 <app-menu #downloadMenu="ngMenu" [ariaLabel]="'book.menu.download' | transloco">
-  @if (book()?.primaryFile; as primaryFile) {
-    <app-menu-item value="download-primary-file" (selected)="onDownload()">
-      <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: primaryFile}" />
-    </app-menu-item>
-    <app-menu-separator />
-  }
-  @for (file of additionalFiles(); track file.id) {
-    <app-menu-item [value]="'download-file-' + file.id" (selected)="onDownload(file)">
-      <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
-    </app-menu-item>
+  @if (book(); as book) {
+    @for (file of downloadFiles(); track file.id) {
+      <app-menu-item [value]="file.id" (selected)="bookFiles.downloadFile(book, file)">
+        <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
+      </app-menu-item>
+    }
   }
 </app-menu>
 
 <app-menu #deleteMenu="ngMenu" [ariaLabel]="'common.delete' | transloco">
-  <app-menu-item value="delete-entire-book" variant="destructive" (selected)="onDeleteRequested()">{{ 'book.menu.deleteEntireBook' | transloco }}</app-menu-item>
-  <app-menu-separator />
-  @for (file of additionalFiles(); track file.id) {
-    <app-menu-item [value]="'delete-file-' + file.id" variant="destructive" (selected)="onDeleteFileRequested(file)">
-      <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
-    </app-menu-item>
+  @if (book(); as book) {
+    <app-menu-item value="delete-entire-book" variant="destructive" (selected)="deleteBook(book)">{{ 'book.menu.deleteEntireBook' | transloco }}</app-menu-item>
+    <app-menu-separator />
+    @for (file of files(); track file.id) {
+      <app-menu-item [value]="file.id" variant="destructive" (selected)="deleteFile(file)">
+        <ng-container [ngTemplateOutlet]="fileLabel" [ngTemplateOutletContext]="{$implicit: file}" />
+      </app-menu-item>
+    }
   }
 </app-menu>
 
 <app-menu #sendMenu="ngMenu" [ariaLabel]="'book.menu.send' | transloco">
-  @if (quickSendAvailable()) {
-    <app-menu-item value="quick-send" (selected)="onQuickSend()">{{ 'book.menu.quickSend' | transloco }}</app-menu-item>
+  @if (book(); as book) {
+    <app-menu-item value="quick-send" (selected)="quickSend(book)">{{ 'book.menu.quickSend' | transloco }}</app-menu-item>
+    <app-menu-item value="custom-send" (selected)="dialogs.openCustomSendDialog(book)">{{ 'book.menu.customSend' | transloco }}</app-menu-item>
   }
-  <app-menu-item value="custom-send" (selected)="onCustomSend()">{{ 'book.menu.customSend' | transloco }}</app-menu-item>
 </app-menu>
 
 <app-menu #metadataMenu="ngMenu" [ariaLabel]="'common.metadata' | transloco">
-  @if (actionPermissions().canEditMetadata) {
-    <app-menu-item value="edit-metadata" (selected)="onEditMetadata()">{{ 'book.menu.editMetadata' | transloco }}</app-menu-item>
-    <app-menu-separator />
-    <app-menu-item value="refresh-metadata" (selected)="onFetchMetadata()">{{ 'book.menu.fetchMetadata' | transloco }}</app-menu-item>
-    <app-menu-item value="refresh-metadata-with-options" (selected)="onFetchMetadataWithOptions()">{{ 'book.menu.fetchMetadataWithOptions' | transloco }}</app-menu-item>
-    <app-menu-item value="search-providers" (selected)="onSearchMetadata()">{{ 'book.menu.searchProviders' | transloco }}</app-menu-item>
-    <app-menu-separator />
-    @if (digital()) {
-      <app-menu-item value="restore-cover" (selected)="onChangeCovers('regenerate')">{{ 'book.menu.restoreCover' | transloco }}</app-menu-item>
+  @if (book(); as book) {
+    @if (permissions().canEditMetadata) {
+      <app-menu-item value="edit-metadata" (selected)="openMetadataTab(book, 'edit')">{{ 'book.menu.editMetadata' | transloco }}</app-menu-item>
+      <app-menu-separator />
+      <app-menu-item value="refresh-metadata" (selected)="refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [book.id]})">{{ 'book.menu.fetchMetadata' | transloco }}</app-menu-item>
+      <app-menu-item value="refresh-metadata-with-options" (selected)="dialogs.openMetadataRefreshDialog([book.id])">{{ 'book.menu.fetchMetadataWithOptions' | transloco }}</app-menu-item>
+      <app-menu-item value="search-providers" (selected)="openMetadataTab(book, 'match')">{{ 'book.menu.searchProviders' | transloco }}</app-menu-item>
+      <app-menu-separator />
+      @if (book.primaryFile) {
+        <app-menu-item value="restore-cover" (selected)="changeCovers(book, 'regenerate')">{{ 'book.menu.restoreCover' | transloco }}</app-menu-item>
+      }
+      <app-menu-item value="generate-cover" (selected)="changeCovers(book, 'generate')">{{ 'book.menu.generateCover' | transloco }}</app-menu-item>
+      <app-menu-separator />
     }
-    <app-menu-item value="generate-cover" (selected)="onChangeCovers('generate')">{{ 'book.menu.generateCover' | transloco }}</app-menu-item>
-  }
-  @if (actionPermissions().canEditMetadata && actionPermissions().canLockUnlockMetadata) {
-    <app-menu-separator />
-  }
-  @if (actionPermissions().canLockUnlockMetadata) {
-    <app-menu-checkbox
-      value="lock-metadata"
-      [(checked)]="metadataLocked"
-      [disabled]="metadataLockPending()"
-      (selected)="onMetadataLockChange($event)">
-      {{ 'book.menu.lockMetadata' | transloco }}
-    </app-menu-checkbox>
+    @if (permissions().canLockUnlockMetadata) {
+      <app-menu-checkbox
+        value="lock-metadata"
+        [(checked)]="metadataLocked"
+        [disabled]="metadataLocksMutation.isPending()"
+        (selected)="setMetadataLock(book, $event)">
+        {{ 'book.menu.lockMetadata' | transloco }}
+      </app-menu-checkbox>
+    }
   }
 </app-menu>

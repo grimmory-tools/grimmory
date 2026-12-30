@@ -67,8 +67,6 @@ export class BookBrowseBulkBarComponent {
   private readonly bulkBar = viewChild(BrowseBulkActionsBarComponent);
   protected readonly overflowed = computed(() => this.bulkBar()?.overflowed() ?? NO_OVERFLOW);
   protected readonly isResolving = this.commands.isResolving;
-  protected readonly autoSeparatorClass =
-    'first:hidden [app-menu-separator+&]:hidden [&:not(:has(~:not(app-menu-separator)))]:hidden';
 
   protected readonly bulkPermissions = computed(() => {
     const permissions = bookBulkActionPermissions(this.userService.currentUser()?.permissions);

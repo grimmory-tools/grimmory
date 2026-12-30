@@ -2764,8 +2764,6 @@
   "book": {
     "browser": {
       "confirm": {
-        "deleteMessage": "Are you sure you want to delete {{ count }} book(s)?\n\nThis will permanently remove the book files from your filesystem.\n\nThis action cannot be undone.",
-        "deleteHeader": "Confirm Deletion",
         "regenCoverMessage": "Are you sure you want to regenerate covers for {{ count }} book(s)?",
         "regenCoverHeader": "Confirm Cover Regeneration",
         "customCoverMessage": "Are you sure you want to generate custom covers for {{ count }} book(s)?",
@@ -2813,19 +2811,26 @@
       "restoreCover": "Restore Cover from File",
       "generateCover": "Generate Cover from Title",
       "lockMetadata": "Lock Metadata",
-      "more": "More",
+      "resetProgress": "Reset Progress",
+      "progressSource": {
+        "grimmory": "Grimmory",
+        "koreader": "KOReader",
+        "kobo": "Kobo"
+      },
       "organizeFile": "Organize File",
       "resetGrimmoryProgress": "Reset Grimmory Progress",
       "resetKoreaderProgress": "Reset KOReader Progress",
       "resetKoboProgress": "Reset Kobo Progress",
       "deleteEntireBook": "Book & all files",
       "confirmDelete": {
+        "bookHeader": "Delete Book",
+        "bookMessage": "Delete \"{{ title }}\" and all its files?",
+        "booksHeader": "Delete Books",
+        "booksMessage": "Delete {{ count }} book(s) and all their files?",
         "fileHeader": "Delete File",
         "fileMessage": "Delete \"{{ fileName }}\"?"
       },
       "confirm": {
-        "deleteBookMessage": "Are you sure you want to delete \"{{ title }}\"?\n\nThis will permanently remove the book file from your filesystem.\n\nThis action cannot be undone.",
-        "deleteBookHeader": "Confirm Deletion",
         "largeFileMessage": "This file exceeds 25MB. Some email providers may reject large attachments.\n\nDo you want to send it anyway?",
         "largeFileHeader": "Large File Warning",
         "sendAnyway": "Send Anyway"
