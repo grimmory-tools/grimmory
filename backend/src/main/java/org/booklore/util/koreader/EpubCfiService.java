@@ -5,7 +5,10 @@ import org.booklore.util.epub.EpubContentReader;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
+import org.booklore.util.koreader.cfi.CfiExpression;
+import org.booklore.util.koreader.cfi.CfiParser;
 import org.jsoup.Jsoup;
+import org.jsoup.helper.W3CDom;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.TextNode;
@@ -19,13 +22,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 public class EpubCfiService {
+    private final CfiParser cfiParser = new CfiParser();
 
-    private static final Pattern CFI_CLEANER_PATTERN = Pattern.compile("!/4(?=/)");
     private final Cache<String, Document> documentCache;
 
     public EpubCfiService() {
@@ -86,7 +88,7 @@ public class EpubCfiService {
         }
 
         try {
-            CfiExpression expression = CfiParser.parse(cfi);
+            CfiExpression expression = cfiParser.parse(cfi);
             int spineIndex = expression.spineIndex();
             String href = EpubContentReader.getSpineItemHref(epubFile, spineIndex);
             if (href == null || href.isBlank()) {
@@ -146,7 +148,7 @@ public class EpubCfiService {
 
     public CfiConverter createConverter(File epubFile, int spineIndex) {
         Document doc = getCachedDocument(epubFile, spineIndex);
-        return new CfiConverter(new JsoupDocumentNavigator(doc), spineIndex);
+        return new CfiConverter(W3CDom.convert(doc), spineIndex);
     }
 
     public CfiConverter createConverter(Path epubPath, int spineIndex) {
