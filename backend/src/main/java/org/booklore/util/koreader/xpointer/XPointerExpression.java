@@ -13,13 +13,22 @@ public record XPointerExpression (
         this(steps, -1);
     }
 
+    private static List<XPointerExpression.XPointerStep> toSteps(String... steps) {
+        return Arrays.stream(steps)
+                .map(step -> new XPointerStep(step, -1))
+                .toList();
+    }
+
+    public static XPointerExpression ofCharOffset(int offset, String... steps) {
+        return new XPointerExpression(toSteps(steps), offset);
+    }
+
     public static XPointerExpression ofSteps(String... steps) {
-        return new XPointerExpression(
-                Arrays.stream(steps)
-                        .map(step -> new XPointerStep(step, -1))
-                        .toList(),
-                -1
-        );
+        return new XPointerExpression(toSteps(steps));
+    }
+
+    public static XPointerExpression ofId(String id) {
+        return ofSteps("#" + id);
     }
 
     public static XPointerExpression empty() {

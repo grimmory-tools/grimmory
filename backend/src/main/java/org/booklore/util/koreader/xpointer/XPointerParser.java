@@ -1,103 +1,9 @@
 package org.booklore.util.koreader.xpointer;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 public class XPointerParser {
-    private static final Pattern XPOINTER_SEPARATOR = Pattern.compile("/");
-
-    private static final Pattern XPOINTER_PATTERN = Pattern.compile(
-            """
-            ^
-            (?<elementPath>(/[^/.]+)*) # The element path, anything to select within the XHTML document
-            (\\.(?<caret>[0-9]+))? # Text offset or child element
-            $""",
-            Pattern.CASE_INSENSITIVE | Pattern.COMMENTS
-    );
-
-    public boolean isXPointer(String input) {
-        return XPOINTER_PATTERN.matcher(input).matches();
-    }
-
-    private XPointerExpression.XPointerStep parseStep(String step) {
-        int index = -1;
-        int bracket = step.indexOf('[');
-        if (bracket >= 0) {
-            int close = step.indexOf(']', bracket);
-
-            if (close < 0) {
-                close = step.length();
-            } else if (close != step.length() - 1) {
-                throw new XPointerParseException();
-            }
-
-            String numStr = step.substring(bracket + 1, close).trim();
-
-            step = step.substring(0, bracket);
-
-            if (numStr.isBlank()) {
-                throw new XPointerParseException();
-            }
-
-            if (!Character.isDigit(numStr.charAt(0)) && numStr.charAt(0) != '-' && numStr.charAt(0) != '+') {
-                throw new XPointerParseException();
-            }
-
-            try {
-                index = Integer.parseInt(numStr);
-            } catch (NumberFormatException e) {
-                index = 0;
-            }
-        }
-
-        if (step.isBlank()) {
-            throw new XPointerParseException();
-        } else if (Character.isDigit(step.charAt(0))) {
-            try {
-                int nthChildIndex = Integer.parseInt(step);
-
-                if (nthChildIndex <= 0) {
-                    throw new XPointerParseException();
-                }
-
-                return XPointerExpression.XPointerStep.nthChild(nthChildIndex);
-            } catch (NumberFormatException e) {
-                throw new XPointerParseException(e);
-            }
-        }
-
-        return new XPointerExpression.XPointerStep(step, index);
-    }
-
-    private List<XPointerExpression.XPointerStep> parseSteps(String elementPath) {
-        if (elementPath.startsWith("/")) {
-            elementPath = elementPath.substring(1);
-        }
-
-        return Arrays.stream(XPOINTER_SEPARATOR.split(elementPath))
-                .map(this::parseStep)
-                .toList();
-    }
-
-    public XPointerExpression parse(String xpointer) {
-        var matcher = XPOINTER_PATTERN.matcher(xpointer);
-
-        if (!matcher.matches()) {
-            throw new XPointerParseException();
-        }
-
-        List<XPointerExpression.XPointerStep> steps = parseSteps(
-                matcher.group("elementPath")
-        );
-        int caret = matcher.group("caret") == null ? -1 : Integer.parseInt(matcher.group("caret"));
-
-        return new XPointerExpression(
-                steps,
-                caret
-        );
-    }
-
     public static class XPointerParseException extends IllegalArgumentException {
         XPointerParseException() {
             super("Invalid XPointer");
@@ -106,5 +12,133 @@ public class XPointerParser {
         XPointerParseException(Exception e) {
             super("Invalid XPointer", e);
         }
+    }
+
+    public boolean isXPointer(String input) {
+        try {
+            parse(input);
+            return true;
+        } catch (XPointerParseException e) {
+            return false;
+        }
+    }
+
+    private int parseInteger(String value) {
+        value = value.trim();
+
+        int radix = 10;
+
+        if (value.startsWith("0x")) {
+            radix = 16;
+            value = value.substring(2);
+        } else if (!Character.isDigit(value.charAt(0)) && value.charAt(0) != '-' && value.charAt(0) != '+') {
+            throw new XPointerParseException();
+        }
+
+        try {
+            return Integer.parseInt(value, radix);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public XPointerExpression parse(String xpointer) {
+        // See the Crengine implementation of this in CPP, used for reference.
+        // https://github.com/koreader/crengine/blob/a459d926862ca92ce4701d2c1ecfb7244d2a2a68/crengine/src/lvtinydom.cpp#L10011
+        List<XPointerExpression.XPointerStep> steps = new ArrayList<>();
+        int characterOffset = -1;
+
+        int position = 0;
+        while (position < xpointer.length()) {
+            boolean isPoint = xpointer.charAt(position) == '.';
+            boolean isStepIndicator = xpointer.charAt(position) == '/';
+
+            if (!isPoint && !isStepIndicator) {
+                throw new XPointerParseException();
+            }
+
+            position++;
+            int tokenStart = position;
+
+            // If the start of this is a digit, we treat it as a nth-index node or a character offset.
+            if (position < xpointer.length() && Character.isDigit(xpointer.charAt(position))) {
+                // Skip to the end of the digit we've gotten to.
+                while (position < xpointer.length() && Character.isDigit(xpointer.charAt(position))) {
+                    position++;
+                }
+
+                int value = parseInteger(xpointer.substring(tokenStart, position));
+
+                if (isPoint) {
+                    // If this is a character offset, it needs to be the end.
+                    if (position != xpointer.length()) {
+                        throw new XPointerParseException();
+                    }
+
+                    // If this is a point, the value always has to be zero or above.
+                    if (value < 0) {
+                        throw new XPointerParseException();
+                    }
+
+                    characterOffset = value;
+
+                    // If this is the character offset we stop parsing everything after this that's
+                    // not a digit.
+                    break;
+                } else {
+                    if (value < 1) {
+                        throw new XPointerParseException();
+                    }
+
+                    steps.add(new XPointerExpression.XPointerStep("nth-child()", value));
+                    continue;
+                }
+            }
+
+            // Skip ahead until we either hit the end of the string or we find a relevant token.
+            while (
+                    position < xpointer.length()
+                    && "[/.".indexOf(xpointer.charAt(position)) == -1
+            ) {
+                position++;
+            }
+
+            if (position == tokenStart) {
+                throw new XPointerParseException();
+            }
+
+            String name = xpointer.substring(tokenStart, position);
+            int index = -1;
+
+            // This is now the start of an index indicator.
+            if (position < xpointer.length() && xpointer.charAt(position) == '[') {
+                position++;
+
+                tokenStart = position;
+
+                // Skip ahead until we either hit the end of the string or we find a relevant token.
+                while (
+                        position < xpointer.length()
+                        && "]/.".indexOf(xpointer.charAt(position)) == -1
+                ) {
+                    position++;
+                }
+
+                if (position == tokenStart) {
+                    throw new XPointerParseException();
+                }
+
+                index = parseInteger(xpointer.substring(tokenStart, position));
+
+                // Skip the next character - even though we haven't confirmed it's for sure `]`
+                // It's _probably_ the end indicator.
+                // This is how CREngine does it.
+                position++;
+            }
+
+            steps.add(new XPointerExpression.XPointerStep(name, index));
+        }
+
+        return new XPointerExpression(steps, characterOffset);
     }
 }

@@ -40,6 +40,8 @@ public class XPointerBuilderTest {
 
     static Stream<Arguments> xpathXpointerExamples() {
         return Stream.of(
+                Arguments.argumentSet("id referenced element", "//div[@id='chapter1']", -1, "#chapter1"),
+                Arguments.argumentSet("id referenced element with offset", "//div[@id='chapter1']", 10, "#chapter1.10"),
                 Arguments.argumentSet("header", "//div[@id='chapter1']/h1", -1, "/body/DocFragment[1]/body/div/h1"),
                 Arguments.argumentSet("second paragraph", "//div[@id='chapter1']/p[position()=2]", -1, "/body/DocFragment[1]/body/div/p[2]"),
                 Arguments.argumentSet("text", "//div[@id='chapter1']/p/text()[1]", -1, "/body/DocFragment[1]/body/div/p/text()")

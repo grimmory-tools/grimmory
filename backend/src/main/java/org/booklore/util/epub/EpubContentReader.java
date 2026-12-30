@@ -8,6 +8,11 @@ import org.grimmory.epub4j.domain.Resource;
 import org.grimmory.epub4j.domain.Spine;
 import org.grimmory.epub4j.epub.EpubReader;
 import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.helper.W3CDom;
+import org.jsoup.parser.Parser;
+import org.jsoup.parser.Tag;
+import org.jsoup.parser.TagSet;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -66,6 +71,25 @@ public class EpubContentReader {
         } catch (IOException e) {
             throw new EpubReadException("Failed to read EPUB file: " + epubFile.getName(), e);
         }
+    }
+
+    private static Parser getParser() {
+        var tagSet = TagSet.Html();
+
+        tagSet.onNewTag(tag -> tag.set(Tag.SelfClose));
+
+        return Parser.htmlParser()
+                .tagSet(tagSet);
+    }
+
+    public static Document getSpineItemDocument(File epubFile, int spineIndex) {
+        return W3CDom.convert(
+                Jsoup.parse(
+                        getSpineItemContent(epubFile, spineIndex),
+                        "/",
+                        getParser()
+                )
+        );
     }
 
     public static int getSpineSize(File epubFile) {

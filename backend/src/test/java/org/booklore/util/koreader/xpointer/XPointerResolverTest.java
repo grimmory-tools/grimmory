@@ -38,9 +38,6 @@ public class XPointerResolverTest {
             </html>
             """;
 
-    @Spy
-    XPointerParser parser = new XPointerParser();
-
     @InjectMocks
     XPointerResolver resolver;
 
@@ -120,5 +117,13 @@ public class XPointerResolverTest {
 
         assertThat(actual).isNotNull();
         assertThat(actual.node().getTextContent()).isEqualTo(" of ");
+    }
+
+    @Test
+    void shouldResolveById() throws Exception {
+        var actual = resolver.resolve(getDocument(EXAMPLE_HTML), XPointerExpression.ofId("text"));
+
+        assertThat(actual).isNotNull();
+        assertThat(actual.node().getTextContent()).isEqualTo("lots");
     }
 }
