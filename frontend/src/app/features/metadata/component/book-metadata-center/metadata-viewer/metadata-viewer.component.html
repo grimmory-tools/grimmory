@@ -114,7 +114,7 @@
               showValue
               [value]="(book.personalRating ?? 0) / 2"
               (valueChange)="updatePersonalRating(book, $event)"
-              [ariaLabel]="t('personalRating')" />
+              [ariaLabel]="'book.fields.personalRating' | transloco" />
             @if (rating.value()) {
               <p-button
                 text
@@ -162,7 +162,7 @@
               @let expanded = group.expanded();
               @if (values.length) {
                 <div class="tag-row">
-                  <span class="tag-label">{{ t(group.label) }}</span>
+                  <span class="tag-label">{{ group.labelKey | transloco }}:</span>
                   <div class="tag-container">
                     @for (value of expanded ? values : values.slice(0, tagLimit); track value) {
                       <a class="tag-clickable" routerLink="/all-books" [queryParams]="{facet: group.facet + ':' + value}">
@@ -187,13 +187,13 @@
 
           <div class="metadata-grid">
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('libraryLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.library' | transloco }}:</span>
               <a class="metadata-value metadata-link" [routerLink]="['/library', book.libraryId, 'books']">{{ book.libraryName }}</a>
             </div>
 
             @if (book.shelves?.length) {
               <div class="metadata-item">
-                <span class="metadata-key">{{ t('shelvesLabel') }}</span>
+                <span class="metadata-key">{{ 'book.fields.shelf' | transloco }}:</span>
                 <div class="metadata-value-group">
                   @for (shelf of book.shelves; track shelf.id) {
                     <a class="metadata-value metadata-link" [routerLink]="['/shelf', shelf.id, 'books']">{{ shelf.name }}</a>
@@ -206,7 +206,7 @@
             }
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('publisherLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.publisher' | transloco }}:</span>
               @if (metadata?.publisher; as publisher) {
                 <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'publisher:' + publisher}">{{ publisher }}</a>
               } @else {
@@ -215,7 +215,7 @@
             </div>
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('publishedLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.publishedDate' | transloco }}:</span>
               @if (metadata?.publishedDate; as publishedDate) {
                 <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'published_year:' + publishedDate.slice(0, 4)}">{{ formatMediumDate(publishedDate) }}</a>
               } @else {
@@ -224,7 +224,7 @@
             </div>
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('languageLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.language' | transloco }}:</span>
               @if (metadata?.language; as language) {
                 <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'language:' + language}">{{ languageResolver.displayName(language) }}</a>
               } @else {
@@ -254,7 +254,7 @@
             </div>
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('metadataMatchLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.matchScore' | transloco }}:</span>
               @if (matchScoreRange(); as range) {
                 <a routerLink="/all-books" [queryParams]="{facet: 'match_score:' + range}">
                   <app-tag size="3xs" variant="pill">
@@ -267,12 +267,12 @@
             </div>
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('isbnLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.isbn' | transloco }}:</span>
               <span class="metadata-value">{{ isbn() || emptyValue }}</span>
             </div>
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('readStatusLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.readStatus' | transloco }}:</span>
               <span class="metadata-value-group">
                 <a routerLink="/all-books" [queryParams]="{facet: 'read_status:' + readStatus()}">
                   <app-tag size="3xs" variant="pill" [color]="readStatusColors[readStatus()]">
@@ -310,7 +310,7 @@
 
             @if (readStatus() === 'READ' && book.dateFinished; as savedDate) {
               <div class="metadata-item">
-                <span class="metadata-key">{{ t('finishedOnLabel') }}</span>
+                <span class="metadata-key">{{ 'book.fields.dateFinished' | transloco }}:</span>
                 <span class="metadata-value-group">
                   @if (isEditingDateFinished()) {
                     <p-datepicker
@@ -334,14 +334,14 @@
             }
 
             <div class="metadata-item">
-              <span class="metadata-key">{{ t('pageCountLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.pageCount' | transloco }}:</span>
               <span class="metadata-value">{{ (metadata?.pageCount | number) ?? emptyValue }}</span>
             </div>
 
             <div class="metadata-item">
               @let ageRating = metadata?.ageRating ?? null;
               @let ageLabelKey = ageRatingLabelKey();
-              <span class="metadata-key">{{ t('ageRatingLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.ageRating' | transloco }}:</span>
               @if (ageRating !== null) {
                 <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'age_rating:' + ageRating}">
                   {{ ageLabelKey ? (ageLabelKey | transloco) : ageRating }}
@@ -353,7 +353,7 @@
 
             <div class="metadata-item">
               @let contentLabelKey = contentRatingLabelKey();
-              <span class="metadata-key">{{ t('contentRatingLabel') }}</span>
+              <span class="metadata-key">{{ 'book.fields.contentRating' | transloco }}:</span>
               @if (metadata?.contentRating; as contentRating) {
                 <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'content_rating:' + contentRating}">
                   {{ contentLabelKey ? (contentLabelKey | transloco) : contentRating }}
@@ -366,26 +366,26 @@
             @if (audiobook(); as audiobook) {
               @if (metadata?.narrator; as narrator) {
                 <div class="metadata-item">
-                  <span class="metadata-key">{{ t('audiobookNarrator') }}</span>
+                  <span class="metadata-key">{{ 'book.fields.narrator' | transloco }}:</span>
                   <a class="metadata-value metadata-link" routerLink="/all-books" [queryParams]="{facet: 'narrator:' + narrator}">{{ narrator }}</a>
                 </div>
               }
               @if (audiobook.durationSeconds; as duration) {
                 <div class="metadata-item">
-                  <span class="metadata-key">{{ t('audiobookDuration') }}</span>
+                  <span class="metadata-key">{{ t('audiobookDuration') }}:</span>
                   <span class="metadata-value">{{ formatDuration(duration) }}</span>
                 </div>
               }
               @if (audiobook.chapterCount; as chapterCount) {
                 <div class="metadata-item">
-                  <span class="metadata-key">{{ t('audiobookChapters') }}</span>
+                  <span class="metadata-key">{{ t('audiobookChapters') }}:</span>
                   <span class="metadata-value">{{ chapterCount }}</span>
                 </div>
               }
               @let abridged = metadata?.abridged ?? null;
               @if (abridged !== null) {
                 <div class="metadata-item">
-                  <span class="metadata-key">{{ t('audiobookAbridged') }}</span>
+                  <span class="metadata-key">{{ 'book.fields.abridged' | transloco }}:</span>
                   <span class="metadata-value">{{ abridged ? t('abridged') : t('unabridged') }}</span>
                 </div>
               }
@@ -393,7 +393,7 @@
 
             @if (book.primaryFile; as primaryFile) {
               <div class="metadata-item">
-                <span class="metadata-key">{{ t('fileSizeLabel') }}</span>
+                <span class="metadata-key">{{ 'book.fields.fileSize' | transloco }}:</span>
                 <span class="metadata-value">{{ formatFileSize(primaryFile) }}</span>
               </div>
             }
@@ -432,7 +432,7 @@
       @let descriptionExpanded = isDescriptionExpanded();
       <div class="section-header">
         <i class="pi pi-align-left"></i>
-        <span>{{ t('synopsisTitle') }}</span>
+        <span>{{ 'book.fields.description' | transloco }}</span>
       </div>
       <div class="description-body expandable">
         <div [class.line-clamp-2]="!descriptionExpanded" class="expandable-content">

@@ -4,7 +4,7 @@
       <button type="button" class="section-header clickable w-full" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
         <span class="section-header-left">
           <i class="pi pi-images"></i>
-          <span>{{ t('comicDetailsTitle') }}</span>
+          <span>{{ 'book.fieldGroups.comicDetails' | transloco }}</span>
         </span>
         <i class="pi section-toggle-icon" [class]="expanded() ? 'pi-chevron-up' : 'pi-chevron-down'"></i>
       </button>
@@ -13,13 +13,13 @@
         <div class="comic-info-grid">
           @if (comic.issueNumber) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicIssue') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicIssueNumber' | transloco }}</span>
               <span class="comic-info-value">#{{ comic.issueNumber }}</span>
             </div>
           }
           @if (comic.volumeName) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicVolume') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicVolume' | transloco }}</span>
               <span class="comic-info-value">
                 {{ comic.volumeName }}
                 @if (comic.volumeNumber) {
@@ -30,7 +30,7 @@
           }
           @if (comic.storyArc) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicStoryArc') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicStoryArc' | transloco }}</span>
               <span class="comic-info-value">
                 {{ comic.storyArc }}
                 @if (comic.storyArcNumber) {
@@ -41,7 +41,7 @@
           }
           @if (comic.alternateSeries) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicAltSeries') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicAlternateSeries' | transloco }}</span>
               <span class="comic-info-value">
                 {{ comic.alternateSeries }}
                 @if (comic.alternateIssue) {
@@ -52,13 +52,13 @@
           }
           @if (comic.format) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicFormat') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicFormat' | transloco }}</span>
               <span class="comic-info-value">{{ comic.format }}</span>
             </div>
           }
           @if (comic.imprint) {
             <div class="comic-info-item">
-              <span class="comic-info-label">{{ t('comicImprint') }}</span>
+              <span class="comic-info-label">{{ 'book.fields.comicImprint' | transloco }}</span>
               <span class="comic-info-value">{{ comic.imprint }}</span>
             </div>
           }
@@ -68,12 +68,12 @@
           <div class="comic-subsection">
             <div class="comic-subsection-title">
               <i class="pi pi-users"></i>
-              <span>{{ t('creatorsTitle') }}</span>
+              <span>{{ 'book.fieldGroups.comicCreators' | transloco }}</span>
             </div>
             <div class="comic-creators-grid">
               @for (field of creators(); track field.name) {
                 <div class="comic-creator-row">
-                  <span class="comic-creator-role">{{ t(field.name) }}</span>
+                  <span class="comic-creator-role">{{ field.labelKey | transloco }}</span>
                   <div class="comic-creator-names">
                     @for (name of comic[field.name]; track name) {
                       <a class="comic-creator-link" routerLink="/all-books" [queryParams]="{facet: field.facet + ':' + name + ':' + field.creatorRole}">{{ name }}</a>
@@ -89,12 +89,12 @@
           <div class="comic-subsection">
             <div class="comic-subsection-title">
               <i class="pi pi-globe"></i>
-              <span>{{ t('universeTitle') }}</span>
+              <span>{{ 'book.fieldGroups.comicUniverse' | transloco }}</span>
             </div>
             <div class="comic-tags-container">
               @for (field of universe(); track field.name) {
                 <div class="comic-tag-row">
-                  <span class="comic-tag-label">{{ t(field.name) }}</span>
+                  <span class="comic-tag-label">{{ field.labelKey | transloco }}</span>
                   <div class="comic-tag-list">
                     @for (name of comic[field.name]; track name) {
                       <a class="comic-tag-clickable" routerLink="/all-books" [queryParams]="{facet: field.facet + ':' + name}">
@@ -112,12 +112,12 @@
           <div class="comic-properties">
             @if (comic.manga) {
               <span class="comic-property-badge manga">
-                <i class="pi pi-book"></i> {{ t('manga') }}
+                <i class="pi pi-book"></i> {{ 'book.fields.comicManga' | transloco }}
               </span>
             }
             @if (comic.blackAndWhite) {
               <span class="comic-property-badge bw">
-                <i class="pi pi-palette"></i> {{ t('blackAndWhite') }}
+                <i class="pi pi-palette"></i> {{ 'book.fields.comicBlackAndWhite' | transloco }}
               </span>
             }
             @if (comic.readingDirection === 'rtl') {
@@ -141,7 +141,7 @@
           <div class="comic-notes">
             <div class="comic-notes-label">
               <i class="pi pi-file-edit"></i>
-              <span>{{ t('notesLabel') }}</span>
+              <span>{{ 'book.fields.comicNotes' | transloco }}</span>
             </div>
             <p class="comic-notes-content">{{ comic.notes }}</p>
           </div>

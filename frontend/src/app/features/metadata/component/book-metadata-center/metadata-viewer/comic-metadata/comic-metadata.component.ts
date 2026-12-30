@@ -1,6 +1,6 @@
 import {Component, computed, input, model} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {TagComponent} from '../../../../../../shared/components/tag/tag.component';
 import {METADATA_FIELD_GROUPS} from '../../../../../../shared/metadata/metadata-fields';
 import {type BookDetail} from '../../../../../book/data/book-response.models';
@@ -10,7 +10,7 @@ const UNIVERSE_FIELDS = METADATA_FIELD_GROUPS.flatMap(group => group.key === 'co
 
 @Component({
   selector: 'app-comic-metadata',
-  imports: [RouterLink, TagComponent, TranslocoDirective],
+  imports: [RouterLink, TagComponent, TranslocoDirective, TranslocoPipe],
   templateUrl: './comic-metadata.component.html',
   styleUrl: './comic-metadata.component.scss',
 })

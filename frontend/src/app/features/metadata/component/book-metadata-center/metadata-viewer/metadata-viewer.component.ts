@@ -58,11 +58,7 @@ const READ_STATUS_COLORS = {
   UNSET: 'gray',
 } as const satisfies Record<BookReadStatus, TagColor>;
 
-const TAG_DISPLAY = {
-  categories: {label: 'genresLabel', color: 'red'},
-  moods: {label: 'moodsLabel', color: 'indigo'},
-  tags: {label: 'tagsLabel', color: 'green'},
-} as const;
+const TAG_COLORS = {categories: 'red', moods: 'indigo', tags: 'green'} as const;
 
 @Component({
   selector: 'app-metadata-viewer',
@@ -143,7 +139,7 @@ export class MetadataViewerComponent {
   });
   protected readonly tagGroups = METADATA_FIELDS
     .filter(field => field.model === 'book' && field.kind === 'set')
-    .map(({name, facet}) => ({name, facet, ...TAG_DISPLAY[name], expanded: signal(false)}));
+    .map(({name, facet, labelKey}) => ({name, facet, labelKey, color: TAG_COLORS[name], expanded: signal(false)}));
 
   protected readonly matchScoreRange = computed(() => {
     const band = findBookMatchScoreBand(this.book()?.metadataMatchScore);
