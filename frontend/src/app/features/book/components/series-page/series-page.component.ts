@@ -13,7 +13,7 @@ import {LucideBookCopy, LucideList} from '@lucide/angular';
 import {Tooltip} from "@openng/optimus-ui/tooltip";
 import {TagComponent} from "../../../../shared/components/tag/tag.component";
 import {AppButtonComponent} from "../../../../shared/ui/button/app-button.component";
-import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal} from '@angular/core';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {LanguageResolverService} from '../../../../shared/service/language-resolver.service';
@@ -103,15 +103,16 @@ export class SeriesPageComponent {
   private readonly bookQuery = inject(BookQueryService);
 
 
-  readonly isExpanded = signal(false);
   protected readonly tagLimit = 6;
-  protected readonly categoriesExpanded = signal(false);
   private readonly booksQuery = injectQuery(() => this.bookService.booksQueryOptions());
   protected readonly isBooksLoading = computed(() => this.booksQuery.isPending());
 
   private readonly seriesParam = toSignal(this.route.paramMap.pipe(
     map((params) => params.get("seriesName") || ""),
   ), {initialValue: ""});
+
+  readonly isExpanded = linkedSignal({source: this.seriesParam, computation: () => false});
+  protected readonly categoriesExpanded = linkedSignal({source: this.seriesParam, computation: () => false});
 
   readonly filteredBooks = computed(() => {
     const seriesName = this.seriesParam().trim().toLowerCase();
@@ -136,6 +137,7 @@ export class SeriesPageComponent {
   }));
   protected readonly seriesBooks = createBrowseResults<BookSummary>({
     query: this.seriesBooksQuery,
+    scope: this.seriesParam,
     listKey: this.seriesParam,
     artworkUrls: () => [],
     scrollToTop: () => undefined,

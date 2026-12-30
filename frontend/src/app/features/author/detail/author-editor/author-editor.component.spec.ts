@@ -68,15 +68,19 @@ describe('AuthorEditorComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes the form', () => {
-    const {component} = createComponent({nameLocked: true, asinLocked: true});
+  it('keeps unsaved edits until the author changes', () => {
+    const {fixture, component} = createComponent({nameLocked: true, asinLocked: true});
+    expect(component.form().controls).toMatchObject({
+      name: {value: 'Ada Lovelace', enabled: true}, description: {enabled: true}, asin: {enabled: true},
+    });
 
-    component.ngOnInit();
+    component.form().patchValue({name: 'Unsaved edit'});
+    fixture.componentRef.setInput('author', {...baseAuthor, nameLocked: false});
+    expect(component.form().value.name).toBe('Unsaved edit');
 
-    expect(component.form.get('name')?.value).toBe('Ada Lovelace');
-    expect(component.form.get('name')?.disabled).toBe(false);
-    expect(component.form.get('description')?.disabled).toBe(false);
-    expect(component.form.get('asin')?.disabled).toBe(false);
+    fixture.componentRef.setInput('authorId', 42);
+    fixture.componentRef.setInput('author', {...baseAuthor, id: 42, name: 'Grace Hopper', asin: 'B00GRACE'});
+    expect(component.form().value).toMatchObject({name: 'Grace Hopper', asin: 'B00GRACE'});
   });
 
   it('saves the trimmed form values, tells the page, and reports success', async () => {
@@ -84,8 +88,7 @@ describe('AuthorEditorComponent', () => {
     const {component} = createComponent();
     const updated = vi.fn();
     component.authorUpdated.subscribe(updated);
-    component.ngOnInit();
-    component.form.patchValue({name: '   ', description: '  Updated  ', asin: '  B00NEW  ', photoLocked: true});
+    component.form().patchValue({name: '   ', description: '  Updated  ', asin: '  B00NEW  ', photoLocked: true});
 
     component.onSave();
     await flushQueryAsync();

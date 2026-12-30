@@ -1,5 +1,4 @@
 import {Component, computed, inject} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
 
 import {createBrowseFilterPage} from '../../../shared/browse/filter-page';
 import {BrowseFilterPageComponent} from '../../../shared/browse/filter-page.component';
@@ -7,7 +6,7 @@ import {createBrowseUrlState} from '../../../shared/browse/url-state';
 import {BookQueryService} from '../data/book-query.service';
 import {BOOK_FIELDS, injectHiddenProviderFieldKeys} from './book-browse-fields';
 import {createBookBrowseLabels} from './book-browse-labels';
-import {bookBrowseScope, bookBrowseScopeHiddenFacetKeys} from './book-browse-scope';
+import {injectBookBrowseScope, bookBrowseScopeHiddenFacetKeys} from './book-browse-scope';
 
 @Component({
   selector: 'app-book-browse-filter-page',
@@ -22,12 +21,9 @@ import {bookBrowseScope, bookBrowseScopeHiddenFacetKeys} from './book-browse-sco
   `,
 })
 export class BookBrowseFilterPageComponent {
-  private readonly route = inject(ActivatedRoute);
   private readonly bookQuery = inject(BookQueryService);
   private readonly hiddenProviderFields = injectHiddenProviderFieldKeys();
-  private readonly scope = computed(() =>
-    bookBrowseScope(this.route.snapshot.paramMap, this.route.snapshot.data),
-  );
+  private readonly scope = injectBookBrowseScope();
   protected readonly labels = createBookBrowseLabels(this.scope);
   protected readonly filters = createBrowseFilterPage({
     source: this.bookQuery,

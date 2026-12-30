@@ -1,4 +1,5 @@
 import {HttpTestingController} from '@angular/common/http/testing';
+import {inputBinding, signal, type WritableSignal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
@@ -38,15 +39,11 @@ describe('BookNotesComponent', () => {
   };
   let confirmationService: {
     confirm: ReturnType<typeof vi.fn>;
+    close: ReturnType<typeof vi.fn>;
   };
   let translate: ReturnType<typeof vi.fn>;
   let lastConfirmation: ConfirmationLike | null;
-
-  function createComponent(): BookNotesComponent {
-    const fixture = TestBed.createComponent(BookNotesComponent);
-    fixture.componentRef.setInput('bookId', 42);
-    return fixture.componentInstance;
-  }
+  let bookId: WritableSignal<number>;
 
   async function loadNotes(notes: BookNote[]): Promise<void> {
     await flushQueryAsync();
@@ -63,6 +60,7 @@ describe('BookNotesComponent', () => {
       confirm: vi.fn((confirmation: ConfirmationLike) => {
         lastConfirmation = confirmation;
       }),
+      close: vi.fn(),
     };
     translate = vi.fn((key: string, params?: Record<string, unknown>) => (
       params ? `${key}:${JSON.stringify(params)}` : key
@@ -80,7 +78,9 @@ describe('BookNotesComponent', () => {
     TestBed.overrideComponent(BookNotesComponent, {set: {template: '', imports: []}});
 
     http = TestBed.inject(HttpTestingController);
-    component = createComponent();
+    bookId = signal(42);
+    component = TestBed.createComponent(BookNotesComponent, {bindings: [inputBinding('bookId', bookId)]}).componentInstance;
+    TestBed.tick();
   });
 
   it('blocks note creation when title or content is blank after trimming', async () => {
@@ -236,5 +236,17 @@ describe('BookNotesComponent', () => {
       title: '',
       content: '',
     });
+  });
+
+  it('closes open dialogs and delete confirmation when switching books', () => {
+    component.openCreateDialog();
+    component.openEditDialog(createNote(4));
+    component.deleteNote(createNote(4));
+    bookId.set(99);
+    TestBed.tick();
+
+    expect(component.showCreateDialog()).toBe(false);
+    expect(component.showEditDialog()).toBe(false);
+    expect(confirmationService.close).toHaveBeenCalledOnce();
   });
 });

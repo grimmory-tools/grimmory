@@ -83,22 +83,26 @@ export const routes: Routes = [
   {
     path: 'pdf-reader/book/:bookId',
     loadComponent: () => import('./features/readers/pdf-reader/pdf-reader.component').then(m => m.PdfReaderComponent),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: {recreateOnBookChange: true}
   },
   {
     path: 'ebook-reader/book/:bookId',
     loadComponent: () => import('./features/readers/ebook-reader/ebook-reader.component').then(m => m.EbookReaderComponent),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: {recreateOnBookChange: true}
   },
   {
     path: 'cbx-reader/book/:bookId',
     loadComponent: () => import('./features/readers/cbx-reader/cbx-reader.component').then(m => m.CbxReaderComponent),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: {recreateOnBookChange: true}
   },
   {
     path: 'audiobook-player/book/:bookId',
     loadComponent: () => import('./features/readers/audiobook-player/audiobook-player.component').then(m => m.AudiobookPlayerComponent),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: {recreateOnBookChange: true}
   },
   {
     path: 'login',

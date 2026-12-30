@@ -139,7 +139,10 @@ export class MetadataViewerComponent {
   });
   protected readonly tagGroups = METADATA_FIELDS
     .filter(field => field.model === 'book' && field.kind === 'set')
-    .map(({name, facet, labelKey}) => ({name, facet, labelKey, color: TAG_COLORS[name], expanded: signal(false)}));
+    .map(({name, facet, labelKey}) => ({
+      name, facet, labelKey, color: TAG_COLORS[name],
+      expanded: linkedSignal({source: this.bookId, computation: () => false}),
+    }));
 
   protected readonly matchScoreRange = computed(() => {
     const band = findBookMatchScoreBand(this.book()?.metadataMatchScore);
@@ -154,27 +157,29 @@ export class MetadataViewerComponent {
   protected readonly description = computed(() => DOMPurify.sanitize(this.metadata()?.description ?? ''));
 
   protected readonly readStatus = computed(() => this.book()?.readStatus ?? CLEAR_BOOK_READ_STATUS);
+  private readonly savedRating = computed(() => (this.book()?.personalRating ?? 0) / 2);
+  protected readonly personalRating = linkedSignal({source: this.bookId, computation: this.savedRating});
   protected readonly isEditingDateFinished = linkedSignal({source: this.bookId, computation: () => false});
   protected readonly editDateFinished = signal<Date | null>(null);
 
-  protected readonly isDescriptionExpanded = signal(false);
-  protected readonly isComicSectionExpanded = signal(true);
-  protected readonly isFilePathVisible = signal(false);
+  protected readonly isDescriptionExpanded = linkedSignal({source: this.bookId, computation: () => false});
+  protected readonly isComicSectionExpanded = linkedSignal({source: this.bookId, computation: () => true});
+  protected readonly isFilePathVisible = linkedSignal({source: this.bookId, computation: () => false});
 
   protected updateReadStatus(book: BookDetail, status: BookReadStatus): void {
     this.readStatusMutation.mutate({bookIds: [book.id], status});
   }
 
   protected updatePersonalRating(book: BookDetail, stars: number): void {
+    this.personalRating.set(stars);
+    const onError = () => {
+      if (this.bookId() === book.id) this.personalRating.set(this.savedRating());
+    };
     if (stars === 0) {
-      this.resetPersonalRating(book);
-      return;
+      this.resetPersonalRatingMutation.mutate({bookId: book.id}, {onError});
+    } else {
+      this.setPersonalRatingMutation.mutate({bookId: book.id, rating: stars * 2}, {onError});
     }
-    this.setPersonalRatingMutation.mutate({bookId: book.id, rating: stars * 2});
-  }
-
-  protected resetPersonalRating(book: BookDetail): void {
-    this.resetPersonalRatingMutation.mutate({bookId: book.id});
   }
 
   protected goToAuthor(author: string): void {

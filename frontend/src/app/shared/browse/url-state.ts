@@ -40,6 +40,7 @@ export function createBrowseUrlState<FacetKey extends string, SortKey extends st
       queryParams,
       queryParamsHandling: 'merge',
       replaceUrl,
+      scroll: 'manual',
     });
   };
 

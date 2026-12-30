@@ -1,4 +1,4 @@
-import {Component, computed, inject, input, signal} from '@angular/core';
+import {Component, computed, effect, inject, input, linkedSignal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {injectMutation, injectQuery} from '@tanstack/angular-query';
 import {Button} from '@openng/optimus-ui/button';
@@ -48,12 +48,19 @@ export class BookNotesComponent {
   private readonly deleteMutation = injectMutation(() => this.readingCommands.deleteBookNote());
 
   protected readonly notes = computed(() => this.notesQuery.data() ?? []);
-  readonly showCreateDialog = signal(false);
-  readonly showEditDialog = signal(false);
-  private selectedNote: BookNote | null = null;
+  readonly showCreateDialog = linkedSignal({source: this.bookId, computation: () => false});
+  readonly showEditDialog = linkedSignal({source: this.bookId, computation: () => false});
+  private readonly selectedNote = linkedSignal<number, BookNote | null>({source: this.bookId, computation: () => null});
 
   newNote = {title: '', content: ''};
   editNote = {title: '', content: ''};
+
+  constructor() {
+    effect(onCleanup => {
+      this.bookId();
+      onCleanup(() => this.confirmationService.close());
+    });
+  }
 
   openCreateDialog(): void {
     this.newNote = {title: '', content: ''};
@@ -61,7 +68,7 @@ export class BookNotesComponent {
   }
 
   openEditDialog(note: BookNote): void {
-    this.selectedNote = note;
+    this.selectedNote.set(note);
     this.editNote = {title: note.title ?? '', content: note.content};
     this.showEditDialog.set(true);
   }
@@ -76,13 +83,17 @@ export class BookNotesComponent {
       return;
     }
 
-    this.createMutation.mutate({bookId: this.bookId(), ...this.newNote}, {
-      onSuccess: () => this.showCreateDialog.set(false),
+    const bookId = this.bookId();
+    this.createMutation.mutate({bookId, ...this.newNote}, {
+      onSuccess: () => {
+        if (this.bookId() === bookId) this.showCreateDialog.set(false);
+      },
     });
   }
 
   updateNote(): void {
-    if (!this.selectedNote) return;
+    const selectedNote = this.selectedNote();
+    if (!selectedNote) return;
     if (!this.editNote.title.trim() || !this.editNote.content.trim()) {
       this.messageService.add({
         severity: 'warn',
@@ -92,9 +103,11 @@ export class BookNotesComponent {
       return;
     }
 
-    const {id: bookNoteId, bookId} = this.selectedNote;
+    const {id: bookNoteId, bookId} = selectedNote;
     this.updateMutation.mutate({bookNoteId, bookId, ...this.editNote}, {
-      onSuccess: () => this.cancelEdit(),
+      onSuccess: () => {
+        if (this.bookId() === bookId) this.cancelEdit();
+      },
     });
   }
 
@@ -121,7 +134,7 @@ export class BookNotesComponent {
 
   cancelEdit(): void {
     this.showEditDialog.set(false);
-    this.selectedNote = null;
+    this.selectedNote.set(null);
     this.editNote = {title: '', content: ''};
   }
 

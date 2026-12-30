@@ -47,7 +47,7 @@
       <div [appTabPanel]="BookMetadataTab.Edit" [class]="layout.editPanel" [preserveContent]="true">
         <ng-template appTabContent>
           <app-metadata-editor
-            [book]="book()"
+            [book]="loadedBook()"
             [position]="libraryPosition()"
             (previousBookClicked)="stepLibrary(-1)"
             (nextBookClicked)="stepLibrary(1)" />
@@ -57,7 +57,7 @@
     @if (canOpenTab(BookMetadataTab.Match)) {
       <div [appTabPanel]="BookMetadataTab.Match" [class]="layout.panel" [preserveContent]="true">
         <ng-template appTabContent>
-          <app-metadata-searcher [book]="book()" [isActiveTab]="activeTab() === BookMetadataTab.Match" />
+          <app-metadata-searcher [book]="loadedBook()" [isActiveTab]="activeTab() === BookMetadataTab.Match" />
         </ng-template>
       </div>
     }

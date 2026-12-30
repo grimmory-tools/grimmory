@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs/operators';
 import { Button } from '@openng/optimus-ui/button';
 import { ProgressSpinner } from '@openng/optimus-ui/progressspinner';
 import { Tag } from '@openng/optimus-ui/tag';
@@ -54,11 +56,17 @@ export class AuthorDetailComponent {
   protected userService = inject(UserService);
   private readonly pageTitle = inject(PageTitleService);
 
-  private readonly authorId = Number(this.route.snapshot.paramMap.get('authorId'));
-  protected readonly authorQuery = injectQuery(() => this.authorQueries.detail(this.authorId));
-  isExpanded = false;
+  private readonly authorId = toSignal(
+    this.route.paramMap.pipe(map(params => Number(params.get('authorId')))),
+    {requireSync: true},
+  );
+  protected readonly authorQuery = injectQuery(() => this.authorQueries.detail(this.authorId()));
+  readonly isExpanded = linkedSignal({source: this.authorId, computation: () => false});
   readonly photoTimestamp = signal(Date.now());
-  readonly hasPhoto = linkedSignal({source: this.photoTimestamp, computation: () => true});
+  readonly hasPhoto = linkedSignal({
+    source: () => [this.authorId(), this.photoTimestamp()],
+    computation: () => true,
+  });
   protected readonly authorQuickMatch = injectAuthorQuickMatch();
 
   readonly booksQuery = injectInfiniteQuery(() => ({
@@ -74,6 +82,7 @@ export class AuthorDetailComponent {
 
   readonly results = createBrowseResults({
     query: this.booksQuery,
+    scope: this.authorId,
     listKey: computed(() => this.authorQuery.data()?.name ?? ''),
     artworkUrls: () => [],
     scrollToTop: () => undefined,

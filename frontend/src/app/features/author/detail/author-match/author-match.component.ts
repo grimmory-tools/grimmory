@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, Input, OnInit, output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, output, signal, untracked} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {Button} from '@openng/optimus-ui/button';
 import {InputText} from '@openng/optimus-ui/inputtext';
@@ -34,23 +34,26 @@ interface RegionOption {
     TranslocoDirective
   ]
 })
-export class AuthorMatchComponent implements OnInit {
+export class AuthorMatchComponent {
   private readonly authorQueries = inject(AuthorQueryService);
   private readonly authorCommands = inject(AuthorCommandService);
   private readonly queryClient = inject(QueryClient);
   private readonly messageService = inject(MessageService);
   private readonly t = inject(TranslocoService);
 
-  @Input({required: true}) authorId!: number;
-  @Input({required: true}) authorName!: string;
+  readonly authorId = input.required<number>();
+  readonly authorName = input.required<string>();
   readonly authorMatched = output<void>();
 
-  readonly searchQuery = signal('');
-  readonly asinQuery = signal('');
+  readonly searchQuery = linkedSignal({source: this.authorId, computation: () => untracked(this.authorName)});
+  readonly asinQuery = linkedSignal({source: this.authorId, computation: () => ''});
   readonly selectedRegion = signal('us');
-  private readonly submitted = signal<AuthorMetadataSearchParams | null>(null);
+  private readonly submitted = linkedSignal<number, AuthorMetadataSearchParams | null>({
+    source: this.authorId,
+    computation: () => null,
+  });
   protected readonly searchResults = injectQuery(() => ({
-    ...this.authorQueries.metadataSearch(this.authorId, this.submitted() ?? NO_SEARCH),
+    ...this.authorQueries.metadataSearch(this.authorId(), this.submitted() ?? NO_SEARCH),
     enabled: this.submitted() !== null,
   }));
   protected readonly matchMutation = injectMutation(() => this.authorCommands.match());
@@ -85,22 +88,18 @@ export class AuthorMatchComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.searchQuery.set(this.authorName);
-  }
-
   search(): void {
     if (!this.canSearch()) return;
     const region = this.selectedRegion();
     const asin = this.asinQuery();
     const params: AuthorMetadataSearchParams = asin.trim() ? {region, asin} : {region, query: this.searchQuery()};
-    void this.queryClient.resetQueries({queryKey: this.authorQueries.metadataSearch(this.authorId, params).queryKey, exact: true});
+    void this.queryClient.resetQueries({queryKey: this.authorQueries.metadataSearch(this.authorId(), params).queryKey, exact: true});
     this.submitted.set(params);
   }
 
   matchAuthor(result: AuthorSearchResult): void {
     const request = {source: result.source, asin: result.asin, region: this.selectedRegion()};
-    this.matchMutation.mutate({authorId: this.authorId, request}, {
+    this.matchMutation.mutate({authorId: this.authorId(), request}, {
       onSuccess: () => {
         this.messageService.add({
           severity: 'success',

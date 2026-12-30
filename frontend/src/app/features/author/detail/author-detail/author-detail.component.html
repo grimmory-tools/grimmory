@@ -58,13 +58,13 @@
 
               @if (author.description) {
                 <div class="description-box expandable">
-                  <div [class.line-clamp-5]="!isExpanded"
+                  <div [class.line-clamp-5]="!isExpanded()"
                     class="expandable-content">
                     <div class="readonly-editor">{{ author.description }}</div>
                   </div>
                   <button type="button" class="expandable-toggle mt-1.5 cursor-pointer text-xs font-medium text-primary-text hover:underline"
-                    [attr.aria-expanded]="isExpanded" (click)="isExpanded = !isExpanded">
-                    {{ isExpanded ? t('showLess') : t('showMore') }}
+                    [attr.aria-expanded]="isExpanded()" (click)="isExpanded.set(!isExpanded())">
+                    {{ isExpanded() ? t('showLess') : t('showMore') }}
                   </button>
                 </div>
               }

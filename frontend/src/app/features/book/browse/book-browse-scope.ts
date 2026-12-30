@@ -1,5 +1,6 @@
-import {inject} from '@angular/core';
-import {Router, type CanActivateChildFn, type ParamMap} from '@angular/router';
+import {computed, inject} from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router, type CanActivateChildFn, type ParamMap} from '@angular/router';
 
 import {browseFacetEntries} from '../../../shared/browse/facets';
 import {type LibraryShelfMenuTarget} from '../../../shared/layout/navigation/library-shelf-menu-target.model';
@@ -38,6 +39,13 @@ export function shelfBrowseScope(entityId: number): BookBrowseScope {
 
 export function magicShelfBrowseScope(entityId: number): BookBrowseScope {
   return {kind: 'magicShelf', entityId, facets: {shelf: {include: [`magic:${entityId}`], exclude: [], matchAll: true}}};
+}
+
+export function injectBookBrowseScope() {
+  const route = inject(ActivatedRoute);
+  const params = toSignal(route.paramMap, {requireSync: true});
+  const data = toSignal(route.data, {requireSync: true});
+  return computed(() => bookBrowseScope(params(), data()));
 }
 
 export function bookBrowseScope(

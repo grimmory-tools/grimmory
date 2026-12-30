@@ -111,7 +111,8 @@
 <ng-container *transloco="let t; prefix: 'metadata.viewer'">
   <p-dialog
     [header]="t('confirm.detachFileHeader')"
-    [(visible)]="detachOpen"
+    [visible]="detachTarget() !== null"
+    (visibleChange)="detachTarget.set(null)"
     modal
     [style]="{ width: '450px' }"
     [breakpoints]="{ '575px': '95vw' }">
@@ -129,7 +130,7 @@
       <p-button
         [label]="'common.cancel' | transloco"
         severity="secondary"
-        (onClick)="detachOpen.set(false)" />
+        (onClick)="detachTarget.set(null)" />
       <p-button
         [label]="t('confirm.detachFileBtn')"
         severity="warn"

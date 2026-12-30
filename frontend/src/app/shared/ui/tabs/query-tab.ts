@@ -24,6 +24,7 @@ export function injectQueryTab<T extends string>(tabIds: () => readonly T[], fal
         queryParams: { tab: tabId },
         queryParamsHandling: 'merge',
         replaceUrl: true,
+        scroll: 'manual',
       });
     },
   };

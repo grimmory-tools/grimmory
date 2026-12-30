@@ -26,6 +26,7 @@ export class BookSeriesComponent {
     this.bookQuery.infinitePage({facets: {series: {include: [this.seriesName()], exclude: []}}, sort: SERIES_SORT, size: ROW_SIZE}));
   protected readonly seriesResults = createBrowseResults({
     query: this.seriesQuery,
+    scope: this.seriesName,
     listKey: this.seriesName,
     artworkUrls: () => [],
     scrollToTop: () => undefined,

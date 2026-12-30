@@ -1,11 +1,11 @@
-import {computed, linkedSignal, signal, type Signal} from '@angular/core';
-import {injectQuery, keepPreviousData} from '@tanstack/angular-query';
+import {computed, linkedSignal, untracked, type Signal} from '@angular/core';
+import {injectQuery} from '@tanstack/angular-query';
 
 import {type BrowseCollectionFilterParams} from '../../core/data/browse-query-params';
 import {type BrowseQueryService} from '../../core/data/browse-query.service';
-import {debouncedSignal} from '../util/debounced-signal';
 import {heldSignal} from '../util/held-signal';
-import {normalizeRemoteSearchTerm, SEARCH_DEBOUNCE_MS} from '../util/search-terms';
+import {normalizeRemoteSearchTerm} from '../util/search-terms';
+import {debouncedBrowseSearch} from './search-draft';
 import {
   browseFilterGroups,
   browseFilterChips,
@@ -49,7 +49,7 @@ export function createBrowseFacetQueries<FacetKey extends string>({
   hiddenFacetKeys,
   enabled,
 }: BrowseFacetQueriesOptions<FacetKey>) {
-  const pageScope = () => scope?.()?.facets;
+  const pageScope = computed(() => scope?.()?.facets);
   const noSearchTerms: Partial<Record<FacetKey, string>> = {};
   const collectionParams = computed<BrowseCollectionFilterParams<FacetKey>>(() => ({
     facets: selection(),
@@ -68,12 +68,16 @@ export function createBrowseFacetQueries<FacetKey extends string>({
     return new Set(indexQuery.data()?.facetKeys.filter(key => !hidden.has(key)));
   });
 
-  const selectedKeys = fields.facetKeys.filter(key => selection()[key] !== undefined);
   const sectionKeys = (key: FacetKey) => browseFacetSectionKeys(definitions(), key);
-  const openKeys = signal<ReadonlySet<FacetKey>>(
-    new Set([...fields.openRailFacets, ...selectedKeys].flatMap(sectionKeys)));
-  const searchTerms = signal<Readonly<Partial<Record<FacetKey, string>>>>(noSearchTerms);
-  const debouncedSearchTerms = debouncedSignal(searchTerms, SEARCH_DEBOUNCE_MS);
+  const openKeys = linkedSignal({
+    source: pageScope,
+    computation: () => untracked(() => {
+      const selectedKeys = fields.facetKeys.filter(key => selection()[key] !== undefined);
+      return new Set([...fields.openRailFacets, ...selectedKeys].flatMap(sectionKeys));
+    }),
+  });
+  const searchTerms = linkedSignal({source: pageScope, computation: () => noSearchTerms});
+  const debouncedSearchTerms = debouncedBrowseSearch(searchTerms, pageScope);
 
   function facetQueries(key: FacetKey) {
     const open = computed(() => isEnabled() && openKeys().has(key) && available().has(key));
@@ -82,23 +86,22 @@ export function createBrowseFacetQueries<FacetKey extends string>({
     const list = injectQuery(() => ({
       ...source.facet(key, collectionParams()),
       enabled: open(),
-      placeholderData: keepPreviousData,
     }));
 
-    const searchOnServer = computed(() => searchTerm() !== '' && list.data()?.complete === false);
+    const listData = heldSignal(list.data, list.isPending, pageScope);
+    const searchOnServer = computed(() => searchTerm() !== '' && listData()?.complete === false);
     const search = injectQuery(() => ({
       ...source.facet(key, collectionParams(), searchTerm()),
       enabled: open() && searchOnServer(),
-      placeholderData: keepPreviousData,
     }));
 
     return {
       key,
-      loading: computed(() => open() && list.isPending()),
-      stale: computed(() => open() && (list.isPlaceholderData() || (searchOnServer() && search.isPlaceholderData()))),
+      loading: computed(() => open() && list.isPending() && !listData()),
+      stale: computed(() => open() && ((list.isPending() && !!listData()) || (searchOnServer() && search.isPending()))),
       served: computed(() => {
         const results = searchOnServer() ? search.data() : undefined;
-        return results ?? list.data();
+        return results ?? listData();
       }),
     };
   }
@@ -108,17 +111,21 @@ export function createBrowseFacetQueries<FacetKey extends string>({
   const served = computed(() => facets.flatMap(facet => facet.served() ?? []));
   const stale = computed(() => facets.some(facet => facet.stale()));
   const loadingKeys = computed(() => new Set(facets.filter(facet => facet.loading()).map(facet => facet.key)));
-  const railReady = linkedSignal<boolean, boolean>({
-    source: () => isEnabled() && !indexQuery.isPending() && loadingKeys().size === 0,
-    computation: (loaded, previous) => loaded || (previous?.value ?? false),
+  const railReady = linkedSignal<{scope: unknown; loaded: boolean}, boolean>({
+    source: () => ({scope: pageScope(), loaded: isEnabled() && !indexQuery.isPending() && loadingKeys().size === 0}),
+    computation: ({scope, loaded}, previous) => loaded || (previous?.source.scope === scope && !!previous?.value),
   });
 
   const frame = heldSignal(
     () => browseFilterGroups(available(), served(), definitions(), selection()),
     stale,
+    pageScope,
   );
-  const matchAllKeys = signal<ReadonlySet<FacetKey>>(
-    new Set(fields.facetKeys.filter(key => selection()[key]?.matchAll)));
+  const matchAllKeys = linkedSignal({
+    source: pageScope,
+    computation: () => untracked(() =>
+      new Set(fields.facetKeys.filter(key => selection()[key]?.matchAll))),
+  });
   const isMatchAll = (key: FacetKey) => {
     const values = browseFacetValues(selection(), key);
     return values.include.length > 0 ? values.matchAll === true : matchAllKeys().has(key);

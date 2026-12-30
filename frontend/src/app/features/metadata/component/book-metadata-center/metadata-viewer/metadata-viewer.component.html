@@ -112,7 +112,7 @@
               #rating
               allowHalf
               showValue
-              [value]="(book.personalRating ?? 0) / 2"
+              [value]="personalRating()"
               (valueChange)="updatePersonalRating(book, $event)"
               [ariaLabel]="'book.fields.personalRating' | transloco" />
             @if (rating.value()) {
@@ -121,7 +121,7 @@
                 size="small"
                 icon="pi pi-undo"
                 severity="secondary"
-                (onClick)="rating.focus({preventScroll: true}); resetPersonalRating(book)"
+                (onClick)="rating.focus({preventScroll: true}); updatePersonalRating(book, 0)"
                 [pTooltip]="t('resetRating')"
                 tooltipPosition="top"
                 class="reset-button" />
