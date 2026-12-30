@@ -10,7 +10,7 @@ export interface ReadableBook {
   readonly primaryFile?: {readonly bookType?: BookFileType};
 }
 
-export interface ReadOptions {
+interface ReadOptions {
   readonly bookType?: BookFileType;
   readonly streaming?: boolean;
 }

@@ -9,7 +9,7 @@ import {type BookSummary} from '../../data/book-response.models';
 import {type ShelfMembershipItem} from './shelf-membership-menu.component';
 
 export function injectBookShelfMembership(
-  books: () => readonly BookSummary[],
+  books: () => readonly Pick<BookSummary, 'id' | 'shelves'>[],
   allBooksLoaded: () => boolean = () => true,
 ): Signal<ShelfMembershipItem[]> {
   const shelfQueries = inject(ShelfQueryService);

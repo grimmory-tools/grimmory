@@ -164,13 +164,6 @@ export function invalidateBooksById(queryClient: QueryClient, bookIds: Iterable<
   );
 }
 
-export function patchBooksInCache(queryClient: QueryClient, updatedBooks: readonly Book[]): void {
-  patchBooksInCacheWith(queryClient, updatedBooks.map(book => ({
-    bookId: book.id,
-    updater: () => book,
-  })));
-}
-
 export function upsertListOnlyBooks(queryClient: QueryClient, updatedBooks: readonly Book[]): void {
   const updatedMap = new Map(updatedBooks.map(book => [book.id, book]));
   queryClient.setQueryData<Book[]>(BOOKS_QUERY_KEY, current => {

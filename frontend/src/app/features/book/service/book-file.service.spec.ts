@@ -121,7 +121,7 @@ describe('BookFileService', () => {
       supplementaryFiles: [{id: 53, bookId: 5, book: false, folderBased: false, fileName: 'notes.pdf'}],
     } satisfies BookDetail;
 
-    service.downloadFile(book);
+    service.downloadFile(book, book.primaryFile);
     service.downloadAllFiles(book);
     service.downloadFile(book, book.supplementaryFiles[0]);
 

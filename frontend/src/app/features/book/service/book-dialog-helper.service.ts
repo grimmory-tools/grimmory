@@ -34,28 +34,6 @@ export class BookDialogHelperService {
     });
   }
 
-  async openShelfAssignerDialog(book: BookDetail | null, bookIds: Set<number> | null): Promise<DynamicDialogRef | null> {
-    return this.dialogLauncherService.launchLazyDialog(async () => {
-      const data: { isMultiBooks: boolean; book?: BookDetail; bookIds?: Set<number> } = {
-        isMultiBooks: false
-      };
-      if (book !== null) {
-        data.book = book;
-      } else if (bookIds !== null) {
-        data.isMultiBooks = true;
-        data.bookIds = bookIds;
-      } else {
-        return null;
-      }
-      const {ShelfAssignerComponent} = await import('../components/shelf-assigner/shelf-assigner.component');
-      return this.openDialog(ShelfAssignerComponent, {
-        showHeader: false,
-        data: data,
-        styleClass: `${DialogSize.SM} ${DialogStyle.MINIMAL}`,
-      });
-    });
-  }
-
   async openShelfCreatorDialog(): Promise<DynamicDialogRef | null> {
     return this.dialogLauncherService.launchLazyDialog(async () => {
       const {ShelfCreatorComponent} = await import('../components/shelf-creator/shelf-creator.component');

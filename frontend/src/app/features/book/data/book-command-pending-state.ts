@@ -125,7 +125,7 @@ function clearedProgress(source: BookProgressSource): Partial<BookSummary> {
 }
 
 export function overlayShelfIds(
-  book: BookSummary,
+  book: Pick<BookSummary, 'shelves'>,
   membership: PendingShelfMembership | undefined,
 ): ReadonlySet<number> {
   const shelfIds = new Set((book.shelves ?? []).map(shelf => shelf.id));

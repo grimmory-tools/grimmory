@@ -2,6 +2,7 @@ import {Component, computed, inject, Input, input, output, signal} from '@angula
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {injectBookProgressReset} from '../../../../book/components/book-progress-reset';
+import {BookReadStatusMenuComponent} from '../../../../book/components/book-read-status-menu/book-read-status-menu.component';
 import {BookCommandService} from '../../../../book/data/book-command.service';
 import {legacyBookCachePatches, withLegacyBookCache} from '../../../../book/service/book-command-legacy-adapter';
 import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cache';
@@ -14,17 +15,13 @@ import {Tooltip} from '@openng/optimus-ui/tooltip';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
 import {Router} from '@angular/router';
-import {Menu} from '@openng/optimus-ui/menu';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
 import {formatRangeToken} from '../../../../../shared/browse/facet-ranges';
-import {bookGrimmoryProgress, bookHasGrimmoryProgress} from '../../../../book/data/book-actions';
+import {bookFurthestGrimmoryProgress, isMetadataFullyLocked} from '../../../../book/data/book-actions';
 import {
-  BOOK_READ_STATUSES,
   type BookDetail,
-  type BookDetailMetadata,
-  type BookFileType,
   type BookReadStatus,
 } from '../../../../book/data/book-response.models';
 import {
@@ -47,6 +44,7 @@ import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
+import {AppMenuTriggerDirective} from '../../../../../shared/ui/menu/app-menu-trigger.directive';
 import {METADATA_PROVIDER_SCORE_FIELDS, METADATA_PROVIDER_URL_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
 
@@ -73,7 +71,7 @@ const PAGE_COUNT_RANGES = [
   standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, Tooltip, DecimalPipe, ProgressBar, Menu, DatePicker, ProgressSpinner, TagComponent, BookActionsComponent, ComicMetadataComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
+  imports: [Button, AppRatingComponent, FormsModule, Tooltip, DecimalPipe, ProgressBar, AppMenuTriggerDirective, BookReadStatusMenuComponent, DatePicker, ProgressSpinner, TagComponent, BookActionsComponent, ComicMetadataComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent {
   private readonly bookCommands = inject(BookCommandService);
@@ -115,11 +113,7 @@ export class MetadataViewerComponent {
   private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
   protected readonly grimmoryProgress = computed(() => {
     const book = this.currentBook();
-    return book ? bookGrimmoryProgress(book) : null;
-  });
-  protected readonly canResetGrimmoryProgress = computed(() => {
-    const book = this.currentBook();
-    return book !== null && bookHasGrimmoryProgress(book);
+    return book ? bookFurthestGrimmoryProgress(book) : null;
   });
   protected readonly progressCount = computed(() => {
     const book = this.currentBook();
@@ -166,6 +160,7 @@ export class MetadataViewerComponent {
 
   isExpanded = false;
   protected readonly tagLimit = 6;
+  protected readonly metadataLocked = computed(() => isMetadataFullyLocked(this.currentBook()?.metadata));
   readonly formatFileSize = formatFileSize;
   readonly getDisplayFormat = getDisplayFormat;
   readonly getFileTypeBgColor = getFileTypeBgColor;
@@ -178,10 +173,6 @@ export class MetadataViewerComponent {
   readonly isEditingDateFinished = signal(false);
   editDateFinished: Date | null = null;
 
-  readStatusOptions = BOOK_READ_STATUSES.map(status => ({
-    value: status,
-    labelKey: BOOK_READ_STATUS_LABEL_KEYS[status],
-  }));
   readonly position = input<{current: number; total: number} | null>(null);
   readonly previousBookClicked = output<void>();
   readonly nextBookClicked = output<void>();
@@ -192,16 +183,7 @@ export class MetadataViewerComponent {
     return html ? DOMPurify.sanitize(html) : '';
   }
 
-  updateReadStatus(status: BookReadStatus): void {
-    if (!status) {
-      return;
-    }
-
-    const book = this.book;
-    if (!book?.id) {
-      return;
-    }
-
+  updateReadStatus(book: BookDetail, status: BookReadStatus): void {
     this.readStatusMutation.mutate({bookIds: [book.id], status});
   }
 
@@ -333,23 +315,6 @@ export class MetadataViewerComponent {
     });
   }
 
-  isMetadataFullyLocked(metadata: BookDetailMetadata): boolean {
-    const locks = Object.entries(metadata).filter(([key]) => key.endsWith('Locked'));
-    return locks.length > 0 && locks.every(([, value]) => value === true);
-  }
-
-  getUniqueAlternativeFormatTypes(book: BookDetail): BookFileType[] {
-    if (!book.alternativeFormats?.length) return [];
-    const primaryType = book.primaryFile?.bookType;
-    const uniqueTypes = new Set<BookFileType>();
-    for (const format of book.alternativeFormats) {
-      if (format.bookType && format.bookType !== primaryType) {
-        uniqueTypes.add(format.bookType);
-      }
-    }
-    return [...uniqueTypes];
-  }
-
   getUniqueAlternativeFormats(book: BookDetail): string[] {
     if (!book.alternativeFormats?.length) return [];
     const primaryFormat = getDisplayFormat(book.primaryFile);
@@ -407,11 +372,6 @@ export class MetadataViewerComponent {
     return Math.round((rating / 5) * 100);
   }
 
-  readStatusMenuItems = this.readStatusOptions.map(option => ({
-    label: this.t.translate(option.labelKey),
-    command: () => this.updateReadStatus(option.value)
-  }));
-
   getStatusLabel(status: BookReadStatus): string {
     return this.t.translate(bookReadStatusLabelKey(status) ?? BOOK_READ_STATUS_LABEL_KEYS[CLEAR_BOOK_READ_STATUS]);
   }
@@ -420,7 +380,7 @@ export class MetadataViewerComponent {
   formatDate(dateString: string | undefined): string {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(this.t.getActiveLang(), {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -488,22 +448,6 @@ export class MetadataViewerComponent {
       return `${hours}h ${minutes}m`;
     }
     return `${minutes}m`;
-  }
-
-  formatSampleRate(sampleRate: number): string {
-    if (!sampleRate) return '-';
-    return `${(sampleRate / 1000).toFixed(1)} kHz`;
-  }
-
-  getChannelLabel(channels: number): string {
-    switch (channels) {
-      case 1:
-        return this.t.translate('metadata.viewer.channelMono');
-      case 2:
-        return this.t.translate('metadata.viewer.channelStereo');
-      default:
-        return this.t.translate('metadata.viewer.channelMultiple', { count: channels });
-    }
   }
 
   goToNarrator(narrator: string): void {

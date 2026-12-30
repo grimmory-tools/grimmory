@@ -1,243 +1,268 @@
-import {provideHttpClient} from '@angular/common/http';
-import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
-import {signal} from '@angular/core';
+import {HttpTestingController} from '@angular/common/http/testing';
+import {inputBinding, signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {ConfirmationService, MenuItem} from '@openng/optimus-ui/api';
-import {TranslocoService} from '@jsverse/transloco';
+import {Router, provideRouter} from '@angular/router';
+import {type Confirmation, ConfirmationService, MessageService} from '@openng/optimus-ui/api';
+import {describe, expect, it, vi} from 'vitest';
 
 import {API_CONFIG} from '../../../../../../core/config/api-config';
-import {flushQueryAsync} from '../../../../../../core/testing/query-testing';
-import type {BookDetail} from '../../../../../book/data/book-response.models';
-import {createBook, createFile} from '../metadata-viewer.testing';
-import {BookFileService} from '../../../../../book/service/book-file.service';
-import {BOOKS_QUERY_KEY} from '../../../../../book/service/book-query-keys';
-import {AppSettings} from '../../../../../../shared/model/app-settings.model';
+import {createQueryClientHarness, flushQueryAsync} from '../../../../../../core/testing/query-testing';
+import {getTranslocoModule} from '../../../../../../core/testing/transloco-testing';
 import {AppSettingsService} from '../../../../../../shared/service/app-settings.service';
-import {UserService} from '../../../../../settings/user-management/user.service';
+import {FileDownloadService} from '../../../../../../shared/service/file-download.service';
+import {type BookDetail} from '../../../../../book/data/book-response.models';
+import {BOOKS_QUERY_KEY} from '../../../../../book/service/book-query-keys';
+import {BookDetailsTabs} from '../../../../../book/service/book-details-tabs';
 import {BookDialogHelperService} from '../../../../../book/service/book-dialog-helper.service';
-import {LibraryService} from '../../../../../book/service/library.service';
-import {provideTanStackQuery, QueryClient} from '@tanstack/angular-query';
-import {Router} from '@angular/router';
 import {BookNavigationService} from '../../../../../book/service/book-navigation.service';
+import {LibraryService} from '../../../../../book/service/library.service';
+import {UserService} from '../../../../../settings/user-management/user.service';
+import {createBook, createFile} from '../metadata-viewer.testing';
 import {BookActionsComponent} from './book-actions.component';
 
-interface CurrentUser {
-  permissions?: {
-    canManageLibrary?: boolean;
-    canUpload?: boolean;
-    canEmailBook?: boolean;
-    canDeleteBook?: boolean;
-    canMoveOrganizeFiles?: boolean;
-    admin?: boolean;
-  };
-  userSettings?: {
-    metadataCenterViewMode?: 'route' | 'dialog';
+const booksUrl = `${API_CONFIG.BASE_URL}/api/v1/books`;
+
+const everyFormat = createBook({
+  primaryFile: createFile(1, {bookType: 'EPUB', extension: 'epub', fileName: 'main.epub', fileSizeKb: 2048}),
+  alternativeFormats: [
+    createFile(2, {bookType: 'EPUB', extension: 'epub', fileName: 'alt.epub'}),
+    createFile(3, {bookType: 'PDF', extension: 'pdf', fileName: 'art.pdf'}),
+  ],
+  supplementaryFiles: [createFile(4, {book: false, extension: 'txt', fileName: 'notes.txt'})],
+});
+
+async function mountBookActions(initialBook: BookDetail, permissions: Record<string, boolean> = {admin: true}) {
+  const harness = createQueryClientHarness();
+  const readBook = vi.fn();
+  const downloadFile = vi.fn();
+  const openAdditionalFileUploaderDialog = vi.fn();
+  const questions: Confirmation[] = [];
+  const metadataTabs: string[] = [];
+  const book = signal(initialBook);
+
+  TestBed.configureTestingModule({
+    imports: [getTranslocoModule({preloadLangs: true})],
+    providers: [
+      ...harness.providers,
+      provideRouter([]),
+      MessageService,
+      {provide: ConfirmationService, useValue: {confirm: (question: Confirmation) => questions.push(question)}},
+      {provide: UserService, useValue: {currentUser: signal({id: 1, permissions, userSettings: {}})}},
+      {provide: AppSettingsService, useValue: {appSettings: signal({diskType: 'LOCAL'})}},
+      {provide: LibraryService, useValue: {findLibraryById: () => ({allowedFormats: []})}},
+      {provide: BookDialogHelperService, useValue: {openAdditionalFileUploaderDialog}},
+      {provide: BookNavigationService, useValue: {readBook}},
+      {provide: FileDownloadService, useValue: {downloadFile}},
+      {provide: BookDetailsTabs, useValue: {open: (_bookId: number, tab: string) => metadataTabs.push(tab)}},
+    ],
+  });
+  const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const http = TestBed.inject(HttpTestingController);
+  const element = TestBed.createComponent(BookActionsComponent, {
+    bindings: [
+      inputBinding('book', book),
+    ],
+  }).nativeElement as HTMLElement;
+
+  await flushQueryAsync(1);
+  http.expectOne(`${API_CONFIG.BASE_URL}/api/v1/shelves`).flush([
+    {id: 7, name: 'Favourites', userId: 1, publicShelf: false},
+  ]);
+  await flushQueryAsync(1);
+
+  const items = (menu: string) => Array.from(
+    document.querySelectorAll<HTMLElement>(`app-menu[aria-label="${menu}"]:not(.hidden) app-menu-item`));
+  const text = (item: HTMLElement) => item.textContent.replace(/\s+/g, ' ').trim();
+
+  return {
+    book, readBook, downloadFile, openAdditionalFileUploaderDialog,
+    questions, metadataTabs, navigate, http, queryClient: harness.queryClient,
+    buttons: () => Array.from(element.querySelectorAll('button')).map(button => button.getAttribute('aria-label') ?? text(button)),
+    itemLabels: (menu: string) => items(menu).map(text),
+    openMenu: async (button = 'More Actions') => {
+      element.querySelector<HTMLButtonElement>(`button[aria-label="${button}"]`)?.click();
+      await flushQueryAsync(1);
+    },
+    choose: async (menu: string, item: string) => {
+      items(menu).find(candidate => text(candidate) === item)?.click();
+      await flushQueryAsync(1);
+    },
   };
 }
 
-describe('BookActionsComponent', () => {
-  const api = `${API_CONFIG.BASE_URL}/api/v1`;
-  let http: HttpTestingController;
-  let queryClient: QueryClient;
-  const currentUser = signal<CurrentUser | null>(null);
-  const appSettings = signal<AppSettings | null>(null);
+describe(BookActionsComponent, () => {
+  it('reads the book in any of its other formats', async () => {
+    const {itemLabels, openMenu, choose, readBook} = await mountBookActions(everyFormat);
 
-  const readBook = vi.fn();
+    await openMenu('Reading Options');
+    expect(itemLabels('Reading Options')).toEqual(['Streaming Reader', 'PDF']);
+    await choose('Reading Options', 'Streaming Reader');
+    await openMenu('Reading Options');
+    await choose('Reading Options', 'PDF');
 
-  const downloadFile = vi.fn();
+    expect(readBook.mock.calls.map(([, options]) => options as unknown)).toEqual([
+      {streaming: true}, {bookType: 'PDF'},
+    ]);
+  });
 
-  const openAdditionalFileUploaderDialog = vi.fn(() => Promise.resolve(null));
-  const openCustomSendDialog = vi.fn(() => Promise.resolve(null));
-  const openBookFileAttacherDialog = vi.fn(() => Promise.resolve(null));
-  const openFileMoverDialog = vi.fn(() => Promise.resolve(null));
-  const openShelfAssignerDialog = vi.fn(() => Promise.resolve(null));
+  it('offers both readers for an alternative EPUB', async () => {
+    const {openMenu, choose, readBook} = await mountBookActions(createBook({
+      primaryFile: createFile(1, {bookType: 'PDF'}),
+      alternativeFormats: [createFile(2, {bookType: 'EPUB'})],
+    }));
 
-  const findLibraryById = vi.fn(() => ({allowedFormats: ['PDF', 'EPUB']}));
-  const routerNavigate = vi.fn(() => Promise.resolve(true));
-
-  const confirm = vi.fn();
-  const translate = vi.fn((key: string, params?: Record<string, unknown>) => {
-    if (!params) {
-      return key;
+    for (const reader of ['Standard Reader', 'Streaming Reader']) {
+      await openMenu('Reading Options');
+      await choose('Reading Options', 'EPUB');
+      await choose('EPUB', reader);
     }
-    return `${key}:${Object.entries(params).map(([paramKey, value]) => `${paramKey}=${String(value)}`).join(',')}`;
-  });
 
-  function createComponent(book: BookDetail): BookActionsComponent {
-    const fixture = TestBed.createComponent(BookActionsComponent);
-    fixture.componentRef.setInput('book', book);
-    return fixture.componentInstance;
-  }
-
-  function runMenuCommand(command: MenuItem['command'] | undefined): void {
-    (command as (() => void) | undefined)?.();
-  }
-
-  beforeEach(() => {
-    currentUser.set(null);
-    appSettings.set(null);
-
-    readBook.mockClear();
-
-    downloadFile.mockClear();
-
-    openAdditionalFileUploaderDialog.mockClear();
-    openCustomSendDialog.mockClear();
-    openBookFileAttacherDialog.mockClear();
-    openFileMoverDialog.mockClear();
-    openShelfAssignerDialog.mockClear();
-
-    findLibraryById.mockClear();
-    routerNavigate.mockClear();
-
-    confirm.mockClear();
-    translate.mockClear();
-
-    TestBed.configureTestingModule({
-      providers: [
-        {provide: TranslocoService, useValue: {translate}},
-        {provide: LibraryService, useValue: {findLibraryById}},
-        {
-          provide: BookDialogHelperService,
-          useValue: {
-            openAdditionalFileUploaderDialog,
-            openCustomSendDialog,
-            openBookFileAttacherDialog,
-            openFileMoverDialog,
-            openShelfAssignerDialog,
-          },
-        },
-        {provide: BookFileService, useValue: {downloadFile}},
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTanStackQuery(() => new QueryClient()),
-        {provide: UserService, useValue: {currentUser}},
-        {provide: AppSettingsService, useValue: {appSettings}},
-        {provide: ConfirmationService, useValue: {confirm}},
-        {provide: Router, useValue: {navigate: routerNavigate}},
-        {
-          provide: BookNavigationService,
-          useValue: {
-            readBook,
-          },
-        },
-      ],
-    });
-    TestBed.overrideComponent(BookActionsComponent, {set: {template: '', imports: []}});
-    http = TestBed.inject(HttpTestingController);
-    queryClient = TestBed.inject(QueryClient);
-  });
-
-  afterEach(() => {
-    http.verify();
-    queryClient.clear();
-  });
-
-  it('builds the read, download, and other menus from the current book', async () => {
-    const richBook = createBook(
-      {
-        id: 21,
-        primaryFile: createFile(1, {bookId: 21, bookType: 'EPUB', fileName: 'main.epub', filePath: '/books/main.epub', fileSizeKb: 2048}),
-        alternativeFormats: [
-          createFile(2, {bookId: 21, bookType: 'EPUB', fileName: 'alt.epub', filePath: '/books/alt.epub', fileSizeKb: 1024}),
-          createFile(3, {bookId: 21, bookType: 'PDF', fileName: 'art.pdf', filePath: '/books/art.pdf', fileSizeKb: 5120}),
-        ],
-        supplementaryFiles: [
-          createFile(4, {bookId: 21, book: false, fileName: 'appendix.txt', filePath: '/books/appendix.txt', fileSizeKb: 12}),
-        ],
-      },
-      {
-        bookId: 21,
-        seriesName: 'Series One',
-        seriesNumber: 3,
-      }
-    );
-
-    currentUser.set({
-      permissions: {
-        canManageLibrary: true,
-        canUpload: true,
-        canEmailBook: true,
-        canDeleteBook: true,
-        canMoveOrganizeFiles: true,
-      },
-      userSettings: {
-        metadataCenterViewMode: 'route',
-      },
-    });
-    appSettings.set({
-      diskType: 'LOCAL',
-      metadataProviderSettings: {
-        amazon: {domain: 'co.uk'},
-      },
-    } as AppSettings);
-
-    const component = createComponent(richBook);
-
-    const readItems = component.readMenuItems();
-    expect(readItems.map(item => item.separator ? 'separator' : item.label)).toEqual([
-      'metadata.viewer.menuStreamingReader',
-      'separator',
-      'EPUB',
-      'PDF',
+    expect(readBook.mock.calls.map(([, options]) => options as unknown)).toEqual([
+      {bookType: 'EPUB'}, {bookType: 'EPUB', streaming: true},
     ]);
-    expect(readItems[0].command).toBeDefined();
-    runMenuCommand(readItems[0].command);
-    expect(readBook).toHaveBeenCalledWith(richBook, {streaming: true});
-    runMenuCommand(readItems[2].items?.[0].command);
-    expect(readBook).toHaveBeenLastCalledWith(richBook, {bookType: 'EPUB'});
+  });
 
-    const downloadItems = component.downloadMenuItems();
-    expect(downloadItems.some(item => item.separator)).toBe(true);
-    expect(downloadItems[0].label).toContain('EPUB ·');
-    expect(downloadItems[3].label).toContain('appendix.txt');
-    runMenuCommand(downloadItems[0].command);
-    expect(downloadFile).toHaveBeenCalledWith(richBook, expect.objectContaining({id: 2}));
-    runMenuCommand(downloadItems[3].command);
-    expect(downloadFile).toHaveBeenCalledWith(richBook, expect.objectContaining({id: 4}));
+  it('names an alternative audiobook rather than showing its format code', async () => {
+    const {itemLabels, openMenu} = await mountBookActions(createBook({
+      primaryFile: createFile(1, {bookType: 'PDF'}),
+      alternativeFormats: [createFile(2, {bookType: 'AUDIOBOOK'})],
+    }));
 
-    const otherItems = component.otherItems();
-    expect(otherItems.map(item => item.separator ? 'separator' : item.label)).toEqual([
-      'metadata.viewer.menuShelf',
-      'metadata.viewer.menuMarkPhysical',
-      'metadata.viewer.menuUploadFile',
-      'metadata.viewer.menuOrganizeFiles',
-      'metadata.viewer.menuSendBook',
-      'metadata.viewer.menuDeleteFileFormats',
-      'metadata.viewer.menuDeleteSupplementaryFiles',
-      'metadata.viewer.menuDeleteBookAllFiles',
+    await openMenu('Reading Options');
+    expect(itemLabels('Reading Options')).toEqual(['Audiobook']);
+  });
+
+  it('keeps the open menu in step with the refreshed book', async () => {
+    const {book, choose, itemLabels, openMenu} = await mountBookActions(everyFormat);
+    await openMenu();
+    await choose('Book actions', 'Delete');
+    expect(itemLabels('Delete')).toContain('art.pdf (100 KB)');
+
+    book.set({...everyFormat, alternativeFormats: []});
+    await flushQueryAsync(1);
+    expect(itemLabels('Delete')).toEqual(['Book & all files', 'main.epub (2.00 MB)', 'notes.txt (100 KB)']);
+  });
+
+  it('downloads the chosen file', async () => {
+    const {itemLabels, openMenu, choose, downloadFile} = await mountBookActions(everyFormat);
+
+    await openMenu('Files');
+    expect(itemLabels('Files')).toEqual(['alt.epub (100 KB)', 'art.pdf (100 KB)', 'notes.txt (100 KB)']);
+    await choose('Files', 'notes.txt (100 KB)');
+
+    expect(downloadFile).toHaveBeenCalledExactlyOnceWith(`${booksUrl}/21/files/4/download`, 'notes.txt');
+  });
+
+  it('offers the extra files of a book without a main file', async () => {
+    const {buttons, openMenu, downloadFile} = await mountBookActions(createBook({
+      primaryFile: undefined,
+      supplementaryFiles: [createFile(4, {book: false, extension: 'pdf', fileName: 'notes.pdf'})],
+    }), {canDownload: true});
+
+    expect(buttons()).toEqual(['Download PDF · 100 KB', 'More Actions']);
+    await openMenu('Download PDF · 100 KB');
+    expect(downloadFile).toHaveBeenCalledExactlyOnceWith(`${booksUrl}/21/files/4/download`, 'notes.pdf');
+  });
+
+  it('offers only what the user may do', async () => {
+    const {buttons, itemLabels, openMenu} = await mountBookActions(everyFormat, {});
+    await openMenu();
+
+    expect(buttons()).toEqual(['Read', 'Reading Options', 'More Actions']);
+    expect(itemLabels('Book actions')).toEqual(['Read Book', 'Add to Shelf', 'Mark as', 'Reset Progress']);
+  });
+
+  it('adds its own actions to the shared book menu', async () => {
+    const {buttons, itemLabels, openMenu} = await mountBookActions(createBook());
+    await openMenu();
+
+    expect(buttons()).toEqual([
+      'Read', 'Reading Options', 'Download EPUB · 100 KB', 'Refresh Metadata', 'More Actions',
     ]);
+    expect(itemLabels('Book actions')).toEqual([
+      'Read Book', 'Add to Shelf', 'Mark as',
+      'Send', 'Download', 'Metadata', 'Organize File',
+      'Upload File', 'Attach to Another Book', 'Mark as Physical',
+      'Reset Progress', 'Delete',
+    ]);
+  });
 
-    runMenuCommand(otherItems[0].command);
-    expect(openShelfAssignerDialog).toHaveBeenCalledWith(richBook, null);
+  it('opens the upload dialog for the book', async () => {
+    const book = createBook();
+    const {choose, openMenu, openAdditionalFileUploaderDialog} = await mountBookActions(book);
 
-    queryClient.setQueryData(BOOKS_QUERY_KEY, [richBook]);
-    runMenuCommand(otherItems[1].command);
+    await openMenu();
+    await choose('Book actions', 'Upload File');
+
+    expect(openAdditionalFileUploaderDialog).toHaveBeenCalledExactlyOnceWith(book);
+  });
+
+  it('switches to the page\'s own metadata tabs instead of navigating', async () => {
+    const {choose, openMenu, metadataTabs, navigate} = await mountBookActions(createBook());
+
+    for (const item of ['Edit Metadata', 'Search Providers']) {
+      await openMenu();
+      await choose('Book actions', 'Metadata');
+      await choose('Metadata', item);
+    }
+
+    expect(metadataTabs).toEqual(['edit', 'match']);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('marks the book as physical', async () => {
+    const {choose, openMenu, http, queryClient} = await mountBookActions(createBook());
+    queryClient.setQueryData(BOOKS_QUERY_KEY, []);
+
+    await openMenu();
+    await choose('Book actions', 'Mark as Physical');
+
+    http.expectOne({method: 'PATCH', url: `${booksUrl}/21/physical?physical=true`}).flush(createBook({isPhysical: true}));
+    await vi.waitFor(() => expect(queryClient.getQueryState(BOOKS_QUERY_KEY)?.isInvalidated).toBe(true));
+  });
+
+  it('warns before quick sending a large file', async () => {
+    const {choose, openMenu, questions, http} = await mountBookActions(createBook({
+      primaryFile: createFile(1, {bookType: 'PDF', fileSizeKb: 26 * 1024}),
+    }));
+
+    await openMenu();
+    await choose('Book actions', 'Send');
+    await choose('Send', 'Quick Send');
+    expect(questions.map(question => question.header)).toEqual(['Large File Warning']);
+    http.expectNone({method: 'POST'});
+
+    questions[0].accept?.();
     await flushQueryAsync(1);
-    http.expectOne({method: 'PATCH', url: `${api}/books/21/physical?physical=true`}).flush({...richBook, isPhysical: true});
-    await expect.poll(() => queryClient.getQueryState(BOOKS_QUERY_KEY)?.isInvalidated).toBe(true);
+    http.expectOne({method: 'POST', url: `${API_CONFIG.BASE_URL}/api/v1/email/book/21`}).flush(null);
+  });
 
-    runMenuCommand(otherItems[2].command);
-    expect(openAdditionalFileUploaderDialog).toHaveBeenCalledWith(richBook);
+  it('asks before deleting, then leaves the page', async () => {
+    const {choose, questions, http, navigate, openMenu} = await mountBookActions(everyFormat);
+    await openMenu();
 
-    runMenuCommand(otherItems[3].command);
-    expect(openFileMoverDialog).toHaveBeenCalledWith(new Set([21]));
-
-    const sendBookItem = otherItems[4];
-    runMenuCommand(sendBookItem.items?.[0].command);
+    await choose('Book actions', 'Delete');
+    await choose('Delete', 'Book & all files');
+    expect(questions.map(question => question.header)).toEqual(['Delete Book']);
+    questions[0].accept?.();
     await flushQueryAsync(1);
-    http.expectOne({method: 'POST', url: `${api}/email/book/21`}).flush(null);
+    http.expectOne(`${booksUrl}?ids=21`).flush({deleted: [21], failedFileDeletions: []});
+
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/dashboard']));
+  });
+
+  it('stays put when another book is showing by the time the delete finishes', async () => {
+    const {book, choose, questions, http, navigate, openMenu} = await mountBookActions(everyFormat);
+    await openMenu();
+
+    await choose('Book actions', 'Delete');
+    await choose('Delete', 'Book & all files');
+    questions[0].accept?.();
     await flushQueryAsync(1);
-    runMenuCommand(sendBookItem.items?.[1].command);
-    expect(openCustomSendDialog).toHaveBeenCalledWith(richBook);
+    book.set(createBook({id: 22}));
+    http.expectOne(`${booksUrl}?ids=21`).flush({deleted: [21], failedFileDeletions: []});
+    await flushQueryAsync();
 
-    const deleteFormatItems = otherItems[5].items ?? [];
-    runMenuCommand(deleteFormatItems[0].command);
-    expect(confirm).toHaveBeenCalled();
-
-    const deleteSupplementaryItems = otherItems[6].items ?? [];
-    runMenuCommand(deleteSupplementaryItems[0].command);
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

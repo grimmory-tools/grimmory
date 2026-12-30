@@ -223,17 +223,6 @@
       "count": 5
     }
   },
-  "src/app/features/book/components/shelf-assigner/shelf-assigner.component.ts": {
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
   "src/app/features/book/components/shelf-creator/shelf-creator.component.spec.ts": {
     "typescript/no-base-to-string": {
       "count": 1
@@ -278,9 +267,6 @@
     }
   },
   "src/app/features/book/service/book-dialog-helper.service.ts": {
-    "anti-slop/no-known-value-widening": {
-      "count": 1
-    },
     "anti-slop/no-object-parameters": {
       "count": 1
     },
@@ -527,7 +513,7 @@
   },
   "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
     "typescript/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     }
   },
   "src/app/features/metadata/component/bulk-metadata-update/bulk-metadata-update-component.ts": {

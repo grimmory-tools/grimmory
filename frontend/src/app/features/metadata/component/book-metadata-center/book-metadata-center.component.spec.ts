@@ -74,4 +74,14 @@ describe('BookMetadataCenterComponent', () => {
 
     expect(close).toHaveBeenCalledOnce();
   });
+
+  it('opens a book\'s tab inside the dialog instead of navigating away', () => {
+    TestBed.overrideProvider(DynamicDialogConfig, {useValue: {data: {bookId: 1}}});
+    const component = TestBed.runInInjectionContext(() => new BookMetadataCenterComponent());
+
+    component.open(2, 'edit');
+
+    expect(component.activeTab()).toBe('edit');
+    expect(routerNavigate).not.toHaveBeenCalled();
+  });
 });

@@ -1,40 +1,109 @@
-<ng-container *transloco="let t; prefix: 'metadata.viewer'">
-  @let book = this.book();
-  <div class="action-buttons">
-    <ng-content />
-    @if (readButton(); as readButton) {
-      <div class="action-group primary-actions">
-        @if (readMenuItems().length > 0) {
-          <p-splitbutton [label]="readButton.labelKey | transloco" [icon]="readButton.icon" [model]="readMenuItems()" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
-        } @else {
-          <p-button [label]="readButton.labelKey | transloco" [icon]="readButton.icon" (onClick)="readBook(book)" severity="primary" class="read-button-responsive"/>
-        }
-      </div>
-    }
-    <div class="action-group secondary-actions">
-      @if (actionPermissions().canDownload && hasContentFiles()) {
-        @if ((book!.alternativeFormats && book!.alternativeFormats.length > 0) || (book!.supplementaryFiles && book!.supplementaryFiles.length > 0)) {
-          <p-splitbutton [label]="(getDisplayFormat(book.primaryFile) ?? 'File') + ' · ' + formatFileSize(book.primaryFile)" icon="pi pi-download" [model]="downloadMenuItems()" (onClick)="download(book)" severity="success" outlined class="mobile-icon-only"/>
-        } @else {
-          <p-button [label]="(getDisplayFormat(book.primaryFile) ?? 'File') + ' · ' + formatFileSize(book.primaryFile)" icon="pi pi-download" severity="success" outlined (onClick)="download(book)" class="mobile-icon-only" />
-        }
-      }
-      @if (actionPermissions().canEditMetadata) {
-        <p-button
-          [label]="isAutoFetching() ? t('fetchingBtn') : t('fetchMetadataBtn')"
-          [icon]="isAutoFetching() ? 'pi pi-spin pi-spinner' : 'pi pi-bolt'"
-          [outlined]="true"
-          severity="warn"
-          (onClick)="quickRefresh(book!.id)"
-          [disabled]="isAutoFetching()"
-          [pTooltip]="t('fetchMetadataTooltip')"
-          tooltipPosition="top"
-          class="mobile-icon-only" />
-      }
-      @if (otherItems().length > 0) {
-        <p-button icon="pi pi-ellipsis-v" severity="info" outlined (click)="entitymenu.toggle($event)" />
-        <p-tieredMenu #entitymenu [model]="otherItems()" [popup]="true" appendTo="body" />
+@let currentBook = book();
+<div class="flex flex-wrap items-center gap-1.5">
+  <ng-content />
+
+  @if (currentBook.primaryFile) {
+    @let readLabel = 'book.readAction.' + readAction() + '.short' | transloco;
+    <div class="md:mr-0.5 md:border-r md:border-border md:pr-2">
+      @if (streamable() || otherFormats().length > 0) {
+        <app-split-button
+          tone="primary"
+          variant="solid"
+          [label]="readLabel"
+          [menuAriaLabel]="'metadata.viewer.readingOptions' | transloco"
+          (clicked)="navigation.readBook(currentBook)">
+          <svg [lucideIcon]="readIcon()" aria-hidden="true"></svg>
+          <app-menu [ariaLabel]="'metadata.viewer.readingOptions' | transloco">
+            @if (streamable()) {
+              <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {streaming: true})">{{ 'metadata.viewer.menuStreamingReader' | transloco }}</app-menu-item>
+              @if (otherFormats().length > 0) {
+                <app-menu-separator />
+              }
+            }
+            @for (format of otherFormats(); track format) {
+              @if (format === 'EPUB') {
+                <app-menu-item [value]="format" [submenu]="epubMenu">{{ format }}</app-menu-item>
+              } @else {
+                <app-menu-item [value]="format" (selected)="navigation.readBook(currentBook, {bookType: format})">{{ format === 'AUDIOBOOK' ? ('book.fieldGroups.audiobook' | transloco) : format }}</app-menu-item>
+              }
+            }
+          </app-menu>
+        </app-split-button>
+      } @else {
+        <app-button tone="primary" variant="solid" [label]="readLabel" (clicked)="navigation.readBook(currentBook)">
+          <svg [lucideIcon]="readIcon()" aria-hidden="true"></svg>
+        </app-button>
       }
     </div>
-  </div>
-</ng-container>
+  }
+
+  @if (downloadFiles()[0]; as file) {
+    @let visibleLabel = isDesktop() ? downloadLabel() : '';
+    @let accessibleLabel = ('book.menu.download' | transloco) + ' ' + downloadLabel();
+    @if (downloadFiles().length > 1) {
+      <app-split-button
+        [label]="visibleLabel"
+        [ariaLabel]="accessibleLabel"
+        [menuAriaLabel]="'metadata.tabs.files' | transloco"
+        (clicked)="files.downloadFile(currentBook, file)">
+        <svg lucideDownload aria-hidden="true"></svg>
+        <app-menu [ariaLabel]="'metadata.tabs.files' | transloco">
+          @for (other of downloadFiles().slice(1); track other.id) {
+            <app-menu-item [value]="other.id" (selected)="files.downloadFile(currentBook, other)">
+              <app-book-file-label [file]="other" />
+            </app-menu-item>
+          }
+        </app-menu>
+      </app-split-button>
+    } @else {
+      <app-button [label]="visibleLabel" [ariaLabel]="accessibleLabel" (clicked)="files.downloadFile(currentBook, file)">
+        <svg lucideDownload aria-hidden="true"></svg>
+      </app-button>
+    }
+  }
+
+  @if (permissions().canEditMetadata) {
+    @let fetchLabel = 'book.menu.fetchMetadata' | transloco;
+    <app-button
+      [label]="isDesktop() ? fetchLabel : ''"
+      [ariaLabel]="fetchLabel"
+      [title]="'metadata.viewer.fetchMetadataTooltip' | transloco"
+      [loading]="refreshMetadataMutation.isPending()"
+      (clicked)="refreshMetadataMutation.mutate({refreshType: 'BOOKS', bookIds: [currentBook.id]})">
+      <svg lucideZap aria-hidden="true"></svg>
+    </app-button>
+  }
+
+  <app-button
+    iconOnly
+    ariaHasPopup="menu"
+    [ariaExpanded]="bookMenu.openBookId() === currentBook.id"
+    [ariaLabel]="'browse.moreActions' | transloco"
+    (clicked)="bookMenu.openFor(currentBook, contextMenuRequest($event))">
+    <svg lucideEllipsis aria-hidden="true"></svg>
+  </app-button>
+</div>
+
+<app-menu #epubMenu="ngMenu" ariaLabel="EPUB">
+  <app-menu-item value="standard" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB'})">{{ 'metadata.viewer.menuStandardReader' | transloco }}</app-menu-item>
+  <app-menu-item value="stream" (selected)="navigation.readBook(currentBook, {bookType: 'EPUB', streaming: true})">{{ 'metadata.viewer.menuStreamingReader' | transloco }}</app-menu-item>
+</app-menu>
+
+<app-book-menu
+  #bookMenu
+  [books]="[currentBook]"
+  (deleted)="leaveIfShowing($event)">
+  <ng-template #extraItems>
+    @if (permissions().canUpload) {
+      <app-menu-item value="upload" (selected)="dialogs.openAdditionalFileUploaderDialog(currentBook)">{{ 'metadata.viewer.menuUploadFile' | transloco }}</app-menu-item>
+    }
+    @if (permissions().canManageLibrary) {
+      @if (attachable()) {
+        <app-menu-item value="attach" (selected)="dialogs.openBookFileAttacherDialog(currentBook)">{{ 'metadata.viewer.menuAttachToAnotherBook' | transloco }}</app-menu-item>
+      }
+      <app-menu-item value="physical" (selected)="setPhysicalMutation.mutate({bookId: currentBook.id, physical: !currentBook.isPhysical})">
+        {{ (currentBook.isPhysical ? 'metadata.viewer.menuUnmarkPhysical' : 'metadata.viewer.menuMarkPhysical') | transloco }}
+      </app-menu-item>
+    }
+  </ng-template>
+</app-book-menu>

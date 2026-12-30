@@ -20,11 +20,11 @@
       [tabs]="tabs()"
       [ariaLabel]="'layout.pageHeader.tabsAriaLabel' | transloco"
       [selectedTabId]="activeTab()"
-      (selectedTabIdChange)="selectTab($event, scrollElement)"
+      (selectedTabIdChange)="selectTab($event)"
       size="md"
       placement="below"
       collapse="scroll" />
-    <div #scrollElement class="min-h-0 flex-1 overflow-y-auto px-4 md:px-5">
+    <div #scrollElement cdkScrollable class="min-h-0 flex-1 overflow-y-auto px-4 md:px-5">
       <ng-container [ngTemplateOutlet]="panels" />
     </div>
   } @else {

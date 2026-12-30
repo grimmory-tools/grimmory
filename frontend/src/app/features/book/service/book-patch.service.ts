@@ -2,14 +2,12 @@ import {inject, Service} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable, Subject} from 'rxjs';
 import {distinctUntilChanged, exhaustMap, share, tap} from 'rxjs/operators';
-import {Book, BookFileProgress} from '../model/book.model';
+import {BookFileProgress} from '../model/book.model';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {QueryClient} from '@tanstack/angular-query';
 import {
-  patchBooksInCache,
   patchBookFieldsInCache,
 } from './legacy-book-cache';
-import {shelfQueryKeys} from '../../shelf/data/shelf-query-keys';
 
 @Service()
 export class BookPatchService {
@@ -71,20 +69,6 @@ export class BookPatchService {
 
   constructor() {
     this.epubProgress$.subscribe();
-  }
-
-  updateBookShelves(bookIds: Set<number | undefined>, shelvesToAssign: Set<number | null | undefined>, shelvesToUnassign: Set<number | null | undefined>): Observable<Book[]> {
-    const requestPayload = {
-      bookIds: Array.from(bookIds),
-      shelvesToAssign: Array.from(shelvesToAssign),
-      shelvesToUnassign: Array.from(shelvesToUnassign),
-    };
-    return this.http.post<Book[]>(`${this.url}/shelves`, requestPayload).pipe(
-      tap(updatedBooks => {
-        patchBooksInCache(this.queryClient, updatedBooks);
-        void this.queryClient.invalidateQueries({queryKey: shelfQueryKeys.all()});
-      })
-    );
   }
 
   savePdfProgress(bookId: number, page: number, percentage: number, bookFileId?: number): Observable<void> {
