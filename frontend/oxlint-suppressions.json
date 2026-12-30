@@ -506,16 +506,6 @@
       "count": 2
     }
   },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.spec.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "src/app/features/metadata/component/book-metadata-center/metadata-viewer/metadata-viewer.component.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 4
-    }
-  },
   "src/app/features/metadata/component/bulk-metadata-update/bulk-metadata-update-component.ts": {
     "anti-slop/require-safety-comment-for-type-assertion": {
       "count": 8

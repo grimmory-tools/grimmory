@@ -1,89 +1,45 @@
-import {Component, inject, input, model} from '@angular/core';
-import {Router} from '@angular/router';
-import {TranslocoDirective} from '@jsverse/transloco';
+import {Component, computed, input, model} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {TagComponent} from '../../../../../../shared/components/tag/tag.component';
-import {type BookDetail, type BookDetailComicMetadata} from '../../../../../book/data/book-response.models';
+import {METADATA_FIELD_GROUPS} from '../../../../../../shared/metadata/metadata-fields';
+import {type BookDetail} from '../../../../../book/data/book-response.models';
+
+const CREATOR_FIELDS = METADATA_FIELD_GROUPS.flatMap(group => group.key === 'comicCreators' ? group.fields : []);
+const UNIVERSE_FIELDS = METADATA_FIELD_GROUPS.flatMap(group => group.key === 'comicUniverse' ? group.fields : []);
 
 @Component({
   selector: 'app-comic-metadata',
-  imports: [TagComponent, TranslocoDirective],
+  imports: [RouterLink, TagComponent, TranslocoDirective, TranslocoPipe],
   templateUrl: './comic-metadata.component.html',
   styleUrl: './comic-metadata.component.scss',
 })
 export class ComicMetadataComponent {
-  private readonly router = inject(Router);
-
   readonly book = input.required<BookDetail>();
   readonly expanded = model(true);
 
-  isComicBook(book: BookDetail): boolean {
-    return book.primaryFile?.bookType === 'CBX';
-  }
+  protected readonly comic = computed(() => {
+    const {primaryFile, metadata} = this.book();
+    return primaryFile?.bookType === 'CBX' ? metadata?.comicMetadata : undefined;
+  });
+  protected readonly creators = computed(() => CREATOR_FIELDS.filter(({name}) => this.comic()?.[name]?.length));
+  protected readonly universe = computed(() => UNIVERSE_FIELDS.filter(({name}) => this.comic()?.[name]?.length));
+  protected readonly universeColors = {characters: 'cyan', teams: 'violet', locations: 'amber'} as const;
+  protected readonly hasDetails = computed(() => {
+    const comic = this.comic();
+    return this.creators().length > 0 || this.universe().length > 0 || [
+      comic?.issueNumber, comic?.volumeName, comic?.storyArc, comic?.alternateSeries, comic?.format, comic?.imprint,
+      comic?.manga, comic?.blackAndWhite, comic?.readingDirection === 'rtl', comic?.webLink, comic?.notes,
+    ].some(Boolean);
+  });
 
-  hasComicMetadata(book: BookDetail): boolean {
-    const comic = book.metadata?.comicMetadata;
-    if (!comic) return false;
-    return !!(
-      comic.issueNumber ||
-      comic.volumeName ||
-      comic.storyArc ||
-      comic.characters?.length ||
-      comic.teams?.length ||
-      comic.locations?.length ||
-      comic.pencillers?.length ||
-      comic.inkers?.length ||
-      comic.colorists?.length ||
-      comic.letterers?.length ||
-      comic.coverArtists?.length ||
-      comic.editors?.length ||
-      comic.manga ||
-      comic.blackAndWhite ||
-      comic.webLink ||
-      comic.notes
-    );
+  protected formatWebLink(url: string): string {
+    if (!URL.canParse(url)) return truncate(url, 50);
+    const {hostname, pathname} = new URL(url);
+    return hostname + truncate(pathname, 30);
   }
+}
 
-  hasAnyCreators(comic: BookDetailComicMetadata): boolean {
-    return !!(
-      comic.pencillers?.length ||
-      comic.inkers?.length ||
-      comic.colorists?.length ||
-      comic.letterers?.length ||
-      comic.coverArtists?.length ||
-      comic.editors?.length
-    );
-  }
-
-  formatWebLink(url: string): string {
-    if (!url) return '';
-    try {
-      const parsed = new URL(url);
-      const path = parsed.pathname.length > 30
-        ? parsed.pathname.substring(0, 30) + '...'
-        : parsed.pathname;
-      return parsed.hostname + path;
-    } catch {
-      return url.length > 50 ? url.substring(0, 50) + '...' : url;
-    }
-  }
-
-  goToCharacter(character: string): void {
-    this.navigateToFilteredBooks('comic_character', character);
-  }
-
-  goToTeam(team: string): void {
-    this.navigateToFilteredBooks('comic_team', team);
-  }
-
-  goToLocation(location: string): void {
-    this.navigateToFilteredBooks('comic_location', location);
-  }
-
-  goToCreator(name: string, role: string): void {
-    this.navigateToFilteredBooks('comic_creator', `${name}:${role}`);
-  }
-
-  private navigateToFilteredBooks(filterKey: string, filterValue: string): void {
-    void this.router.navigate(['/all-books'], {queryParams: {facet: `${filterKey}:${filterValue}`}});
-  }
+function truncate(text: string, length: number): string {
+  return text.length > length ? `${text.slice(0, length)}...` : text;
 }

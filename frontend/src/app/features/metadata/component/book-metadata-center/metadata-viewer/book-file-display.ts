@@ -1,25 +1,23 @@
 import {formatFileSizeKb} from '../../../../../shared/util/file-size';
-import {type BookFileResponse} from '../../../../book/data/book-response.models';
+import {bookContentFiles} from '../../../../book/data/book-actions';
+import {type BookDetail, type BookFileResponse} from '../../../../book/data/book-response.models';
 
 export function formatFileSize(fileInfo: Pick<BookFileResponse, 'fileSizeKb'> | null | undefined): string {
-  return fileInfo?.fileSizeKb == null ? '-' : formatFileSizeKb(fileInfo.fileSizeKb);
+  return fileInfo?.fileSizeKb == null ? '—' : formatFileSizeKb(fileInfo.fileSizeKb);
 }
 
-export function getFileExtension(filePath?: string): string | null {
-  if (!filePath) return null;
-  const parts = filePath.split('.');
-  if (parts.length < 2) return null;
-  return parts.pop()?.toUpperCase() || null;
-}
-
-export function getDisplayFormat(bookFile?: BookFileResponse | null): string | null {
-  if (bookFile?.extension) {
-    return bookFile.extension.toUpperCase();
+export function bookFormats(book: Pick<BookDetail, 'primaryFile' | 'alternativeFormats'>) {
+  const files = new Map<string, BookFileResponse>();
+  for (const file of bookContentFiles(book)) {
+    const label = file.extension?.toUpperCase();
+    if (label && !files.has(label)) {
+      files.set(label, file);
+    }
   }
-  return getFileExtension(bookFile?.filePath);
+  return Array.from(files, ([label, file]) => ({label, file}));
 }
 
-export function getFileIcon(fileType: string | null): string {
+export function getFileIcon(fileType: string | null | undefined): string {
   if (!fileType) return 'pi pi-file';
   switch (fileType.toLowerCase()) {
     case 'pdf':

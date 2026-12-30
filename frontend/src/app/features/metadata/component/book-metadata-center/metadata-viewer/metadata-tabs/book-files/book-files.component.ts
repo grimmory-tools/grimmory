@@ -19,7 +19,7 @@ import {UserService} from '../../../../../../settings/user-management/user.servi
 import {AppSettingsService} from '../../../../../../../shared/service/app-settings.service';
 import {BookSidecarComponent} from './book-sidecar/book-sidecar.component';
 import {injectBookFileDeletion} from '../../../../../../book/components/book-file-deletion';
-import {formatFileSize, getFileExtension, getFileIcon, getFileTypeBgColor} from '../../book-file-display';
+import {formatFileSize, getFileIcon, getFileTypeBgColor} from '../../book-file-display';
 
 @Component({
   selector: 'app-book-files',
@@ -50,7 +50,6 @@ export class BookFilesComponent {
     this.bookQueries.detail(this.bookId(), {withDescription: true}));
   protected readonly deleteFile = injectBookFileDeletion();
   protected readonly formatFileSize = formatFileSize;
-  protected readonly getFileExtension = getFileExtension;
   protected readonly getFileIcon = getFileIcon;
   protected readonly getFileTypeBgColor = getFileTypeBgColor;
   private readonly detachFileMutation = injectMutation(() => withLegacyBookCache(

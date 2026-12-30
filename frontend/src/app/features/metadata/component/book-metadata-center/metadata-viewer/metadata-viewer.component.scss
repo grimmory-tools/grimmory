@@ -414,10 +414,6 @@
   margin-right: 0.2188rem;
 }
 
-.format-tags {
-  flex-wrap: wrap;
-}
-
 .format-tag-wrapper {
   position: relative;
   display: inline-flex;
@@ -428,16 +424,10 @@
   &:hover {
     transform: translateY(-1px);
   }
-
-  &.primary-format {
-    .format-badge {
-      display: inline-flex;
-    }
-  }
 }
 
 .format-badge {
-  display: none;
+  display: inline-flex;
   align-items: center;
   font-size: 0.4813rem;
   font-weight: 700;

@@ -33,7 +33,7 @@ import {invalidateAllLegacyBooks} from '../../../../../book/service/legacy-book-
 import {LibraryService} from '../../../../../book/service/library.service';
 import {UserService} from '../../../../../settings/user-management/user.service';
 import {MetadataSourceCommandService} from '../../../../sources/metadata-source-command.service';
-import {formatFileSize, getDisplayFormat} from '../book-file-display';
+import {formatFileSize} from '../book-file-display';
 
 @Component({
   selector: 'app-book-actions',
@@ -86,8 +86,8 @@ export class BookActionsComponent {
     return files.filter((file, index) => files.findIndex(({bookType}) => bookType === file.bookType) === index);
   });
   protected readonly downloadLabel = computed(() => {
-    const [file] = this.downloadFiles();
-    const format = getDisplayFormat(file);
+    const file = this.downloadFiles().at(0);
+    const format = file?.extension?.toUpperCase();
     const size = formatFileSize(file);
     return format ? `${format} · ${size}` : size;
   });
