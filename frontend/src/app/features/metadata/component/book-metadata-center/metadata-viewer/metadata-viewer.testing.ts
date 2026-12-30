@@ -11,12 +11,13 @@ export function createFile(
     folderBased: false,
     fileName: `file-${id}.epub`,
     filePath: `/books/file-${id}.epub`,
+    extension: 'epub',
     fileSizeKb: 100,
     ...overrides,
   };
 }
 
-export function createMetadata(overrides: Partial<BookDetailMetadata> = {}): BookDetailMetadata {
+function createMetadata(overrides: Partial<BookDetailMetadata> = {}): BookDetailMetadata {
   return {
     bookId: 21,
     title: 'Original Title',

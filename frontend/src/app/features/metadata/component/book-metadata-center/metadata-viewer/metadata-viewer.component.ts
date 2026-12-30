@@ -1,4 +1,4 @@
-import {Component, computed, inject, Input, input, output, signal} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal, output, signal} from '@angular/core';
 import {Button} from '@openng/optimus-ui/button';
 import {DecimalPipe} from '@angular/common';
 import {injectBookProgressReset} from '../../../../book/components/book-progress-reset';
@@ -9,17 +9,17 @@ import {invalidateAllLegacyBooks} from '../../../../book/service/legacy-book-cac
 import {FormsModule} from '@angular/forms';
 import {UrlHelperService} from '../../../../../shared/service/url-helper.service';
 import {CoverComponent} from '../../../../../shared/components/cover/cover.component';
+import {formatMediumDate} from '../../../../../shared/util/date-format';
 import {AppRatingComponent} from '../../../../../shared/ui/rating/app-rating.component';
 import {UserService} from '../../../../settings/user-management/user.service';
 import {Tooltip} from '@openng/optimus-ui/tooltip';
-import {toSignal} from '@angular/core/rxjs-interop';
 import {ProgressBar} from '@openng/optimus-ui/progressbar';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {DatePicker} from '@openng/optimus-ui/datepicker';
 import {ProgressSpinner} from '@openng/optimus-ui/progressspinner';
 import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
 import {formatRangeToken} from '../../../../../shared/browse/facet-ranges';
-import {bookFurthestGrimmoryProgress, isMetadataFullyLocked} from '../../../../book/data/book-actions';
+import {bookFurthestGrimmoryProgress, bookProgressText, isMetadataFullyLocked} from '../../../../book/data/book-actions';
 import {
   type BookDetail,
   type BookReadStatus,
@@ -28,7 +28,6 @@ import {
   BOOK_READ_STATUS_LABEL_KEYS,
   bookAgeRatingLabelKey,
   bookContentRatingLabelKey,
-  bookReadStatusLabelKey,
   CLEAR_BOOK_READ_STATUS,
   findBookMatchScoreBand,
 } from '../../../../book/data/book-values';
@@ -37,53 +36,55 @@ import {OptimusBookStepperComponent} from '../optimus-book-stepper/optimus-book-
 import {MetadataTabsComponent} from './metadata-tabs/metadata-tabs.component';
 import {BookActionsComponent} from './book-actions/book-actions.component';
 import {ComicMetadataComponent} from './comic-metadata/comic-metadata.component';
-import {formatFileSize, getDisplayFormat, getFileExtension, getFileTypeBgColor} from './book-file-display';
-import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
+import {bookFormats, formatFileSize, getFileTypeBgColor} from './book-file-display';
+import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {injectMutation, QueryClient} from '@tanstack/angular-query';
 import {AuthorQueryService} from '../../../../author/data/author-query.service';
 import DOMPurify from 'dompurify';
 import {MetadataCatalogService} from '../../../../../shared/metadata/metadata-catalog.service';
 import {AppButtonComponent} from '../../../../../shared/ui/button/app-button.component';
 import {AppMenuTriggerDirective} from '../../../../../shared/ui/menu/app-menu-trigger.directive';
-import {METADATA_PROVIDER_SCORE_FIELDS, METADATA_PROVIDER_URL_FIELDS} from '../../../../../shared/metadata/metadata-fields';
-import type {MetadataProviderId} from '../../../../../shared/metadata/metadata-providers';
+import {METADATA_FIELDS, METADATA_PROVIDER_SCORE_FIELDS, METADATA_PROVIDER_URL_FIELDS} from '../../../../../shared/metadata/metadata-fields';
 
-interface ProviderBadge {
-  id: MetadataProviderId;
-  labelKey: string;
-  rating: number | null;
-  tooltip: string | undefined;
-  url: string | null;
-}
+const READ_STATUS_COLORS = {
+  UNREAD: 'gray',
+  READING: 'blue',
+  RE_READING: 'indigo',
+  READ: 'green',
+  PARTIALLY_READ: 'yellow',
+  PAUSED: 'zinc',
+  WONT_READ: 'pink',
+  ABANDONED: 'red',
+  UNSET: 'gray',
+} as const satisfies Record<BookReadStatus, TagColor>;
 
-const PAGE_COUNT_RANGES = [
-  {min: 0, max: 50},
-  {min: 50, max: 100},
-  {min: 100, max: 200},
-  {min: 200, max: 400},
-  {min: 400, max: 600},
-  {min: 600, max: 1000},
-  {min: 1000, max: null},
-] as const;
+const TAG_DISPLAY = {
+  categories: {label: 'genresLabel', color: 'red'},
+  moods: {label: 'moodsLabel', color: 'indigo'},
+  tags: {label: 'tagsLabel', color: 'green'},
+} as const;
 
 @Component({
   selector: 'app-metadata-viewer',
-  standalone: true,
   templateUrl: './metadata-viewer.component.html',
   styleUrl: './metadata-viewer.component.scss',
-  imports: [Button, AppRatingComponent, FormsModule, Tooltip, DecimalPipe, ProgressBar, AppMenuTriggerDirective, BookReadStatusMenuComponent, DatePicker, ProgressSpinner, TagComponent, BookActionsComponent, ComicMetadataComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
+  imports: [Button, AppRatingComponent, FormsModule, Tooltip, DecimalPipe, ProgressBar, AppMenuTriggerDirective, BookReadStatusMenuComponent, DatePicker, ProgressSpinner, RouterLink, TagComponent, BookActionsComponent, ComicMetadataComponent, MetadataTabsComponent, TranslocoDirective, TranslocoPipe, CoverComponent, AppButtonComponent, OptimusBookStepperComponent]
 })
 export class MetadataViewerComponent {
   private readonly bookCommands = inject(BookCommandService);
-  private readonly t = inject(TranslocoService);
   private readonly authorQueries = inject(AuthorQueryService);
   private readonly queryClient = inject(QueryClient);
-  protected urlHelper = inject(UrlHelperService);
-  protected userService = inject(UserService);
-  protected languageResolver = inject(LanguageResolverService);
+  private readonly urlHelper = inject(UrlHelperService);
   private readonly router = inject(Router);
   private readonly catalog = inject(MetadataCatalogService);
-  private readonly currentBook = signal<BookDetail | null>(null);
+  protected readonly languageResolver = inject(LanguageResolverService);
+  protected readonly currentUser = inject(UserService).currentUser;
+
+  readonly book = input.required<BookDetail | null>();
+  readonly position = input<{current: number; total: number} | null>(null);
+  readonly previousBookClicked = output<void>();
+  readonly nextBookClicked = output<void>();
+  readonly openBook = output<number>();
 
   private readonly readStatusMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setReadStatus(), legacyBookCachePatches.readStatus));
@@ -95,99 +96,80 @@ export class MetadataViewerComponent {
   private readonly setDateFinishedMutation = injectMutation(() => withLegacyBookCache(
     this.bookCommands.setDateFinished(), invalidateAllLegacyBooks));
 
-  @Input()
-  set book(value: BookDetail | null) {
-    this.currentBook.set(value);
+  private readonly bookId = computed(() => this.book()?.id);
+  private readonly metadata = computed(() => this.book()?.metadata);
 
-    if (!value?.metadata) {
-      return;
-    }
+  protected readonly tagLimit = 6;
+  protected readonly emptyValue = '—';
+  protected readonly readStatusLabelKeys = BOOK_READ_STATUS_LABEL_KEYS;
+  protected readonly readStatusColors = READ_STATUS_COLORS;
+  protected readonly formatFileSize = formatFileSize;
+  protected readonly formatMediumDate = formatMediumDate;
+  protected readonly progressText = bookProgressText;
+  protected readonly getFileTypeBgColor = getFileTypeBgColor;
 
-    this.selectedReadStatus = value.readStatus ?? 'UNREAD';
-  }
-
-  get book(): BookDetail | null {
-    return this.currentBook();
-  }
-
-  private readonly activeLang = toSignal(this.t.langChanges$, {initialValue: this.t.getActiveLang()});
+  protected readonly coverUrl = computed(() => {
+    const book = this.book();
+    if (!book) return null;
+    return book.primaryFile?.bookType === 'AUDIOBOOK'
+      ? this.urlHelper.getAudiobookCoverUrl(book.id, book.metadata?.audiobookCoverUpdatedOn)
+      : this.urlHelper.getCoverUrl(book.id, book.metadata?.coverUpdatedOn);
+  });
   protected readonly grimmoryProgress = computed(() => {
-    const book = this.currentBook();
+    const book = this.book();
     return book ? bookFurthestGrimmoryProgress(book) : null;
   });
-  protected readonly progressCount = computed(() => {
-    const book = this.currentBook();
-    return [this.grimmoryProgress(), book?.koreaderProgress?.percentage, book?.koboProgress?.percentage]
-      .filter(percentage => percentage != null).length;
+  protected readonly progressSources = computed(() => ([
+    {source: 'GRIMMORY', styleSuffix: '', percentage: this.grimmoryProgress()},
+    {source: 'KOREADER', label: 'koreaderProgressLabel', styleSuffix: '-ko', percentage: this.book()?.koreaderProgress?.percentage},
+    {source: 'KOBO', label: 'koboProgressLabel', styleSuffix: '-kobo', percentage: this.book()?.koboProgress?.percentage},
+  ] as const).filter(({percentage}) => percentage != null));
+
+  protected readonly metadataLocked = computed(() => isMetadataFullyLocked(this.metadata()));
+  protected readonly formats = computed(() => {
+    const book = this.book();
+    return book ? bookFormats(book) : [];
   });
-
-  readonly providerBadges = computed((): ProviderBadge[] => {
-    const metadata = this.currentBook()?.metadata;
-    if (!metadata) {
-      return [];
-    }
-
-    return this.catalog.providers().map(provider => {
+  protected readonly providerBadges = computed(() => {
+    const metadata = this.metadata();
+    return this.catalog.providers().map(({id, labelKey}) => {
       const score = (role: 'rating' | 'reviewCount') => {
-        const field = METADATA_PROVIDER_SCORE_FIELDS.find(candidate => candidate.provider === provider.id && candidate.providerRole === role);
-        return (field ? metadata[field.name] : null) ?? null;
+        const field = METADATA_PROVIDER_SCORE_FIELDS.find(({provider, providerRole}) => provider === id && providerRole === role);
+        return (field && metadata?.[field.name]) ?? null;
       };
-
-      const urlField = METADATA_PROVIDER_URL_FIELDS
-        .find(candidate => candidate.provider == provider.id);
-      const urlFieldName = urlField?.name
-
-      const rating = score('rating');
-
-      const url = (urlFieldName !== undefined ? metadata[urlFieldName] : null) ?? null;
-
-      return {
-        id: provider.id,
-        labelKey: provider.labelKey,
-        rating,
-        tooltip: this.ratingTooltip(rating, score('reviewCount')),
-        url,
-      };
-    }).filter(provider => provider.rating !== null || provider.url !== null);
+      const urlField = METADATA_PROVIDER_URL_FIELDS.find(({provider}) => provider === id);
+      return {id, labelKey, rating: score('rating'), reviewCount: score('reviewCount'), url: (urlField && metadata?.[urlField.name]) ?? null};
+    }).filter(({rating, url}) => rating !== null || url !== null);
   });
+  protected readonly tagGroups = METADATA_FIELDS
+    .filter(field => field.model === 'book' && field.kind === 'set')
+    .map(({name, facet}) => ({name, facet, ...TAG_DISPLAY[name], expanded: signal(false)}));
 
-  private ratingTooltip(rating: number | null, reviewCount: number | null): string | undefined {
-    if (rating === null) return undefined;
-    return reviewCount === null
-      ? this.t.translate('metadata.viewer.ratingTooltipNoReviews', {rating}, this.activeLang())
-      : this.t.translate('metadata.viewer.ratingTooltip', {rating, reviews: reviewCount.toLocaleString()}, this.activeLang());
-  }
+  protected readonly matchScoreRange = computed(() => {
+    const band = findBookMatchScoreBand(this.book()?.metadataMatchScore);
+    return band && formatRangeToken(band);
+  });
+  protected readonly isbn = computed(() =>
+    [this.metadata()?.isbn13, this.metadata()?.isbn10].filter(Boolean).join(' / '));
+  protected readonly ageRatingLabelKey = computed(() => bookAgeRatingLabelKey(this.metadata()?.ageRating));
+  protected readonly contentRatingLabelKey = computed(() => bookContentRatingLabelKey(this.metadata()?.contentRating));
+  protected readonly audiobook = computed(() =>
+    this.book()?.primaryFile?.bookType === 'AUDIOBOOK' ? this.metadata()?.audiobookMetadata : undefined);
+  protected readonly description = computed(() => DOMPurify.sanitize(this.metadata()?.description ?? ''));
 
-  isExpanded = false;
-  protected readonly tagLimit = 6;
-  protected readonly metadataLocked = computed(() => isMetadataFullyLocked(this.currentBook()?.metadata));
-  readonly formatFileSize = formatFileSize;
-  readonly getDisplayFormat = getDisplayFormat;
-  readonly getFileTypeBgColor = getFileTypeBgColor;
-  protected readonly genresExpanded = signal(false);
-  protected readonly moodsExpanded = signal(false);
-  protected readonly tagsExpanded = signal(false);
-  isComicSectionExpanded = true;
-  showFilePath = false;
-  selectedReadStatus: BookReadStatus = 'UNREAD';
-  readonly isEditingDateFinished = signal(false);
-  editDateFinished: Date | null = null;
+  protected readonly readStatus = computed(() => this.book()?.readStatus ?? CLEAR_BOOK_READ_STATUS);
+  protected readonly isEditingDateFinished = linkedSignal({source: this.bookId, computation: () => false});
+  protected readonly editDateFinished = signal<Date | null>(null);
 
-  readonly position = input<{current: number; total: number} | null>(null);
-  readonly previousBookClicked = output<void>();
-  readonly nextBookClicked = output<void>();
-  readonly openBook = output<number>();
+  protected readonly isDescriptionExpanded = signal(false);
+  protected readonly isComicSectionExpanded = signal(true);
+  protected readonly isFilePathVisible = signal(false);
 
-
-  sanitizeDescription(html: string | null | undefined): string {
-    return html ? DOMPurify.sanitize(html) : '';
-  }
-
-  updateReadStatus(book: BookDetail, status: BookReadStatus): void {
+  protected updateReadStatus(book: BookDetail, status: BookReadStatus): void {
     this.readStatusMutation.mutate({bookIds: [book.id], status});
   }
 
-  onPersonalRatingChange(book: BookDetail, stars: number): void {
+  protected updatePersonalRating(book: BookDetail, stars: number): void {
     if (stars === 0) {
       this.resetPersonalRating(book);
       return;
@@ -195,262 +177,33 @@ export class MetadataViewerComponent {
     this.setPersonalRatingMutation.mutate({bookId: book.id, rating: stars * 2});
   }
 
-  resetPersonalRating(book: BookDetail): void {
+  protected resetPersonalRating(book: BookDetail): void {
     this.resetPersonalRatingMutation.mutate({bookId: book.id});
   }
 
-  goToAuthorBooks(author: string): void {
+  protected goToAuthor(author: string): void {
     this.queryClient.query(this.authorQueries.byName(author)).then(
-      (authorDetails) => {
-        void this.router.navigate(['/author', authorDetails.id]);
-      },
-      () => {
-        this.navigateToFilteredBooks('author', author);
-      }
+      ({id}) => void this.router.navigate(['/author', id]),
+      () => void this.router.navigate(['/all-books'], {queryParams: {facet: `author:${author}`}}),
     );
   }
 
-  goToCategory(category: string): void {
-    this.navigateToFilteredBooks('genre', category);
+  protected startDateFinishedEdit(dateFinished: string): void {
+    this.editDateFinished.set(new Date(dateFinished));
+    this.isEditingDateFinished.set(true);
   }
 
-  goToMood(mood: string): void {
-    this.navigateToFilteredBooks('mood', mood);
-  }
+  protected saveDateFinished(book: BookDetail): void {
+    const dateFinished = this.editDateFinished();
+    if (!dateFinished) return;
 
-  goToTag(tag: string): void {
-    this.navigateToFilteredBooks('tag', tag);
-  }
-
-  goToSeries(seriesName: string): void {
-    this.router.navigate(['/series', seriesName]);
-  }
-
-  goToPublisher(publisher: string): void {
-    this.navigateToFilteredBooks('publisher', publisher);
-  }
-
-  goToLibrary(libraryId: number): void {
-    void this.router.navigate(['/library', libraryId, 'books']);
-  }
-
-  goToShelf(shelfId: number): void {
-    void this.router.navigate(['/shelf', shelfId, 'books']);
-  }
-
-  goToPublishedYear(publishedDate: string): void {
-    const year = this.extractYear(publishedDate);
-    if (year) {
-      this.navigateToFilteredBooks('published_year', year);
-    }
-  }
-
-  goToLanguage(language: string): void {
-    this.navigateToFilteredBooks('language', language);
-  }
-
-  goToFileType(filePath: string | undefined): void {
-    const fileType = getFileExtension(filePath);
-    if (fileType) {
-      let filterValue = fileType.toUpperCase();
-      if (['CBR', 'CBZ', 'CB7', 'CBT'].includes(filterValue)) {
-        filterValue = 'CBX';
-      }
-      if (["MP3", "M4A", "M4B", "OPUS"].includes(filterValue)) {
-        filterValue = 'AUDIOBOOK';
-      }
-      this.navigateToFilteredBooks('file_type', filterValue);
-    }
-  }
-
-  goToReadStatus(status: BookReadStatus): void {
-    this.navigateToFilteredBooks('read_status', status);
-  }
-
-  goToPageCountRange(pageCount: number): void {
-    const range = PAGE_COUNT_RANGES.find(r => pageCount >= r.min && (r.max == null || pageCount < r.max));
-    const token = range && formatRangeToken(range);
-    if (token) {
-      this.navigateToFilteredBooks('page_count', token);
-    }
-  }
-
-  goToMatchScoreRange(score: number): void {
-    const band = findBookMatchScoreBand(score);
-    const token = band && formatRangeToken(band);
-    if (token) {
-      this.navigateToFilteredBooks('match_score', token);
-    }
-  }
-
-  goToAgeRating(ageRating: number): void {
-    this.navigateToFilteredBooks('age_rating', ageRating.toString());
-  }
-
-  goToContentRating(contentRating: string): void {
-    this.navigateToFilteredBooks('content_rating', contentRating);
-  }
-
-  getAgeRatingLabel(ageRating: number): string {
-    const labelKey = bookAgeRatingLabelKey(ageRating);
-    return labelKey ? this.t.translate(labelKey) : String(ageRating);
-  }
-
-  getContentRatingLabel(contentRating: string): string {
-    const labelKey = bookContentRatingLabelKey(contentRating);
-    return labelKey ? this.t.translate(labelKey) : contentRating;
-  }
-
-  private extractYear(dateString: string | null | undefined): string | null {
-    if (!dateString) return null;
-    const yearMatch = dateString.match(/\d{4}/);
-    return yearMatch ? yearMatch[0] : null;
-  }
-
-  private navigateToFilteredBooks(filterKey: string, filterValue: string): void {
-    this.router.navigate(['/all-books'], {
-      queryParams: {
-        facet: `${filterKey}:${filterValue}`,
-      }
-    });
-  }
-
-  getUniqueAlternativeFormats(book: BookDetail): string[] {
-    if (!book.alternativeFormats?.length) return [];
-    const primaryFormat = getDisplayFormat(book.primaryFile);
-    const uniqueFormats = new Set<string>();
-    for (const format of book.alternativeFormats) {
-      const formatType = getDisplayFormat(format);
-      if (formatType && formatType !== primaryFormat) {
-        uniqueFormats.add(formatType);
-      }
-    }
-    return [...uniqueFormats];
-  }
-
-  getStatusColor(status: string | null | undefined): TagColor {
-    const normalized = status?.toUpperCase() ?? '';
-    switch (normalized) {
-      case 'UNREAD':
-        return 'gray';
-      case 'PAUSED':
-        return 'zinc';
-      case 'READING':
-        return 'blue';
-      case 'RE_READING':
-        return 'indigo';
-      case 'READ':
-        return 'green';
-      case 'PARTIALLY_READ':
-        return 'yellow';
-      case 'ABANDONED':
-        return 'red';
-      case 'WONT_READ':
-        return 'pink';
-      default:
-        return 'gray';
-    }
-  }
-
-  getProgressColor(progress: number | null | undefined): TagColor {
-    if (progress == null) return 'gray';
-    return 'blue';
-  }
-
-  getKoProgressColor(progress: number | null | undefined): TagColor {
-    if (progress == null) return 'gray';
-    return 'amber';
-  }
-
-  getKOReaderPercentage(book: BookDetail): number | null {
-    const p = book?.koreaderProgress?.percentage;
-    return p != null ? Math.round(p * 10) / 10 : null;
-  }
-
-  getRatingPercent(rating: number | null | undefined): number {
-    if (rating == null) return 0;
-    return Math.round((rating / 5) * 100);
-  }
-
-  getStatusLabel(status: BookReadStatus): string {
-    return this.t.translate(bookReadStatusLabelKey(status) ?? BOOK_READ_STATUS_LABEL_KEYS[CLEAR_BOOK_READ_STATUS]);
-  }
-
-
-  formatDate(dateString: string | undefined): string {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleDateString(this.t.getActiveLang(), {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  }
-
-  toggleDateFinishedEdit(book: BookDetail): void {
-    if (this.isEditingDateFinished()) {
-      this.isEditingDateFinished.set(false);
-      this.editDateFinished = null;
-    } else {
-      this.isEditingDateFinished.set(true);
-      this.editDateFinished = book.dateFinished ? new Date(book.dateFinished) : new Date();
-    }
-  }
-
-  saveDateFinished(book: BookDetail): void {
-    if (!book || !this.editDateFinished) return;
-
-    this.setDateFinishedMutation.mutate({bookId: book.id, dateFinished: this.editDateFinished.toISOString()}, {
-      onSuccess: () => {
-        this.isEditingDateFinished.set(false);
-        this.editDateFinished = null;
-      },
-    });
-  }
-
-  cancelDateFinishedEdit(): void {
     this.isEditingDateFinished.set(false);
-    this.editDateFinished = null;
+    this.setDateFinishedMutation.mutate({bookId: book.id, dateFinished: dateFinished.toISOString()});
   }
 
-  getBookCoverUrl(book: BookDetail): string | null {
-    const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
-    return isAudiobook
-      ? this.urlHelper.getAudiobookCoverUrl(book.id, book.metadata?.audiobookCoverUpdatedOn)
-      : this.urlHelper.getCoverUrl(book.id, book.metadata?.coverUpdatedOn);
-  }
-
-  // Audiobook metadata helpers
-  isAudiobook(book: BookDetail): boolean {
-    return book?.primaryFile?.bookType === 'AUDIOBOOK';
-  }
-
-  hasAudiobookMetadata(book: BookDetail): boolean {
-    const audio = book?.metadata?.audiobookMetadata;
-    if (!audio) return false;
-    return !!(
-      audio.durationSeconds ||
-      audio.bitrate ||
-      audio.sampleRate ||
-      audio.channels ||
-      audio.codec ||
-      audio.chapterCount ||
-      book.metadata?.narrator ||
-      book.metadata?.abridged != null
-    );
-  }
-
-  formatDuration(seconds: number): string {
-    if (!seconds) return '-';
+  protected formatDuration(seconds: number): string {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
-  }
-
-  goToNarrator(narrator: string): void {
-    this.navigateToFilteredBooks('narrator', narrator);
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
   }
 }

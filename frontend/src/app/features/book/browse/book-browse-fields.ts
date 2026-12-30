@@ -11,7 +11,7 @@ import {browseFacetEntityIcon, LIBRARY_FACET, type BrowseFacetEntityLookup} from
 import {type MetadataProviderScoreFieldName} from '../../../shared/metadata/metadata-fields';
 import {AppSettingsService} from '../../../shared/service/app-settings.service';
 import {formatFileSizeKb} from '../../../shared/util/file-size';
-import {bookProgressPercentage} from '../data/book-actions';
+import {bookProgressPercentage, bookProgressText} from '../data/book-actions';
 import {
   BOOK_QUERY_FACET_KEYS,
   BOOK_QUERY_SORT_KEYS,
@@ -324,10 +324,7 @@ const FIELDS = [
   {
     labelKey: 'book.fields.readingProgress',
     sort: {key: 'readingProgress', group: 'common', defaultDirection: 'desc', kind: 'numeric'},
-    display: {kind: 'text', value: book => {
-      const percentage = bookProgressPercentage(book);
-      return percentage == null ? undefined : `${Math.round(percentage)}%`;
-    }},
+    display: {kind: 'text', value: book => bookProgressText(bookProgressPercentage(book))},
   },
   {
     labelKey: 'book.fields.fileName',

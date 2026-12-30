@@ -27,7 +27,7 @@
                       {{ file.extension | uppercase }}
                     </span>
                   } @else {
-                    <i [class]="getFileIcon(getFileExtension(file.filePath))" class="file-icon"></i>
+                    <i [class]="getFileIcon(file.extension)" class="file-icon"></i>
                   }
                   <span class="file-name" [pTooltip]="file.filePath" tooltipPosition="top">{{ file.fileName }}</span>
                   <span class="file-size">{{ formatFileSize(file) }}</span>
