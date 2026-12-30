@@ -327,6 +327,27 @@ class EpubReaderServiceTest {
     }
 
     @Test
+    void testGetFileSize_DuplicateEntriesPreserveFirstEntrySize() throws Exception {
+        mockBook();
+        when(archiveService.getEntries(epubPath)).thenReturn(List.of(
+                new ArchiveService.Entry("OEBPS/style.css", 20L),
+                new ArchiveService.Entry("OEBPS/style.css", 99L)
+        ));
+
+        assertEquals(20L, epubReaderService.getFileSize(1L, "OEBPS/style.css"));
+    }
+
+    @Test
+    void testGetBookInfo_SucceedsWhenArchiveEntryEnumerationFails() throws Exception {
+        mockBook();
+        when(archiveService.getEntries(epubPath)).thenThrow(new java.io.IOException("corrupt central directory"));
+
+        EpubBookInfo bookInfo = epubReaderService.getBookInfo(1L);
+        assertNotNull(bookInfo);
+        assertEquals(0L, epubReaderService.getFileSize(1L, "OEBPS/style.css"));
+    }
+
+    @Test
     void testGetFileSize_NotFound() throws Exception {
         mockBook();
 

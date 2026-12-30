@@ -250,18 +250,25 @@ public class EpubReaderService {
         }
     }
 
-    private Map<String, Long> readArchiveEntrySizes(Path epubPath) throws IOException {
-        List<ArchiveService.Entry> entries = archiveService.getEntries(epubPath);
-        if (entries == null || entries.isEmpty()) {
+    private Map<String, Long> readArchiveEntrySizes(Path epubPath) {
+        try {
+            List<ArchiveService.Entry> entries = archiveService.getEntries(epubPath);
+            if (entries == null || entries.isEmpty()) {
+                return Collections.emptyMap();
+            }
+            Map<String, Long> entrySizes = new HashMap<>(entries.size());
+            Set<String> seen = new HashSet<>(entries.size());
+            for (ArchiveService.Entry entry : entries) {
+                // Preserve the first entry's size to match ZipFile.getEntry() selection
+                if (seen.add(entry.name()) && entry.size() >= 0) {
+                    entrySizes.put(entry.name(), entry.size());
+                }
+            }
+            return entrySizes;
+        } catch (IOException e) {
+            log.warn("Unable to read raw ZIP entry sizes for EPUB {}; omitting Content-Length", epubPath.getFileName(), e);
             return Collections.emptyMap();
         }
-        Map<String, Long> entrySizes = new HashMap<>(entries.size());
-        for (ArchiveService.Entry entry : entries) {
-            if (entry.size() >= 0) {
-                entrySizes.put(entry.name(), entry.size());
-            }
-        }
-        return entrySizes;
     }
 
     private String mapMediaType(MediaType mediaType) {
