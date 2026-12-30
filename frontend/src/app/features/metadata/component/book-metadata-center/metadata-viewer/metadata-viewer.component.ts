@@ -193,8 +193,11 @@ export class MetadataViewerComponent {
     const dateFinished = this.editDateFinished();
     if (!dateFinished) return;
 
-    this.isEditingDateFinished.set(false);
-    this.setDateFinishedMutation.mutate({bookId: book.id, dateFinished: dateFinished.toISOString()});
+    this.setDateFinishedMutation.mutate({bookId: book.id, dateFinished: dateFinished.toISOString()}, {
+      onSuccess: () => {
+        if (this.bookId() === book.id) this.isEditingDateFinished.set(false);
+      },
+    });
   }
 
   protected formatDuration(seconds: number): string {

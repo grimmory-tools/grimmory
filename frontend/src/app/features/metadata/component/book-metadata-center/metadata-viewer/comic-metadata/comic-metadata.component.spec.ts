@@ -3,7 +3,6 @@ import {TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
 import {describe, expect, it} from 'vitest';
 
-import {flushQueryAsync} from '../../../../../../core/testing/query-testing';
 import {getTranslocoModule} from '../../../../../../core/testing/transloco-testing';
 import {type BookDetail, type BookDetailComicMetadata} from '../../../../../book/data/book-response.models';
 import {createBook, createFile} from '../metadata-viewer.testing';
@@ -18,10 +17,11 @@ async function mountComicMetadata(book: BookDetail) {
     imports: [getTranslocoModule({preloadLangs: true})],
     providers: [provideRouter([])],
   });
-  const element = TestBed.createComponent(ComicMetadataComponent, {
+  const fixture = TestBed.createComponent(ComicMetadataComponent, {
     bindings: [inputBinding('book', () => book)],
-  }).nativeElement as HTMLElement;
-  await flushQueryAsync(1);
+  });
+  await fixture.whenStable();
+  const element = fixture.nativeElement as HTMLElement;
 
   return {
     element,

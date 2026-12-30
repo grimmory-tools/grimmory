@@ -32,10 +32,11 @@ async function mountMetadataViewer(initialBook: BookDetail) {
     add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]},
   });
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-  const element = TestBed.createComponent(MetadataViewerComponent, {
+  const fixture = TestBed.createComponent(MetadataViewerComponent, {
     bindings: [inputBinding('book', book)],
-  }).nativeElement as HTMLElement;
-  await flushQueryAsync(1);
+  });
+  await fixture.whenStable();
+  const element = fixture.nativeElement as HTMLElement;
 
   const text = (node: Element | null | undefined) => node?.textContent.replace(/\s+/g, ' ').trim();
 
