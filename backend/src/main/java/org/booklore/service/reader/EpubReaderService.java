@@ -80,9 +80,16 @@ public class EpubReaderService {
 
     private record CachedEpubMetadata(EpubBookInfo bookInfo, long lastModified,
                                       Set<String> validPaths,
-                                      Map<String, EpubManifestItem> manifestByHref) {
-        CachedEpubMetadata(EpubBookInfo bookInfo, long lastModified) {
-            this(bookInfo, lastModified, buildValidPaths(bookInfo), buildManifestByHref(bookInfo));
+                                      Map<String, EpubManifestItem> manifestByHref,
+                                      Map<String, Long> entrySizes) {
+        CachedEpubMetadata(EpubBookInfo bookInfo, long lastModified, Map<String, Long> entrySizes) {
+            this(
+                    bookInfo,
+                    lastModified,
+                    buildValidPaths(bookInfo),
+                    buildManifestByHref(bookInfo),
+                    Collections.unmodifiableMap(new HashMap<>(entrySizes))
+            );
         }
 
         private static Set<String> buildValidPaths(EpubBookInfo bookInfo) {
@@ -129,19 +136,21 @@ public class EpubReaderService {
         Path epubPath = getBookPath(bookId, bookType);
         CachedEpubMetadata metadata = getCachedMetadata(epubPath);
 
-        String cleanPath = filePath.startsWith("/") ? filePath.substring(1) : filePath;
-        String actualPath;
-        if (CONTAINER_PATH.equals(cleanPath) || cleanPath.equals(metadata.bookInfo.getContainerPath())) {
-            actualPath = cleanPath;
-        } else {
-            actualPath = normalizePath(filePath, metadata.bookInfo.getRootPath());
-        }
+        String actualPath = resolvePath(filePath, metadata);
 
         if (!isValidPath(actualPath, metadata)) {
             throw new FileNotFoundException("File not found in EPUB: " + filePath);
         }
 
         streamEntryFromZip(epubPath, actualPath, outputStream);
+    }
+
+    private String resolvePath(String filePath, CachedEpubMetadata metadata) {
+        String cleanPath = filePath.startsWith("/") ? filePath.substring(1) : filePath;
+        if (CONTAINER_PATH.equals(cleanPath) || cleanPath.equals(metadata.bookInfo.getContainerPath())) {
+            return cleanPath;
+        }
+        return normalizePath(filePath, metadata.bookInfo.getRootPath());
     }
 
     public String getContentType(Long bookId, String filePath) {
@@ -168,11 +177,11 @@ public class EpubReaderService {
         Path epubPath = getBookPath(bookId, bookType);
         try {
             CachedEpubMetadata metadata = getCachedMetadata(epubPath);
-            String normalizedPath = normalizePath(filePath, metadata.bookInfo.getRootPath());
-
-            // O(1) lookup instead of O(n) stream filter
-            EpubManifestItem item = metadata.manifestByHref.get(normalizedPath);
-            return item != null ? item.getSize() : 0L;
+            String actualPath = resolvePath(filePath, metadata);
+            if (!isValidPath(actualPath, metadata)) {
+                return 0L;
+            }
+            return metadata.entrySizes.getOrDefault(actualPath, 0L);
         } catch (IOException e) {
             return 0L;
         }
@@ -218,7 +227,9 @@ public class EpubReaderService {
             String opfPath = opfResource != null ? opfResource.getHref() : "";
             String rootPath = opfPath.contains("/") ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : "";
 
-            List<EpubManifestItem> manifest = mapManifest(book, rootPath);
+            Map<String, Long> entrySizes = readArchiveEntrySizes(epubPath);
+
+            List<EpubManifestItem> manifest = mapManifest(book, rootPath, entrySizes);
             List<EpubSpineItem> spine = mapSpine(book, rootPath);
             Map<String, Object> metadata = mapMetadata(book);
             EpubTocItem toc = mapToc(book.getTableOfContents(), rootPath);
@@ -233,10 +244,24 @@ public class EpubReaderService {
                     .coverPath(coverPath)
                     .build();
 
-            return new CachedEpubMetadata(bookInfo, lastModified);
+            return new CachedEpubMetadata(bookInfo, lastModified, entrySizes);
         } catch (Exception e) {
             throw new IOException("Unable to parse EPUB", e);
         }
+    }
+
+    private Map<String, Long> readArchiveEntrySizes(Path epubPath) throws IOException {
+        List<ArchiveService.Entry> entries = archiveService.getEntries(epubPath);
+        if (entries == null || entries.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<String, Long> entrySizes = new HashMap<>(entries.size());
+        for (ArchiveService.Entry entry : entries) {
+            if (entry.size() >= 0) {
+                entrySizes.put(entry.name(), entry.size());
+            }
+        }
+        return entrySizes;
     }
 
     private String mapMediaType(MediaType mediaType) {
@@ -251,7 +276,7 @@ public class EpubReaderService {
         return mediaType.name();
     }
 
-    private List<EpubManifestItem> mapManifest(Book book, String rootPath) {
+    private List<EpubManifestItem> mapManifest(Book book, String rootPath, Map<String, Long> entrySizes) {
         List<EpubManifestItem> manifest = new ArrayList<>();
         for (Resource resource : book.getResources().getAll()) {
             String fullHref = rootPath + resource.getHref();
@@ -269,7 +294,7 @@ public class EpubReaderService {
                     .href(fullHref)
                     .mediaType(mapMediaType(resource.getMediaType()))
                     .properties(properties)
-                    .size(resource.getSize())
+                    .size(entrySizes.getOrDefault(fullHref, resource.getSize()))
                     .build());
         }
         return manifest;

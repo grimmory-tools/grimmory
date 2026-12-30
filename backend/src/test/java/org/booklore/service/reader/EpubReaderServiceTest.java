@@ -294,19 +294,36 @@ class EpubReaderServiceTest {
     }
 
     @Test
-    void testGetFileSize_FromManifest() throws Exception {
+    void testGetFileSize_UsesRawZipEntrySizeInsteadOfEpub4jResourceSize() throws Exception {
         mockBook();
+        when(archiveService.getEntries(epubPath)).thenReturn(List.of(
+                new ArchiveService.Entry("OEBPS/chapter1.xhtml", 856L),
+                new ArchiveService.Entry("OEBPS/style.css", 20L),
+                new ArchiveService.Entry("META-INF/container.xml", 245L)
+        ));
 
         EpubBookInfo bookInfo = epubReaderService.getBookInfo(1L);
 
-        // Find chapter1 href and verify size > 0
         String chapter1Href = bookInfo.getManifest().stream()
                 .filter(m -> "chapter1".equals(m.getId()))
                 .map(EpubManifestItem::getHref)
                 .findFirst()
                 .orElseThrow();
 
-        assertTrue(epubReaderService.getFileSize(1L, chapter1Href) > 0);
+        // Raw ZIP entry size is used even when epub4j's converted resource.getSize() differs
+        assertEquals(856L, epubReaderService.getFileSize(1L, chapter1Href));
+        assertEquals(20L, epubReaderService.getFileSize(1L, "OEBPS/style.css"));
+        assertEquals(245L, epubReaderService.getFileSize(1L, "META-INF/container.xml"));
+    }
+
+    @Test
+    void testGetFileSize_UnknownZipEntrySizeReturnsZero() throws Exception {
+        mockBook();
+        when(archiveService.getEntries(epubPath)).thenReturn(List.of(
+                new ArchiveService.Entry("OEBPS/chapter1.xhtml", -1L)
+        ));
+
+        assertEquals(0L, epubReaderService.getFileSize(1L, "OEBPS/chapter1.xhtml"));
     }
 
     @Test
