@@ -18,13 +18,13 @@ function makeBook(overrides: Partial<BookSummary> = {}): BookSummary {
       authors: ['Anthony Trollope'],
       allMetadataLocked: false,
     },
-    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'EPUB'},
+    primaryFile: {id: 10, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
     ...overrides,
   };
 }
 
 function audiobookFile() {
-  return {id: 10, bookId: 1, book: true, folderBased: false, bookType: 'AUDIOBOOK' as const};
+  return {id: 10, bookId: 1, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK' as const};
 }
 
 describe('BookCardComponent', () => {

@@ -18,7 +18,7 @@ import {invalidateAllLegacyBooks} from '../../../../../../book/service/legacy-bo
 import {UserService} from '../../../../../../settings/user-management/user.service';
 import {AppSettingsService} from '../../../../../../../shared/service/app-settings.service';
 import {BookSidecarComponent} from './book-sidecar/book-sidecar.component';
-import {injectBookFileDeletion} from '../../book-file-deletion';
+import {injectBookFileDeletion} from '../../../../../../book/components/book-file-deletion';
 import {formatFileSize, getFileExtension, getFileIcon, getFileTypeBgColor} from '../../book-file-display';
 
 @Component({

@@ -23,7 +23,7 @@
         size="md"
         [disabled]="isResolving()"
         [label]="'book.menu.markAs' | transloco"
-        [appMenuTriggerFor]="bulkMarkAsMenu">
+        [appMenuTriggerFor]="bulkMarkAsMenu.menu()">
         <svg lucideCheck aria-hidden="true"></svg>
       </app-button>
     }
@@ -67,19 +67,9 @@
   <app-shelf-membership-menu
     #bulkShelfMenuHost
     [shelves]="bulkShelves()"
-    (toggleShelf)="commands.toggleShelf($event.shelfId, $event.checked)"
-    (createShelf)="commands.createShelf()"
-    (removeFromAllShelves)="commands.removeFromAllShelves(bulkShelfIds())" />
+    (membershipChange)="commands.updateShelves($event)" />
 
-  <app-menu #bulkMarkAsMenu [ariaLabel]="'book.menu.markAs' | transloco">
-    @for (status of readStatusTargets; track status) {
-      <app-menu-item [value]="status" [disabled]="isResolving()" (selected)="commands.markAs(status)">{{ statusLabelKey(status) | transloco }}</app-menu-item>
-    }
-    <app-menu-separator />
-    <app-menu-item value="clear-read-status" [disabled]="isResolving()" (selected)="commands.markAs(clearReadStatus)">
-      {{ clearReadStatusLabelKey | transloco }}
-    </app-menu-item>
-  </app-menu>
+  <app-book-read-status-menu #bulkMarkAsMenu (statusSelected)="commands.markAs($event)" />
 
   <app-menu #bulkEditMenu [ariaLabel]="'common.edit' | transloco">
     <app-menu-item value="edit-all" [disabled]="isResolving()" (selected)="commands.editAll()">{{ 'browse.bulk.editAll' | transloco }}</app-menu-item>
@@ -111,7 +101,7 @@
       <app-menu-item value="add-to-shelf" [disabled]="isResolving()" [submenu]="bulkShelfMenuHost.ariaMenu()">{{ 'book.menu.addToShelf' | transloco }}</app-menu-item>
     }
     @if (bulkPermissions().canResetReadStatus && overflowed().has('markAs')) {
-      <app-menu-item value="mark-as" [disabled]="isResolving()" [submenu]="bulkMarkAsMenu.menu">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
+      <app-menu-item value="mark-as" [disabled]="isResolving()" [submenu]="bulkMarkAsMenu.ariaMenu()">{{ 'book.menu.markAs' | transloco }}</app-menu-item>
     }
     @if (overflowed().has('edit')) {
       <app-menu-item value="edit" [disabled]="isResolving()" [submenu]="bulkEditMenu.menu">{{ 'common.edit' | transloco }}</app-menu-item>

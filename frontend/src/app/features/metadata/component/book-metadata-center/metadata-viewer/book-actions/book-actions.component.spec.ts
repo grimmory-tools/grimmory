@@ -10,7 +10,6 @@ import {API_CONFIG} from '../../../../../../core/config/api-config';
 import {flushQueryAsync} from '../../../../../../core/testing/query-testing';
 import type {BookDetail} from '../../../../../book/data/book-response.models';
 import {createBook, createFile} from '../metadata-viewer.testing';
-import {injectBookFileDeletion} from '../book-file-deletion';
 import {BookFileService} from '../../../../../book/service/book-file.service';
 import {BOOKS_QUERY_KEY} from '../../../../../book/service/book-query-keys';
 import {AppSettings} from '../../../../../../shared/model/app-settings.model';
@@ -37,12 +36,6 @@ interface CurrentUser {
   };
 }
 
-interface ConfirmationLike {
-  message?: string;
-  header?: string;
-  accept?: () => void;
-}
-
 describe('BookActionsComponent', () => {
   const api = `${API_CONFIG.BASE_URL}/api/v1`;
   let http: HttpTestingController;
@@ -63,10 +56,7 @@ describe('BookActionsComponent', () => {
   const findLibraryById = vi.fn(() => ({allowedFormats: ['PDF', 'EPUB']}));
   const routerNavigate = vi.fn(() => Promise.resolve(true));
 
-  let lastConfirmation: ConfirmationLike | null = null;
-  const confirm = vi.fn((confirmation: ConfirmationLike) => {
-    lastConfirmation = confirmation;
-  });
+  const confirm = vi.fn();
   const translate = vi.fn((key: string, params?: Record<string, unknown>) => {
     if (!params) {
       return key;
@@ -103,7 +93,6 @@ describe('BookActionsComponent', () => {
 
     confirm.mockClear();
     translate.mockClear();
-    lastConfirmation = null;
 
     TestBed.configureTestingModule({
       providers: [
@@ -250,50 +239,5 @@ describe('BookActionsComponent', () => {
     const deleteSupplementaryItems = otherItems[6].items ?? [];
     runMenuCommand(deleteSupplementaryItems[0].command);
     expect(confirm).toHaveBeenCalledTimes(2);
-  });
-
-  it('chooses confirmation copy for file deletion branches and runs the accept callbacks', async () => {
-    const deleteFile = TestBed.runInInjectionContext(injectBookFileDeletion);
-    const primary = createFile(1, {fileName: 'primary.epub'});
-    const alternative = createFile(3, {fileName: 'alt.pdf'});
-    const supplementary = createFile(9, {book: false, fileName: 'appendix.txt'});
-    const book = createBook({
-      primaryFile: primary,
-      alternativeFormats: [alternative],
-      supplementaryFiles: [supplementary],
-    });
-    queryClient.setQueryData(BOOKS_QUERY_KEY, [book]);
-
-    deleteFile({...book, alternativeFormats: []}, primary);
-    expect(lastConfirmation).toMatchObject({
-      message: 'metadata.viewer.confirm.deleteOnlyFormatMessage:fileName=primary.epub',
-      header: 'metadata.viewer.confirm.deleteOnlyFormatHeader',
-    });
-
-    deleteFile(book, primary);
-    expect(lastConfirmation).toMatchObject({
-      message: 'metadata.viewer.confirm.deletePrimaryFormatMessage:fileName=primary.epub',
-      header: 'metadata.viewer.confirm.deletePrimaryFormatHeader',
-    });
-
-    deleteFile(book, alternative);
-    expect(lastConfirmation).toMatchObject({
-      message: 'metadata.viewer.confirm.deleteAltFormatMessage:fileName=alt.pdf',
-      header: 'metadata.viewer.confirm.deleteAltFormatHeader',
-    });
-    lastConfirmation?.accept?.();
-    await flushQueryAsync(1);
-    http.expectOne({method: 'DELETE', url: `${api}/books/21/files/3`}).flush(null);
-    await flushQueryAsync(1);
-
-    deleteFile(book, supplementary);
-    expect(lastConfirmation).toMatchObject({
-      message: 'metadata.viewer.confirm.deleteSupplementaryMessage:fileName=appendix.txt',
-      header: 'metadata.viewer.confirm.deleteSupplementaryHeader',
-    });
-    lastConfirmation?.accept?.();
-    await flushQueryAsync(1);
-    http.expectOne({method: 'DELETE', url: `${api}/books/21/files/9`}).flush(null);
-    await expect.poll(() => queryClient.getQueryState(BOOKS_QUERY_KEY)?.isInvalidated).toBe(true);
   });
 });

@@ -43,7 +43,7 @@ describe('MetadataPickerComponent', () => {
       libraryId: 1,
       libraryName: 'Library',
       metadata: createMetadata(metadata),
-      primaryFile: {id: 1, bookId: 21, book: true, folderBased: false, bookType: 'EPUB'},
+      primaryFile: {id: 1, bookId: 21, book: true, folderBased: false, fileName: 'book.epub', bookType: 'EPUB'},
       alternativeFormats: [],
       supplementaryFiles: [],
       isPhysical: false,
@@ -249,7 +249,7 @@ describe('MetadataPickerComponent', () => {
     const book = createBook({}, {
       isPhysical: true,
       primaryFile: undefined,
-      alternativeFormats: [{id: 2, bookId: 21, book: true, folderBased: false, bookType: 'AUDIOBOOK'}],
+      alternativeFormats: [{id: 2, bookId: 21, book: true, folderBased: false, fileName: 'book.epub', bookType: 'AUDIOBOOK'}],
     });
     component.fetchedMetadata = createMetadata({provider: 'Comicvine'});
 

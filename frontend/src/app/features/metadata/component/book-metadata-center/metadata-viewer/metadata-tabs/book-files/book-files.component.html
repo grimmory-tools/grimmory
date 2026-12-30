@@ -82,7 +82,7 @@
                       severity="danger"
                       [pTooltip]="t('deleteTooltip')"
                       tooltipPosition="top"
-                      (onClick)="deleteFile(currentBook, file)" />
+                      (onClick)="deleteFile(file)" />
                   }
                 </div>
               </div>
@@ -116,7 +116,7 @@
     [style]="{ width: '450px' }"
     [breakpoints]="{ '575px': '95vw' }">
     <div class="detach-dialog-content">
-      <p>{{ t('confirm.detachFileMessage', { fileName: detachTarget()?.fileName || 'file' }) }}</p>
+      <p>{{ t('confirm.detachFileMessage', { fileName: detachTarget()?.fileName }) }}</p>
       <div class="detach-dialog-option">
         <p-checkbox
           [(ngModel)]="copyMetadata"

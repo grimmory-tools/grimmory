@@ -2487,16 +2487,6 @@
       "channelMultiple": "{{ count }} channels",
       "confirm": {
         "resetProgressMessage": "Reset reading progress for \"{{ title }}\"?",
-        "resetProgressHeader": "Confirm Reset",
-        "deleteSupplementaryMessage": "Are you sure you want to delete the supplementary file \"{{ fileName }}\"?\n\nThis file will be permanently removed from your filesystem.",
-        "deleteSupplementaryHeader": "Delete Supplementary File",
-        "deleteOnlyFormatMessage": "Are you sure you want to delete \"{{ fileName }}\"?\n\nThis is the ONLY book format file for this book. After deletion, the book will have no readable content.\n\nConsider using \"Delete Book & All Files\" instead to completely remove the book.\n\nThis file will be permanently removed from your filesystem.",
-        "deleteOnlyFormatHeader": "Delete Only Book Format",
-        "deletePrimaryFormatMessage": "Are you sure you want to delete \"{{ fileName }}\"?\n\nThis is currently the PRIMARY format for this book. After deletion, an alternative format will become the new primary.\n\nThis file will be permanently removed from your filesystem.",
-        "deletePrimaryFormatHeader": "Delete Primary Format",
-        "deleteAltFormatMessage": "Are you sure you want to delete \"{{ fileName }}\"?\n\nThis file will be permanently removed from your filesystem.",
-        "deleteAltFormatHeader": "Delete Book Format",
-        "deleteFileBtn": "Delete File",
         "detachFileHeader": "Detach File",
         "detachFileMessage": "This will detach \"{{ fileName }}\" from this book and create a new standalone book for it. The file will not be deleted.",
         "detachFileCopyMetadata": "Copy metadata to new book",
@@ -2780,9 +2770,7 @@
         "regenCoverHeader": "Confirm Cover Regeneration",
         "customCoverMessage": "Are you sure you want to generate custom covers for {{ count }} book(s)?",
         "customCoverHeader": "Confirm Custom Cover Generation",
-        "resetGrimmoryMessage": "Are you sure you want to reset Grimmory reading progress for {{ count }} book(s)?",
-        "resetKOReaderMessage": "Are you sure you want to reset KOReader reading progress for {{ count }} book(s)?",
-        "resetHeader": "Confirm Reset"
+        "resetMessage": "Reset reading progress for {{ count }} book(s)?"
       },
       "labels": {
         "allBooks": "All Books",
@@ -2829,12 +2817,15 @@
       "organizeFile": "Organize File",
       "resetGrimmoryProgress": "Reset Grimmory Progress",
       "resetKoreaderProgress": "Reset KOReader Progress",
+      "resetKoboProgress": "Reset Kobo Progress",
       "deleteEntireBook": "Book & all files",
+      "confirmDelete": {
+        "fileHeader": "Delete File",
+        "fileMessage": "Delete \"{{ fileName }}\"?"
+      },
       "confirm": {
         "deleteBookMessage": "Are you sure you want to delete \"{{ title }}\"?\n\nThis will permanently remove the book file from your filesystem.\n\nThis action cannot be undone.",
         "deleteBookHeader": "Confirm Deletion",
-        "deleteFileMessage": "Are you sure you want to delete the additional file \"{{ fileName }}\"?",
-        "deleteFileHeader": "Confirm File Deletion",
         "largeFileMessage": "This file exceeds 25MB. Some email providers may reject large attachments.\n\nDo you want to send it anyway?",
         "largeFileHeader": "Large File Warning",
         "sendAnyway": "Send Anyway"

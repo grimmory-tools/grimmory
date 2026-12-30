@@ -37,12 +37,9 @@ export class BookFileService {
   }
 
   downloadFile(book: BookDetail, file = book.primaryFile): void {
-    const url = `${this.url}/${book.id}`;
-    if (file && file.id !== book.primaryFile?.id) {
-      this.fileDownloadService.downloadFile(`${url}/files/${file.id}/download`, file.fileName ?? 'file');
-    } else {
-      this.fileDownloadService.downloadFile(`${url}/download`, file?.fileName ?? 'book');
-    }
+    if (!file) return;
+    const path = file.id === book.primaryFile?.id ? 'download' : `files/${file.id}/download`;
+    this.fileDownloadService.downloadFile(`${this.url}/${book.id}/${path}`, file.fileName);
   }
 
   downloadAllFiles(book: BookDetail): void {

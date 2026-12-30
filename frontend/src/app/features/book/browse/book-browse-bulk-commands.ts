@@ -8,21 +8,18 @@ import {take} from 'rxjs/operators';
 import {BOOK_READ_STATUS_LABEL_KEYS} from '../data/book-values';
 import {DeleteBooksPartialError, type BookProgressSource} from '../data/book-command.models';
 import {BookCommandService} from '../data/book-command.service';
+import {type UpdateShelfMembershipVariables} from '../../shelf/data/shelf-command.models';
 import {ShelfCommandService} from '../../shelf/data/shelf-command.service';
 import {type BookSummary, type BookReadStatus} from '../data/book-response.models';
 import {MetadataSourceCommandService} from '../../metadata/sources/metadata-source-command.service';
 import {type BookFileAttacherSourceBook} from '../components/book-file-attacher/book-file-attacher.component';
+import {RESET_PROGRESS_HEADER_KEYS} from '../components/book-progress-reset';
 import {BookDialogHelperService} from '../service/book-dialog-helper.service';
 import {legacyBookCachePatches, withLegacyBookCache} from '../service/book-command-legacy-adapter';
 import {injectSelectedIds} from '../../../shared/browse/selected-ids';
 import {type BrowseSelection} from '../../../shared/browse/selection';
 
 type FetchMatchingIds = () => Promise<readonly number[]>;
-
-const RESET_PROGRESS_CONFIRM_MESSAGE_KEYS = {
-  GRIMMORY: 'book.browser.confirm.resetGrimmoryMessage',
-  KOREADER: 'book.browser.confirm.resetKOReaderMessage',
-} as const satisfies Partial<Record<BookProgressSource, string>>;
 
 export interface BookBrowseBulkCommandsOptions {
   readonly selection: Signal<BrowseSelection>;
@@ -66,25 +63,8 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
   return {
     isResolving,
 
-    toggleShelf(shelfId: number, checked: boolean): void {
-      void withSelectedIds(bookIds =>
-        shelfMembershipMutation.mutate({
-          bookIds: [...bookIds],
-          assignShelfIds: checked ? [shelfId] : [],
-          unassignShelfIds: checked ? [] : [shelfId],
-        }));
-    },
-
-    removeFromAllShelves(shelfIds: readonly number[]): void {
-      if (shelfIds.length === 0) {
-        return;
-      }
-      void withSelectedIds(bookIds =>
-        shelfMembershipMutation.mutate({
-          bookIds: [...bookIds],
-          assignShelfIds: [],
-          unassignShelfIds: [...shelfIds],
-        }));
+    updateShelves(change: Omit<UpdateShelfMembershipVariables, 'bookIds'>): void {
+      void withSelectedIds(bookIds => shelfMembershipMutation.mutate({bookIds: [...bookIds], ...change}));
     },
 
     editAll(): void {
@@ -103,10 +83,6 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
       void withSelectedIds(bookIds => void dialogHelper.openFileMoverDialog(new Set(bookIds)));
     },
 
-    createShelf(): void {
-      void dialogHelper.openShelfCreatorDialog();
-    },
-
     attachFiles(): void {
       const sourceBooks: BookFileAttacherSourceBook[] =
         books().filter(book => selection().isSelected(book.id));
@@ -118,12 +94,14 @@ export function createBookBrowseBulkCommands({selection, books, fetchIds}: BookB
         }));
     },
 
-    resetProgress(source: keyof typeof RESET_PROGRESS_CONFIRM_MESSAGE_KEYS): void {
+    resetProgress(source: Exclude<BookProgressSource, 'KOBO'>): void {
       confirmationService.confirm({
-        message: transloco.translate(RESET_PROGRESS_CONFIRM_MESSAGE_KEYS[source], {count: selectedCount()}),
-        header: transloco.translate('book.browser.confirm.resetHeader'),
-        acceptLabel: transloco.translate('common.confirm'),
+        message: transloco.translate('book.browser.confirm.resetMessage', {count: selectedCount()}),
+        header: transloco.translate(RESET_PROGRESS_HEADER_KEYS[source]),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: transloco.translate('common.yes'),
         rejectLabel: transloco.translate('common.cancel'),
+        acceptButtonStyleClass: 'p-button-danger',
         accept: () => {
           void withSelectedIds(bookIds => resetProgressMutation.mutate({bookIds: [...bookIds], source}));
         },

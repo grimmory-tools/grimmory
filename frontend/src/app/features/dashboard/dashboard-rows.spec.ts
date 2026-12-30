@@ -21,7 +21,7 @@ function config(...scrollers: ScrollerConfig[]): DashboardConfig {
 }
 
 function file(bookId: number, id: number, bookType: 'EPUB' | 'PDF' | 'AUDIOBOOK'): BookFileResponse {
-  return {id, bookId, book: true, folderBased: false, bookType};
+  return {id, bookId, book: true, folderBased: false, fileName: 'book.epub', bookType};
 }
 
 describe('dashboardRows', () => {

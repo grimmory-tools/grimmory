@@ -1,11 +1,12 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {getTranslocoModule} from '../../../core/testing/transloco-testing';
+import {getTranslocoModule} from '../../../../core/testing/transloco-testing';
+import {BookDialogHelperService} from '../../service/book-dialog-helper.service';
 import {ShelfMembershipMenuComponent, type ShelfMembershipItem} from './shelf-membership-menu.component';
 
 function shelves(count: number): ShelfMembershipItem[] {
-  return Array.from({length: count}, (_, i) => ({id: i + 1, name: `Shelf ${i + 1}`, checked: false}));
+  return Array.from({length: count}, (_, i) => ({id: i + 1, name: `Shelf ${i + 1}`, checked: false, mixed: false}));
 }
 
 describe('ShelfMembershipMenuComponent', () => {
@@ -15,6 +16,7 @@ describe('ShelfMembershipMenuComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ShelfMembershipMenuComponent, getTranslocoModule()],
+      providers: [{provide: BookDialogHelperService, useValue: {}}],
     });
     fixture = TestBed.createComponent(ShelfMembershipMenuComponent);
     host = fixture.nativeElement as HTMLElement;
@@ -117,13 +119,22 @@ describe('ShelfMembershipMenuComponent', () => {
     expect(document.activeElement).toBe(removeAll);
   });
 
-  it('emits toggleShelf with the shelf id and next state', async () => {
+  it('asks for a shelf to be added when it is ticked', async () => {
     await render(shelves(3));
     const spy = vi.fn();
-    fixture.componentInstance.toggleShelf.subscribe(spy);
+    fixture.componentInstance.membershipChange.subscribe(spy);
     const row = menuElement().querySelectorAll('app-menu-checkbox')[1] as HTMLElement;
     row.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
-    expect(spy).toHaveBeenCalledWith({shelfId: 2, checked: true});
+    expect(spy).toHaveBeenCalledWith({assignShelfIds: [2], unassignShelfIds: []});
+  });
+
+  it('removes the books from every shelf they are or might be on', async () => {
+    const [on, mixed, off] = shelves(3);
+    await render([{...on, checked: true}, {...mixed, mixed: true}, off]);
+    const spy = vi.fn();
+    fixture.componentInstance.membershipChange.subscribe(spy);
+    (menuElement().querySelectorAll('app-menu-item')[1] as HTMLElement).click();
+    expect(spy).toHaveBeenCalledExactlyOnceWith({assignShelfIds: [], unassignShelfIds: [1, 2]});
   });
 
   it('clears a retained filter when the list shrinks below the threshold', async () => {
@@ -156,19 +167,6 @@ describe('ShelfMembershipMenuComponent', () => {
     fixture.componentInstance.menu().open(host);
     await fixture.whenStable();
     expect(menuElement().querySelector('input')).toBeNull();
-  });
-
-  it('emits both trailing shelf commands', async () => {
-    await render(shelves(3));
-    const create = vi.fn();
-    const removeAll = vi.fn();
-    fixture.componentInstance.createShelf.subscribe(create);
-    fixture.componentInstance.removeFromAllShelves.subscribe(removeAll);
-    const items = menuElement().querySelectorAll('app-menu-item');
-    items[0].dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
-    items[1].dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
-    expect(create).toHaveBeenCalledOnce();
-    expect(removeAll).toHaveBeenCalledOnce();
   });
 
   it('renders the filter, rows and commands in logical order', async () => {
