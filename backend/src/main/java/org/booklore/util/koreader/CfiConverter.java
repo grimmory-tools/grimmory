@@ -169,6 +169,16 @@ public class CfiConverter {
    * <p>When {@code endXPointer} is non-blank a range CFI is produced.
    */
   public String xPointerToCfi(String startXPointer, String endXPointer) {
+    int startSpineIndex = CfiConverter.extractSpineIndex(startXPointer);
+    if (startSpineIndex != spineIdx) {
+      throw new IllegalArgumentException(
+              "XPointer spine index "
+                      + startSpineIndex
+                      + " does not match converter spine index "
+                      + spineIdx
+      );
+    }
+
     XPointerParts startParts = decomposeXPointer(startXPointer);
     List<CfiExpression.PathStep> startSteps = domToCfiSteps(startParts.element());
     String startPath = CfiParser.formatContentPath(startSteps, startParts.textOffset());

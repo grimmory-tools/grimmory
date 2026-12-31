@@ -116,11 +116,11 @@ class CfiConverterTest {
                     Arguments.argumentSet("Text with Offset", 0, "/body/DocFragment[1]/body/div[1]/p[1]/text().2", "epubcfi(/6/2!/4/2/2:2)"),
                     Arguments.argumentSet("First Text with Offset", 0, "/body/DocFragment[1]/body/div[1]/p[1]/text()[1].2", "epubcfi(/6/2!/4/2/2:2)"),
                     Arguments.argumentSet("First Text with Large Offset", 0, "/body/DocFragment[1]/body/div[1]/p[1]/text()[99].2", "epubcfi(/6/2!/4/2/2:2)"),
-                    Arguments.argumentSet("Body", 0, "/body/DocFragment[3]/body", "epubcfi(/6/2!/4)"),
-                    Arguments.argumentSet("Node with Node Offset", 0, "/body/DocFragment[3]/body/div.4", "epubcfi(/6/2!/4/2)"),
+                    Arguments.argumentSet("Body", 0, "/body/DocFragment[1]/body", "epubcfi(/6/2!/4)"),
+                    Arguments.argumentSet("Node with Node Offset", 0, "/body/DocFragment[1]/body/div.4", "epubcfi(/6/2!/4/2)"),
                     Arguments.argumentSet("Redundant Body Offset", 0, "/body[1]/DocFragment[1]/body", "epubcfi(/6/2!/4)"),
                     Arguments.argumentSet("DocFragment without match counter", 0, "/body/DocFragment/body/div.4", "epubcfi(/6/2!/4/2)"),
-                    Arguments.argumentSet("Different Spine Index", 3, "/body/DocFragment[3]/body", "epubcfi(/6/8!/4)")
+                    Arguments.argumentSet("Different Spine Index", 3, "/body/DocFragment[4]/body", "epubcfi(/6/8!/4)")
             );
         }
 
@@ -144,6 +144,15 @@ class CfiConverterTest {
 
             assertNotNull(cfi);
             assertTrue(cfi.startsWith("epubcfi("));
+        }
+
+        @Test
+        void xPointertoCfi_spineIndexMismatch_throwsException() {
+            CfiConverter converter = new CfiConverter(new JsoupDocumentNavigator(simpleDocument), 0);
+            String cfi = "/body/DocFragment[2]/body/div"; // Spine index 1, but converter is 0
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> converter.xPointerToCfi(cfi));
         }
 
         @Test
