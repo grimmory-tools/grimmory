@@ -4,8 +4,10 @@ import { DialogService } from '@openng/optimus-ui/dynamicdialog';
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api';
 import { RxStompService } from './app/shared/websocket/rx-stomp.service';
 import { rxStompServiceFactory } from './app/shared/websocket/rx-stomp-service-factory';
-import { provideRouter, RouteReuseStrategy } from '@angular/router';
-import { CustomReuseStrategy } from './app/core/custom-reuse-strategy';
+import { provideRouter, RouteReuseStrategy, withInMemoryScrolling } from '@angular/router';
+import { ViewportScroller } from '@angular/common';
+import { PageViewportScroller } from './app/core/page-viewport-scroller';
+import { AppRouteReuseStrategy } from './app/core/route-reuse.strategy';
 import { provideOptimus } from '@openng/optimus-ui/config';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AppComponent } from './app/app.component';
@@ -46,7 +48,7 @@ bootstrapApplication(AppComponent, {
       return Promise.resolve(initializeAuth()).then(() => startup.load());
     }),
     provideHttpClient(withInterceptors([AuthInterceptorService])),
-    provideRouter(routes),
+    provideRouter(routes, withInMemoryScrolling({scrollPositionRestoration: 'enabled'})),
     DialogService,
     MessageService,
     ConfirmationService,
@@ -57,7 +59,11 @@ bootstrapApplication(AppComponent, {
     },
     {
       provide: RouteReuseStrategy,
-      useClass: CustomReuseStrategy
+      useClass: AppRouteReuseStrategy,
+    },
+    {
+      provide: ViewportScroller,
+      useClass: PageViewportScroller,
     },
     ...provideTransloco({
       config: {

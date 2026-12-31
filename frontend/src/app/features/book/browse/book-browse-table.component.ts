@@ -8,10 +8,12 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {
@@ -273,11 +275,9 @@ export class BookBrowseTableComponent {
   protected readonly ariaRowCount = computed(() => this.rowCount() + 1);
 
   private readonly scrollElement = viewChild<ElementRef<HTMLElement>>('scrollElement');
-  private readonly savedScrollTop =
+  private readonly savedScrollTop = () =>
     this.scrollPosition.getPosition(this.scrollPosition.keyFor(this.route, 'table')) ?? 0;
-  private readonly savedScrollLeft =
-    this.scrollPosition.getPosition(this.scrollPosition.keyFor(this.route, 'table-x')) ?? 0;
-  private scrollRestored = false;
+  private readonly scrollRestored = linkedSignal({source: toSignal(this.route.params), computation: () => false});
   private readonly viewportHeight = signal(0);
   private readonly overscanRows = computed(() =>
     Math.max(RENDER_OVERSCAN, Math.ceil(this.viewportHeight() / ROW_HEIGHT)),
@@ -289,7 +289,7 @@ export class BookBrowseTableComponent {
     estimateSize: () => ROW_HEIGHT,
     overscan: this.isColumnResizing() ? 2 : this.overscanRows(),
     getItemKey: index => this.rows()[index]?.original.id ?? `skeleton-${index}`,
-    initialOffset: () => this.savedScrollTop,
+    initialOffset: this.savedScrollTop,
   }));
 
   protected readonly paneClass = computed(() => cn(
@@ -350,17 +350,17 @@ export class BookBrowseTableComponent {
 
     effect(() => {
       const element = this.scrollElement()?.nativeElement;
-      if (this.scrollRestored || !element || this.rows().length === 0) {
+      if (this.scrollRestored() || !element || this.rows().length === 0) {
         return;
       }
-      this.scrollRestored = true;
+      this.scrollRestored.set(true);
       runOnNextTwoFrames(() => {
-        if (this.savedScrollTop > 0) {
-          this.rowVirtualizer.scrollToOffset(this.savedScrollTop);
+        const top = this.savedScrollTop();
+        const left = this.scrollPosition.getPosition(this.scrollPosition.keyFor(this.route, 'table-x')) ?? 0;
+        if (top > 0) {
+          this.rowVirtualizer.scrollToOffset(top);
         }
-        if (this.savedScrollLeft > 0) {
-          element.scrollLeft = this.savedScrollLeft;
-        }
+        element.scrollLeft = left;
       }, this.destroyRef);
     });
 

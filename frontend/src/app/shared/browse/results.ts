@@ -38,6 +38,7 @@ export interface BrowseResultsQuery<T extends {id: number}> {
 export interface BrowseResultsDeps<T extends {id: number}> {
   query: BrowseResultsQuery<T>;
   listKey: Signal<string>;
+  scope?: Signal<unknown>;
   artworkUrls: (items: readonly T[], lastVisibleIndex: number) => readonly string[];
   scrollToTop: () => void;
   artworkWaitMs?: number;
@@ -65,6 +66,7 @@ export function createBrowseResults<T extends {id: number}>(
   const renderedCount = signal(1);
   const shown = signal<BrowsePageData<T> | undefined>(undefined);
   let shownListKey: string | null = null;
+  let shownScope: unknown;
 
   const showingPreviousResults = computed(() => shown() !== undefined && shown() !== deps.query.data());
 
@@ -83,7 +85,7 @@ export function createBrowseResults<T extends {id: number}>(
     return lastPage !== undefined && findBrowsePageLink(lastPage, 'next') !== undefined;
   });
 
-  function show(listKey: string, data: BrowsePageData<T>): void {
+  function show(listKey: string, data: BrowsePageData<T> | undefined): void {
     if (shownListKey !== null && shownListKey !== listKey) {
       deps.scrollToTop();
     }
@@ -115,10 +117,15 @@ export function createBrowseResults<T extends {id: number}>(
   }
 
   effect(onCleanup => {
+    const currentScope = deps.scope?.();
     const listKey = deps.listKey();
     const data = deps.query.data();
     untracked(() => {
-      if (data === undefined) {
+      const scopeChanged = shownListKey !== null && currentScope !== shownScope;
+      shownScope = currentScope;
+      if (scopeChanged) {
+        show(listKey, data);
+      } else if (data === undefined) {
         if (shown() !== undefined && shownListKey !== listKey) {
           const timer = setTimeout(() => shown.set(undefined), staleResultsMs);
           onCleanup(() => clearTimeout(timer));

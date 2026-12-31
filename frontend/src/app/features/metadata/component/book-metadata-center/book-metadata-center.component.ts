@@ -13,7 +13,7 @@ import {LucideBook, LucidePencil, LucideSearch, LucideX, type LucideIconData} fr
 import {MetadataViewerComponent} from './metadata-viewer/metadata-viewer.component';
 import {MetadataEditorComponent} from './metadata-editor/metadata-editor.component';
 import {MetadataSearcherComponent} from './metadata-searcher/metadata-searcher.component';
-import {injectQuery} from '@tanstack/angular-query';
+import {injectQuery, keepPreviousData} from '@tanstack/angular-query';
 import {PageTitleService} from '../../../../shared/service/page-title.service';
 import {BookDetailsTabs} from '../../../book/service/book-details-tabs';
 import {BookNavigationService} from '../../../book/service/book-navigation.service';
@@ -75,9 +75,11 @@ export class BookMetadataCenterComponent implements OnInit {
     return {
       ...this.bookQueryService.detail(bookId ?? -1, {withDescription: true}),
       enabled: bookId != null,
+      placeholderData: keepPreviousData,
     };
   });
   readonly book = computed(() => this.bookQuery.data() ?? null);
+  protected readonly loadedBook = computed(() => this.bookQuery.isPlaceholderData() ? null : this.book());
   protected readonly libraryPosition = computed(() => {
     const bookIds = this.bookNavigation.contextBookIds();
     const index = bookIds.indexOf(this.currentBookId() ?? -1);

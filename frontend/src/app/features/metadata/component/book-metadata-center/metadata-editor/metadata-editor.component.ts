@@ -309,9 +309,10 @@ export class MetadataEditorComponent implements OnInit {
     if (this.stepSavePending) return;
     if (this.autoSaveEnabled && JSON.stringify(this.metadataForm.getRawValue()) !== JSON.stringify(this.serverValues)) {
       this.stepSavePending = true;
+      const bookId = this.book?.id;
       try {
         const saved = await this.onSave();
-        if (!saved || this.destroyRef.destroyed) return;
+        if (!saved || this.destroyRef.destroyed || this.book?.id !== bookId) return;
       } finally {
         this.stepSavePending = false;
       }

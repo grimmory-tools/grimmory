@@ -1,4 +1,4 @@
-import {computed, effect, signal, untracked, type Signal} from '@angular/core';
+import {computed, effect, linkedSignal, untracked, type Signal} from '@angular/core';
 
 import {debouncedSignal} from '../util/debounced-signal';
 import {SEARCH_DEBOUNCE_MS} from '../util/search-terms';
@@ -6,6 +6,7 @@ import {SEARCH_DEBOUNCE_MS} from '../util/search-terms';
 export interface BrowseSearchDraftDeps {
   committed: Signal<string>;
   commit: (term: string) => void;
+  scope?: Signal<unknown>;
 }
 
 export interface BrowseSearchDraft {
@@ -13,10 +14,18 @@ export interface BrowseSearchDraft {
   set(value: string): void;
 }
 
+export function debouncedBrowseSearch<T>(value: () => T, scope?: Signal<unknown>): Signal<T> {
+  const settled = debouncedSignal(computed(() => ({scope: scope?.(), value: value()})), SEARCH_DEBOUNCE_MS);
+  return computed(() => settled().scope === scope?.() ? settled().value : untracked(value));
+}
+
 export function createBrowseSearchDraft(deps: BrowseSearchDraftDeps): BrowseSearchDraft {
-  const draft = signal(deps.committed());
+  const draft = linkedSignal({
+    source: () => deps.scope?.(),
+    computation: () => untracked(deps.committed),
+  });
   const trimmedDraft = computed(() => draft().trim());
-  const debounced = debouncedSignal(trimmedDraft, SEARCH_DEBOUNCE_MS);
+  const debounced = debouncedBrowseSearch(trimmedDraft, deps.scope);
 
   effect(() => {
     const committed = deps.committed();

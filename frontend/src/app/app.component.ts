@@ -1,17 +1,19 @@
 import {Component, DestroyRef, effect, inject, OnDestroy, OnInit, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RxStompService} from './shared/websocket/rx-stomp.service';
 import {BookService} from './features/book/service/book.service';
-import {MessageService} from '@openng/optimus-ui/api';
+import {ConfirmationService, MessageService} from '@openng/optimus-ui/api';
 import {ConfirmDialog} from '@openng/optimus-ui/confirmdialog';
+import {DialogService} from '@openng/optimus-ui/dynamicdialog';
 import {Toast} from '@openng/optimus-ui/toast';
-import {RouterOutlet} from '@angular/router';
+import {NavigationStart, Router, RouterOutlet} from '@angular/router';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {AuthInitializationService} from './core/security/auth-initialization-service';
 import {AppThemeService} from './shared/service/app-theme.service';
 import {MetadataBatchProgressNotification} from './shared/model/metadata-batch-progress.model';
 import {ActivityService} from './shared/service/activity.service';
 import {BookdropFileNotification, BookdropFileService} from './features/bookdrop/service/bookdrop-file.service';
-import {Subscription} from 'rxjs';
+import {filter, Subscription} from 'rxjs';
 import {TaskProgressPayload, TaskService} from './features/settings/task-management/task.service';
 import {LibraryHealthService} from './features/book/service/library-health.service';
 import {AuthService} from './shared/service/auth.service';
@@ -49,6 +51,16 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor() {
     inject(AppThemeService); // DO NOT REMOVE: Used to initialize app theme on startup
+
+    const confirmationService = inject(ConfirmationService);
+    const dialogService = inject(DialogService);
+    inject(Router).events.pipe(
+      filter(event => event instanceof NavigationStart && event.navigationTrigger === 'popstate'),
+      takeUntilDestroyed(),
+    ).subscribe(() => {
+      confirmationService.close();
+      dialogService.dialogComponentRefMap.forEach((_, dialog) => dialog.close());
+    });
 
     effect(() => {
       const ready = this.authInit.initialized();

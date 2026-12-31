@@ -200,7 +200,7 @@ export class AuditLogsComponent implements OnInit {
       from: this.dateRange?.[0] ? this.formatDate(this.dateRange[0]) : null,
       to: this.dateRange?.[1] ? this.formatDate(this.dateRange[1]) : null,
     };
-    this.router.navigate([], {queryParams, queryParamsHandling: 'merge', replaceUrl: true});
+    this.router.navigate([], {queryParams, queryParamsHandling: 'merge', replaceUrl: true, scroll: 'manual'});
   }
 
   private formatDate(date: Date): string {

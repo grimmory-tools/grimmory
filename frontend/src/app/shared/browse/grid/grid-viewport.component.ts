@@ -9,10 +9,12 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   runInInjectionContext,
   signal,
   untracked,
 } from '@angular/core';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {ActivatedRoute} from '@angular/router';
 import {type VirtualItem} from '@tanstack/angular-virtual';
 
@@ -77,7 +79,7 @@ export class BrowseGridViewportComponent<T> implements OnInit {
   private readonly scrollMargin = signal(0);
   private readonly initialScrollOffset = () =>
     this.scrollPosition.getPosition(this.scrollPosition.keyFor(this.route, 'grid')) ?? 0;
-  private scrollRestored = false;
+  private readonly scrollRestored = linkedSignal({source: toSignal(this.route.params), computation: () => false});
 
   private readonly mountedKeys = signal<ReadonlySet<VirtualItem['key']>>(new Set());
   private admissionFrame: number | null = null;
@@ -97,14 +99,14 @@ export class BrowseGridViewportComponent<T> implements OnInit {
 
     effect(() => {
       const g = this.grid();
-      if (!g || this.scrollRestored || this.skeletonFill() || this.items().length === 0) {
+      if (!g || this.scrollRestored() || this.skeletonFill() || this.items().length === 0) {
         return;
       }
-      this.scrollRestored = true;
-      const offset = this.initialScrollOffset();
-      if (offset > 0) {
-        runOnNextTwoFrames(() => g.virtualizer.scrollToOffset(offset), this.destroyRef);
-      }
+      this.scrollRestored.set(true);
+      runOnNextTwoFrames(() => {
+        const offset = this.initialScrollOffset();
+        if (offset > 0) g.virtualizer.scrollToOffset(offset);
+      }, this.destroyRef);
     });
 
     effect(() => {

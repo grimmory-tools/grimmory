@@ -194,6 +194,7 @@ describe('MetadataManagerComponent', () => {
       queryParams: {tab: 'categories'},
       queryParamsHandling: 'merge',
       replaceUrl: true,
+      scroll: 'manual',
     });
   });
 });

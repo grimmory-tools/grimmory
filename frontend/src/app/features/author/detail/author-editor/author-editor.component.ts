@@ -1,4 +1,4 @@
-import {Component, inject, input, Input, linkedSignal, OnInit, output} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal, output, untracked} from '@angular/core';
 import {injectMutation} from '@tanstack/angular-query';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
@@ -37,41 +37,45 @@ import {AuthorPhotoSearchComponent} from '../author-photo-search/author-photo-se
   ],
   providers: [DialogService]
 })
-export class AuthorEditorComponent implements OnInit {
+export class AuthorEditorComponent {
   private readonly urlHelper = inject(UrlHelperService);
   private readonly authorCommands = inject(AuthorCommandService);
   private readonly messageService = inject(MessageService);
   private readonly dialogService = inject(DialogService);
   private readonly t = inject(TranslocoService);
 
-  @Input({required: true}) authorId!: number;
-  @Input({required: true}) author!: AuthorDetail;
+  readonly authorId = input.required<number>();
+  readonly author = input.required<AuthorDetail>();
   readonly photoTimestamp = input.required<number>();
   readonly authorUpdated = output<void>();
 
-  form!: FormGroup;
+  private readonly formAuthorId = computed(() => this.author().id);
+  readonly form = computed(() => {
+    this.formAuthorId();
+    const author = untracked(this.author);
+    return new FormGroup({
+      name: new FormControl(author.name || '', {nonNullable: true}),
+      nameLocked: new FormControl(author.nameLocked || false, {nonNullable: true}),
+      description: new FormControl(author.description || '', {nonNullable: true}),
+      descriptionLocked: new FormControl(author.descriptionLocked || false, {nonNullable: true}),
+      asin: new FormControl(author.asin || '', {nonNullable: true}),
+      asinLocked: new FormControl(author.asinLocked || false, {nonNullable: true}),
+      photoLocked: new FormControl(author.photoLocked || false, {nonNullable: true}),
+    });
+  });
   protected readonly updateMutation = injectMutation(() => this.authorCommands.update());
   protected readonly uploadMutation = injectMutation(() => this.authorCommands.uploadPhoto());
-  readonly hasPhoto = linkedSignal({source: this.photoTimestamp, computation: () => true});
+  readonly hasPhoto = linkedSignal({
+    source: () => [this.authorId(), this.photoTimestamp()],
+    computation: () => true,
+  });
 
   get photoUrl(): string {
-    return this.urlHelper.getAuthorPhotoUrl(this.authorId, this.photoTimestamp());
-  }
-
-  ngOnInit(): void {
-    this.form = new FormGroup({
-      name: new FormControl(this.author.name || ''),
-      nameLocked: new FormControl(this.author.nameLocked || false),
-      description: new FormControl(this.author.description || ''),
-      descriptionLocked: new FormControl(this.author.descriptionLocked || false),
-      asin: new FormControl(this.author.asin || ''),
-      asinLocked: new FormControl(this.author.asinLocked || false),
-      photoLocked: new FormControl(this.author.photoLocked || false)
-    });
+    return this.urlHelper.getAuthorPhotoUrl(this.authorId(), this.photoTimestamp());
   }
 
   toggleLock(field: string): void {
-    const lockedControl = this.form.get(field + 'Locked');
+    const lockedControl = this.form().get(field + 'Locked');
     if (!lockedControl) return;
     const isLocked = !lockedControl.value;
     lockedControl.setValue(isLocked);
@@ -80,8 +84,7 @@ export class AuthorEditorComponent implements OnInit {
   }
 
   togglePhotoLock(): void {
-    const lockedControl = this.form.get('photoLocked');
-    if (!lockedControl) return;
+    const lockedControl = this.form().controls.photoLocked;
     lockedControl.setValue(!lockedControl.value);
     this.saveMetadata();
   }
@@ -91,24 +94,26 @@ export class AuthorEditorComponent implements OnInit {
   }
 
   lockAll(): void {
+    const form = this.form();
     for (const field of ['name', 'description', 'asin']) {
-      this.form.get(field + 'Locked')?.setValue(true);
+      form.get(field + 'Locked')?.setValue(true);
     }
-    this.form.get('photoLocked')?.setValue(true);
+    form.controls.photoLocked.setValue(true);
     this.saveMetadata();
   }
 
   unlockAll(): void {
+    const form = this.form();
     for (const field of ['name', 'description', 'asin']) {
-      this.form.get(field + 'Locked')?.setValue(false);
+      form.get(field + 'Locked')?.setValue(false);
     }
-    this.form.get('photoLocked')?.setValue(false);
+    form.controls.photoLocked.setValue(false);
     this.saveMetadata();
   }
 
   openPhotoSearch(): void {
     const ref = this.dialogService.open(AuthorPhotoSearchComponent, {
-      data: {authorId: this.authorId, authorName: this.author.name},
+      data: {authorId: this.authorId(), authorName: this.author().name},
       header: this.t.translate('authorBrowser.editor.searchPhotoTitle'),
       width: '70vw',
       height: '80vh',
@@ -130,7 +135,7 @@ export class AuthorEditorComponent implements OnInit {
 
   onUpload({files}: FileUploadHandlerEvent): void {
     const [file] = files;
-    this.uploadMutation.mutate({authorId: this.authorId, file}, {
+    this.uploadMutation.mutate({authorId: this.authorId(), file}, {
       onSuccess: () => {
         this.authorUpdated.emit();
         this.messageService.add({
@@ -143,20 +148,18 @@ export class AuthorEditorComponent implements OnInit {
   }
 
   private saveMetadata(): void {
-    if (this.updateMutation.isPending()) return;
-
-    const formValue = this.form.getRawValue();
+    const formValue = this.form().getRawValue();
     const request = {
-      name: formValue.name?.trim() || undefined,
-      description: formValue.description?.trim(),
-      asin: formValue.asin?.trim(),
+      name: formValue.name.trim() || undefined,
+      description: formValue.description.trim(),
+      asin: formValue.asin.trim(),
       nameLocked: formValue.nameLocked,
       descriptionLocked: formValue.descriptionLocked,
       asinLocked: formValue.asinLocked,
       photoLocked: formValue.photoLocked
     };
 
-    this.updateMutation.mutate({authorId: this.authorId, request}, {
+    this.updateMutation.mutate({authorId: this.authorId(), request}, {
       onSuccess: () => {
         this.authorUpdated.emit();
         this.messageService.add({

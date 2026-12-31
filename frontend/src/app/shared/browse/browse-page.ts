@@ -95,9 +95,9 @@ export function createBrowsePage<Item extends {id: number}, FacetKey extends str
   let view: BrowsePageView | null = null;
 
   const isMobile = computed(() => !layout.isDesktop());
-  const mobileSelectMode = linkedSignal<boolean, boolean>({
-    source: isMobile,
-    computation: (mobile, previous) => mobile && (previous?.value ?? false),
+  const mobileSelectMode = linkedSignal({
+    source: () => [isMobile(), config.scope?.()],
+    computation: () => false,
   });
 
   const railOpen = signal(localStorage.get<boolean>(RAIL_OPEN_STORAGE_KEY) !== false);
@@ -149,6 +149,7 @@ export function createBrowsePage<Item extends {id: number}, FacetKey extends str
   const searchDraft = createBrowseSearchDraft({
     committed: urlState.query,
     commit: term => urlState.setQuery(term),
+    scope: config.scope,
   });
 
   const params = computed<BrowsePageParams<FacetKey, SortKey>>(() => ({
@@ -168,6 +169,7 @@ export function createBrowsePage<Item extends {id: number}, FacetKey extends str
   const results = createBrowseResults<Item>({
     query: pageQuery,
     listKey,
+    scope: config.scope,
     artworkUrls: config.artworkUrls,
     scrollToTop: () => {
       config.scrollToTop?.();

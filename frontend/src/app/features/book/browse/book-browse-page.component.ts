@@ -1,7 +1,6 @@
 import {NgTemplateOutlet} from '@angular/common';
 import {Component, computed, effect, inject, untracked, viewChild} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, Router} from '@angular/router';
+import {Router} from '@angular/router';
 import {TranslocoPipe} from '@jsverse/transloco';
 
 import {BrowseEmptyDef, BrowseGridItemDef, BrowseGridSkeletonDef} from '../../../shared/browse/grid/grid.directives';
@@ -37,7 +36,7 @@ import {BookBrowseDetailLineService} from './book-browse-detail-line.service';
 import {BOOK_FIELDS, injectHiddenProviderFieldKeys, type BookDetailLineSortKey} from './book-browse-fields';
 import {createBookBrowseLabels} from './book-browse-labels';
 import {createBookBrowsePreferences} from './book-browse-preferences';
-import {bookBrowseScope, bookBrowseScopeHiddenFacetKeys, bookBrowseScopePreferenceContext} from './book-browse-scope';
+import {injectBookBrowseScope, bookBrowseScopeHiddenFacetKeys, bookBrowseScopePreferenceContext} from './book-browse-scope';
 import {bookSortHasDetailLine} from './book-browse-sort';
 import {BookBrowseTableComponent} from './book-browse-table.component';
 import {BookBrowseToolbarComponent} from './book-browse-toolbar.component';
@@ -71,7 +70,6 @@ const BOOK_BROWSE_MESSAGES: BrowsePageMessages = {
 })
 export class BookBrowsePageComponent {
   private readonly bookQuery = inject(BookQueryService);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly detailLines = inject(BookBrowseDetailLineService);
   private readonly libraryService = inject(LibraryService);
@@ -89,12 +87,7 @@ export class BookBrowsePageComponent {
   protected readonly menuOpenBookId = computed(() => this.bookMenu()?.openBookId() ?? null);
 
   protected readonly urlState = createBrowseUrlState(BOOK_FIELDS);
-  private readonly routeParamMap = toSignal(this.route.paramMap, {
-    initialValue: this.route.snapshot.paramMap,
-  });
-  private readonly scope = computed(() =>
-    bookBrowseScope(this.routeParamMap(), this.route.snapshot.data),
-  );
+  private readonly scope = injectBookBrowseScope();
   private readonly preferenceContext = computed(() => bookBrowseScopePreferenceContext(this.scope()));
 
   protected readonly labels = createBookBrowseLabels(this.scope);

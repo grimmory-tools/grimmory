@@ -17,10 +17,10 @@ describe('AuthorMatchComponent', () => {
   let messageService: Pick<MessageService, 'add'>;
 
   const createComponent = () => {
-    const component = TestBed.runInInjectionContext(() => new AuthorMatchComponent());
-    component.authorId = 9;
-    component.authorName = 'Ada Lovelace';
-    return component;
+    const fixture = TestBed.createComponent(AuthorMatchComponent);
+    fixture.componentRef.setInput('authorId', 9);
+    fixture.componentRef.setInput('authorName', 'Ada Lovelace');
+    return {fixture, component: fixture.componentInstance};
   };
 
   beforeEach(() => {
@@ -46,6 +46,7 @@ describe('AuthorMatchComponent', () => {
         {provide: TranslocoService, useValue: {translate: (key: string) => key}},
       ],
     });
+    TestBed.overrideComponent(AuthorMatchComponent, {set: {template: '', imports: []}});
   });
 
   afterEach(() => {
@@ -54,8 +55,7 @@ describe('AuthorMatchComponent', () => {
   });
 
   it('gates canSearch on the trimmed query inputs', () => {
-    const component = createComponent();
-    component.ngOnInit();
+    const {component} = createComponent();
     expect(component.canSearch()).toBe(true);
 
     component.searchQuery.set('   ');
@@ -66,10 +66,10 @@ describe('AuthorMatchComponent', () => {
     expect(component.canSearch()).toBe(true);
   });
 
-  it('searches by ASIN when one is given and shows the results', async () => {
+  it('searches by ASIN and clears the search when switching authors', async () => {
     const results: AuthorSearchResult[] = [{source: 'AUDNEXUS', asin: 'B1', name: 'Ada Lovelace', description: null, imageUrl: null}];
     searchMetadata.mockResolvedValue(results);
-    const component = createComponent();
+    const {fixture, component} = createComponent();
     component.searchQuery.set('  Ada  ');
     component.asinQuery.set(' B1 ');
 
@@ -79,11 +79,18 @@ describe('AuthorMatchComponent', () => {
     expect(searchMetadata).toHaveBeenCalledWith({region: 'us', asin: ' B1 '});
     expect(component.hasSearched()).toBe(true);
     expect(component.results()).toEqual(results);
+
+    fixture.componentRef.setInput('authorId', 42);
+    fixture.componentRef.setInput('authorName', 'Grace Hopper');
+    expect(component.searchQuery()).toBe('Grace Hopper');
+    expect(component.asinQuery()).toBe('');
+    expect(component.hasSearched()).toBe(false);
+    expect(component.results()).toEqual([]);
   });
 
   it('applies the chosen match, reports success and tells the page', async () => {
     matchAuthor.mockResolvedValue({id: 9, name: 'Ada Lovelace', nameLocked: false, descriptionLocked: false, asinLocked: false, photoLocked: false});
-    const component = createComponent();
+    const {component} = createComponent();
     const matched = vi.fn();
     component.authorMatched.subscribe(matched);
     component.selectedRegion.set('uk');

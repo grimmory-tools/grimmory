@@ -1,4 +1,4 @@
-import {Component, computed, inject, input} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal} from '@angular/core';
 import {injectQuery} from '@tanstack/angular-query';
 
 import {TableModule} from '@openng/optimus-ui/table';
@@ -27,6 +27,7 @@ export class BookReadingSessionsComponent {
   protected readonly sessionsQuery = injectQuery(() =>
     this.readingQueries.sessions(this.bookId(), {page: 0, size: SESSION_LIMIT}));
   protected readonly sessions = computed(() => [...(this.sessionsQuery.data()?.content ?? [])]);
+  protected readonly first = linkedSignal({source: this.bookId, computation: () => 0});
   rows = 5;
 
   get pageReportTemplate(): string {

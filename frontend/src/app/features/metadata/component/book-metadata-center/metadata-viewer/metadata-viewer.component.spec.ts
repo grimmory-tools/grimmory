@@ -56,6 +56,7 @@ async function mountMetadataViewer(initialBook: BookDetail) {
       await flushQueryAsync(1);
     },
     isEditingDate: () => element.querySelector('p-datepicker') !== null,
+    ratingInput: () => element.querySelector<HTMLInputElement>('app-rating input[type="range"]')!,
   };
 }
 
@@ -120,5 +121,20 @@ describe(MetadataViewerComponent, () => {
 
     await showBook({...book, id: 22, dateFinished: '2024-01-02T12:00:00Z'});
     expect(isEditingDate()).toBe(false);
+  });
+
+  it('resets a pending personal rating when switching to another unrated book', async () => {
+    const first = createBook();
+    const {http, ratingInput, showBook} = await mountMetadataViewer(first);
+
+    ratingInput().value = '4';
+    ratingInput().dispatchEvent(new Event('input'));
+    await showBook({...first, readStatus: 'READING'});
+    expect(ratingInput().value).toBe('4');
+
+    await showBook(createBook({id: 22}));
+    expect(ratingInput().value).toBe('0');
+
+    http.expectOne(`${API_CONFIG.BASE_URL}/api/v1/books/personal-rating`).flush([]);
   });
 });

@@ -1,15 +1,14 @@
-import {computed, signal, type Signal} from '@angular/core';
-import {injectQuery, keepPreviousData} from '@tanstack/angular-query';
+import {computed, linkedSignal, untracked, type Signal} from '@angular/core';
+import {injectQuery} from '@tanstack/angular-query';
 
 import {type BrowseQueryService} from '../../core/data/browse-query.service';
-import {debouncedSignal} from '../util/debounced-signal';
-import {SEARCH_DEBOUNCE_MS} from '../util/search-terms';
+import {heldSignal} from '../util/held-signal';
+import {debouncedBrowseSearch} from './search-draft';
 import {createBrowseFacetQueries, type BrowseFacetQueriesOptions} from './facet-queries';
 import {
   countBrowseFacetValues,
   noBrowseFacets,
   type BrowseFacetDefinitions,
-  type BrowseFacetSelection,
   type BrowseFilterMatchAll,
   type BrowseFilterRangeCommit,
   type BrowseFilterToggle,
@@ -34,9 +33,9 @@ export function createBrowseFilterPage<Item extends {id: number}, FacetKey exten
 ) {
   const {source, urlState} = config;
 
-  const staged = signal<BrowseFacetSelection<FacetKey>>(urlState.facets());
-  const stagedQuery = signal(urlState.query());
-  const debouncedQuery = debouncedSignal(computed(() => stagedQuery().trim()), SEARCH_DEBOUNCE_MS);
+  const staged = linkedSignal({source: () => config.scope?.(), computation: () => untracked(urlState.facets)});
+  const stagedQuery = linkedSignal({source: () => config.scope?.(), computation: () => untracked(urlState.query)});
+  const debouncedQuery = debouncedBrowseSearch(() => stagedQuery().trim(), config.scope);
 
   const queries = createBrowseFacetQueries({
     source,
@@ -48,18 +47,15 @@ export function createBrowseFilterPage<Item extends {id: number}, FacetKey exten
     hiddenFacetKeys: config.hiddenFacetKeys,
   });
 
-  const previewQuery = injectQuery(() => ({
-    ...source.page({...queries.collectionParams(), size: 1, sort: []}),
-    placeholderData: keepPreviousData,
-  }));
+  const previewQuery = injectQuery(() => source.page({...queries.collectionParams(), size: 1, sort: []}));
 
   return {
     queries,
     stagedQuery,
     hasActiveFilters: computed(() =>
       countBrowseFacetValues(staged()) > 0 || stagedQuery().trim().length > 0),
-    previewTotal: computed(() => previewQuery.data()?.page.totalElements ?? null),
-    previewLoading: computed(() => previewQuery.isPending() || previewQuery.isPlaceholderData()),
+    previewTotal: heldSignal(() => previewQuery.data()?.page.totalElements ?? null, previewQuery.isPending, config.scope),
+    previewLoading: previewQuery.isPending,
 
     toggle(toggle: BrowseFilterToggle<FacetKey>): void {
       staged.set(queries.withState(toggle));

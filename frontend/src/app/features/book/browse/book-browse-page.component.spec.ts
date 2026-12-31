@@ -10,6 +10,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {getTranslocoModule} from '../../../core/testing/transloco-testing';
 import {createQueryClientHarness, flushQueryAsync} from '../../../core/testing/query-testing';
+import {BrowsePageComponent} from '../../../shared/browse/browse-page.component';
 import {BrowseGridComponent} from '../../../shared/browse/grid/grid.component';
 import {BrowseGridViewportComponent} from '../../../shared/browse/grid/grid-viewport.component';
 import {AppSettingsService} from '../../../shared/service/app-settings.service';
@@ -220,6 +221,35 @@ describe('BookBrowsePageComponent', () => {
     expect(unshelved.request.params.getAll('facet')).toEqual(['+shelf_status:unshelved']);
     unshelved.flush(bookPage([1], 1));
     await flushQueryAsync();
+  });
+
+  it('clears rows, draft and facet choices while the next library loads', async () => {
+    const router = await routeTo('/library/3/books');
+    expectInitialPageRequest().flush(bookPage([1]));
+    await flushQueryAsync();
+    const {results, searchDraft, queries} = router.routeDebugElement!.query(By.directive(BrowsePageComponent))
+      .injector.get(BrowsePageComponent).page();
+    expect(results.items().map(item => item.id)).toEqual([1]);
+
+    queries.setOpen({key: 'genre', open: false});
+    queries.setSearch({key: 'genre', term: 'sci'});
+    queries.chooseMatchAll({key: 'genre', matchAll: true});
+    const genre = () => queries.withState({key: 'genre', value: 'Fantasy', state: 'included'})['genre'];
+    expect(genre()?.matchAll).toBe(true);
+    searchDraft.set('dune');
+    await router.navigateByUrl('/library/4/books');
+
+    const request = expectInitialPageRequest();
+    expect(request.request.params.getAll('facet')).toEqual(['+library:4']);
+    expect(results.items()).toEqual([]);
+    expect(searchDraft.value()).toBe('');
+    expect(queries.openKeys().has('genre')).toBe(true);
+    expect(queries.searchTerms()).toEqual({});
+    expect(genre()?.matchAll).toBeFalsy();
+
+    request.flush(bookPage([2]));
+    await flushQueryAsync();
+    expect(results.items().map(item => item.id)).toEqual([2]);
   });
 
   it('serves a remount from the shared cache and ignores view-only URL changes', async () => {

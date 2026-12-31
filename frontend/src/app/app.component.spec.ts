@@ -17,6 +17,7 @@ import { TaskService } from "./features/settings/task-management/task.service";
 import { LibraryHealthService } from "./features/book/service/library-health.service";
 import { AuthService } from "./shared/service/auth.service";
 import { ConfirmationService } from "@openng/optimus-ui/api";
+import { DialogService } from "@openng/optimus-ui/dynamicdialog";
 import { MessageService } from "@openng/optimus-ui/api";
 import { CommandPaletteService } from "./features/command-palette/command-palette.service";
 
@@ -123,6 +124,7 @@ describe("AppComponent", () => {
         { provide: AuthService, useValue: authService },
         { provide: CommandPaletteService, useValue: commandPaletteService },
         ConfirmationService,
+        DialogService,
         MessageService],
     });
 

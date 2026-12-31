@@ -1,5 +1,6 @@
 <ng-container *transloco="let t; prefix: 'authorBrowser.editor'">
-  <form class="editor-form" [formGroup]="form" (ngSubmit)="onSave()">
+  @let editorForm = form();
+  <form class="editor-form" [formGroup]="editorForm" (ngSubmit)="onSave()">
     <div class="editor-container">
       <div class="cover-section">
         @if (hasPhoto()) {
@@ -42,7 +43,7 @@
             (onClick)="openPhotoSearch()"
             severity="info" />
 
-          @if (!form.get('photoLocked')?.value) {
+          @if (!editorForm.get('photoLocked')?.value) {
             <p-button
               [pTooltip]="t('lockField')"
               tooltipPosition="top"
@@ -70,7 +71,7 @@
           <label for="authorName">{{ t('nameLabel') }}</label>
           <div class="field-with-lock">
             <input pInputText id="authorName" formControlName="name"/>
-            @if (!form.get('nameLocked')?.value) {
+            @if (!editorForm.get('nameLocked')?.value) {
               <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('name')" severity="success" />
             }
             @else {
@@ -83,7 +84,7 @@
           <label for="authorAsin">{{ t('asinLabel') }}</label>
           <div class="field-with-lock">
             <input pInputText id="authorAsin" formControlName="asin"/>
-            @if (!form.get('asinLocked')?.value) {
+            @if (!editorForm.get('asinLocked')?.value) {
               <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('asin')" severity="success" />
             }
             @else {
@@ -97,7 +98,7 @@
           <div class="field-with-lock description-with-lock">
             <textarea pTextarea id="authorDescription" formControlName="description"
               [rows]="8" [autoResize]="true"></textarea>
-            @if (!form.get('descriptionLocked')?.value) {
+            @if (!editorForm.get('descriptionLocked')?.value) {
               <p-button icon="pi pi-lock-open" [outlined]="true" (onClick)="toggleLock('description')" severity="success" size="small" />
             }
             @else {

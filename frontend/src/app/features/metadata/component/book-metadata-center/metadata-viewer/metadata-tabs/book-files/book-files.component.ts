@@ -1,5 +1,5 @@
 import {UpperCasePipe} from '@angular/common';
-import {Component, computed, inject, input, signal} from '@angular/core';
+import {Component, computed, inject, input, linkedSignal, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {TranslocoDirective, TranslocoPipe} from '@jsverse/transloco';
 import {Button} from '@openng/optimus-ui/button';
@@ -83,20 +83,18 @@ export class BookFilesComponent {
     ].filter(section => section.files.length);
   });
 
-  protected readonly detachOpen = signal(false);
-  protected readonly detachTarget = signal<BookFileResponse | null>(null);
+  protected readonly detachTarget = linkedSignal<number, BookFileResponse | null>({source: this.bookId, computation: () => null});
   protected readonly copyMetadata = signal(true);
 
   protected requestDetach(file: BookFileResponse): void {
     this.detachTarget.set(file);
     this.copyMetadata.set(true);
-    this.detachOpen.set(true);
   }
 
   protected confirmDetach(): void {
     const file = this.detachTarget();
     if (!file) return;
-    this.detachOpen.set(false);
+    this.detachTarget.set(null);
     this.detachFileMutation.mutate({
       bookId: file.bookId,
       fileId: file.id,
