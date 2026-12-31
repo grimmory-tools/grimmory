@@ -171,7 +171,6 @@ class LibraryRescanHelperTest {
         when(metadataExtractorFactory.extractMetadata(eq(BookFileType.EPUB), any(File.class))).thenReturn(null);
         when(metadataExtractorFactory.extractMetadata(eq(BookFileType.PDF), any(File.class))).thenReturn(metadata2);
         when(cancellationManager.isTaskCancelled(taskId)).thenReturn(false);
-        when(bookCoverService.regenerateCoversFromBookFiles(book1, MetadataReplaceMode.REPLACE_ALL)).thenReturn(true);
 
         libraryRescanHelper.handleRescanOptions(rescanContext, taskId);
 
@@ -179,7 +178,6 @@ class LibraryRescanHelperTest {
         verify(bookMetadataUpdater, times(1)).setBookMetadata(any(MetadataUpdateContext.class));
         verify(bookCoverService).regenerateCoversFromBookFiles(book1, MetadataReplaceMode.REPLACE_ALL);
         verify(bookCoverService).regenerateCoversFromBookFiles(book2, MetadataReplaceMode.REPLACE_ALL);
-        verify(bookCoverService).saveRegeneratedCovers(List.of(book1));
     }
 
     @Test

@@ -284,7 +284,7 @@ class BookCoverServiceTest {
     class RegenerateCoversFromBookFiles {
 
         @Test
-        void missingModeRepairsAbsentImageAndReplaceAllRefreshesExistingCover() throws IOException {
+        void refreshRespectsCoverReplacementMode() throws IOException {
             BookEntity book = buildBook(1L, false);
             book.setBookCoverHash("existingHash");
             BookFileEntity ebookFile = BookFileEntity.builder()
@@ -294,23 +294,19 @@ class BookCoverServiceTest {
             book.setBookFiles(Set.of(ebookFile));
 
             BookFileProcessor processor = mock(BookFileProcessor.class);
-            BookCoverUpdateProjection update = mock(BookCoverUpdateProjection.class);
             Path coverFile = tempDir.resolve("cover.jpg");
             when(fileService.getCoverFile(1L)).thenReturn(coverFile.toString());
             when(processorRegistry.getProcessorOrThrow(BookFileType.EPUB)).thenReturn(processor);
             when(processor.restoreCover(book, ebookFile)).thenReturn(true);
-            when(bookRepository.findCoverUpdateInfoByIds(List.of(1L))).thenReturn(List.of(update));
 
             assertThat(service.regenerateCoversFromBookFiles(book, MetadataReplaceMode.REPLACE_MISSING)).isTrue();
-            service.saveRegeneratedCovers(List.of(book));
 
             Files.createFile(coverFile);
+            book.setBookCoverHash(null);
+            assertThat(service.regenerateCoversFromBookFiles(book, null)).isFalse();
             assertThat(service.regenerateCoversFromBookFiles(book, MetadataReplaceMode.REPLACE_MISSING)).isFalse();
+            assertThat(service.regenerateCoversFromBookFiles(book, MetadataReplaceMode.REPLACE_WHEN_PROVIDED)).isTrue();
             assertThat(service.regenerateCoversFromBookFiles(book, MetadataReplaceMode.REPLACE_ALL)).isTrue();
-
-            verify(processor, times(2)).restoreCover(book, ebookFile);
-            verify(bookRepository).saveAll(List.of(book));
-            verify(notificationService).sendMessage(Topic.BOOKS_COVER_UPDATE, List.of(update));
         }
     }
 
@@ -897,21 +893,21 @@ class BookCoverServiceTest {
         }
 
         @Test
-        void missingOnlySkipsBooksWithExistingCover() throws IOException {
+        void missingOnlyUsesCoverFilesRegardlessOfHashes() throws IOException {
             BookEntity withCover = buildBook(1L, false);
-            withCover.setBookCoverHash("existingHash");
-            BookFileEntity ebookFile1 = BookFileEntity.builder()
-                    .bookType(BookFileType.EPUB).isBookFormat(true).build();
-            withCover.setBookFiles(Set.of(ebookFile1));
+            BookFileEntity audiobookFile = BookFileEntity.builder()
+                    .bookType(BookFileType.AUDIOBOOK).isBookFormat(true).build();
+            withCover.setBookFiles(Set.of(audiobookFile));
             withCover.setLibrary(LibraryEntity.builder().build());
-            when(fileService.getCoverFile(1L)).thenReturn(Files.createFile(tempDir.resolve("cover.jpg")).toString());
+            when(fileService.getAudiobookCoverFile(1L)).thenReturn(Files.createFile(tempDir.resolve("audiobook-cover.jpg")).toString());
 
             BookEntity withoutCover = buildBook(2L, false);
-            withoutCover.setBookCoverHash(null);
+            withoutCover.setBookCoverHash("existingHash");
             BookFileEntity ebookFile2 = BookFileEntity.builder()
                     .bookType(BookFileType.EPUB).isBookFormat(true).build();
             withoutCover.setBookFiles(Set.of(ebookFile2));
             withoutCover.setLibrary(LibraryEntity.builder().build());
+            when(fileService.getCoverFile(2L)).thenReturn(tempDir.resolve("cover.jpg").toString());
 
             when(bookQueryService.getAllFullBookEntitiesWithFiles()).thenReturn(List.of(withCover, withoutCover));
 
@@ -929,10 +925,8 @@ class BookCoverServiceTest {
 
             service.regenerateCovers(true);
 
-            // Now it is 1 call because the initial query is moved to bookQueryService (which is mocked)
-            verify(transactionTemplate, times(1)).execute(any());
             verify(bookRepository).save(withoutCover);
-            verify(bookRepository, never()).findById(1L);
+            verify(bookRepository, never()).findByIdWithBookFiles(1L);
         }
 
         @Test

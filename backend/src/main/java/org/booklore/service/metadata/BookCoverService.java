@@ -41,6 +41,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
@@ -181,10 +182,7 @@ public class BookCoverService {
             throw ApiError.METADATA_LOCKED.createException();
         }
 
-        // Find the audiobook file
-        var audiobookFile = bookEntity.getBookFiles().stream()
-                .filter(f -> f.isBookFormat() && f.getBookType() == BookFileType.AUDIOBOOK)
-                .min(Comparator.comparingLong(BookFileEntity::getId))
+        var audiobookFile = findAudiobookFile(bookEntity)
                 .orElseThrow(() -> ApiError.FAILED_TO_REGENERATE_COVER.createException("no audiobook file found"));
 
         BookFileProcessor processor = processorRegistry.getProcessorOrThrow(audiobookFile.getBookType());
@@ -257,14 +255,8 @@ public class BookCoverService {
     }
 
     public boolean regenerateCoversFromBookFiles(BookEntity book, MetadataReplaceMode replaceMode) {
-        return regenerateCoverSlots(book, replaceMode != MetadataReplaceMode.REPLACE_ALL);
-    }
-
-    public void saveRegeneratedCovers(List<BookEntity> books) {
-        if (!books.isEmpty()) {
-            bookRepository.saveAll(books);
-            notifyBookCoverUpdates(books.stream().map(BookEntity::getId).toList());
-        }
+        boolean missingOnly = replaceMode == null || replaceMode == MetadataReplaceMode.REPLACE_MISSING;
+        return regenerateCoverSlots(book, missingOnly);
     }
 
     /**
@@ -416,10 +408,7 @@ public class BookCoverService {
         }
         if (audiobookSlotNeedsRegeneration(book, missingOnly)) {
             try {
-                BookFileEntity audiobookFile = book.getBookFiles().stream()
-                        .filter(f -> f.isBookFormat() && f.getBookType() == BookFileType.AUDIOBOOK)
-                        .min(Comparator.comparingLong(BookFileEntity::getId))
-                        .orElseThrow();
+                BookFileEntity audiobookFile = findAudiobookFile(book).orElseThrow();
                 BookFileProcessor processor = processorRegistry.getProcessorOrThrow(BookFileType.AUDIOBOOK);
                 if (processor.restoreCover(book, audiobookFile)) {
                     updateAudiobookCoverMetadata(book);
@@ -537,6 +526,12 @@ public class BookCoverService {
         return files != null && files.stream().anyMatch(this::isEbookBookFile);
     }
 
+    private Optional<BookFileEntity> findAudiobookFile(BookEntity book) {
+        return book.getBookFiles().stream()
+                .filter(f -> f.isBookFormat() && f.getBookType() == BookFileType.AUDIOBOOK)
+                .min(Comparator.comparingLong(BookFileEntity::getId));
+    }
+
     private BookFileEntity findEbookFile(BookEntity bookEntity) {
         var bookFiles = bookEntity.getBookFiles();
         if (bookFiles == null || bookFiles.isEmpty()) {
@@ -579,12 +574,12 @@ public class BookCoverService {
     private boolean ebookSlotNeedsRegeneration(BookEntity book, boolean missingOnly) {
         return hasEbookFile(book)
                 && !isCoverLocked(book)
-                && (!missingOnly || book.getBookCoverHash() == null || ebookCoverFileIsMissing(book.getId()));
+                && (!missingOnly || ebookCoverFileIsMissing(book.getId()));
     }
 
     private boolean audiobookSlotNeedsRegeneration(BookEntity book, boolean missingOnly) {
         return hasUnlockedAudiobookSlot(book)
-                && (!missingOnly || book.getAudiobookCoverHash() == null || audiobookCoverFileIsMissing(book.getId()));
+                && (!missingOnly || audiobookCoverFileIsMissing(book.getId()));
     }
 
     private boolean ebookCoverFileIsMissing(long bookId) {
@@ -672,10 +667,7 @@ public class BookCoverService {
         if (!appProperties.isLocalStorage()) {
             return;
         }
-        var audiobookFile = bookEntity.getBookFiles().stream()
-                .filter(f -> f.isBookFormat() && f.getBookType() == BookFileType.AUDIOBOOK)
-                .min(Comparator.comparingLong(BookFileEntity::getId))
-                .orElse(null);
+        var audiobookFile = findAudiobookFile(bookEntity).orElse(null);
 
         if (audiobookFile == null) {
             return;
@@ -720,18 +712,15 @@ public class BookCoverService {
     }
 
     private void notifyBookCoverUpdate(BookEntity bookEntity) {
-        notifyBookCoverUpdates(List.of(bookEntity.getId()));
-    }
-
-    private void notifyBookCoverUpdates(List<Long> bookIds) {
+        Long bookId = bookEntity.getId();
         Runnable notify = () -> {
             try {
-                List<BookCoverUpdateProjection> updates = bookRepository.findCoverUpdateInfoByIds(bookIds);
+                List<BookCoverUpdateProjection> updates = bookRepository.findCoverUpdateInfoByIds(List.of(bookId));
                 if (!updates.isEmpty()) {
                     notificationService.sendMessage(Topic.BOOKS_COVER_UPDATE, updates);
                 }
             } catch (Exception e) {
-                log.warn("Failed to send cover update notification for book IDs {}: {}", bookIds, e.getMessage());
+                log.warn("Failed to send cover update notification for book ID {}: {}", bookId, e.getMessage());
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

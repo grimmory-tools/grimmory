@@ -3,6 +3,7 @@ package org.booklore.service.fileprocessor;
 import org.booklore.mapper.BookMapper;
 import org.booklore.model.dto.settings.LibraryFile;
 import org.booklore.model.entity.BookEntity;
+import org.booklore.model.entity.BookFileEntity;
 import org.booklore.model.entity.LibraryEntity;
 import org.booklore.model.entity.LibraryPathEntity;
 import org.booklore.model.enums.BookFileType;
@@ -91,19 +92,20 @@ class AbstractFileProcessorTest {
     // ========== generateCoverFromFolderImage ==========
 
     @Test
-    void generateCoverFromFolderImage_coverExists_savesCover() throws IOException {
-        Path folder = tempDir.resolve("bookfolder");
-        Files.createDirectories(folder);
-        createTestImage(folder.resolve("cover.jpg"));
+    void restoreCover_usesFolderImageOnlyWhenEmbeddedCoverIsMissing() throws IOException {
+        var book = BookEntity.builder().id(1L)
+                .library(LibraryEntity.builder().organizationMode(LibraryOrganizationMode.BOOK_PER_FOLDER).build())
+                .libraryPath(LibraryPathEntity.builder().path(tempDir.toString()).build()).build();
+        var file = BookFileEntity.builder().book(book).fileSubPath("").fileName("book.epub").build();
+        createTestImage(tempDir.resolve("cover.jpg"));
 
-        var bookEntity = new BookEntity();
-        bookEntity.setId(1L);
+        processor.hasEmbeddedCover = true;
+        assertThat(processor.restoreCover(book, file)).isTrue();
+        verify(fileService, never()).saveCoverImages(any(), eq(1L));
 
+        processor.hasEmbeddedCover = false;
         when(fileService.saveCoverImages(any(BufferedImage.class), eq(1L))).thenReturn(true);
-
-        boolean result = processor.exposedGenerateCoverFromFolderImage(bookEntity, folder);
-
-        assertThat(result).isTrue();
+        assertThat(processor.restoreCover(book, file)).isTrue();
         verify(fileService).saveCoverImages(any(BufferedImage.class), eq(1L));
     }
 
@@ -192,6 +194,7 @@ class AbstractFileProcessorTest {
      * Minimal concrete subclass to expose protected methods for testing.
      */
     static class TestableFileProcessor extends AbstractFileProcessor {
+        private boolean hasEmbeddedCover;
 
         TestableFileProcessor(BookRepository bookRepository,
                               BookAdditionalFileRepository bookAdditionalFileRepository,
@@ -211,7 +214,7 @@ class AbstractFileProcessorTest {
 
         @Override
         public boolean generateCover(BookEntity bookEntity) {
-            return false;
+            return hasEmbeddedCover;
         }
 
         @Override

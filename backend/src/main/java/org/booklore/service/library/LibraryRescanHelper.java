@@ -25,7 +25,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -63,7 +62,6 @@ public class LibraryRescanHelper {
 
         int totalBooks = bookEntities.size();
         int processedBooks = 0;
-        List<BookEntity> booksWithRegeneratedCovers = new ArrayList<>();
 
         sendTaskProgressNotification(taskId, 0, String.format("Starting rescan for library: %s", library.getName()), TaskStatus.IN_PROGRESS);
 
@@ -95,9 +93,7 @@ public class LibraryRescanHelper {
                     TaskStatus.IN_PROGRESS);
 
             try {
-                if (bookCoverService.regenerateCoversFromBookFiles(bookEntity, context.getOptions().getMetadataReplaceMode())) {
-                    booksWithRegeneratedCovers.add(bookEntity);
-                }
+                bookCoverService.regenerateCoversFromBookFiles(bookEntity, context.getOptions().getMetadataReplaceMode());
 
                 BookMetadata bookMetadata = metadataExtractorFactory.extractMetadata(bookEntity.getPrimaryBookFile().getBookType(), bookEntity.getFullFilePath().toFile());
                 if (bookMetadata == null) {
@@ -128,8 +124,6 @@ public class LibraryRescanHelper {
                 processedBooks++;
             }
         }
-
-        bookCoverService.saveRegeneratedCovers(booksWithRegeneratedCovers);
 
         if (taskId == null || !cancellationManager.isTaskCancelled(taskId)) {
             sendTaskProgressNotification(taskId, 100,
