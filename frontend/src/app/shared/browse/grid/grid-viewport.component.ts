@@ -103,10 +103,10 @@ export class BrowseGridViewportComponent<T> implements OnInit {
         return;
       }
       this.scrollRestored.set(true);
-      const offset = this.initialScrollOffset();
-      if (offset > 0) {
-        runOnNextTwoFrames(() => g.virtualizer.scrollToOffset(offset), this.destroyRef);
-      }
+      runOnNextTwoFrames(() => {
+        const offset = this.initialScrollOffset();
+        if (offset > 0) g.virtualizer.scrollToOffset(offset);
+      }, this.destroyRef);
     });
 
     effect(() => {
