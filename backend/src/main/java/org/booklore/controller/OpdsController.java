@@ -59,9 +59,9 @@ public class OpdsController {
         return bookService.downloadBook(bookId);
     }
 
-    @Operation(summary = "Get book cover image", description = "Retrieve the cover image for a book by its ID.")
+    @Operation(summary = "Get book cover thumbnail", description = "Retrieve the thumbnail cover image for a book by its ID.")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Cover image returned successfully"),
+        @ApiResponse(responseCode = "200", description = "Cover thumbnail returned successfully"),
         @ApiResponse(responseCode = "404", description = "Book or cover not found")
     })
     @GetMapping("/{bookId}/cover")
@@ -74,6 +74,25 @@ public class OpdsController {
             coverImage = bookService.getAudiobookCover(bookId);
         }
 
+        return toCoverResponse(coverImage);
+    }
+
+    @Operation(summary = "Get full book cover image", description = "Retrieve the full-resolution cover image for a book by its ID.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Full cover image returned successfully"),
+        @ApiResponse(responseCode = "404", description = "Book or cover not found")
+    })
+    @GetMapping("/{bookId}/cover/full")
+    public ResponseEntity<Resource> getBookFullCover(@Parameter(description = "ID of the book") @PathVariable long bookId) {
+        opdsBookService.validateBookContentAccess(bookId, getOpdsUserId());
+        Resource coverImage = bookService.getBookCoverIfPresent(bookId)
+                .or(() -> bookService.getAudiobookCoverIfPresent(bookId))
+                .orElseGet(() -> bookService.getBookThumbnail(bookId));
+
+        return toCoverResponse(coverImage);
+    }
+
+    private ResponseEntity<Resource> toCoverResponse(Resource coverImage) {
         if (coverImage == null) {
             return ResponseEntity.notFound().build();
         }

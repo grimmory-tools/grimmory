@@ -224,7 +224,8 @@ class OpdsFeedServiceTest {
         when(opdsBookService.applySortOrder(any(), any())).thenReturn(page);
 
         String xml = opdsFeedService.generateCatalogFeed(request);
-        assertThat(xml).contains("link rel=\"http://opds-spec.org/image\" href=\"/api/v1/opds/10/cover");
+        assertThat(xml).contains("link rel=\"http://opds-spec.org/image\" href=\"/api/v1/opds/10/cover/full?");
+        assertThat(xml).contains("link rel=\"http://opds-spec.org/image/thumbnail\" href=\"/api/v1/opds/10/cover?");
         verify(opdsBookService).getBooksPage(TEST_USER_ID, null, null, null, 0, 50);
     }
 
@@ -255,7 +256,8 @@ class OpdsFeedServiceTest {
         when(opdsBookService.applySortOrder(any(), any())).thenReturn(page);
 
         String xml = opdsFeedService.generateCatalogFeed(request);
-        assertThat(xml).contains("link rel=\"http://opds-spec.org/image\" href=\"/api/v1/opds/10/cover");
+        assertThat(xml).contains("link rel=\"http://opds-spec.org/image\" href=\"/api/v1/opds/10/cover/full?");
+        assertThat(xml).contains("link rel=\"http://opds-spec.org/image/thumbnail\" href=\"/api/v1/opds/10/cover?");
         verify(opdsBookService).getBooksPage(TEST_USER_ID, null, null, null, 0, 50);
     }
 

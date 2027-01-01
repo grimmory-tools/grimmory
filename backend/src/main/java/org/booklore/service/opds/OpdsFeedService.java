@@ -620,11 +620,12 @@ public class OpdsFeedService {
 
         Instant coverUpdatedOn = getCoverUpdatedOn(book);
         if (coverUpdatedOn != null) {
-            String coverUrl = "/api/v1/opds/" + book.getId() + "/cover?" + coverUpdatedOn;
+            String fullCoverUrl = "/api/v1/opds/" + book.getId() + "/cover/full?" + coverUpdatedOn;
+            String thumbnailUrl = "/api/v1/opds/" + book.getId() + "/cover?" + coverUpdatedOn;
             feed.append("    <link rel=\"http://opds-spec.org/image\" href=\"")
-                    .append(escapeXml(coverUrl)).append("\" type=\"image/jpeg\"/>\n");
+                    .append(escapeXml(fullCoverUrl)).append("\" type=\"image/jpeg\"/>\n");
             feed.append("    <link rel=\"http://opds-spec.org/image/thumbnail\" href=\"")
-                    .append(escapeXml(coverUrl)).append("\" type=\"image/jpeg\"/>\n");
+                    .append(escapeXml(thumbnailUrl)).append("\" type=\"image/jpeg\"/>\n");
         }
     }
 
