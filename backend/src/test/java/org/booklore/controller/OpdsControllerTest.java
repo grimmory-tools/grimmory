@@ -90,7 +90,7 @@ class OpdsControllerTest {
     }
 
     @Test
-    void getBookFullCover_fallsBackToAudiobookCoverThenThumbnail() {
+    void getBookFullCover_fallsBackToAudiobookCoverWhenBookCoverAbsent() {
         mockOpdsUser();
         Resource audiobookCover = new ByteArrayResource(new byte[]{9, 8, 7}) {
             @Override
@@ -105,6 +105,27 @@ class OpdsControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(audiobookCover);
+        verify(opdsBookService).validateBookContentAccess(10L, 42L);
+    }
+
+    @Test
+    void getBookFullCover_fallsBackToThumbnailWhenFullCoversAbsent() {
+        mockOpdsUser();
+        Resource thumb = new ByteArrayResource(new byte[]{4, 5, 6}) {
+            @Override
+            public String getFilename() {
+                return "thumbnail.jpg";
+            }
+        };
+        when(bookService.getBookCoverIfPresent(10L)).thenReturn(Optional.empty());
+        when(bookService.getAudiobookCoverIfPresent(10L)).thenReturn(Optional.empty());
+        when(bookService.getBookThumbnail(10L)).thenReturn(thumb);
+
+        ResponseEntity<Resource> response = opdsController.getBookFullCover(10L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(thumb);
+        verify(opdsBookService).validateBookContentAccess(10L, 42L);
     }
 
     @Test
