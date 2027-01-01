@@ -153,8 +153,8 @@ dependencies {
     implementation("com.neovisionaries:nv-i18n:1.29")
 
     // --- Mapping (DTOs & Entities) ---
-    implementation("org.mapstruct:mapstruct:1.6.3")
-    annotationProcessor("org.mapstruct:mapstruct-processor:1.6.3")
+    implementation("org.mapstruct:mapstruct:1.7.0")
+    annotationProcessor("org.mapstruct:mapstruct-processor:1.7.0")
 
     // --- API Documentation ---
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
