@@ -83,7 +83,7 @@
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "postcss": "^8.5.35",
-    "stylelint": "^18.2.0",
+    "stylelint": "^18.3.0",
     "stylelint-config-standard-scss": "^18.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
