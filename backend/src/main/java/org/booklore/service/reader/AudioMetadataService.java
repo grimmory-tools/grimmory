@@ -127,16 +127,20 @@ public class AudioMetadataService {
       try {
         AudioFile audioFile = AudioFileIO.read(trackPath.toFile());
         AudioHeader header = audioFile.getAudioHeader();
-        Tag tag = audioFile.getTag();
-
-        long trackDurationMs = (long) (header.getPreciseTrackLength() * 1000);
+        Long trackDurationMs = AudioFileUtilityService.durationMillis(header);
+        if (!AudioFileUtilityService.canAppendDuration(totalDurationMs, trackDurationMs)) {
+          trackDurationMs = null;
+        }
+        Tag tag = null;
+        try {
+          tag = audioFile.getTag();
+        } catch (RuntimeException e) {
+          log.debug("Failed to read track tags: {}", trackPath, e);
+        }
         long fileSizeBytes = Files.size(trackPath);
 
-        String trackTitle = null;
-        if (tag != null) {
-          trackTitle = tag.getFirst(FieldKey.TITLE);
-        }
-        if (trackTitle == null || trackTitle.isEmpty()) {
+        String trackTitle = tag == null ? null : getTagValue(tag, FieldKey.TITLE);
+        if (trackTitle == null || trackTitle.isBlank()) {
           trackTitle =
               audioFileUtility.getTrackTitleFromFilename(trackPath.getFileName().toString());
         }
@@ -151,7 +155,7 @@ public class AudioMetadataService {
                 .cumulativeStartMs(totalDurationMs)
                 .build());
 
-        totalDurationMs += trackDurationMs;
+        if (trackDurationMs != null) totalDurationMs += trackDurationMs;
 
         if (i == 0) {
           bitrate = safeBitrate(header, trackPath);
@@ -393,7 +397,8 @@ public class AudioMetadataService {
 
     private long safeDurationMs(AudioHeader header, Path audioPath) {
         try {
-            return (long) (header.getPreciseTrackLength() * 1000);
+            Long durationMillis = AudioFileUtilityService.durationMillis(header);
+            return durationMillis == null ? 0L : durationMillis;
         } catch (RuntimeException e) {
             log.warn("Failed to read track duration from {}", audioPath, e);
             return 0L;

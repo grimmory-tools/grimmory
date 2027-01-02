@@ -2,6 +2,7 @@ package org.booklore.service.reader;
 
 import lombok.extern.slf4j.Slf4j;
 import org.booklore.util.MimeDetector;
+import org.jaudiotagger.audio.AudioHeader;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -74,6 +75,21 @@ public class AudioFileUtilityService {
             if (mime != null) return mime;
         }
         return MimeDetector.detectSafe(audioPath);
+    }
+
+    /**
+     * Match the reader timeline's millisecond precision without allowing a corrupt
+     * duration to saturate a long or make subsequent track offsets overflow.
+     */
+    public static Long durationMillis(AudioHeader header) {
+        if (header == null) return null;
+        double millis = header.getPreciseTrackLength() * 1000;
+        return Double.isFinite(millis) && millis >= 1 && millis < 0x1p63 ? (long) millis : null;
+    }
+
+    public static boolean canAppendDuration(long totalMillis, Long durationMillis) {
+        return durationMillis != null && durationMillis > 0
+                && totalMillis >= 0 && durationMillis <= Long.MAX_VALUE - totalMillis;
     }
 
     /**

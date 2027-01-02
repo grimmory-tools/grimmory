@@ -25,6 +25,7 @@ import org.booklore.task.TaskStatus;
 import org.booklore.task.options.LibraryRescanOptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -33,6 +34,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -346,6 +349,27 @@ class LibraryRescanHelperTest {
 
         verify(bookMetadataUpdater).setBookMetadata(any(MetadataUpdateContext.class));
         verify(audiobookProcessor).setAudiobookTechnicalMetadata(audiobookEntity, metadata);
+    }
+
+    @Test
+    void handleRescanOptions_shouldReadARealTrackForFolderAudiobook(@TempDir Path root) throws Exception {
+        var folder = Files.createDirectory(root.resolve("Folder Book"));
+        var first = Files.createFile(folder.resolve("01.mp3"));
+        Files.createFile(folder.resolve("02.mp3"));
+        BookEntity book = createBookEntity(3L, "Folder Book", BookFileType.AUDIOBOOK);
+        book.getLibraryPath().setPath(root.toString());
+        book.getPrimaryBookFile().setFolderBased(true);
+        BookMetadata metadata = new BookMetadata();
+        metadata.setAudiobookMetadata(AudiobookMetadata.builder().chapterCount(1).build());
+        when(libraryRepository.findById(1L)).thenReturn(Optional.of(library));
+        when(bookRepository.findAllWithMetadataByLibraryId(1L)).thenReturn(List.of(book));
+        when(metadataExtractorFactory.extractMetadata(eq(BookFileType.AUDIOBOOK), eq(first.toFile()))).thenReturn(metadata);
+        when(cancellationManager.isTaskCancelled(taskId)).thenReturn(false);
+
+        libraryRescanHelper.handleRescanOptions(rescanContext, taskId);
+
+        verify(metadataExtractorFactory).extractMetadata(BookFileType.AUDIOBOOK, first.toFile());
+        verify(audiobookProcessor).setAudiobookTechnicalMetadata(book, metadata);
     }
 
     @Test

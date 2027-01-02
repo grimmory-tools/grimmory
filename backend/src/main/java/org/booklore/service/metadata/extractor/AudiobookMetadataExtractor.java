@@ -7,6 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.booklore.model.dto.AudiobookMetadata;
 import org.booklore.model.dto.BookMetadata;
 import org.booklore.service.reader.FfprobeService;
+import org.booklore.service.reader.AudioFileUtilityService;
 import org.jaudiotagger.audio.AudioFile;
 import org.jaudiotagger.audio.AudioFileIO;
 import org.jaudiotagger.audio.AudioHeader;
@@ -15,18 +16,26 @@ import org.jaudiotagger.tag.Tag;
 import org.jaudiotagger.tag.id3.AbstractID3v2Frame;
 import org.jaudiotagger.tag.id3.AbstractID3v2Tag;
 import org.jaudiotagger.tag.id3.ID3v2ChapterFrames;
+import org.jaudiotagger.tag.id3.ID3v23Frame;
+import org.jaudiotagger.tag.id3.ID3v24Frame;
 import org.jaudiotagger.tag.id3.framebody.FrameBodyCHAP;
+import org.jaudiotagger.tag.id3.framebody.FrameBodyTIT2;
+import org.jaudiotagger.tag.id3.framebody.FrameBodyUnsupported;
 import org.jaudiotagger.tag.images.Artwork;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +50,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
 
     private static final Pattern CHAPTER_PATTERN = Pattern.compile("(?i)^(chp?|chapter)?\\d+$");
     private static final Pattern NON_DIGIT_PATTERN = Pattern.compile("[^0-9]");
+    private static final int CHAPTER_PROBE_TIMEOUT_SECONDS = 10;
+    private static final long MAX_CHAPTER_PROBE_BYTES = 16L * 1024 * 1024;
     private final ObjectMapper mapper;
     private final FfprobeService ffprobeService;
 
@@ -52,7 +63,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
     public BookMetadata extractMetadata(File audioFile) {
         try {
             AudioFile f = AudioFileIO.read(audioFile);
-            Tag tag = f.getTag();
+            Tag tag = readTag(f);
             AudioHeader header = f.getAudioHeader();
 
             BookMetadata.BookMetadataBuilder builder = BookMetadata.builder();
@@ -67,7 +78,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             }
 
             if (tag != null) {
-                String narrator = tag.getFirst(FieldKey.COMPOSER);
+                String narrator = readTagField(tag, FieldKey.COMPOSER);
                 if (StringUtils.isNotBlank(narrator)) {
                     builder.narrator(narrator);
                 }
@@ -80,8 +91,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 return builder.build();
             }
 
-            String album = tag.getFirst(FieldKey.ALBUM);
-            String title = tag.getFirst(FieldKey.TITLE);
+            String album = readTagField(tag, FieldKey.ALBUM);
+            String title = readTagField(tag, FieldKey.TITLE);
             if (StringUtils.isNotBlank(album)) {
                 builder.title(album);
             } else if (StringUtils.isNotBlank(title)) {
@@ -90,8 +101,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 builder.title(FilenameUtils.getBaseName(audioFile.getName()));
             }
 
-            String albumArtist = tag.getFirst(FieldKey.ALBUM_ARTIST);
-            String artist = tag.getFirst(FieldKey.ARTIST);
+            String albumArtist = readTagField(tag, FieldKey.ALBUM_ARTIST);
+            String artist = readTagField(tag, FieldKey.ARTIST);
             List<String> authors = new ArrayList<>();
             if (StringUtils.isNotBlank(albumArtist)) {
                 authors.add(albumArtist);
@@ -102,17 +113,17 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 builder.authors(authors);
             }
 
-            String comment = tag.getFirst(FieldKey.COMMENT);
+            String comment = readTagField(tag, FieldKey.COMMENT);
             if (StringUtils.isNotBlank(comment)) {
                 builder.description(comment);
             }
 
-            String publisher = tag.getFirst(FieldKey.RECORD_LABEL);
+            String publisher = readTagField(tag, FieldKey.RECORD_LABEL);
             if (StringUtils.isNotBlank(publisher)) {
                 builder.publisher(publisher);
             }
 
-            String year = tag.getFirst(FieldKey.YEAR);
+            String year = readTagField(tag, FieldKey.YEAR);
             if (StringUtils.isNotBlank(year)) {
                 try {
                     int yearInt = Integer.parseInt(year.trim().substring(0, Math.min(4, year.trim().length())));
@@ -123,24 +134,24 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            String genre = tag.getFirst(FieldKey.GENRE);
+            String genre = readTagField(tag, FieldKey.GENRE);
             if (StringUtils.isNotBlank(genre)) {
                 Set<String> categories = new HashSet<>();
                 categories.add(genre);
                 builder.categories(categories);
             }
 
-            String language = tag.getFirst(FieldKey.LANGUAGE);
+            String language = readTagField(tag, FieldKey.LANGUAGE);
             if (StringUtils.isNotBlank(language)) {
                 builder.language(language);
             }
 
-            String grouping = tag.getFirst(FieldKey.GROUPING);
+            String grouping = readTagField(tag, FieldKey.GROUPING);
             if (StringUtils.isNotBlank(grouping)) {
                 builder.seriesName(grouping);
             }
 
-            String trackNo = tag.getFirst(FieldKey.TRACK);
+            String trackNo = readTagField(tag, FieldKey.TRACK);
             if (StringUtils.isNotBlank(trackNo)) {
                 try {
                     String trackNum = trackNo.contains("/") ? trackNo.split("/")[0] : trackNo;
@@ -149,7 +160,7 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 }
             }
 
-            String trackTotal = tag.getFirst(FieldKey.TRACK_TOTAL);
+            String trackTotal = readTagField(tag, FieldKey.TRACK_TOTAL);
             if (StringUtils.isNotBlank(trackTotal)) {
                 try {
                     builder.seriesTotal(Integer.parseInt(trackTotal.trim()));
@@ -169,16 +180,68 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
 
     public Long extractDurationMillis(File audioFile) {
         try {
-            AudioHeader header = AudioFileIO.read(audioFile).getAudioHeader();
-            if (header == null) {
-                return null;
-            }
-
-            long durationMillis = Math.round(header.getPreciseTrackLength() * 1000);
-            return durationMillis > 0 ? durationMillis : null;
+            return AudioFileUtilityService.durationMillis(AudioFileIO.read(audioFile).getAudioHeader());
         } catch (Exception e) {
             log.warn("Failed to read duration from audio file {}: {}", audioFile.getName(), e.getMessage());
             return null;
+        }
+    }
+
+    private Tag readTag(AudioFile file) {
+        try {
+            return file.getTag();
+        } catch (RuntimeException e) {
+            log.debug("Failed to read audio tags: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private String readTagField(Tag tag, FieldKey key) {
+        try {
+            return tag == null ? null : tag.getFirst(key);
+        } catch (RuntimeException e) {
+            log.debug("Failed to read audio tag {}: {}", key, e.getMessage());
+            return null;
+        }
+    }
+
+    public record FolderTrackMetadata(Long durationMillis, String title, List<AudiobookMetadata.ChapterInfo> chapters) {}
+
+    public FolderTrackMetadata extractFolderTrackMetadata(File audioFile, List<AudiobookMetadata.ChapterInfo> knownChapters) {
+        try {
+            AudioFile file = AudioFileIO.read(audioFile);
+            Long durationMillis = AudioFileUtilityService.durationMillis(file.getAudioHeader());
+            if (durationMillis == null) {
+                return new FolderTrackMetadata(null, null, List.of());
+            }
+            Tag tag = readTag(file);
+            String title = readTagField(tag, FieldKey.TITLE);
+            List<AudiobookMetadata.ChapterInfo> chapters = knownChapters;
+            boolean hasEmbeddedChapters = hasId3ChapterFrames(tag);
+            if (chapters == null || chapters.isEmpty()) {
+                chapters = extractId3v2Chapters(file);
+                // MP3 chapters are stored in ID3v2 CHAP frames. Probe only those
+                // that failed the tag parser, or other containers such as MP4.
+                if ((chapters == null || chapters.isEmpty())
+                        && (!audioFile.getName().toLowerCase(Locale.ROOT).endsWith(".mp3")
+                        || hasEmbeddedChapters)) {
+                    chapters = extractChaptersWithFfprobe(audioFile);
+                }
+            }
+            // ID3v2.3 CHAP data may be preserved as unsupported raw frames by
+            // jaudiotagger. If the usual extractor (including ffprobe where
+            // available) found no chapters, recover the underlying timings.
+            if (hasEmbeddedChapters && (chapters == null || chapters.isEmpty()
+                    || chapters.stream().allMatch(chapter -> chapter == null || chapter.isSynthetic()))) {
+                var decoded = extractId3v2Chapters(file, true);
+                if (decoded != null && !decoded.isEmpty()) {
+                    chapters = decoded;
+                }
+            }
+            return new FolderTrackMetadata(durationMillis, title, chapters);
+        } catch (Exception e) {
+            log.warn("Failed to read metadata from audiobook track {}: {}", audioFile.getName(), e.getMessage());
+            return new FolderTrackMetadata(null, null, List.of());
         }
     }
 
@@ -187,9 +250,10 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             return;
         }
 
-        long durationSeconds = Math.round(header.getPreciseTrackLength());
-        if (durationSeconds > 0) {
-            builder.durationSeconds(durationSeconds);
+        Long durationMillis = AudioFileUtilityService.durationMillis(header);
+        if (durationMillis != null) {
+            long durationSeconds = Math.round(header.getPreciseTrackLength());
+            if (durationSeconds > 0) builder.durationSeconds(durationSeconds);
         }
 
         long bitrate = header.getBitRateAsNumber();
@@ -261,8 +325,84 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
         return createDefaultChapter(header);
     }
 
-    @SuppressWarnings("unchecked")
+    private boolean hasId3ChapterFrames(Tag tag) {
+        try {
+            return tag instanceof AbstractID3v2Tag id3 && id3.hasFrame(ID3v2ChapterFrames.FRAME_ID_CHAPTER);
+        } catch (RuntimeException e) {
+            return true; // An unreadable frame is not proof that there are no chapters.
+        }
+    }
+
+    private record DecodedChapter(FrameBodyCHAP body, boolean recovered, String recoveredTitle) {}
+
+    private DecodedChapter readChapterBody(AbstractID3v2Frame frame, boolean decodeUnsupported) {
+        try {
+            if (frame.getBody() instanceof FrameBodyCHAP chapter) {
+                return new DecodedChapter(chapter, false, null);
+            }
+            // Jaudiotagger currently reads actual ID3v2.3 CHAP bodies as unsupported
+            // raw data. Its chapter-body parser can still decode those bytes.
+            if (decodeUnsupported && frame.getBody() instanceof FrameBodyUnsupported unsupported
+                    && unsupported.getObjectValue("Data") instanceof byte[] data) {
+                var body = new FrameBodyCHAP(ByteBuffer.wrap(data), data.length);
+                return new DecodedChapter(body, true, readRecoveredChapterTitle(frame, data));
+            }
+        } catch (Exception e) {
+            log.debug("Failed to read ID3v2 chapter body: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private String readRecoveredChapterTitle(AbstractID3v2Frame outerFrame, byte[] data) {
+        try {
+            // CHAP consists of a NUL-terminated element ID, four 32-bit timing/
+            // offset fields, then ordinary nested ID3 frames. The element ID is
+            // a machine identifier, not the chapter's human-readable TIT2 title.
+            int offset = 0;
+            while (offset < data.length && data[offset] != 0) offset++;
+            if (data.length - offset < 17) return null;
+            offset += 17;
+
+            boolean version24 = outerFrame instanceof ID3v24Frame;
+            ByteBuffer buffer = ByteBuffer.wrap(data);
+            while (data.length - offset >= 10) {
+                int size = buffer.getInt(offset + 4);
+                if (version24) {
+                    // ID3v2.4 uses four synchsafe size bytes.
+                    if ((size & 0x80808080) != 0) return null;
+                    size = ((size & 0x7f000000) >>> 3) | ((size & 0x007f0000) >>> 2)
+                            | ((size & 0x00007f00) >>> 1) | (size & 0x0000007f);
+                }
+                // Do not let malformed nested sizes allocate/read beyond the
+                // already parsed CHAP payload.
+                if (size <= 0 || size > data.length - offset - 10) return null;
+                // Compressed/encrypted subframes are not safe to expand using
+                // an untrusted nested decompressed size. Fall back to a number.
+                int unsupportedFlags = version24 ? 0x0c : 0xc0;
+                if (buffer.getInt(offset) == 0x54495432
+                        && (data[offset + 9] & unsupportedFlags) == 0) { // TIT2
+                    ByteBuffer frameBuffer = ByteBuffer.wrap(data, offset, 10 + size).slice();
+                    AbstractID3v2Frame titleFrame = version24
+                            ? new ID3v24Frame(frameBuffer) : new ID3v23Frame(frameBuffer);
+                    if (titleFrame.getBody() instanceof FrameBodyTIT2 titleBody) {
+                        String title = titleBody.getTextWithoutTrailingNulls();
+                        if (StringUtils.isNotBlank(title)) return title;
+                    }
+                }
+                offset += 10 + size;
+            }
+        } catch (Exception e) {
+            log.debug("Failed to read nested ID3v2 chapter title: {}", e.getMessage());
+        }
+        return null;
+    }
+
     private List<AudiobookMetadata.ChapterInfo> extractId3v2Chapters(AudioFile taggedFile) {
+        return extractId3v2Chapters(taggedFile, false);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<AudiobookMetadata.ChapterInfo> extractId3v2Chapters(AudioFile taggedFile, boolean decodeUnsupported) {
         try {
             Tag tag = taggedFile.getTag();
             if (!(tag instanceof AbstractID3v2Tag id3v2Tag)) {
@@ -285,27 +425,22 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 return null;
             }
 
-            frameList = new ArrayList<>(frameList);
-            frameList.sort((f1, f2) -> {
-                if (f1.getBody() instanceof FrameBodyCHAP chap1 && f2.getBody() instanceof FrameBodyCHAP chap2) {
-                    long start1 = getChapStartTime(chap1);
-                    long start2 = getChapStartTime(chap2);
-                    return Long.compare(start1, start2);
-                }
-                return 0;
-            });
+            List<DecodedChapter> bodies = frameList.stream()
+                    .map(frame -> readChapterBody(frame, decodeUnsupported))
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.comparingLong(chapter -> getChapStartTime(chapter.body())))
+                    .toList();
 
-            for (int i = 0; i < frameList.size(); i++) {
-                AbstractID3v2Frame frame = frameList.get(i);
-                if (!(frame.getBody() instanceof FrameBodyCHAP chapBody)) {
-                    continue;
-                }
-
+            for (int i = 0; i < bodies.size(); i++) {
+                DecodedChapter chapter = bodies.get(i);
+                FrameBodyCHAP chapBody = chapter.body();
                 long startTimeMs = getChapStartTime(chapBody);
                 long endTimeMs = getChapEndTime(chapBody);
                 long durationMs = endTimeMs - startTimeMs;
 
-                String title = extractChapterTitle(chapBody, i);
+                String title = chapter.recovered()
+                        ? (chapter.recoveredTitle() != null ? chapter.recoveredTitle() : "Chapter " + (i + 1))
+                        : extractChapterTitle(chapBody, i);
 
                 chapters.add(AudiobookMetadata.ChapterInfo.builder()
                         .index(i)
@@ -356,6 +491,8 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
     private List<AudiobookMetadata.ChapterInfo> extractChaptersWithFfprobe(File audioFile) {
         List<AudiobookMetadata.ChapterInfo> chapters = new ArrayList<>();
 
+        Process process = null;
+        Path outputFile = null;
         try {
             Path ffprobeBinary = ffprobeService.getFfprobeBinary();
             if (ffprobeBinary == null) {
@@ -370,25 +507,26 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                     "-show_chapters",
                     audioFile.getAbsolutePath()
             );
-            pb.redirectErrorStream(true);
-
-            Process process = pb.start();
-            StringBuilder output = new StringBuilder();
-
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    output.append(line);
-                }
+            // Redirect instead of reading a pipe before waitFor: a stalled probe
+            // cannot leave the metadata-import thread waiting forever for EOF.
+            outputFile = Files.createTempFile("audiobook-chapters-", ".json");
+            pb.redirectOutput(outputFile.toFile());
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+            process = pb.start();
+            if (!process.waitFor(CHAPTER_PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("FFprobe chapter extraction timed out for {}", audioFile.getName());
+                return null;
             }
-
-            int exitCode = process.waitFor();
+            int exitCode = process.exitValue();
             if (exitCode != 0) {
                 log.debug("FFprobe exited with code {} for {}", exitCode, audioFile.getName());
                 return null;
             }
-
-            String jsonOutput = output.toString().trim();
+            if (Files.size(outputFile) > MAX_CHAPTER_PROBE_BYTES) {
+                log.warn("FFprobe chapter output exceeded size limit for {}", audioFile.getName());
+                return null;
+            }
+            String jsonOutput = Files.readString(outputFile).trim();
             if (jsonOutput.isEmpty() || jsonOutput.equals("{}")) {
                 return null;
             }
@@ -406,25 +544,41 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
                 double startTime = 0;
                 double endTime = 0;
 
-                if (chapterNode.has("start_time")) {
+                if (chapterNode.hasNonNull("start_time")) {
                     startTime = chapterNode.get("start_time").asDouble();
-                } else if (chapterNode.has("start")) {
+                } else if (chapterNode.hasNonNull("start")) {
                     long start = chapterNode.get("start").asLong();
                     String timeBase = chapterNode.has("time_base") ? chapterNode.get("time_base").asText() : "1/1000";
                     startTime = convertTimebaseToSeconds(start, timeBase);
+                } else {
+                    continue;
                 }
 
-                if (chapterNode.has("end_time")) {
+                if (chapterNode.hasNonNull("end_time")) {
                     endTime = chapterNode.get("end_time").asDouble();
-                } else if (chapterNode.has("end")) {
+                } else if (chapterNode.hasNonNull("end")) {
                     long end = chapterNode.get("end").asLong();
                     String timeBase = chapterNode.has("time_base") ? chapterNode.get("time_base").asText() : "1/1000";
                     endTime = convertTimebaseToSeconds(end, timeBase);
+                } else {
+                    continue;
                 }
 
-                long startTimeMs = Math.round(startTime * 1000);
-                long endTimeMs = Math.round(endTime * 1000);
-                long durationMs = endTimeMs - startTimeMs;
+                double startMillis = startTime * 1000;
+                double endMillis = endTime * 1000;
+                if (!Double.isFinite(startMillis) || !Double.isFinite(endMillis)
+                        || startMillis <= -0x1p63 || startMillis >= 0x1p63
+                        || endMillis <= -0x1p63 || endMillis >= 0x1p63) {
+                    continue;
+                }
+                long startTimeMs = Math.round(startMillis);
+                long endTimeMs = Math.round(endMillis);
+                long durationMs;
+                try {
+                    durationMs = Math.subtractExact(endTimeMs, startTimeMs);
+                } catch (ArithmeticException e) {
+                    continue;
+                }
 
                 String title = "Chapter " + (i + 1);
                 JsonNode tagsNode = chapterNode.get("tags");
@@ -442,9 +596,23 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
             }
 
             return chapters;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception e) {
             log.debug("Failed to extract chapters with ffprobe from {}: {}", audioFile.getName(), e.getMessage());
             return null;
+        } finally {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+            if (outputFile != null) {
+                try {
+                    Files.deleteIfExists(outputFile);
+                } catch (Exception e) {
+                    log.debug("Failed to delete temporary chapter output: {}", e.getMessage());
+                }
+            }
         }
     }
 
@@ -452,8 +620,10 @@ public class AudiobookMetadataExtractor implements FileMetadataExtractor {
         if (header == null) {
             return new ArrayList<>();
         }
-        long durationMs = (long) (header.getPreciseTrackLength() * 1000);
+        Long durationMs = AudioFileUtilityService.durationMillis(header);
+        if (durationMs == null) return new ArrayList<>();
         return List.of(AudiobookMetadata.ChapterInfo.builder()
+                .synthetic(true)
                 .index(0)
                 .title("Full Audiobook")
                 .startTimeMs(0L)
