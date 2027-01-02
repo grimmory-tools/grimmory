@@ -58,4 +58,11 @@ public class XPointerExpressionTest {
 
         assertThat(expression).hasToString("/body/DocFragment[1]/body/4");
     }
+
+    @Test
+    void shouldRenderHref() {
+        var expression = XPointerExpression.ofId("example");
+
+        assertThat(expression).hasToString("#example");
+    }
 }

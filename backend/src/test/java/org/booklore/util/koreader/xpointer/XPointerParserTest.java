@@ -14,6 +14,17 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 public class XPointerParserTest {
     @Test
+    void shouldAcceptJustTextOffset() {
+        var parser = new XPointerParser();
+
+        var actual = parser.parse(".1");
+        var steps = actual.steps();
+
+        assertThat(steps).hasSize(0);
+        assertThat(actual.offset()).isEqualTo(1);
+    }
+
+    @Test
     void shouldAcceptSimpleNamedStep() {
         var parser = new XPointerParser();
 
@@ -49,7 +60,20 @@ public class XPointerParserTest {
 
         assertThat(steps).hasSize(1);
         assertThat(steps.getFirst()).isEqualTo(
-                XPointerExpression.XPointerStep.nthChild(5)
+            XPointerExpression.XPointerStep.nthChild(5)
+        );
+    }
+
+    @Test
+    void shouldAcceptLeadingZeroesNthChild() {
+        var parser = new XPointerParser();
+
+        var actual = parser.parse("/001");
+        var steps = actual.steps();
+
+        assertThat(steps).hasSize(1);
+        assertThat(steps.getFirst()).isEqualTo(
+                XPointerExpression.XPointerStep.nthChild(1)
         );
     }
 
@@ -58,6 +82,7 @@ public class XPointerParserTest {
                 argumentSet("Normal", "/p[1]", 1),
                 argumentSet("Negative", "/p[-1]", -1),
                 argumentSet("Positive", "/p[+1]", 1),
+                argumentSet("Hex", "/p[0xAB]", 171),
                 argumentSet("Leading Zeroes", "/p[001]", 1),
                 argumentSet("Trailing Garbage", "/p[1example]", 0),
                 argumentSet("Multiple Digits", "/p[12345]", 12345),
@@ -76,6 +101,34 @@ public class XPointerParserTest {
         var actual = steps.getFirst().index();
 
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    void shouldParseValidMalformedXPointer() {
+        var parser = new XPointerParser();
+
+        var actual = parser.parse("/p[2//p[1..3");
+        var steps = actual.steps();
+
+        assertThat(steps).hasSize(2);
+        assertThat(steps).isEqualTo(List.of(
+                new XPointerExpression.XPointerStep("p", 2),
+                new XPointerExpression.XPointerStep("p", 1)
+        ));
+        assertThat(actual.offset()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldAcceptAlternativeSeparator() {
+        var parser = new XPointerParser();
+
+        var actual = parser.parse("/a.b");
+        var steps = actual.steps();
+
+        assertThat(steps).isEqualTo(List.of(
+                new XPointerExpression.XPointerStep("a", -1),
+                new XPointerExpression.XPointerStep("b", -1)
+        ));
     }
 
     static Stream<Arguments> nonDelimiterCharactersAsName() {
@@ -107,6 +160,7 @@ public class XPointerParserTest {
                 argumentSet("Doubled up step indicator", "//"),
                 argumentSet("Doubled up step indicator between tag names", "/p//p"),
                 argumentSet("Unexpected character right after index", "/p[1]p"),
+                argumentSet("Unexpected character after odd index end", "/p[3.3"),
                 argumentSet("Just a dot", "."),
                 argumentSet("No prefix", "p[1]"),
                 argumentSet("No tag name", "/[1]"),
