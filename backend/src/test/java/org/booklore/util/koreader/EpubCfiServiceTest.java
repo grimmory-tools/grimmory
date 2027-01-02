@@ -230,14 +230,14 @@ class EpubCfiServiceTest {
 
         @Test
         void convertCfiToXPointer_roundTripsNestedParagraphLocation() {
-            String originalXPointer = "/body/DocFragment[1]/body/div[1]/p[2]/text().10";
+            String originalXPointer = "/body/DocFragment[1]/body/div/p[2]/text().10";
             String cfi = service.convertXPointerToCfi(testEpubFile, originalXPointer);
 
             XPointerResult result = service.convertCfiToXPointer(testEpubFile, cfi);
 
             assertNotNull(result);
             assertNotNull(result.getXpointer());
-            assertTrue(result.getXpointer().contains("/p[2]/text().10"), result.getXpointer());
+            assertEquals(originalXPointer, result.getXpointer());
         }
     }
 
@@ -477,12 +477,12 @@ class EpubCfiServiceTest {
 
         @Test
         void roundTrip_xPointerToCfiAndBack() {
-            String originalXPointer = "/body/DocFragment[1]/body/div[1]/p[1]";
+            String originalXPointer = "/body/DocFragment[1]/body/div/p";
 
             String cfi = service.convertXPointerToCfi(testEpubFile, originalXPointer);
             XPointerResult result = service.convertCfiToXPointer(testEpubFile, cfi);
 
-            assertEquals("/body/DocFragment[1]/body/div/p[1]", result.getXpointer());
+            assertEquals("/body/DocFragment[1]/body/div/p", result.getXpointer());
         }
 
         @Test
