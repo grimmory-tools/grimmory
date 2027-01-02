@@ -3,6 +3,7 @@ package org.booklore.repository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.booklore.BookloreApplication;
+import org.booklore.convertor.AudioFileChapterListConverter;
 import org.booklore.model.entity.*;
 import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ReadStatus;
@@ -21,7 +22,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -93,6 +96,10 @@ class BookRepositoryDataJpaTest {
                     .title("Track " + i + " " + "a".repeat(80))
                     .startTimeMs(i * 180_000L).endTimeMs((i + 1) * 180_000L).durationMs(180_000L).build());
         }
+        var converter = new AudioFileChapterListConverter(new ObjectMapper());
+        String serializedChapters = converter.convertToDatabaseColumn(chapters);
+        assertThat(serializedChapters).isNotNull();
+        assertThat(serializedChapters.getBytes(StandardCharsets.UTF_8).length).isGreaterThan(65_535);
         var file = BookFileEntity.builder().book(book).fileName("Large book").fileSubPath("")
                 .isBookFormat(true).folderBased(true).bookType(BookFileType.AUDIOBOOK)
                 .fileSizeKb(500L).initialHash("large-audio-regression").currentHash("large-audio-regression")
@@ -100,10 +107,6 @@ class BookRepositoryDataJpaTest {
         entityManager.persist(file);
         entityManager.flush();
         Long fileId = file.getId();
-        Number storedBytes = (Number) entityManager.createNativeQuery(
-                        "SELECT OCTET_LENGTH(chapters_json) FROM book_file WHERE id = :id")
-                .setParameter("id", fileId).getSingleResult();
-        assertThat(storedBytes.longValue()).isGreaterThan(65_535L);
         entityManager.clear();
         var reloaded = entityManager.find(BookFileEntity.class, fileId);
         assertThat(reloaded.getChapterCount()).isEqualTo(700);
