@@ -11,6 +11,7 @@ import org.booklore.test.DatabaseTest;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +22,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -73,6 +75,39 @@ class BookRepositoryDataJpaTest {
         public TaskCronService taskCronService() {
             return mock(TaskCronService.class);
         }
+    }
+
+    @Test
+    void persistsAndReloadsLargeFolderAudiobookChapterList(@TempDir Path root) {
+        var library = LibraryEntity.builder().name("Large audiobook regression").icon("book")
+                .watch(false).formatPriority(List.of(BookFileType.AUDIOBOOK)).build();
+        entityManager.persist(library);
+        var libraryPath = LibraryPathEntity.builder().library(library).path(root.toString()).build();
+        entityManager.persist(libraryPath);
+        var book = BookEntity.builder().library(library).libraryPath(libraryPath)
+                .addedOn(Instant.now()).deleted(false).build();
+        entityManager.persist(book);
+        List<BookFileEntity.AudioFileChapter> chapters = new ArrayList<>();
+        for (int i = 0; i < 700; i++) {
+            chapters.add(BookFileEntity.AudioFileChapter.builder().index(i)
+                    .title("Track " + i + " " + "a".repeat(80))
+                    .startTimeMs(i * 180_000L).endTimeMs((i + 1) * 180_000L).durationMs(180_000L).build());
+        }
+        var file = BookFileEntity.builder().book(book).fileName("Large book").fileSubPath("")
+                .isBookFormat(true).folderBased(true).bookType(BookFileType.AUDIOBOOK)
+                .fileSizeKb(500L).initialHash("large-audio-regression").currentHash("large-audio-regression")
+                .addedOn(Instant.now()).chapterCount(chapters.size()).chapters(chapters).build();
+        entityManager.persist(file);
+        entityManager.flush();
+        Long fileId = file.getId();
+        Number storedBytes = (Number) entityManager.createNativeQuery(
+                        "SELECT OCTET_LENGTH(chapters_json) FROM book_file WHERE id = :id")
+                .setParameter("id", fileId).getSingleResult();
+        assertThat(storedBytes.longValue()).isGreaterThan(65_535L);
+        entityManager.clear();
+        var reloaded = entityManager.find(BookFileEntity.class, fileId);
+        assertThat(reloaded.getChapterCount()).isEqualTo(700);
+        assertThat(reloaded.getChapters()).containsExactlyElementsOf(chapters);
     }
 
     @Test

@@ -92,7 +92,7 @@ public class BookFileEntity {
     private Integer chapterCount;
 
     @Convert(converter = AudioFileChapterListConverter.class)
-    @Column(name = "chapters_json", columnDefinition = "TEXT")
+    @Column(name = "chapters_json", columnDefinition = "LONGTEXT")
     private List<AudioFileChapter> chapters;
 
     public boolean isBook() {

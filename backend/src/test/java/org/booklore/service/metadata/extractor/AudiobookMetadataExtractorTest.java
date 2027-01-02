@@ -19,6 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.jaudiotagger.audio.AudioFileIO;
 import tools.jackson.databind.ObjectMapper;
@@ -27,6 +28,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -45,6 +47,46 @@ class AudiobookMetadataExtractorTest {
     @BeforeEach
     void setUp() {
         extractor = new AudiobookMetadataExtractor(new ObjectMapper(), ffprobeService);
+    }
+
+    @Test
+    void ordinaryFolderMp3DoesNotLaunchFfprobe() {
+        File file = tempDir.resolve("track.mp3").toFile();
+        var header = mock(AudioHeader.class);
+        when(header.getPreciseTrackLength()).thenReturn(10.0009);
+        var track = mock(AudioFile.class);
+        when(track.getAudioHeader()).thenReturn(header);
+        try (MockedStatic<AudioFileIO> io = mockStatic(AudioFileIO.class)) {
+            io.when(() -> AudioFileIO.read(file)).thenReturn(track);
+            var metadata = extractor.extractFolderTrackMetadata(file, null);
+            assertThat(metadata.durationMillis()).isEqualTo(10_000L);
+            assertThat(metadata.chapters()).isNullOrEmpty();
+        }
+        verifyNoInteractions(ffprobeService);
+    }
+
+    @Test
+    void timedOutFfprobeIsDestroyedAndFolderTrackStillHasDuration() throws Exception {
+        File file = tempDir.resolve("track.m4b").toFile();
+        var header = mock(AudioHeader.class);
+        when(header.getPreciseTrackLength()).thenReturn(10.0);
+        var track = mock(AudioFile.class);
+        when(track.getAudioHeader()).thenReturn(header);
+        when(ffprobeService.getFfprobeBinary()).thenReturn(tempDir.resolve("ffprobe"));
+        var process = mock(Process.class);
+        when(process.waitFor(10, TimeUnit.SECONDS)).thenReturn(false);
+        when(process.isAlive()).thenReturn(true);
+        try (MockedStatic<AudioFileIO> io = mockStatic(AudioFileIO.class);
+             MockedConstruction<ProcessBuilder> builders = mockConstruction(ProcessBuilder.class,
+                     (builder, context) -> when(builder.start()).thenReturn(process))) {
+            io.when(() -> AudioFileIO.read(file)).thenReturn(track);
+            var metadata = extractor.extractFolderTrackMetadata(file, null);
+            assertThat(metadata.durationMillis()).isEqualTo(10_000L);
+            assertThat(metadata.chapters()).isNullOrEmpty();
+            assertThat(builders.constructed()).hasSize(1);
+        }
+        verify(process).waitFor(10, TimeUnit.SECONDS);
+        verify(process).destroyForcibly();
     }
 
     @Nested

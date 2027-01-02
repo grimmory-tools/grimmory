@@ -95,7 +95,11 @@ public class LibraryRescanHelper {
             try {
                 bookCoverService.regenerateCoversFromBookFiles(bookEntity, context.getOptions().getMetadataReplaceMode());
 
-                BookMetadata bookMetadata = metadataExtractorFactory.extractMetadata(bookEntity.getPrimaryBookFile().getBookType(), bookEntity.getFullFilePath().toFile());
+                var primaryFile = bookEntity.getPrimaryBookFile();
+                var metadataPath = primaryFile.getBookType() == BookFileType.AUDIOBOOK && primaryFile.isFolderBased()
+                        ? primaryFile.getFirstAudioFile()
+                        : bookEntity.getFullFilePath();
+                BookMetadata bookMetadata = metadataExtractorFactory.extractMetadata(primaryFile.getBookType(), metadataPath.toFile());
                 if (bookMetadata == null) {
                     log.warn("No metadata extracted for book id={} path={}", bookEntity.getId(), bookEntity.getFullFilePath());
                     continue;

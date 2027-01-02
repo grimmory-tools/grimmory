@@ -1,6 +1,7 @@
 package org.booklore.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 
 import java.util.List;
@@ -32,5 +33,8 @@ public class AudiobookMetadata {
         private Long startTimeMs;
         private Long endTimeMs;
         private Long durationMs;
+        // Internal extraction provenance; never expose this in the metadata API.
+        @JsonIgnore
+        private boolean synthetic;
     }
 }

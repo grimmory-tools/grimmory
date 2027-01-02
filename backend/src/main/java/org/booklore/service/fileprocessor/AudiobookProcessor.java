@@ -15,6 +15,7 @@ import org.booklore.service.book.BookCreatorService;
 import org.booklore.service.metadata.MetadataMatchService;
 import org.booklore.service.metadata.extractor.AudiobookMetadataExtractor;
 import org.booklore.service.metadata.sidecar.SidecarMetadataWriter;
+import org.booklore.service.reader.AudioFileUtilityService;
 import org.booklore.util.BookCoverUtils;
 import org.booklore.util.FileService;
 import org.booklore.util.FileUtils;
@@ -25,6 +26,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -40,6 +42,7 @@ import java.nio.file.Paths;
 public class AudiobookProcessor extends AbstractFileProcessor implements BookFileProcessor {
 
     private final AudiobookMetadataExtractor audiobookMetadataExtractor;
+    private final AudioFileUtilityService audioFileUtility;
 
     public AudiobookProcessor(BookRepository bookRepository,
                               BookAdditionalFileRepository bookAdditionalFileRepository,
@@ -48,9 +51,11 @@ public class AudiobookProcessor extends AbstractFileProcessor implements BookFil
                               FileService fileService,
                               MetadataMatchService metadataMatchService,
                               SidecarMetadataWriter sidecarMetadataWriter,
-                              AudiobookMetadataExtractor audiobookMetadataExtractor) {
+                              AudiobookMetadataExtractor audiobookMetadataExtractor,
+                              AudioFileUtilityService audioFileUtility) {
         super(bookRepository, bookAdditionalFileRepository, bookCreatorService, bookMapper, fileService, metadataMatchService, sidecarMetadataWriter);
         this.audiobookMetadataExtractor = audiobookMetadataExtractor;
+        this.audioFileUtility = audioFileUtility;
     }
 
     @Override
@@ -252,44 +257,92 @@ public class AudiobookProcessor extends AbstractFileProcessor implements BookFil
             return;
         }
 
-        Long durationSeconds = audiobookFile.isFolderBased()
-                ? calculateFolderDurationSeconds(audiobookFile, audiobookDto.getDurationSeconds())
-                : audiobookDto.getDurationSeconds();
-
-        audiobookFile.setDurationSeconds(durationSeconds);
+        if (audiobookFile.isFolderBased()) {
+            setFolderTrackMetadata(audiobookFile, audiobookDto);
+        } else {
+            audiobookFile.setDurationSeconds(audiobookDto.getDurationSeconds());
+            audiobookFile.setChapterCount(audiobookDto.getChapterCount());
+            audiobookFile.setChapters(mapChapters(audiobookDto.getChapters()));
+        }
         audiobookFile.setBitrate(audiobookDto.getBitrate());
         audiobookFile.setSampleRate(audiobookDto.getSampleRate());
         audiobookFile.setChannels(audiobookDto.getChannels());
         audiobookFile.setCodec(truncate(audiobookDto.getCodec(), 50));
-        audiobookFile.setChapterCount(audiobookDto.getChapterCount());
-        audiobookFile.setChapters(mapChapters(audiobookDto.getChapters()));
     }
 
-    private Long calculateFolderDurationSeconds(BookFileEntity audiobookFile, Long firstTrackDurationSeconds) {
-        List<Path> audioFiles = FileUtils.listAudioFilesInFolder(audiobookFile.getFullFilePath());
+    private void setFolderTrackMetadata(BookFileEntity audiobookFile, AudiobookMetadata firstTrackMetadata) {
+        Path folder = audiobookFile.getFullFilePath();
+        List<Path> audioFiles = audioFileUtility.listAudioFiles(folder);
         if (audioFiles.isEmpty()) {
-            return firstTrackDurationSeconds;
+            audiobookFile.setDurationSeconds(firstTrackMetadata.getDurationSeconds());
+            audiobookFile.setChapterCount(firstTrackMetadata.getChapterCount());
+            audiobookFile.setChapters(mapChapters(firstTrackMetadata.getChapters()));
+            return;
         }
 
+        // Initial book metadata is extracted from the alphabetically first file, whereas
+        // playback uses natural track order. Reuse that initial data only for its own file.
+        Path metadataSource = FileUtils.getFirstAudioFileInFolder(folder).orElse(null);
         long totalDurationMillis = 0;
         boolean hasDuration = false;
-
-        for (int i = 0; i < audioFiles.size(); i++) {
-            Long trackDurationMillis = audiobookMetadataExtractor.extractDurationMillis(audioFiles.get(i).toFile());
-            if (trackDurationMillis == null && i == 0 && firstTrackDurationSeconds != null) {
-                trackDurationMillis = firstTrackDurationSeconds * 1000;
+        List<BookFileEntity.AudioFileChapter> chapters = new ArrayList<>();
+        for (Path path : audioFiles) {
+            boolean isMetadataSource = path.equals(metadataSource);
+            List<AudiobookMetadata.ChapterInfo> knownChapters = isMetadataSource ? firstTrackMetadata.getChapters() : null;
+            var track = audiobookMetadataExtractor.extractFolderTrackMetadata(path.toFile(), knownChapters);
+            Long duration = track.durationMillis();
+            // Do not invent a duration from rounded book metadata when the reader
+            // cannot read this track; both timelines must omit the same duration.
+            if (!AudioFileUtilityService.canAppendDuration(totalDurationMillis, duration)) {
+                continue;
             }
-
-            if (trackDurationMillis != null && trackDurationMillis > 0) {
-                totalDurationMillis += trackDurationMillis;
-                hasDuration = true;
+            String title = track.title() != null && !track.title().isBlank()
+                    ? track.title()
+                    : audioFileUtility.getTrackTitleFromFilename(path.getFileName().toString());
+            int previousChapterCount = chapters.size();
+            List<AudiobookMetadata.ChapterInfo> trackChapters = track.chapters();
+            if ((trackChapters == null || trackChapters.isEmpty()) && knownChapters != null) {
+                trackChapters = knownChapters;
             }
+            if (trackChapters != null) {
+                for (var chapter : trackChapters) {
+                    if (chapter == null || chapter.isSynthetic()
+                            || chapter.getStartTimeMs() == null || chapter.getEndTimeMs() == null) {
+                        continue;
+                    }
+                    long start = Math.max(0, chapter.getStartTimeMs());
+                    long end = Math.min(duration, chapter.getEndTimeMs());
+                    if (start >= end) {
+                        continue;
+                    }
+                    String chapterTitle = chapter.getTitle();
+                    if (chapterTitle == null || chapterTitle.isBlank()) {
+                        chapterTitle = title;
+                    }
+                    chapters.add(BookFileEntity.AudioFileChapter.builder()
+                            .index(chapters.size())
+                            .title(chapterTitle)
+                            .startTimeMs(totalDurationMillis + start)
+                            .endTimeMs(totalDurationMillis + end)
+                            .durationMs(end - start)
+                            .build());
+                }
+            }
+            if (chapters.size() == previousChapterCount) {
+                chapters.add(BookFileEntity.AudioFileChapter.builder()
+                        .index(chapters.size())
+                        .title(title)
+                        .startTimeMs(totalDurationMillis)
+                        .endTimeMs(totalDurationMillis + duration)
+                        .durationMs(duration)
+                        .build());
+            }
+            totalDurationMillis += duration;
+            hasDuration = true;
         }
-
-        if (!hasDuration) {
-            return firstTrackDurationSeconds;
-        }
-        return Math.round(totalDurationMillis / 1000.0);
+        audiobookFile.setDurationSeconds(hasDuration ? Long.valueOf(Math.round(totalDurationMillis / 1000.0)) : null);
+        audiobookFile.setChapterCount(chapters.size());
+        audiobookFile.setChapters(chapters.isEmpty() ? null : chapters);
     }
 
     private List<BookFileEntity.AudioFileChapter> mapChapters(List<AudiobookMetadata.ChapterInfo> chapters) {
