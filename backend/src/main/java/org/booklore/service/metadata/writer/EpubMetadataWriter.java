@@ -35,10 +35,12 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.function.Predicate;
@@ -53,11 +55,30 @@ public class EpubMetadataWriter implements MetadataWriter {
     private static final String DC_NS = "http://purl.org/dc/elements/1.1/";
     private static final String OPF_NS = "http://www.idpf.org/2007/opf";
     private static final Pattern CALIBRE_PREFIX_PATTERN = Pattern.compile("calibre:\\s*https?://[^\\s]+");
+    private static final ConcurrentHashMap<Path, Object> FILE_LOCKS = new ConcurrentHashMap<>();
     private final AppSettingService appSettingService;
     private final ArchiveService archiveService;
 
+    private static Object lockFor(File epubFile) {
+        return FILE_LOCKS.computeIfAbsent(epubFile.toPath().toAbsolutePath().normalize(), k -> new Object());
+    }
+
+    private static void replaceFile(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     @Override
     public void saveMetadataToFile(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear) {
+        synchronized (lockFor(epubFile)) {
+            saveMetadataToFileLocked(epubFile, metadata, clear);
+        }
+    }
+
+    private void saveMetadataToFileLocked(File epubFile, BookMetadataEntity metadata, MetadataClearFlags clear) {
         if (!shouldSaveMetadataToFile(epubFile)) {
             return;
         }
@@ -246,8 +267,7 @@ public class EpubMetadataWriter implements MetadataWriter {
                 File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
                 EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
 
-                if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-                if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
+                replaceFile(tempEpub.toPath(), epubFile.toPath());
 
                 log.info("Metadata updated in EPUB: {}", epubFile.getName());
             } else {
@@ -382,6 +402,12 @@ public class EpubMetadataWriter implements MetadataWriter {
 
     @Override
     public void replaceCoverImageFromBytes(File epubFile, byte[] contents) {
+        synchronized (lockFor(epubFile)) {
+            replaceCoverImageFromBytesLocked(epubFile, contents);
+        }
+    }
+
+    private void replaceCoverImageFromBytesLocked(File epubFile, byte[] contents) {
         if (!shouldSaveMetadataToFile(epubFile)) {
             return;
         }
@@ -409,8 +435,7 @@ public class EpubMetadataWriter implements MetadataWriter {
             File tempEpub = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
             EpubContentWriter.createEpubFromDirectory(tempDir, tempEpub.toPath());
 
-            if (!epubFile.delete()) throw new IOException("Could not delete original EPUB");
-            if (!tempEpub.renameTo(epubFile)) throw new IOException("Could not rename temp EPUB");
+            replaceFile(tempEpub.toPath(), epubFile.toPath());
 
             log.info("Cover image updated in EPUB: {}", epubFile.getName());
 
