@@ -13,13 +13,21 @@ public record XPointerExpression (
         this(steps, -1);
     }
 
-    public static XPointerExpression ofSteps(String... steps) {
+    public static XPointerExpression ofCharOffset(int offset, String... steps) {
         return new XPointerExpression(
                 Arrays.stream(steps)
                         .map(step -> new XPointerStep(step, -1))
                         .toList(),
-                -1
+                offset
         );
+    }
+
+    public static XPointerExpression ofSteps(String... steps) {
+        return ofCharOffset(-1, steps);
+    }
+
+    public static XPointerExpression ofId(String id) {
+        return ofSteps("#" + id);
     }
 
     public static XPointerExpression empty() {
@@ -91,8 +99,16 @@ public record XPointerExpression (
         }
     }
 
+    public boolean isHref() {
+        return steps != null && steps.size() == 1 && steps.getFirst().name.startsWith("#");
+    }
+
     @Override
     public String toString() {
+        if (isHref()) {
+            return steps.getFirst().name;
+        }
+
         StringBuilder sb = new StringBuilder();
 
         for (var step : steps) {
